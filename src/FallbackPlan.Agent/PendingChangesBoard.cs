@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
 using FallbackPlan.Filesystem.Local;
@@ -28,6 +29,12 @@ internal sealed class PendingChangesBoard(ServiceRuntime runtime)
 
     /// <summary>How long a count stands before a status asks for another.</summary>
     internal static TimeSpan FreshFor { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>Why a set with no backup yet walks in full, and so is not counted.</summary>
+    internal static string NoBackupYet => Strings.PendingChangesBoard_NoBackupYet;
+
+    /// <summary>Why a set whose last backup's failures cannot be read is not counted.</summary>
+    internal static string FailuresUnread => Strings.PendingChangesBoard_FailuresUnread;
 
     /// <summary>
     /// The last count for <paramref name="set"/>, asking for another where
@@ -93,7 +100,7 @@ internal sealed class PendingChangesBoard(ServiceRuntime runtime)
             $"count-changes-{set.Id}",
             JobLane.Reader,
             UserInitiated: false,
-            $"count changes {set.Name}",
+            $"count-changes {set.Name}",
             async cancellationToken =>
             {
                 try
@@ -135,7 +142,7 @@ internal sealed class PendingChangesBoard(ServiceRuntime runtime)
         var countedAt = (ulong)Math.Max(0, now.ToUnixTimeMilliseconds());
         if (await runtime.ExistingArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false) is not { } archive)
         {
-            return new PendingChangesDescriptor(null, ChangesSinceLast.WalksInFull("the set has no backup yet").WalksInFullBecause, countedAt);
+            return new PendingChangesDescriptor(null, ChangesSinceLast.WalksInFull(NoBackupYet).WalksInFullBecause, countedAt);
         }
 
         using var catalogue = archive.OpenReadCatalogue();
@@ -158,7 +165,7 @@ internal sealed class PendingChangesBoard(ServiceRuntime runtime)
                     archive.Store, archive.Repository.RepositoryId, archive.Repository.Keys, catalogue, latest.ObjectId,
                     cancellationToken).ConfigureAwait(false) is not { } read)
             {
-                return new PendingChangesDescriptor(null, "its last backup's failures would not read", countedAt);
+                return new PendingChangesDescriptor(null, FailuresUnread, countedAt);
             }
 
             known = (snapshot, read);

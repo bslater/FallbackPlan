@@ -7400,4 +7400,130 @@ internal static class Strings
     /// </summary>
     internal static string FormatReplicaReattribution_ClaimedNotice(object? arg0, object? arg1, object? arg2, object? arg3) =>
         string.Format(CultureInfo.CurrentCulture, ReplicaReattribution_ClaimedNotice, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// No account by that name.
+    /// </summary>
+    internal static string AuthenticatingService_NoSuchUser => Get(nameof(AuthenticatingService_NoSuchUser));
+
+    /// <summary>
+    /// An account by that name already exists.
+    /// </summary>
+    internal static string AuthenticatingService_NameTaken => Get(nameof(AuthenticatingService_NameTaken));
+
+    /// <summary>
+    /// An account name must be 1 to {0} characters with no spaces and no control characters — one that could carry a line break could forge a log line.
+    /// </summary>
+    private static string AuthenticatingService_NameRefused => Get(nameof(AuthenticatingService_NameRefused));
+
+    /// <summary>
+    /// An account name must be 1 to {0} characters with no spaces and no control characters — one that could carry a line break could forge a log line.
+    /// </summary>
+    internal static string FormatAuthenticatingService_NameRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AuthenticatingService_NameRefused, arg0);
+
+    /// <summary>
+    /// A password must be at least {0} characters, with an uppercase letter, two digits and a special character.
+    /// </summary>
+    private static string AuthenticatingService_PasswordRefused => Get(nameof(AuthenticatingService_PasswordRefused));
+
+    /// <summary>
+    /// A password must be at least {0} characters, with an uppercase letter, two digits and a special character.
+    /// </summary>
+    internal static string FormatAuthenticatingService_PasswordRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AuthenticatingService_PasswordRefused, arg0);
+
+    /// <summary>
+    /// That password was not accepted.
+    /// </summary>
+    internal static string AuthenticatingService_PasswordNotAccepted => Get(nameof(AuthenticatingService_PasswordNotAccepted));
+
+    /// <summary>
+    /// The owner cannot be removed (FR-USR-004) — an installation with no permanent account would have nobody who could not be locked out of it.
+    /// </summary>
+    internal static string AuthenticatingService_OwnerIsPermanent => Get(nameof(AuthenticatingService_OwnerIsPermanent));
+
+    /// <summary>
+    /// Only the owner may manage accounts (FR-USR-004).
+    /// </summary>
+    internal static string AuthenticatingService_NotPermitted => Get(nameof(AuthenticatingService_NotPermitted));
+
+    /// <summary>
+    /// The account operation was refused.
+    /// </summary>
+    internal static string AuthenticatingService_AccountOperationRefused => Get(nameof(AuthenticatingService_AccountOperationRefused));
+
+    /// <summary>
+    /// held outside the background window {0}
+    /// </summary>
+    private static string Scheduler_HeldOutsideWindow => Get(nameof(Scheduler_HeldOutsideWindow));
+
+    /// <summary>
+    /// held outside the background window {0}
+    /// </summary>
+    internal static string FormatScheduler_HeldOutsideWindow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Scheduler_HeldOutsideWindow, arg0);
+
+    /// <summary>
+    /// job {0} is still queued or running
+    /// </summary>
+    private static string Scheduler_StillQueuedOrRunning => Get(nameof(Scheduler_StillQueuedOrRunning));
+
+    /// <summary>
+    /// job {0} is still queued or running
+    /// </summary>
+    internal static string FormatScheduler_StillQueuedOrRunning(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Scheduler_StillQueuedOrRunning, arg0);
+
+    /// <summary>
+    /// the background window {0} is shut; it opens {1}
+    /// </summary>
+    private static string Scheduler_WindowShut => Get(nameof(Scheduler_WindowShut));
+
+    /// <summary>
+    /// the background window {0} is shut; it opens {1}
+    /// </summary>
+    internal static string FormatScheduler_WindowShut(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Scheduler_WindowShut, arg0, arg1);
+
+    /// <summary>
+    /// its full walk fell due
+    /// </summary>
+    internal static string Scheduler_FullWalkFellDue => Get(nameof(Scheduler_FullWalkFellDue));
+
+    /// <summary>
+    /// its full walk fell due; {0}
+    /// </summary>
+    private static string Scheduler_FullWalkFellDueThen => Get(nameof(Scheduler_FullWalkFellDueThen));
+
+    /// <summary>
+    /// its full walk fell due; {0}
+    /// </summary>
+    internal static string FormatScheduler_FullWalkFellDueThen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Scheduler_FullWalkFellDueThen, arg0);
+
+    /// <summary>
+    /// cancelled before it started
+    /// </summary>
+    internal static string Scheduler_CancelledBeforeStart => Get(nameof(Scheduler_CancelledBeforeStart));
+
+    /// <summary>
+    /// the service stopped before it started
+    /// </summary>
+    internal static string Scheduler_StoppedBeforeStart => Get(nameof(Scheduler_StoppedBeforeStart));
+
+    /// <summary>
+    /// suspended for a higher-priority run
+    /// </summary>
+    internal static string JobScheduler_Preempted => Get(nameof(JobScheduler_Preempted));
+
+    /// <summary>
+    /// the set has no backup yet
+    /// </summary>
+    internal static string PendingChangesBoard_NoBackupYet => Get(nameof(PendingChangesBoard_NoBackupYet));
+
+    /// <summary>
+    /// its last backup's failures would not read
+    /// </summary>
+    internal static string PendingChangesBoard_FailuresUnread => Get(nameof(PendingChangesBoard_FailuresUnread));
 }

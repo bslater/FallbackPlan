@@ -376,7 +376,11 @@ public sealed class AuthenticatingService : IFallbackPlanService
 
     private static ServiceError NotTheOwner(string refusal) => new(ServiceErrorReason.Refused, refusal);
 
-    private static ServiceError Refuse(UserStoreOutcome outcome) => new(
+    private static ServiceError Refuse(UserStoreOutcome outcome) => Refusal(outcome);
+
+    /// <summary>Why an account operation is refused, in the sentence for the outcome the store gave.</summary>
+    /// <param name="outcome">What the account store answered.</param>
+    internal static ServiceError Refusal(UserStoreOutcome outcome) => new(
         outcome switch
         {
             UserStoreOutcome.NoSuchUser => ServiceErrorReason.NotFound,
@@ -385,21 +389,17 @@ public sealed class AuthenticatingService : IFallbackPlanService
         },
         outcome switch
         {
-            UserStoreOutcome.NoSuchUser => "No account by that name.",
-            UserStoreOutcome.NameTaken => "An account by that name already exists.",
+            UserStoreOutcome.NoSuchUser => Strings.AuthenticatingService_NoSuchUser,
+            UserStoreOutcome.NameTaken => Strings.AuthenticatingService_NameTaken,
             UserStoreOutcome.NameRefused =>
-                $"An account name must be 1 to {UserStore.MaximumNameLength} characters with no spaces "
-                + "and no control characters — one that could carry a line break could forge a log line.",
+                Strings.FormatAuthenticatingService_NameRefused(UserStore.MaximumNameLength),
             UserStoreOutcome.PasswordRefused =>
-                $"A password must be at least {UserStore.MinimumPasswordLength} characters, with an "
-                + "uppercase letter, two digits and a special character.",
+                Strings.FormatAuthenticatingService_PasswordRefused(UserStore.MinimumPasswordLength),
             UserStoreOutcome.WrongPassword or UserStoreOutcome.Throttled =>
-                "That password was not accepted.",
-            UserStoreOutcome.OwnerIsPermanent =>
-                "The owner cannot be removed (FR-USR-004) — an installation with no permanent account "
-                + "would have nobody who could not be locked out of it.",
-            UserStoreOutcome.NotPermitted => "Only the owner may manage accounts (FR-USR-004).",
-            _ => "The account operation was refused.",
+                Strings.AuthenticatingService_PasswordNotAccepted,
+            UserStoreOutcome.OwnerIsPermanent => Strings.AuthenticatingService_OwnerIsPermanent,
+            UserStoreOutcome.NotPermitted => Strings.AuthenticatingService_NotPermitted,
+            _ => Strings.AuthenticatingService_AccountOperationRefused,
         });
 
     private static Api.UserDescriptor Describe(Agent.UserDescriptor user) => new(
