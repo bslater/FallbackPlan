@@ -224,6 +224,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   > **Done 2026-12:** contract 1.115 marks the refusal, and the two verbs and the console read the mark ([ADR-0045's amendment](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)). `ArchitectureTests/AgentWordsTests` owes the agent host nothing.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed:**
   - the diagnostic bundle describes what it holds (29);
+
+    > **Done 2026-12** ([Amendment 11](#amendment-11-2026-12--the-diagnostic-bundles-words-are-resources)): its 29 are resources.
   - a sweep and a drill keep records (88);
 
     > **Done for the drill 2026-12** ([Amendment 9](#amendment-9-2026-12--a-drills-words-are-resources)): its 42 are resources, and the sweep's 46 remain.
@@ -282,6 +284,27 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the diagnostic bundle's description of what it holds, the peer exchange's reasons and lines, the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
+
+  > **Done for the diagnostic bundle 2026-12** ([Amendment 11](#amendment-11-2026-12--the-diagnostic-bundles-words-are-resources)): its description of what it holds is resources, and the rest of this list remains.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 11 (2026-12) — the diagnostic bundle's words are resources
+
+**What was found.** A diagnostic bundle says what it is in its README, and its log says when it holds no records or left some out. `ArchitectureTests/AgentWordsTests` named `Agent/DiagnosticBundle` as owed, with 29 worded literals. The README was written as lines already broken at a width. Three of its paragraphs were four literals each, and each literal held part of a sentence, cut where the English happened to reach the width. A translation could only have been cut at the same places. The README's line for the log added what the bundle left out as a clause, by whether it left anything out.
+
+**Decision.** The diagnostic bundle's words are resources, and `ArchitectureTests/AgentWordsTests` owes the bundle nothing.
+
+**What moved.** The 29 literals became 22 entries, so the agent's resx went from 755 entries to 777. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A paragraph is one resource, broken into lines where the README is written.** Each is broken at whole words, two spaces in and at most 96 characters after them, and a word wider than that has a line of its own. Four of the five paragraphs break where they did. The paragraph for a bundle without paths was broken short of that width, so it now breaks at other words. Its words are as they were.
+- **No sentence is built from clauses.** The log's line in the list of what the bundle holds is one of two whole clauses: the records it carries, or those records and the older ones it left out to keep the file small enough to send.
+- **What names a file stays as written.** The names in the list are the archive's entries, not words. Each sits in a column of its own before what that file holds.
+- **The time and the versions fill holes as they were written.** The time a bundle was made is the invariant universal form it was, and the service's and the contract's versions are as each states itself.
+- **Each choice is held by its whole words.** `Hosts.Tests/BundleReadmeTests` reads the README's list and each paragraph whole, the log's two lines, and how a paragraph is broken. `Hosts.Tests/DiagnosticBundleTests` now reads the log a service without logging writes, and the comment that opens a log cut short. Fifteen mutants put back a fault each: the other clause, the time in another form, a narrower column, the other paragraph on paths, a dropped sentence, a line broken at another width, a line dropped or empty, words run together, a section run into the next, a log line left unwritten, or words written back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the peer exchange's reasons and lines, the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -300,3 +323,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 8's sign-in refusal is marked on the wire at contract 1.115 ([ADR-0045](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)), and `ArchitectureTests/AgentWordsTests` owes the agent host nothing |
 | 2026-12 | Accepted | Amendment 9: a drill's 42 literals moved to the agent's resx, its line and its note on a backup not yet proven given whole sentences and held by `Hosts.Tests/DrillSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the drill nothing; the sweep's record remains |
 | 2026-12 | Accepted | Amendment 10: a sweep's 46 literals moved to the agent's resx, its stall notice and its findings given whole sentences and held by `Hosts.Tests/SweepSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the sweep nothing |
+| 2026-12 | Accepted | Amendment 11: the diagnostic bundle's 29 literals moved to the agent's resx, each README paragraph one resource broken into lines where it is written, and the log's line in its list given whole clauses, held by `Hosts.Tests/BundleReadmeTests`; `ArchitectureTests/AgentWordsTests` owes the bundle nothing |

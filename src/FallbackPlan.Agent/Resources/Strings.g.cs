@@ -6886,4 +6886,138 @@ internal static class Strings
     /// </summary>
     internal static string FormatReplicaSweepJob_CopiesAnd(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_CopiesAnd, arg0, arg1);
+
+    /// <summary>
+    /// FallbackPlan diagnostic bundle
+    /// </summary>
+    internal static string DiagnosticBundle_Title => Get(nameof(DiagnosticBundle_Title));
+
+    /// <summary>
+    /// Made {0} by {1} (contract {2}).
+    /// </summary>
+    private static string DiagnosticBundle_Made => Get(nameof(DiagnosticBundle_Made));
+
+    /// <summary>
+    /// Made {0} by {1} (contract {2}).
+    /// </summary>
+    internal static string FormatDiagnosticBundle_Made(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DiagnosticBundle_Made, arg0, arg1, arg2);
+
+    /// <summary>
+    /// What is in it
+    /// </summary>
+    internal static string DiagnosticBundle_InHeading => Get(nameof(DiagnosticBundle_InHeading));
+
+    /// <summary>
+    /// the service's recent log, oldest first: {0} record(s)
+    /// </summary>
+    private static string DiagnosticBundle_LogFile => Get(nameof(DiagnosticBundle_LogFile));
+
+    /// <summary>
+    /// the service's recent log, oldest first: {0} record(s)
+    /// </summary>
+    internal static string FormatDiagnosticBundle_LogFile(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DiagnosticBundle_LogFile, arg0);
+
+    /// <summary>
+    /// the service's recent log, oldest first: {0} record(s), and {1} older one(s) left out to keep the file small enough to send
+    /// </summary>
+    private static string DiagnosticBundle_LogFileLeftOut => Get(nameof(DiagnosticBundle_LogFileLeftOut));
+
+    /// <summary>
+    /// the service's recent log, oldest first: {0} record(s), and {1} older one(s) left out to keep the file small enough to send
+    /// </summary>
+    internal static string FormatDiagnosticBundle_LogFileLeftOut(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DiagnosticBundle_LogFileLeftOut, arg0, arg1);
+
+    /// <summary>
+    /// versions, runtime and operating system, and how the service is logging
+    /// </summary>
+    internal static string DiagnosticBundle_EnvironmentFile => Get(nameof(DiagnosticBundle_EnvironmentFile));
+
+    /// <summary>
+    /// the backup sets and destinations as configured
+    /// </summary>
+    internal static string DiagnosticBundle_ConfigurationFile => Get(nameof(DiagnosticBundle_ConfigurationFile));
+
+    /// <summary>
+    /// each set's protection status and each destination's state
+    /// </summary>
+    internal static string DiagnosticBundle_StatusFile => Get(nameof(DiagnosticBundle_StatusFile));
+
+    /// <summary>
+    /// notices still waiting for somebody to acknowledge them
+    /// </summary>
+    internal static string DiagnosticBundle_NoticesFile => Get(nameof(DiagnosticBundle_NoticesFile));
+
+    /// <summary>
+    /// the most recent jobs and how each one ended
+    /// </summary>
+    internal static string DiagnosticBundle_JobsFile => Get(nameof(DiagnosticBundle_JobsFile));
+
+    /// <summary>
+    /// this summary, for a tool
+    /// </summary>
+    internal static string DiagnosticBundle_ManifestFile => Get(nameof(DiagnosticBundle_ManifestFile));
+
+    /// <summary>
+    /// What is never in it
+    /// </summary>
+    internal static string DiagnosticBundle_NeverHeading => Get(nameof(DiagnosticBundle_NeverHeading));
+
+    /// <summary>
+    /// Passphrases, passwords, keys, recovery material, session tokens and pairing secrets. The bundle is built from the service's status, configuration and log, and reads none of the stores that hold them. The installation's salt and public keys are left out too: each one would tie this file to every archive the installation wrote.
+    /// </summary>
+    internal static string DiagnosticBundle_NeverIn => Get(nameof(DiagnosticBundle_NeverIn));
+
+    /// <summary>
+    /// How the rest is shown
+    /// </summary>
+    internal static string DiagnosticBundle_ShownHeading => Get(nameof(DiagnosticBundle_ShownHeading));
+
+    /// <summary>
+    /// Identifiers that could link your stores to each other are shortened, like repo#1a2b3c4d.
+    /// </summary>
+    internal static string DiagnosticBundle_ShownIdentifiers => Get(nameof(DiagnosticBundle_ShownIdentifiers));
+
+    /// <summary>
+    /// Names you gave your sets, destinations, paired devices and accounts are included as written.
+    /// </summary>
+    internal static string DiagnosticBundle_ShownNames => Get(nameof(DiagnosticBundle_ShownNames));
+
+    /// <summary>
+    /// Paths: included, because you asked for them
+    /// </summary>
+    internal static string DiagnosticBundle_PathsIncludedHeading => Get(nameof(DiagnosticBundle_PathsIncludedHeading));
+
+    /// <summary>
+    /// This bundle shows the folders you back up, where your destinations are, the names of files in the log, and the text of errors and notices, which often names them. Path names can say more about a person than the files' contents do: share this file only with someone you would show those names to.
+    /// </summary>
+    internal static string DiagnosticBundle_PathsIncluded => Get(nameof(DiagnosticBundle_PathsIncluded));
+
+    /// <summary>
+    /// Paths: left out
+    /// </summary>
+    internal static string DiagnosticBundle_PathsLeftOutHeading => Get(nameof(DiagnosticBundle_PathsLeftOutHeading));
+
+    /// <summary>
+    /// The folders you back up, where your destinations are and the names of files appear as path#&lt;code&gt;, the same code for the same path, so the log still says when one file failed twice. The text of errors and notices, which often names files, shows as (withheld). A bundle with paths is something to ask for on purpose, for one bundle at a time.
+    /// </summary>
+    internal static string DiagnosticBundle_PathsLeftOut => Get(nameof(DiagnosticBundle_PathsLeftOut));
+
+    /// <summary>
+    /// This service was started without a logging composition, so the bundle holds no log.
+    /// </summary>
+    internal static string DiagnosticBundle_NoLog => Get(nameof(DiagnosticBundle_NoLog));
+
+    /// <summary>
+    /// {0} older record(s) left out to keep the bundle small enough to send.
+    /// </summary>
+    private static string DiagnosticBundle_LeftOut => Get(nameof(DiagnosticBundle_LeftOut));
+
+    /// <summary>
+    /// {0} older record(s) left out to keep the bundle small enough to send.
+    /// </summary>
+    internal static string FormatDiagnosticBundle_LeftOut(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DiagnosticBundle_LeftOut, arg0);
 }

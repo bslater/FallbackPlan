@@ -2320,4 +2320,70 @@
   <data name="ReplicaSweepJob_CopiesAnd" xml:space="preserve">
     <value>{0} and {1}</value>
   </data>
+  <data name="DiagnosticBundle_Title" xml:space="preserve">
+    <value>FallbackPlan diagnostic bundle</value>
+  </data>
+  <data name="DiagnosticBundle_Made" xml:space="preserve">
+    <value>Made {0} by {1} (contract {2}).</value>
+  </data>
+  <data name="DiagnosticBundle_InHeading" xml:space="preserve">
+    <value>What is in it</value>
+  </data>
+  <data name="DiagnosticBundle_LogFile" xml:space="preserve">
+    <value>the service's recent log, oldest first: {0} record(s)</value>
+  </data>
+  <data name="DiagnosticBundle_LogFileLeftOut" xml:space="preserve">
+    <value>the service's recent log, oldest first: {0} record(s), and {1} older one(s) left out to keep the file small enough to send</value>
+  </data>
+  <data name="DiagnosticBundle_EnvironmentFile" xml:space="preserve">
+    <value>versions, runtime and operating system, and how the service is logging</value>
+  </data>
+  <data name="DiagnosticBundle_ConfigurationFile" xml:space="preserve">
+    <value>the backup sets and destinations as configured</value>
+  </data>
+  <data name="DiagnosticBundle_StatusFile" xml:space="preserve">
+    <value>each set's protection status and each destination's state</value>
+  </data>
+  <data name="DiagnosticBundle_NoticesFile" xml:space="preserve">
+    <value>notices still waiting for somebody to acknowledge them</value>
+  </data>
+  <data name="DiagnosticBundle_JobsFile" xml:space="preserve">
+    <value>the most recent jobs and how each one ended</value>
+  </data>
+  <data name="DiagnosticBundle_ManifestFile" xml:space="preserve">
+    <value>this summary, for a tool</value>
+  </data>
+  <data name="DiagnosticBundle_NeverHeading" xml:space="preserve">
+    <value>What is never in it</value>
+  </data>
+  <data name="DiagnosticBundle_NeverIn" xml:space="preserve">
+    <value>Passphrases, passwords, keys, recovery material, session tokens and pairing secrets. The bundle is built from the service's status, configuration and log, and reads none of the stores that hold them. The installation's salt and public keys are left out too: each one would tie this file to every archive the installation wrote.</value>
+  </data>
+  <data name="DiagnosticBundle_ShownHeading" xml:space="preserve">
+    <value>How the rest is shown</value>
+  </data>
+  <data name="DiagnosticBundle_ShownIdentifiers" xml:space="preserve">
+    <value>Identifiers that could link your stores to each other are shortened, like repo#1a2b3c4d.</value>
+  </data>
+  <data name="DiagnosticBundle_ShownNames" xml:space="preserve">
+    <value>Names you gave your sets, destinations, paired devices and accounts are included as written.</value>
+  </data>
+  <data name="DiagnosticBundle_PathsIncludedHeading" xml:space="preserve">
+    <value>Paths: included, because you asked for them</value>
+  </data>
+  <data name="DiagnosticBundle_PathsIncluded" xml:space="preserve">
+    <value>This bundle shows the folders you back up, where your destinations are, the names of files in the log, and the text of errors and notices, which often names them. Path names can say more about a person than the files' contents do: share this file only with someone you would show those names to.</value>
+  </data>
+  <data name="DiagnosticBundle_PathsLeftOutHeading" xml:space="preserve">
+    <value>Paths: left out</value>
+  </data>
+  <data name="DiagnosticBundle_PathsLeftOut" xml:space="preserve">
+    <value>The folders you back up, where your destinations are and the names of files appear as path#&lt;code&gt;, the same code for the same path, so the log still says when one file failed twice. The text of errors and notices, which often names files, shows as (withheld). A bundle with paths is something to ask for on purpose, for one bundle at a time.</value>
+  </data>
+  <data name="DiagnosticBundle_NoLog" xml:space="preserve">
+    <value>This service was started without a logging composition, so the bundle holds no log.</value>
+  </data>
+  <data name="DiagnosticBundle_LeftOut" xml:space="preserve">
+    <value>{0} older record(s) left out to keep the bundle small enough to send.</value>
+  </data>
 </root>

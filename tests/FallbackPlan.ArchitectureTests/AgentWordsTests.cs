@@ -38,7 +38,6 @@ public sealed partial class AgentWordsTests
         ["CircularCapture.cs"] = (6, "a capture of the service's own files is described here"),
         ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
         ["DestinationProbe.cs"] = (14, "a probe's outcome is composed here"),
-        ["DiagnosticBundle.cs"] = (29, "the bundle's own description of what it holds"),
         ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
         ["JobScheduler.cs"] = (1, "a preempted run's reason"),
         ["NewBackupProof.cs"] = (1, "its phrase names a backup inside another's sentence"),
