@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Repository;
@@ -47,9 +48,12 @@ internal static class ReplicaSweepJob
     internal static bool Sweeps(DestinationKind kind) =>
         kind is DestinationKind.LocalPath or DestinationKind.Peer || kind.IsObjectStore();
 
+    /// <summary>Why nothing at a peer that takes no repair can be replaced from here, as each of its outcomes says.</summary>
+    internal static string PeerTakesNoRepair => Strings.ReplicaSweepJob_PeerTakesNoRepair;
+
     /// <summary>Why a destination of <paramref name="kind"/> is not swept, as a person asking is told.</summary>
     /// <param name="kind">A kind <see cref="Sweeps"/> refuses.</param>
-    internal static string NotSweptBecause(DestinationKind kind) => $"a {kind} destination is not served yet";
+    internal static string NotSweptBecause(DestinationKind kind) => Strings.FormatReplicaSweepJob_NotServedYet(kind);
 
     /// <summary>
     /// The days the scheduler rests between one circuit's close and the next
@@ -304,7 +308,7 @@ internal static class ReplicaSweepJob
                 // a second voice saying it would be a second notice to acknowledge.
                 // Nor is it a stall: nothing was tried, and a drive plugged back
                 // in resumes where it was.
-                return Nothing with { Unreadable = "its replica directory is not there" };
+                return Nothing with { Unreadable = Strings.ReplicaSweepJob_ReplicaDirectoryGone };
             }
 
             replica = PacedObjectStore.Over(StoreComposition.OpenLocal(replicaRoot), pace);
@@ -340,7 +344,7 @@ internal static class ReplicaSweepJob
                     // and the sync is what puts it back. But each look is a
                     // request here, so a scheduled segment waits the back-off
                     // before the next rather than looking on every pass.
-                    const string gone = "its replica is not there";
+                    var gone = Strings.ReplicaSweepJob_ReplicaGone;
                     return userInitiated
                         ? Nothing with { Unreadable = gone }
                         : StalledUnread(runtime, set, destination.Name, gone, nowMs);
@@ -566,7 +570,7 @@ internal static class ReplicaSweepJob
                 // there, since the retrieval session reads and a push only
                 // creates.
                 outcomes = [.. result.DamagedKeys.Select(key =>
-                    new ReplicaRepairOutcome(key, RepairedFrom: null, "that peer's build takes no repair"))];
+                    new ReplicaRepairOutcome(key, RepairedFrom: null, PeerTakesNoRepair))];
             }
 
             var repaired = outcomes.Where(outcome => outcome.Repaired).ToList();
@@ -580,10 +584,7 @@ internal static class ReplicaSweepJob
             // unless a failure of another kind already stands.
             ledger.RecordFailure(
                 set.Id, destinationName, DestinationSyncState.Failed,
-                $"deep verification found {result.Findings.Count} damaged object(s): {result.Findings[0].TrimEnd('.')}; "
-                + (outstanding is { Count: > 0 }
-                    ? DestinationSyncStore.DamageStatement(outstanding)
-                    : "each was replaced from a sound copy and re-verified, and the next sync re-checks the destination"),
+                DamageReason(result.Findings.Count, result.Findings[0], outstanding),
                 nowMs,
                 damageOnly: true);
 
@@ -597,9 +598,10 @@ internal static class ReplicaSweepJob
             runtime.Notices.Raise(
                 $"deep-verify-failed:{set.Id}:{destinationName}",
                 destination.Kind != DestinationKind.Peer
-                    ? Finding(set, destination, result.Findings, outcomes, reach)
+                    ? StoreFinding(destination.Name, set.Name, destination.Kind, result.Findings, outcomes, reach)
                     : PeerFinding(
-                        set, destinationName, archive, result, outcomes, takesRepair: peerRepair is not null, reach,
+                        destinationName, set.Name, archive.Repository.RepositoryId.ToString(), result.Findings,
+                        outcomes, takesRepair: peerRepair is not null, reach,
                         standing.Count == 0
                             ? null
                             : await SoundHereAsync(
@@ -635,6 +637,21 @@ internal static class ReplicaSweepJob
     }
 
     /// <summary>
+    /// What the pair's row says of a sweep's finding: how many objects were
+    /// damaged and the first of them, and either that each was replaced or
+    /// what still stands.
+    /// </summary>
+    /// <remarks>
+    /// What stands is the ledger's own statement, a whole clause of its
+    /// words, so it stays a hole as the first finding does.
+    /// </remarks>
+    internal static string DamageReason(int found, string firstFinding, IReadOnlyList<string>? outstanding) =>
+        outstanding is { Count: > 0 }
+            ? Strings.FormatReplicaSweepJob_DamageFoundStanding(
+                found, firstFinding.TrimEnd('.'), DestinationSyncStore.DamageStatement(outstanding))
+            : Strings.FormatReplicaSweepJob_DamageFoundReplaced(found, firstFinding.TrimEnd('.'));
+
+    /// <summary>
     /// A replica nothing could be read from: a stall with no blob to name,
     /// waited out under the back-off as any other is.
     /// </summary>
@@ -662,17 +679,23 @@ internal static class ReplicaSweepJob
             return;
         }
 
-        var where = row.SweepStalledOn is { } key
-            ? $"has stopped {row.SweepStalls} times in a row at blob {key}, which would not read: {reason}. "
-                + "Until it reads, what needs that blob cannot be restored from there."
-            : $"could not read the replica {row.SweepStalls} times in a row: {reason}. "
-                + "Nothing there is being re-read until it can.";
         runtime.Notices.Raise(
             $"deep-verify-stalled:{set.Id}:{destinationName}",
-            $"The deep sweep of destination '{destinationName}' of set '{set.Name}' {where} Nothing is known to be "
-            + "altered, and the sweep keeps trying, further apart each time; a device that will not give back a "
-            + "backup's bytes is one to check.",
+            StallNotice(destinationName, set.Name, row.SweepStalls, row.SweepStalledOn, reason),
             nowMs);
+    }
+
+    /// <summary>
+    /// What a stall's notice says: where the sweep stopped, at a blob that
+    /// would not read or at a replica it could not read at all, and that
+    /// nothing is known to be altered.
+    /// </summary>
+    internal static string StallNotice(string destinationName, string setName, int stalls, string? stalledOn, string reason)
+    {
+        var where = stalledOn is { } key
+            ? Strings.FormatReplicaSweepJob_StalledAtBlob(destinationName, setName, stalls, key, reason)
+            : Strings.FormatReplicaSweepJob_StalledUnreadable(destinationName, setName, stalls, reason);
+        return $"{where} {Strings.ReplicaSweepJob_StalledNothingAltered}";
     }
 
     /// <summary>
@@ -689,13 +712,14 @@ internal static class ReplicaSweepJob
         runtime.DestinationSync.RecordSweepUnreadable(set.Id, destination.Name, nowMs);
         runtime.Notices.Raise(
             $"deep-verify-unavailable:{set.Id}:{destination.Name}",
-            $"destination '{destination.Name}' of set '{set.Name}' is to be re-read every "
-            + $"{destination.DeepVerifyIntervalDays} day(s), but it would not serve the retrieval session this "
-            + $"installation reads a peer over ({reason}), so nothing there is being re-read. Nothing is known to "
-            + "be wrong with what it holds. Upgrade that peer, or remove the cadence.",
+            RefusalNotice(destination.Name, set.Name, destination.DeepVerifyIntervalDays, reason),
             nowMs);
         return Nothing with { Unreadable = reason };
     }
+
+    /// <summary>What a peer that would not serve the retrieval session to a sweep is said to have done.</summary>
+    internal static string RefusalNotice(string destinationName, string setName, int? intervalDays, string reason) =>
+        Strings.FormatReplicaSweepJob_PeerRefusedSession(destinationName, setName, intervalDays, reason);
 
     /// <summary>
     /// The notice a finding at a peer raises: what no longer matched, what
@@ -704,39 +728,49 @@ internal static class ReplicaSweepJob
     /// left — which is the peer's owner's to carry out, so the notice names
     /// what they need to find.
     /// </summary>
-    private static string PeerFinding(
-        BackupSetConfiguration set, string destinationName, ArchiveHandle archive, ReplicaSweepResult result,
+    internal static string PeerFinding(
+        string destinationName, string setName, string repositoryId, IReadOnlyList<string> findings,
         IReadOnlyList<ReplicaRepairOutcome> outcomes, bool takesRepair, Repository.Catalogue.DamageReach? reach,
         SoundCopies? here)
     {
         var repaired = outcomes.Where(outcome => outcome.Repaired).ToList();
         var standing = outcomes.Where(outcome => !outcome.Repaired && !outcome.Gone).ToList();
-        var said = $"destination '{destinationName}' of set '{set.Name}' was found holding {result.Findings.Count} object(s) "
-            + $"that no longer match what was sealed: {Listed(result.Findings)}. ";
+        List<string> said =
+            [Strings.FormatReplicaSweepJob_FoundHolding(destinationName, setName, findings.Count, Listed(findings))];
         if (repaired.Count > 0)
         {
-            var sources = string.Join(", ", repaired.Select(outcome => outcome.RepairedFrom).Distinct(StringComparer.Ordinal));
-            said += standing.Count == 0
-                ? $"Each was replaced from a sound copy ({sources}), which the peer took because its own check of its "
-                    + "copy found it damaged too, and re-verified where it landed, so the replica there is whole again. "
-                : $"{repaired.Count} were replaced from a sound copy ({sources}) and re-verified where they landed. ";
+            var sources = Sources(repaired);
+            said.Add(standing.Count == 0
+                ? Strings.FormatReplicaSweepJob_PeerAllReplaced(sources)
+                : Strings.FormatReplicaSweepJob_PeerSomeReplaced(repaired.Count, sources));
         }
 
         if (standing.Count > 0)
         {
-            said += (reach is null ? string.Empty : DamageReachText.Sentences(reach) + " ")
-                + (here is null ? string.Empty : here.Sentence + " ")
-                + (takesRepair
-                    ? $"What remains could not be replaced from here ({standing[0].Detail}), "
-                    : "A peer's replica cannot be repaired from here — that peer's build takes no repair, and this "
-                        + "installation can read what it holds but not replace it — ")
-                + "so those bytes cannot be restored from there until they are gone. Ask the owner of that machine to "
-                + $"remove them from its replica of repository {archive.Repository.RepositoryId}: "
-                + $"{string.Join(", ", standing.Select(outcome => outcome.Key))}; the next sync sends them again whole. ";
+            if (reach is not null)
+            {
+                said.Add(DamageReachText.Sentences(reach));
+            }
+
+            if (here is not null)
+            {
+                said.Add(here.Sentence);
+            }
+
+            said.Add(takesRepair
+                ? Strings.FormatReplicaSweepJob_PeerNotReplaced(standing[0].Detail)
+                : Strings.ReplicaSweepJob_PeerCannotBeRepaired);
+            said.Add(Strings.FormatReplicaSweepJob_PeerAskOwner(
+                repositoryId, string.Join(", ", standing.Select(outcome => outcome.Key))));
         }
 
-        return said + "Its storage altered a backup once and may again.";
+        said.Add(Strings.ReplicaSweepJob_PeerStorageAltered);
+        return string.Join(" ", said);
     }
+
+    /// <summary>The sound copies the repaired objects came from, each named once.</summary>
+    private static string Sources(IEnumerable<ReplicaRepairOutcome> repaired) =>
+        string.Join(", ", repaired.Select(outcome => outcome.RepairedFrom).Distinct(StringComparer.Ordinal));
 
     /// <summary>The first three findings, joined as one sentence's list: each is a sentence of its own.</summary>
     internal static string Listed(IEnumerable<string> findings) =>
@@ -750,9 +784,13 @@ internal static class ReplicaSweepJob
     {
         /// <summary>What the peer's notice says of them.</summary>
         public string Sentence =>
-            Sound == 0 ? "No other copy of the set here holds them sound."
-            : Sound == Of ? $"Every one of them is held sound by {string.Join(" and ", Where)}, which a restore of the set reads them from."
-            : $"{Sound} of them are held sound by {string.Join(" and ", Where)}; no copy here holds the rest sound.";
+            Sound == 0 ? Strings.ReplicaSweepJob_NoneSoundHere
+            : Sound == Of ? Strings.FormatReplicaSweepJob_AllSoundHere(Joined(Where))
+            : Strings.FormatReplicaSweepJob_SomeSoundHere(Sound, Joined(Where));
+
+        /// <summary>The copies named one after another, each pair joined as the resources join two.</summary>
+        private static string Joined(IReadOnlyList<string> copies) =>
+            copies.Skip(1).Aggregate(copies.Count > 0 ? copies[0] : string.Empty, Strings.FormatReplicaSweepJob_CopiesAnd);
     }
 
     /// <summary>
@@ -815,40 +853,41 @@ internal static class ReplicaSweepJob
     /// and what nothing could — then the device or the store, which is the
     /// person's to look at whatever the service managed to tidy up.
     /// </summary>
-    private static string Finding(
-        BackupSetConfiguration set, DestinationConfiguration destination, IReadOnlyList<string> findings,
+    internal static string StoreFinding(
+        string destinationName, string setName, DestinationKind kind, IReadOnlyList<string> findings,
         IReadOnlyList<ReplicaRepairOutcome> outcomes, Repository.Catalogue.DamageReach? reach)
     {
-        var destinationName = destination.Name;
         var repaired = outcomes.Where(outcome => outcome.Repaired).ToList();
         var unrepaired = outcomes.Where(outcome => !outcome.Repaired).ToList();
-        var sources = string.Join(", ", repaired.Select(outcome => outcome.RepairedFrom).Distinct(StringComparer.Ordinal));
+        var sources = Sources(repaired);
 
-        var said = $"destination '{destinationName}' of set '{set.Name}' was found holding {findings.Count} object(s) "
-            + $"that no longer match what was sealed: {Listed(findings)}. ";
-        said += unrepaired.Count == 0
-            ? $"Each was replaced from a sound copy ({sources}) and re-verified where it landed, so the destination "
-                + "is whole again. "
-            : (repaired.Count > 0
-                ? $"{repaired.Count} were replaced from a sound copy ({sources}) and re-verified; "
-                : string.Empty)
-                + $"{unrepaired.Count} could not be, because no sound copy of them could be found "
-                + $"({unrepaired[0].Detail}). Those bytes cannot be restored from there until they are replaced. "
-                + (reach is null ? string.Empty : DamageReachText.Sentences(reach) + " ");
+        List<string> said =
+            [Strings.FormatReplicaSweepJob_FoundHolding(destinationName, setName, findings.Count, Listed(findings))];
+        if (unrepaired.Count == 0)
+        {
+            said.Add(Strings.FormatReplicaSweepJob_StoreAllReplaced(sources));
+        }
+        else
+        {
+            said.Add(repaired.Count > 0
+                ? Strings.FormatReplicaSweepJob_StoreSomeReplaced(repaired.Count, sources, unrepaired.Count, unrepaired[0].Detail)
+                : Strings.FormatReplicaSweepJob_StoreNoneReplaced(unrepaired.Count, unrepaired[0].Detail));
+            said.Add(Strings.ReplicaSweepJob_StoreCannotRestore);
+            if (reach is not null)
+            {
+                said.Add(DamageReachText.Sentences(reach));
+            }
+        }
+
         // Nothing this service writes overwrites anything at a store, so what
         // altered it holds a credential for the bucket or container, or runs
         // the store.
-        return said + destination.Kind switch
+        said.Add(kind switch
         {
-            DestinationKind.S3 =>
-                "The store altered a backup once and may again: check who else holds a key to the bucket, and the "
-                + "provider's object lock or versioning, before counting on it.",
-            DestinationKind.AzureBlob =>
-                "The store altered a backup once and may again: check who else holds the account key or a shared "
-                + "access signature for the container, and the account's immutability policies or versioning, "
-                + "before counting on it.",
-            _ => "Its storage altered a backup once and may again: check the device, the filesystem, and "
-                + "anything else that writes there before counting on it.",
-        };
+            DestinationKind.S3 => Strings.ReplicaSweepJob_S3Altered,
+            DestinationKind.AzureBlob => Strings.ReplicaSweepJob_AzureAltered,
+            _ => Strings.ReplicaSweepJob_StorageAltered,
+        });
+        return string.Join(" ", said);
     }
 }

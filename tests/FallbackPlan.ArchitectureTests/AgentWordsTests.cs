@@ -51,7 +51,6 @@ public sealed partial class AgentWordsTests
         ["PendingChangesBoard.cs"] = (3, "why a count goes unmade"),
         ["RemoteServiceListener.cs"] = (8, "a pairing's notice and lines"),
         ["ReplicaReattribution.cs"] = (17, "a re-pointed replica's lines"),
-        ["ReplicaSweepJob.cs"] = (46, "a sweep's record"),
         ["ReplicationInitiator.cs"] = (17, "a peer exchange's reasons"),
         ["ReplicationResponder.cs"] = (4, "a peer exchange's reasons"),
         ["Scheduler.cs"] = (7, "why a job waits or was held"),

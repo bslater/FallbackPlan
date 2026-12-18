@@ -6644,4 +6644,246 @@ internal static class Strings
     /// </summary>
     internal static string FormatRecoveryDrillJob_FailedNotice(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_FailedNotice, arg0, arg1, arg2);
+
+    /// <summary>
+    /// a {0} destination is not served yet
+    /// </summary>
+    private static string ReplicaSweepJob_NotServedYet => Get(nameof(ReplicaSweepJob_NotServedYet));
+
+    /// <summary>
+    /// a {0} destination is not served yet
+    /// </summary>
+    internal static string FormatReplicaSweepJob_NotServedYet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_NotServedYet, arg0);
+
+    /// <summary>
+    /// its replica directory is not there
+    /// </summary>
+    internal static string ReplicaSweepJob_ReplicaDirectoryGone => Get(nameof(ReplicaSweepJob_ReplicaDirectoryGone));
+
+    /// <summary>
+    /// its replica is not there
+    /// </summary>
+    internal static string ReplicaSweepJob_ReplicaGone => Get(nameof(ReplicaSweepJob_ReplicaGone));
+
+    /// <summary>
+    /// that peer's build takes no repair
+    /// </summary>
+    internal static string ReplicaSweepJob_PeerTakesNoRepair => Get(nameof(ReplicaSweepJob_PeerTakesNoRepair));
+
+    /// <summary>
+    /// deep verification found {0} damaged object(s): {1}; each was replaced from a sound copy and re-verified, and the next sync re-checks the destination
+    /// </summary>
+    private static string ReplicaSweepJob_DamageFoundReplaced => Get(nameof(ReplicaSweepJob_DamageFoundReplaced));
+
+    /// <summary>
+    /// deep verification found {0} damaged object(s): {1}; each was replaced from a sound copy and re-verified, and the next sync re-checks the destination
+    /// </summary>
+    internal static string FormatReplicaSweepJob_DamageFoundReplaced(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_DamageFoundReplaced, arg0, arg1);
+
+    /// <summary>
+    /// deep verification found {0} damaged object(s): {1}; {2}
+    /// </summary>
+    private static string ReplicaSweepJob_DamageFoundStanding => Get(nameof(ReplicaSweepJob_DamageFoundStanding));
+
+    /// <summary>
+    /// deep verification found {0} damaged object(s): {1}; {2}
+    /// </summary>
+    internal static string FormatReplicaSweepJob_DamageFoundStanding(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_DamageFoundStanding, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The deep sweep of destination '{0}' of set '{1}' has stopped {2} times in a row at blob {3}, which would not read: {4}. Until it reads, what needs that blob cannot be restored from there.
+    /// </summary>
+    private static string ReplicaSweepJob_StalledAtBlob => Get(nameof(ReplicaSweepJob_StalledAtBlob));
+
+    /// <summary>
+    /// The deep sweep of destination '{0}' of set '{1}' has stopped {2} times in a row at blob {3}, which would not read: {4}. Until it reads, what needs that blob cannot be restored from there.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_StalledAtBlob(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_StalledAtBlob, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// The deep sweep of destination '{0}' of set '{1}' could not read the replica {2} times in a row: {3}. Nothing there is being re-read until it can.
+    /// </summary>
+    private static string ReplicaSweepJob_StalledUnreadable => Get(nameof(ReplicaSweepJob_StalledUnreadable));
+
+    /// <summary>
+    /// The deep sweep of destination '{0}' of set '{1}' could not read the replica {2} times in a row: {3}. Nothing there is being re-read until it can.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_StalledUnreadable(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_StalledUnreadable, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Nothing is known to be altered, and the sweep keeps trying, further apart each time; a device that will not give back a backup's bytes is one to check.
+    /// </summary>
+    internal static string ReplicaSweepJob_StalledNothingAltered => Get(nameof(ReplicaSweepJob_StalledNothingAltered));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' is to be re-read every {2} day(s), but it would not serve the retrieval session this installation reads a peer over ({3}), so nothing there is being re-read. Nothing is known to be wrong with what it holds. Upgrade that peer, or remove the cadence.
+    /// </summary>
+    private static string ReplicaSweepJob_PeerRefusedSession => Get(nameof(ReplicaSweepJob_PeerRefusedSession));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' is to be re-read every {2} day(s), but it would not serve the retrieval session this installation reads a peer over ({3}), so nothing there is being re-read. Nothing is known to be wrong with what it holds. Upgrade that peer, or remove the cadence.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_PeerRefusedSession(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_PeerRefusedSession, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' was found holding {2} object(s) that no longer match what was sealed: {3}.
+    /// </summary>
+    private static string ReplicaSweepJob_FoundHolding => Get(nameof(ReplicaSweepJob_FoundHolding));
+
+    /// <summary>
+    /// destination '{0}' of set '{1}' was found holding {2} object(s) that no longer match what was sealed: {3}.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_FoundHolding(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_FoundHolding, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// Each was replaced from a sound copy ({0}) and re-verified where it landed, so the destination is whole again.
+    /// </summary>
+    private static string ReplicaSweepJob_StoreAllReplaced => Get(nameof(ReplicaSweepJob_StoreAllReplaced));
+
+    /// <summary>
+    /// Each was replaced from a sound copy ({0}) and re-verified where it landed, so the destination is whole again.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_StoreAllReplaced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_StoreAllReplaced, arg0);
+
+    /// <summary>
+    /// {0} were replaced from a sound copy ({1}) and re-verified; {2} could not be, because no sound copy of them could be found ({3}).
+    /// </summary>
+    private static string ReplicaSweepJob_StoreSomeReplaced => Get(nameof(ReplicaSweepJob_StoreSomeReplaced));
+
+    /// <summary>
+    /// {0} were replaced from a sound copy ({1}) and re-verified; {2} could not be, because no sound copy of them could be found ({3}).
+    /// </summary>
+    internal static string FormatReplicaSweepJob_StoreSomeReplaced(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_StoreSomeReplaced, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} could not be replaced, because no sound copy of them could be found ({1}).
+    /// </summary>
+    private static string ReplicaSweepJob_StoreNoneReplaced => Get(nameof(ReplicaSweepJob_StoreNoneReplaced));
+
+    /// <summary>
+    /// {0} could not be replaced, because no sound copy of them could be found ({1}).
+    /// </summary>
+    internal static string FormatReplicaSweepJob_StoreNoneReplaced(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_StoreNoneReplaced, arg0, arg1);
+
+    /// <summary>
+    /// Those bytes cannot be restored from there until they are replaced.
+    /// </summary>
+    internal static string ReplicaSweepJob_StoreCannotRestore => Get(nameof(ReplicaSweepJob_StoreCannotRestore));
+
+    /// <summary>
+    /// The store altered a backup once and may again: check who else holds a key to the bucket, and the provider's object lock or versioning, before counting on it.
+    /// </summary>
+    internal static string ReplicaSweepJob_S3Altered => Get(nameof(ReplicaSweepJob_S3Altered));
+
+    /// <summary>
+    /// The store altered a backup once and may again: check who else holds the account key or a shared access signature for the container, and the account's immutability policies or versioning, before counting on it.
+    /// </summary>
+    internal static string ReplicaSweepJob_AzureAltered => Get(nameof(ReplicaSweepJob_AzureAltered));
+
+    /// <summary>
+    /// Its storage altered a backup once and may again: check the device, the filesystem, and anything else that writes there before counting on it.
+    /// </summary>
+    internal static string ReplicaSweepJob_StorageAltered => Get(nameof(ReplicaSweepJob_StorageAltered));
+
+    /// <summary>
+    /// Each was replaced from a sound copy ({0}), which the peer took because its own check of its copy found it damaged too, and re-verified where it landed, so the replica there is whole again.
+    /// </summary>
+    private static string ReplicaSweepJob_PeerAllReplaced => Get(nameof(ReplicaSweepJob_PeerAllReplaced));
+
+    /// <summary>
+    /// Each was replaced from a sound copy ({0}), which the peer took because its own check of its copy found it damaged too, and re-verified where it landed, so the replica there is whole again.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_PeerAllReplaced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_PeerAllReplaced, arg0);
+
+    /// <summary>
+    /// {0} were replaced from a sound copy ({1}) and re-verified where they landed.
+    /// </summary>
+    private static string ReplicaSweepJob_PeerSomeReplaced => Get(nameof(ReplicaSweepJob_PeerSomeReplaced));
+
+    /// <summary>
+    /// {0} were replaced from a sound copy ({1}) and re-verified where they landed.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_PeerSomeReplaced(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_PeerSomeReplaced, arg0, arg1);
+
+    /// <summary>
+    /// What remains could not be replaced from here ({0}), so those bytes cannot be restored from there until they are gone.
+    /// </summary>
+    private static string ReplicaSweepJob_PeerNotReplaced => Get(nameof(ReplicaSweepJob_PeerNotReplaced));
+
+    /// <summary>
+    /// What remains could not be replaced from here ({0}), so those bytes cannot be restored from there until they are gone.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_PeerNotReplaced(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_PeerNotReplaced, arg0);
+
+    /// <summary>
+    /// A peer's replica cannot be repaired from here — that peer's build takes no repair, and this installation can read what it holds but not replace it — so those bytes cannot be restored from there until they are gone.
+    /// </summary>
+    internal static string ReplicaSweepJob_PeerCannotBeRepaired => Get(nameof(ReplicaSweepJob_PeerCannotBeRepaired));
+
+    /// <summary>
+    /// Ask the owner of that machine to remove them from its replica of repository {0}: {1}; the next sync sends them again whole.
+    /// </summary>
+    private static string ReplicaSweepJob_PeerAskOwner => Get(nameof(ReplicaSweepJob_PeerAskOwner));
+
+    /// <summary>
+    /// Ask the owner of that machine to remove them from its replica of repository {0}: {1}; the next sync sends them again whole.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_PeerAskOwner(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_PeerAskOwner, arg0, arg1);
+
+    /// <summary>
+    /// Its storage altered a backup once and may again.
+    /// </summary>
+    internal static string ReplicaSweepJob_PeerStorageAltered => Get(nameof(ReplicaSweepJob_PeerStorageAltered));
+
+    /// <summary>
+    /// No other copy of the set here holds them sound.
+    /// </summary>
+    internal static string ReplicaSweepJob_NoneSoundHere => Get(nameof(ReplicaSweepJob_NoneSoundHere));
+
+    /// <summary>
+    /// Every one of them is held sound by {0}, which a restore of the set reads them from.
+    /// </summary>
+    private static string ReplicaSweepJob_AllSoundHere => Get(nameof(ReplicaSweepJob_AllSoundHere));
+
+    /// <summary>
+    /// Every one of them is held sound by {0}, which a restore of the set reads them from.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_AllSoundHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_AllSoundHere, arg0);
+
+    /// <summary>
+    /// {0} of them are held sound by {1}; no copy here holds the rest sound.
+    /// </summary>
+    private static string ReplicaSweepJob_SomeSoundHere => Get(nameof(ReplicaSweepJob_SomeSoundHere));
+
+    /// <summary>
+    /// {0} of them are held sound by {1}; no copy here holds the rest sound.
+    /// </summary>
+    internal static string FormatReplicaSweepJob_SomeSoundHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_SomeSoundHere, arg0, arg1);
+
+    /// <summary>
+    /// {0} and {1}
+    /// </summary>
+    private static string ReplicaSweepJob_CopiesAnd => Get(nameof(ReplicaSweepJob_CopiesAnd));
+
+    /// <summary>
+    /// {0} and {1}
+    /// </summary>
+    internal static string FormatReplicaSweepJob_CopiesAnd(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicaSweepJob_CopiesAnd, arg0, arg1);
 }
