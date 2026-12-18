@@ -136,8 +136,11 @@ internal sealed class PeerFilledObjectStore(IObjectStore archive, IObjectStore p
 
     private static bool IsBlob(string key) => key.StartsWith("blobs/", StringComparison.Ordinal);
 
-    private IOException Unanswered(Exception exception) =>
-        new($"peer '{peerName}', which the set's newest backup is read from, stopped answering: {exception.Message}", exception);
+    private IOException Unanswered(Exception exception) => StoppedAnswering(peerName, exception);
+
+    /// <summary>The failure of a peer that stopped part-way, said as the peer's, with what it stopped on.</summary>
+    internal static IOException StoppedAnswering(string peerName, Exception exception) =>
+        new(Strings.FormatPeerFilledObjectStore_StoppedAnswering(peerName, exception.Message), exception);
 
     /// <summary>A peer's read, whose failure part-way is said as the peer's.</summary>
     private sealed class PeerReadStream(Stream inner, PeerFilledObjectStore owner) : Stream

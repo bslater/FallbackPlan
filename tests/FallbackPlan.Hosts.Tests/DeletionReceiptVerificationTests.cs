@@ -60,7 +60,7 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
     {
         using var impostor = PeerKeypair.Generate();
 
-        AssertRejected(Ack(Receipt(), signer: impostor), naming: "sign");
+        AssertRejected(Ack(Receipt(), signer: impostor), reason: "its signature is not the peer's this session was opened to");
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
             SessionId = Enumerable.Repeat((byte)0x23, DeletionReceipt.SessionIdLength).ToArray(),
         };
 
-        AssertRejected(Ack(stale), naming: "session");
+        AssertRejected(Ack(stale), reason: "it names a session other than this one");
     }
 
     [TestMethod]
@@ -84,7 +84,7 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
             RepositoryId = Enumerable.Repeat((byte)0x12, ReplicationOffer.RepositoryIdLength).ToArray(),
         };
 
-        AssertRejected(Ack(elsewhere), naming: "repository");
+        AssertRejected(Ack(elsewhere), reason: "it names a repository other than the one instructed");
     }
 
     [TestMethod]
@@ -93,21 +93,23 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
         using var someoneElse = PeerKeypair.Generate();
         var misaddressed = Receipt() with { CommanderPublicKey = someoneElse.Identity.PublicKey.ToArray() };
 
-        AssertRejected(Ack(misaddressed), naming: "commander");
+        AssertRejected(Ack(misaddressed), reason: "it is addressed to a commander other than this device");
     }
 
     [TestMethod]
     public void AReceiptOverPagesThatWereNotSent_IsRejected()
     {
-        // Same pages, other order: the receipt commits to the instruction as
-        // it was accepted, page by page, and this commander sent it the
-        // other way round.
+        // Same pages in the other order, or one of them alone: the receipt
+        // commits to the instruction as it was accepted, page by page, and
+        // this commander sent both, the other way round.
         var reordered = Receipt() with
         {
             PageDigests = [_pages[1], _pages[0]],
         };
 
-        AssertRejected(Ack(reordered), naming: "page");
+        AssertRejected(Ack(reordered), reason: "it attests 2 page(s) that are not the 2 sent");
+        AssertRejected(
+            Ack(Receipt() with { PageDigests = [_pages[0]] }), reason: "it attests 1 page(s) that are not the 2 sent");
     }
 
     [TestMethod]
@@ -118,13 +120,13 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
             Deleted = ["snapshots/aa/one", "snapshots/aa/never-instructed"],
         };
 
-        AssertRejected(Ack(overreach), naming: "instruct");
+        AssertRejected(Ack(overreach), reason: "it lists 'snapshots/aa/never-instructed', which this commander never instructed");
     }
 
     [TestMethod]
     public void AReceiptWhoseCountDisagreesWithTheAcknowledgement_IsRejected()
     {
-        AssertRejected(Ack(Receipt(), deleted: 5), naming: "count");
+        AssertRejected(Ack(Receipt(), deleted: 5), reason: "its count (2) disagrees with the acknowledgement's (5)");
     }
 
     public void Dispose()
@@ -133,13 +135,12 @@ public sealed class DeletionReceiptVerificationTests : IDisposable
         _commander.Dispose();
     }
 
-    private void AssertRejected(RetentionAck ack, string naming)
+    private void AssertRejected(RetentionAck ack, string reason)
     {
         var (verified, problem) = Verify(ack);
 
         Assert.IsNull(verified, "a receipt that fails a check must not be handed on for filing");
-        Assert.IsNotNull(problem, "a rejected receipt is rejected for a stated reason");
-        Assert.Contains(naming, problem, StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual(reason, problem, "a rejected receipt is rejected for its own reason, in its own words");
     }
 
     /// <summary>An honest receipt: two pages, two of the three instructed keys removed, one never held.</summary>

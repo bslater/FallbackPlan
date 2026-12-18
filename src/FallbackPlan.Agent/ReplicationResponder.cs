@@ -39,17 +39,22 @@ internal static class ReplicationResponder
     /// <param name="Committed">How many objects were committed.</param>
     /// <param name="Termination">Present when the peer announced the peering's end instead of replicating (01 §3).</param>
     /// <param name="RetentionDeleted">Objects deleted under a retention instruction this session (06).</param>
-    /// <param name="ReceiptFilingProblem">
-    /// Why a receipt this session issued — the replication receipt of every
-    /// push ([ADR-0064](../../docs/adr/0064-replication-receipts.md)), the
-    /// deletion receipt of an instruction ([ADR-0063](../../docs/adr/0063-deletion-receipts.md))
-    /// — could not be kept here, or null. The commander was sent it
-    /// regardless: what it attests had already happened, and a receipt the
-    /// destination cannot file is still one the commander can.
+    /// <param name="ReplicationReceiptFilingProblem">
+    /// Why the replication receipt this session issued for its push
+    /// ([ADR-0064](../../docs/adr/0064-replication-receipts.md)) could not
+    /// be kept here, or null. The commander was sent it regardless: what it
+    /// attests had already happened, and a receipt the destination cannot
+    /// file is still one the commander can.
+    /// </param>
+    /// <param name="DeletionReceiptFilingProblem">
+    /// Why the deletion receipt this session issued for an instruction
+    /// ([ADR-0063](../../docs/adr/0063-deletion-receipts.md)) could not be
+    /// kept here, or null, sent to the commander regardless as the
+    /// replication receipt is.
     /// </param>
     public sealed record Outcome(
         string RepositoryId, long Committed, PeeringTermination? Termination = null, long RetentionDeleted = 0,
-        string? ReceiptFilingProblem = null);
+        string? ReplicationReceiptFilingProblem = null, string? DeletionReceiptFilingProblem = null);
 
     /// <summary>
     /// What this side needs to issue a deletion receipt
@@ -273,7 +278,7 @@ internal static class ReplicationResponder
                     }
                     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                     {
-                        replicationFilingProblem = $"replication receipt: {exception.Message}";
+                        replicationFilingProblem = exception.Message;
                     }
                 }
 
@@ -290,13 +295,8 @@ internal static class ReplicationResponder
             return new Outcome(
                 repositoryIdHex, committed,
                 RetentionDeleted: retention.Deleted,
-                ReceiptFilingProblem: (replicationFilingProblem, retention.FilingProblem) switch
-                {
-                    (null, null) => null,
-                    ({ } one, null) => one,
-                    (null, { } two) => $"deletion receipt: {two}",
-                    ({ } one, { } two) => $"{one}; deletion receipt: {two}",
-                });
+                ReplicationReceiptFilingProblem: replicationFilingProblem,
+                DeletionReceiptFilingProblem: retention.FilingProblem);
         }
         catch (PeerProtocolException exception)
         {
@@ -948,8 +948,8 @@ internal static class ReplicationResponder
     /// <c>terms_refused</c> — the quota said yes and the hardware said no,
     /// and the two send the human to different fixes (05 §4).
     /// </summary>
-    private static PeerProtocolException CannotStore(Exception storage) =>
-        new(PeerRefusalReason.StorageExhausted, $"The destination cannot store: {storage.Message}", storage);
+    internal static PeerProtocolException CannotStore(Exception storage) =>
+        new(PeerRefusalReason.StorageExhausted, Strings.FormatReplicationResponder_CannotStore(storage.Message), storage);
 
     /// <summary>An object being received: spooled to a temp file, committed whole (03 §5).</summary>
     private sealed class Incoming : IDisposable

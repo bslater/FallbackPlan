@@ -7020,4 +7020,177 @@ internal static class Strings
     /// </summary>
     internal static string FormatDiagnosticBundle_LeftOut(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, DiagnosticBundle_LeftOut, arg0);
+
+    /// <summary>
+    /// this commander had nothing to verify it against
+    /// </summary>
+    internal static string ReplicationInitiator_NothingToVerifyAgainst => Get(nameof(ReplicationInitiator_NothingToVerifyAgainst));
+
+    /// <summary>
+    /// its signature is not the peer's this session was opened to
+    /// </summary>
+    internal static string ReplicationInitiator_NotThePeersSignature => Get(nameof(ReplicationInitiator_NotThePeersSignature));
+
+    /// <summary>
+    /// it names a session other than this one
+    /// </summary>
+    internal static string ReplicationInitiator_OtherSession => Get(nameof(ReplicationInitiator_OtherSession));
+
+    /// <summary>
+    /// it names a repository other than the one instructed
+    /// </summary>
+    internal static string ReplicationInitiator_OtherRepositoryInstructed => Get(nameof(ReplicationInitiator_OtherRepositoryInstructed));
+
+    /// <summary>
+    /// it names a repository other than the one pushed
+    /// </summary>
+    internal static string ReplicationInitiator_OtherRepositoryPushed => Get(nameof(ReplicationInitiator_OtherRepositoryPushed));
+
+    /// <summary>
+    /// it is addressed to a commander other than this device
+    /// </summary>
+    internal static string ReplicationInitiator_OtherCommander => Get(nameof(ReplicationInitiator_OtherCommander));
+
+    /// <summary>
+    /// it attests {0} page(s) that are not the {1} sent
+    /// </summary>
+    private static string ReplicationInitiator_PagesNotSent => Get(nameof(ReplicationInitiator_PagesNotSent));
+
+    /// <summary>
+    /// it attests {0} page(s) that are not the {1} sent
+    /// </summary>
+    internal static string FormatReplicationInitiator_PagesNotSent(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInitiator_PagesNotSent, arg0, arg1);
+
+    /// <summary>
+    /// its count ({0}) disagrees with the acknowledgement's ({1})
+    /// </summary>
+    private static string ReplicationInitiator_CountDisagrees => Get(nameof(ReplicationInitiator_CountDisagrees));
+
+    /// <summary>
+    /// its count ({0}) disagrees with the acknowledgement's ({1})
+    /// </summary>
+    internal static string FormatReplicationInitiator_CountDisagrees(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInitiator_CountDisagrees, arg0, arg1);
+
+    /// <summary>
+    /// it lists '{0}', which this commander never instructed
+    /// </summary>
+    private static string ReplicationInitiator_NeverInstructed => Get(nameof(ReplicationInitiator_NeverInstructed));
+
+    /// <summary>
+    /// it lists '{0}', which this commander never instructed
+    /// </summary>
+    internal static string FormatReplicationInitiator_NeverInstructed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInitiator_NeverInstructed, arg0);
+
+    /// <summary>
+    /// it lists '{0}', which this commander never sent
+    /// </summary>
+    private static string ReplicationInitiator_NeverSent => Get(nameof(ReplicationInitiator_NeverSent));
+
+    /// <summary>
+    /// it lists '{0}', which this commander never sent
+    /// </summary>
+    internal static string FormatReplicationInitiator_NeverSent(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInitiator_NeverSent, arg0);
+
+    /// <summary>
+    /// it says the replica holds {0} object(s), fewer than the {1} it declared plus the {2} it committed
+    /// </summary>
+    private static string ReplicationInitiator_HeldFewer => Get(nameof(ReplicationInitiator_HeldFewer));
+
+    /// <summary>
+    /// it says the replica holds {0} object(s), fewer than the {1} it declared plus the {2} it committed
+    /// </summary>
+    internal static string FormatReplicationInitiator_HeldFewer(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationInitiator_HeldFewer, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The destination cannot store: {0}
+    /// </summary>
+    private static string ReplicationResponder_CannotStore => Get(nameof(ReplicationResponder_CannotStore));
+
+    /// <summary>
+    /// The destination cannot store: {0}
+    /// </summary>
+    internal static string FormatReplicationResponder_CannotStore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationResponder_CannotStore, arg0);
+
+    /// <summary>
+    /// peer '{0}', which the set's newest backup is read from, stopped answering: {1}
+    /// </summary>
+    private static string PeerFilledObjectStore_StoppedAnswering => Get(nameof(PeerFilledObjectStore_StoppedAnswering));
+
+    /// <summary>
+    /// peer '{0}', which the set's newest backup is read from, stopped answering: {1}
+    /// </summary>
+    internal static string FormatPeerFilledObjectStore_StoppedAnswering(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerFilledObjectStore_StoppedAnswering, arg0, arg1);
+
+    /// <summary>
+    /// Peer destination '{0}': {1}
+    /// </summary>
+    private static string PeerShipStore_Fault => Get(nameof(PeerShipStore_Fault));
+
+    /// <summary>
+    /// Peer destination '{0}': {1}
+    /// </summary>
+    internal static string FormatPeerShipStore_Fault(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerShipStore_Fault, arg0, arg1);
+
+    /// <summary>
+    /// destination '{0}' could not be asked to take a replacement: {1}
+    /// </summary>
+    private static string PeerRepairTarget_Unasked => Get(nameof(PeerRepairTarget_Unasked));
+
+    /// <summary>
+    /// destination '{0}' could not be asked to take a replacement: {1}
+    /// </summary>
+    internal static string FormatPeerRepairTarget_Unasked(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PeerRepairTarget_Unasked, arg0, arg1);
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its own check finds its copy whole, so what it holds is a well-formed blob other than the one sealed under that key, which only the repository's keys can tell
+    /// </summary>
+    private static string PeerRepairTarget_CopyWhole => Get(nameof(PeerRepairTarget_CopyWhole));
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its own check finds its copy whole, so what it holds is a well-formed blob other than the one sealed under that key, which only the repository's keys can tell
+    /// </summary>
+    internal static string FormatPeerRepairTarget_CopyWhole(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerRepairTarget_CopyWhole, arg0);
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its copy is not the length of the blob that was sealed, so nothing left on it says which blob a replacement must be
+    /// </summary>
+    private static string PeerRepairTarget_LengthDiffers => Get(nameof(PeerRepairTarget_LengthDiffers));
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its copy is not the length of the blob that was sealed, so nothing left on it says which blob a replacement must be
+    /// </summary>
+    internal static string FormatPeerRepairTarget_LengthDiffers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerRepairTarget_LengthDiffers, arg0);
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its copy no longer states the locator of the blob that was sealed, so the damage reaches the locator itself
+    /// </summary>
+    private static string PeerRepairTarget_LocatorGone => Get(nameof(PeerRepairTarget_LocatorGone));
+
+    /// <summary>
+    /// destination '{0}' would not take a replacement: its copy no longer states the locator of the blob that was sealed, so the damage reaches the locator itself
+    /// </summary>
+    internal static string FormatPeerRepairTarget_LocatorGone(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerRepairTarget_LocatorGone, arg0);
+
+    /// <summary>
+    /// no pairing matches fingerprint '{0}' — pair with the peer first
+    /// </summary>
+    private static string PeerAddress_NotPaired => Get(nameof(PeerAddress_NotPaired));
+
+    /// <summary>
+    /// no pairing matches fingerprint '{0}' — pair with the peer first
+    /// </summary>
+    internal static string FormatPeerAddress_NotPaired(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerAddress_NotPaired, arg0);
 }

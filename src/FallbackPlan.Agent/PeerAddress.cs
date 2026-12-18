@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -23,6 +24,9 @@ internal static class PeerAddress
     internal sealed record Resolved(
         Protocol.PeerGrantStore Grants, Protocol.PeerGrant Grant, string Host, int Port);
 
+    /// <summary>Why a peer no grant pins cannot be dialled, by the fingerprint its declaration names.</summary>
+    internal static string NotPaired(string? fingerprint) => Strings.FormatPeerAddress_NotPaired(fingerprint);
+
     /// <summary>
     /// Resolves the destination, or says in one sentence why it cannot be
     /// reached as declared.
@@ -44,7 +48,7 @@ internal static class PeerAddress
             string.Equals(candidate.Identity.Fingerprint, destination.Fingerprint, StringComparison.Ordinal));
         if (grant is null)
         {
-            refusal = $"no pairing matches fingerprint '{destination.Fingerprint}' — pair with the peer first";
+            refusal = NotPaired(destination.Fingerprint);
             return false;
         }
 

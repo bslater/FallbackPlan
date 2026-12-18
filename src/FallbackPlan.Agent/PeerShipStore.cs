@@ -700,8 +700,8 @@ internal sealed class PeerShipStore : IObjectStore, IAsyncDisposable
     /// <summary>
     /// Every wire failure in the storage vocabulary the sink's drop rule reads.
     /// </summary>
-    private static IOException Fault(string destinationName, Exception exception) =>
-        new($"Peer destination '{destinationName}': {exception.Message}", exception);
+    internal static IOException Fault(string destinationName, Exception exception) =>
+        new(Strings.FormatPeerShipStore_Fault(destinationName, exception.Message), exception);
 }
 
 /// <summary>

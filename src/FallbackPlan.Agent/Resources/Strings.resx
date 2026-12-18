@@ -2386,4 +2386,61 @@
   <data name="DiagnosticBundle_LeftOut" xml:space="preserve">
     <value>{0} older record(s) left out to keep the bundle small enough to send.</value>
   </data>
+  <data name="ReplicationInitiator_NothingToVerifyAgainst" xml:space="preserve">
+    <value>this commander had nothing to verify it against</value>
+  </data>
+  <data name="ReplicationInitiator_NotThePeersSignature" xml:space="preserve">
+    <value>its signature is not the peer's this session was opened to</value>
+  </data>
+  <data name="ReplicationInitiator_OtherSession" xml:space="preserve">
+    <value>it names a session other than this one</value>
+  </data>
+  <data name="ReplicationInitiator_OtherRepositoryInstructed" xml:space="preserve">
+    <value>it names a repository other than the one instructed</value>
+  </data>
+  <data name="ReplicationInitiator_OtherRepositoryPushed" xml:space="preserve">
+    <value>it names a repository other than the one pushed</value>
+  </data>
+  <data name="ReplicationInitiator_OtherCommander" xml:space="preserve">
+    <value>it is addressed to a commander other than this device</value>
+  </data>
+  <data name="ReplicationInitiator_PagesNotSent" xml:space="preserve">
+    <value>it attests {0} page(s) that are not the {1} sent</value>
+  </data>
+  <data name="ReplicationInitiator_CountDisagrees" xml:space="preserve">
+    <value>its count ({0}) disagrees with the acknowledgement's ({1})</value>
+  </data>
+  <data name="ReplicationInitiator_NeverInstructed" xml:space="preserve">
+    <value>it lists '{0}', which this commander never instructed</value>
+  </data>
+  <data name="ReplicationInitiator_NeverSent" xml:space="preserve">
+    <value>it lists '{0}', which this commander never sent</value>
+  </data>
+  <data name="ReplicationInitiator_HeldFewer" xml:space="preserve">
+    <value>it says the replica holds {0} object(s), fewer than the {1} it declared plus the {2} it committed</value>
+  </data>
+  <data name="ReplicationResponder_CannotStore" xml:space="preserve">
+    <value>The destination cannot store: {0}</value>
+  </data>
+  <data name="PeerFilledObjectStore_StoppedAnswering" xml:space="preserve">
+    <value>peer '{0}', which the set's newest backup is read from, stopped answering: {1}</value>
+  </data>
+  <data name="PeerShipStore_Fault" xml:space="preserve">
+    <value>Peer destination '{0}': {1}</value>
+  </data>
+  <data name="PeerRepairTarget_Unasked" xml:space="preserve">
+    <value>destination '{0}' could not be asked to take a replacement: {1}</value>
+  </data>
+  <data name="PeerRepairTarget_CopyWhole" xml:space="preserve">
+    <value>destination '{0}' would not take a replacement: its own check finds its copy whole, so what it holds is a well-formed blob other than the one sealed under that key, which only the repository's keys can tell</value>
+  </data>
+  <data name="PeerRepairTarget_LengthDiffers" xml:space="preserve">
+    <value>destination '{0}' would not take a replacement: its copy is not the length of the blob that was sealed, so nothing left on it says which blob a replacement must be</value>
+  </data>
+  <data name="PeerRepairTarget_LocatorGone" xml:space="preserve">
+    <value>destination '{0}' would not take a replacement: its copy no longer states the locator of the blob that was sealed, so the damage reaches the locator itself</value>
+  </data>
+  <data name="PeerAddress_NotPaired" xml:space="preserve">
+    <value>no pairing matches fingerprint '{0}' — pair with the peer first</value>
+  </data>
 </root>
