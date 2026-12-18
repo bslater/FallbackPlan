@@ -1301,7 +1301,7 @@
     <value>compaction did not run: {0}</value>
   </data>
   <data name="ServiceCommandHandler_ConflictRestoreWouldNotFit" xml:space="preserve">
-    <value>{0} — the restore would not fit: it {1}</value>
+    <value>{0} — the restore would not fit: {1}</value>
   </data>
   <data name="ServiceCommandHandler_SetHoldsExpiredHistory" xml:space="preserve">
     <value>Set '{0}' holds expired history because destination '{1}' has not received it for longer than the deferral bound — reconnect the destination or remove it, or the set's other destinations keep history its retention would let go (FR-GC-009).</value>

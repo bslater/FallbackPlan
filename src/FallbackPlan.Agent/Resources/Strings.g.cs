@@ -3688,12 +3688,12 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_CompactionDidNotRun, arg0);
 
     /// <summary>
-    /// {0} — the restore would not fit: it {1}
+    /// {0} — the restore would not fit: {1}
     /// </summary>
     private static string ServiceCommandHandler_ConflictRestoreWouldNotFit => Get(nameof(ServiceCommandHandler_ConflictRestoreWouldNotFit));
 
     /// <summary>
-    /// {0} — the restore would not fit: it {1}
+    /// {0} — the restore would not fit: {1}
     /// </summary>
     internal static string FormatServiceCommandHandler_ConflictRestoreWouldNotFit(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, ServiceCommandHandler_ConflictRestoreWouldNotFit, arg0, arg1);

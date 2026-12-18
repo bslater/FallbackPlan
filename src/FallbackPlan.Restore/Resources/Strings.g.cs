@@ -26,4 +26,64 @@ internal static class Strings
     /// A plan's view over the copies only reads.
     /// </summary>
     internal static string FirstHolderStore_ViewOnlyReads => Get(nameof(FirstHolderStore_ViewOnlyReads));
+
+    /// <summary>
+    /// it needs {0} on the volume holding '{1}', which has {2} free
+    /// </summary>
+    private static string RestoreSpaceNeed_VolumeFree => Get(nameof(RestoreSpaceNeed_VolumeFree));
+
+    /// <summary>
+    /// it needs {0} on the volume holding '{1}', which has {2} free
+    /// </summary>
+    internal static string FormatRestoreSpaceNeed_VolumeFree(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreSpaceNeed_VolumeFree, arg0, arg1, arg2);
+
+    /// <summary>
+    /// it needs {0} on the volume holding '{1}', where the free space is unknown
+    /// </summary>
+    private static string RestoreSpaceNeed_VolumeFreeUnknown => Get(nameof(RestoreSpaceNeed_VolumeFreeUnknown));
+
+    /// <summary>
+    /// it needs {0} on the volume holding '{1}', where the free space is unknown
+    /// </summary>
+    internal static string FormatRestoreSpaceNeed_VolumeFreeUnknown(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreSpaceNeed_VolumeFreeUnknown, arg0, arg1);
+
+    /// <summary>
+    /// it needs {0} of working space in '{1}' to assemble its files one at a time, which has {2} free
+    /// </summary>
+    private static string RestoreSpaceNeed_WorkingFree => Get(nameof(RestoreSpaceNeed_WorkingFree));
+
+    /// <summary>
+    /// it needs {0} of working space in '{1}' to assemble its files one at a time, which has {2} free
+    /// </summary>
+    internal static string FormatRestoreSpaceNeed_WorkingFree(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreSpaceNeed_WorkingFree, arg0, arg1, arg2);
+
+    /// <summary>
+    /// it needs {0} of working space in '{1}' to assemble its files one at a time, where the free space is unknown
+    /// </summary>
+    private static string RestoreSpaceNeed_WorkingFreeUnknown => Get(nameof(RestoreSpaceNeed_WorkingFreeUnknown));
+
+    /// <summary>
+    /// it needs {0} of working space in '{1}' to assemble its files one at a time, where the free space is unknown
+    /// </summary>
+    internal static string FormatRestoreSpaceNeed_WorkingFreeUnknown(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreSpaceNeed_WorkingFreeUnknown, arg0, arg1);
+
+    /// <summary>
+    /// The restore would not fit: {0}.
+    /// </summary>
+    private static string RestoreSpaceReport_WouldNotFit => Get(nameof(RestoreSpaceReport_WouldNotFit));
+
+    /// <summary>
+    /// The restore would not fit: {0}.
+    /// </summary>
+    internal static string FormatRestoreSpaceReport_WouldNotFit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreSpaceReport_WouldNotFit, arg0);
+
+    /// <summary>
+    /// The restore fits.
+    /// </summary>
+    internal static string RestoreSpaceReport_Fits => Get(nameof(RestoreSpaceReport_Fits));
 }
