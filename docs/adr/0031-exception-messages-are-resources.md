@@ -237,6 +237,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
     >
     > **Done for the exchange's lines 2026-12** ([Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources)): the 30 are resources, and a retrieval session's name for its peer remains.
   - a store that cannot be opened, a job that waits and a run's result say why;
+
+    > **Done for a job 2026-12** ([Amendment 14](#amendment-14-2026-12--the-account-refusals-and-a-jobs-reasons-are-resources)): why a job waits, was held, never started or was suspended is resources, with the account refusals no list here named. A store that cannot be opened and a run's result remain.
   - five files compose phrases that others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -359,6 +361,33 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
+
+  > **Done for the jobs 2026-12** ([Amendment 14](#amendment-14-2026-12--the-account-refusals-and-a-jobs-reasons-are-resources)): their reasons are resources, with the account refusals.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 14 (2026-12) — the account refusals and a job's reasons are resources
+
+**What was found.** The account service refuses an operation in a sentence for each outcome its store gives, and the queue says why a job waits, was held, never started or was suspended. A count of pending changes also says why it was not made. `ArchitectureTests/AgentWordsTests` named four files as owed, with 22 worded literals: `Agent/AuthenticatingService` (11), `Agent/Scheduler` (7), `Agent/PendingChangesBoard` (3) and `Agent/JobScheduler` (1). None of [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources)'s lists named the account service, though the test owed it. Three places were not words a person reads as they stood:
+
+- Two of the account refusals were each one sentence written as two literals.
+- The row for a run a set's full walk started joined the clause "its full walk fell due" to the run's own words with a semicolon, in the code.
+- The description a queued count of changes carries, "count changes" and the set's name, reaches only the log.
+
+**Decision.** The account refusals and a job's reasons are resources, and `ArchitectureTests/AgentWordsTests` owes these four files nothing.
+
+**What moved.** The 22 literals became 18 entries, so the agent's resx went from 817 entries to 835. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each outcome is refused in a sentence of its own.** A wrong password and a throttled one share one sentence, as before, so the answer tells a guesser nothing. The lengths a name and a password must keep are holes.
+- **A reason stands as one whole clause.** Each is taken where a pass's row, a journal entry or a count leaves a hole. What it names is in a hole of its own: the window as it was written, the job, or when the window opens.
+- **The time a window opens is the same in every culture.** It is the invariant universal stamp, formatted before it reaches the clause, so a culture with another calendar reads the same time.
+- **The run's own words follow the full walk's clause as a hole.** The row is one resource with the run's words after the semicolon, and the clause alone where the run gave none.
+- **A description only the log reads is a label.** The queued count's description is now `count-changes` and the set's name, as the job's id is, beside the `backup` and `sync` labels the other jobs carry.
+- **Each choice is held by its whole words.** `Hosts.Tests/AccountRefusalsTests` reads each outcome's sentence and the reason it is refused under, and that a wrong password and a throttled one read the same. `Hosts.Tests/JobReasonsTests` reads each reason a job and a count give, and when a window opens under a culture with another calendar. `Hosts.Tests/BackgroundWindowTests` now reads that a capture parked when the window shuts gives the hold's own reason, where it read only the words "background window". Twenty-four mutants put back a fault each: one outcome's sentence for another's, a wrong password said apart from a throttled one, a length, a window, a job or the run's words left out, a window's opening swapped with its name or stamped in another form, the full walk's clause dropped from its row, one reason for another, or words written back inline. Twenty-three failed a test, the hold's reason said as the shut window's only once the window test read the reason's own words. The one left stamps when a window opens in the reader's culture: the universal stamp is the same invariant Gregorian pattern whatever culture formats it, so the two read alike.
+
+**What remains, and why this record stays Partly built.**
+
+- **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores and runs that say why, and the five files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -380,3 +409,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 11: the diagnostic bundle's 29 literals moved to the agent's resx, each README paragraph one resource broken into lines where it is written, and the log's line in its list given whole clauses, held by `Hosts.Tests/BundleReadmeTests`; `ArchitectureTests/AgentWordsTests` owes the bundle nothing |
 | 2026-12 | Accepted | Amendment 12: the peer exchange's 31 reasons in six files moved to the agent's resx, a repair refusal naming its destination in a hole and the responder's two filing problems carried apart for the log's own templates, held by `Hosts.Tests/ExchangeReasonsTests` and the receipt checks read whole; the exchange's lines remain |
 | 2026-12 | Accepted | Amendment 13: the peer exchange's 30 lines in three files moved to the agent's resx, the redeemed invite's notice one of three sentences by role and the ended peering's one of four by what it gave, held by `Hosts.Tests/PairingSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
+| 2026-12 | Accepted | Amendment 14: the account refusals and a job's reasons, 22 literals in four files, moved to the agent's resx, a window's opening stamped invariantly and the full walk's row one resource with the run's words in a hole, held by `Hosts.Tests/AccountRefusalsTests` and `Hosts.Tests/JobReasonsTests`; the queued count's log-only description is a job-kind label; `ArchitectureTests/AgentWordsTests` owes the four files nothing |

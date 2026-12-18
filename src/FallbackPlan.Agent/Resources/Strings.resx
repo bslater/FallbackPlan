@@ -2506,4 +2506,58 @@
   <data name="ReplicaReattribution_ClaimedNotice" xml:space="preserve">
     <value>'{0}' ({1}) proved it holds the owner's passphrase and claimed replica {2}, which was stored here for {3}. It can read the replica now; it cannot delete from it until you acknowledge the claim itself, from the console or with the agent's `acknowledge-claim` verb. Acknowledging this notice only dismisses it. If you were not expecting a claim, the passphrase may be in the wrong hands: leave the claim unacknowledged and end the pairing with '{0}'.</value>
   </data>
+  <data name="AuthenticatingService_NoSuchUser" xml:space="preserve">
+    <value>No account by that name.</value>
+  </data>
+  <data name="AuthenticatingService_NameTaken" xml:space="preserve">
+    <value>An account by that name already exists.</value>
+  </data>
+  <data name="AuthenticatingService_NameRefused" xml:space="preserve">
+    <value>An account name must be 1 to {0} characters with no spaces and no control characters — one that could carry a line break could forge a log line.</value>
+  </data>
+  <data name="AuthenticatingService_PasswordRefused" xml:space="preserve">
+    <value>A password must be at least {0} characters, with an uppercase letter, two digits and a special character.</value>
+  </data>
+  <data name="AuthenticatingService_PasswordNotAccepted" xml:space="preserve">
+    <value>That password was not accepted.</value>
+  </data>
+  <data name="AuthenticatingService_OwnerIsPermanent" xml:space="preserve">
+    <value>The owner cannot be removed (FR-USR-004) — an installation with no permanent account would have nobody who could not be locked out of it.</value>
+  </data>
+  <data name="AuthenticatingService_NotPermitted" xml:space="preserve">
+    <value>Only the owner may manage accounts (FR-USR-004).</value>
+  </data>
+  <data name="AuthenticatingService_AccountOperationRefused" xml:space="preserve">
+    <value>The account operation was refused.</value>
+  </data>
+  <data name="Scheduler_HeldOutsideWindow" xml:space="preserve">
+    <value>held outside the background window {0}</value>
+  </data>
+  <data name="Scheduler_StillQueuedOrRunning" xml:space="preserve">
+    <value>job {0} is still queued or running</value>
+  </data>
+  <data name="Scheduler_WindowShut" xml:space="preserve">
+    <value>the background window {0} is shut; it opens {1}</value>
+  </data>
+  <data name="Scheduler_FullWalkFellDue" xml:space="preserve">
+    <value>its full walk fell due</value>
+  </data>
+  <data name="Scheduler_FullWalkFellDueThen" xml:space="preserve">
+    <value>its full walk fell due; {0}</value>
+  </data>
+  <data name="Scheduler_CancelledBeforeStart" xml:space="preserve">
+    <value>cancelled before it started</value>
+  </data>
+  <data name="Scheduler_StoppedBeforeStart" xml:space="preserve">
+    <value>the service stopped before it started</value>
+  </data>
+  <data name="JobScheduler_Preempted" xml:space="preserve">
+    <value>suspended for a higher-priority run</value>
+  </data>
+  <data name="PendingChangesBoard_NoBackupYet" xml:space="preserve">
+    <value>the set has no backup yet</value>
+  </data>
+  <data name="PendingChangesBoard_FailuresUnread" xml:space="preserve">
+    <value>its last backup's failures would not read</value>
+  </data>
 </root>

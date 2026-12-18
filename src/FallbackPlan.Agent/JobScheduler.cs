@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Domain.Jobs;
 using Microsoft.Extensions.Logging;
@@ -630,7 +631,8 @@ public sealed class JobScheduler : IAsyncDisposable
         _stopping.Dispose();
     }
 
-    private const string PreemptedReason = "suspended for a higher-priority run";
+    /// <summary>Why a run is parked for a higher-priority one.</summary>
+    internal static string PreemptedReason => Strings.JobScheduler_Preempted;
 
     private SemaphoreSlim Pending(JobLane lane) => lane switch
     {

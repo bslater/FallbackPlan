@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Domain.Jobs;
@@ -147,7 +148,7 @@ public static class Scheduler
             // is what answers "why did my backup stop at ten".
             var held = await runtime.Queue
                 .HoldBackgroundAsync(
-                    $"held outside the background window {configured!.Text}", cancellationToken)
+                    HeldOutsideWindow(configured!.Text), cancellationToken)
                 .ConfigureAwait(false);
             if (held > 0 && pass.IsEnabled(LogLevel.Information))
             {
@@ -189,8 +190,7 @@ public static class Scheduler
             // per-set outcome row and skips the call.
             if (LiveBackupOf(runtime, set.Id) is { } live)
             {
-                outcomes.Add(new AgentSetOutcome(
-                    set.Name, "already-running", $"job {live.Id} is still queued or running"));
+                outcomes.Add(new AgentSetOutcome(set.Name, "already-running", StillQueuedOrRunning(live.Id)));
                 continue;
             }
 
@@ -203,7 +203,7 @@ public static class Scheduler
                 outcomes.Add(new AgentSetOutcome(
                     set.Name,
                     "outside-window",
-                    $"the background window {window!.Text} is shut; it opens {window.NextOpen(now):u}"));
+                    WindowShut(window!.Text, window.NextOpen(now))));
                 continue;
             }
 
@@ -325,7 +325,7 @@ public static class Scheduler
         ServiceRuntime runtime, BackupSetConfiguration set, DateTimeOffset now, bool userInitiated)
     {
         var outcome = await Enqueue(runtime, set, now, userInitiated, walkInFull: true).ConfigureAwait(false);
-        return outcome with { Detail = outcome.Detail is { } detail ? $"{FullWalkFellDue}; {detail}" : FullWalkFellDue };
+        return outcome with { Detail = outcome.Detail is { } detail ? FullWalkFellDueThen(detail) : FullWalkFellDue };
     }
 
     /// <summary>Awaits <paramref name="phase"/>, then lets go of the token it ran under.</summary>
@@ -774,19 +774,40 @@ public static class Scheduler
         Math.Min((ulong)runtime.Options.PollSeconds * (1UL << Math.Min(consecutiveFailures, 6)), 3_600UL) * 1_000UL;
 
     /// <summary>
-    /// What a pass's row for a set says, ahead of the run's own words, where
-    /// the set's full walk started the run (ADR-0189 Amendment 6).
+    /// What a pass's row for a set says where the set's full walk started the
+    /// run and the run gave no words of its own (ADR-0189 Amendment 6).
     /// </summary>
-    internal const string FullWalkFellDue = "its full walk fell due";
+    internal static string FullWalkFellDue => Strings.Scheduler_FullWalkFellDue;
 
     /// <summary>What a backup's journal row says when it was cancelled before a worker reached it.</summary>
-    internal const string CancelledBeforeStart = "cancelled before it started";
+    internal static string CancelledBeforeStart => Strings.Scheduler_CancelledBeforeStart;
 
     /// <summary>
     /// Why a backup the stopping queue never started, or one asked of a queue
     /// that had stopped, did not run (ADR-0029 Amendment 7).
     /// </summary>
-    internal const string StoppedBeforeStart = "the service stopped before it started";
+    internal static string StoppedBeforeStart => Strings.Scheduler_StoppedBeforeStart;
+
+    /// <summary>The reason a background job is held while the window is shut, naming the window as configured.</summary>
+    /// <param name="window">The window as it was written.</param>
+    internal static string HeldOutsideWindow(string window) => Strings.FormatScheduler_HeldOutsideWindow(window);
+
+    /// <summary>Why a set's run is not begun again while one is queued or running.</summary>
+    /// <param name="jobId">The job already queued or running.</param>
+    internal static string StillQueuedOrRunning(string jobId) => Strings.FormatScheduler_StillQueuedOrRunning(jobId);
+
+    /// <summary>
+    /// Why a set that is due is held: the window is shut, and when it opens,
+    /// as the invariant universal stamp in every culture.
+    /// </summary>
+    /// <param name="window">The window as it was written.</param>
+    /// <param name="opens">When it next opens.</param>
+    internal static string WindowShut(string window, DateTimeOffset opens) =>
+        Strings.FormatScheduler_WindowShut(window, opens.ToString("u", CultureInfo.InvariantCulture));
+
+    /// <summary>What a pass's row for a set says where the set's full walk started the run, ahead of the run's own words.</summary>
+    /// <param name="detail">The run's own words.</param>
+    internal static string FullWalkFellDueThen(string detail) => Strings.FormatScheduler_FullWalkFellDueThen(detail);
 
     /// <summary>
     /// Queues one set's backup and hands back a task that completes when it
@@ -838,8 +859,7 @@ public static class Scheduler
                     runtime.SetSettings.RequestFollowUp(set.Id, live.Id);
                 }
 
-                return Task.FromResult(new BackupOutcome(
-                    set.Name, "already-running", $"job {live.Id} is still queued or running"));
+                return Task.FromResult(new BackupOutcome(set.Name, "already-running", StillQueuedOrRunning(live.Id)));
             }
 
             var job = runtime.Jobs.Begin(set.Id, (ulong)now.ToUnixTimeMilliseconds());

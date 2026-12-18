@@ -185,8 +185,10 @@ public sealed class BackgroundWindowTests : IDisposable
         // And the journal says WHY in the words a person reads the next
         // morning. A row saying "suspended for a higher-priority run" would
         // send them looking for a run that never existed.
+        // It is the hold's own reason, not the one a set held from starting
+        // gives, which says when the window opens.
         Assert.IsNotNull(parked.Detail);
-        Assert.Contains("background window", parked.Detail, StringComparison.Ordinal);
+        Assert.StartsWith("held outside the background window ", parked.Detail, StringComparison.Ordinal);
 
         WriteConfiguration(OpenWindow);
         await Scheduler.RunPassAsync(runtime, DateTimeOffset.Now, Timeout);

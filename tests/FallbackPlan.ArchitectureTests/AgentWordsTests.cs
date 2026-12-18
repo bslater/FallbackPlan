@@ -32,18 +32,14 @@ public sealed partial class AgentWordsTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Owed = new(StringComparer.Ordinal)
     {
-        ["AuthenticatingService.cs"] = (11, "an account refusal is composed here"),
         ["BackupRunner.cs"] = (7, "a run's result line is composed here"),
         ["ChangeHints.cs"] = (7, "why a walk goes in full is composed here"),
         ["CircularCapture.cs"] = (6, "a capture of the service's own files is described here"),
         ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
         ["DestinationProbe.cs"] = (14, "a probe's outcome is composed here"),
         ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
-        ["JobScheduler.cs"] = (1, "a preempted run's reason"),
         ["NewBackupProof.cs"] = (1, "its phrase names a backup inside another's sentence"),
         ["PeerRetrievalClient.cs"] = (1, "a peer exchange's reason"),
-        ["PendingChangesBoard.cs"] = (3, "why a count goes unmade"),
-        ["Scheduler.cs"] = (7, "why a job waits or was held"),
         ["SmtpMailer.cs"] = (1, "a mail refusal"),
         ["StoreComposition.cs"] = (9, "why a store cannot be opened"),
         ["StoreWriteBehind.cs"] = (3, "its phrases are joined into a run's result"),
