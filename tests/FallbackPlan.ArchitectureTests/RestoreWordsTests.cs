@@ -27,7 +27,6 @@ public sealed class RestoreWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["RestoreMetadata.cs"] = 74,
     };
 
     [TestMethod]

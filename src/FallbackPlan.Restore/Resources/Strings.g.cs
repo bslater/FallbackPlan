@@ -543,4 +543,521 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestoreExecutor_NothingWritten(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RestoreExecutor_NothingWritten, arg0);
+
+    /// <summary>
+    /// Ownership captured on {0} will not be applied, so they will belong to the account running the restore; applying it needs root or CAP_CHOWN.
+    /// </summary>
+    private static string RestoreMetadata_Ownership => Get(nameof(RestoreMetadata_Ownership));
+
+    /// <summary>
+    /// Ownership captured on {0} will not be applied, so they will belong to the account running the restore; applying it needs root or CAP_CHOWN.
+    /// </summary>
+    internal static string FormatRestoreMetadata_Ownership(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_Ownership, arg0);
+
+    /// <summary>
+    /// Ownership captured on {0} names an account or group this machine does not have; that part of it will not be applied.
+    /// </summary>
+    private static string RestoreMetadata_UnknownAccounts => Get(nameof(RestoreMetadata_UnknownAccounts));
+
+    /// <summary>
+    /// Ownership captured on {0} names an account or group this machine does not have; that part of it will not be applied.
+    /// </summary>
+    internal static string FormatRestoreMetadata_UnknownAccounts(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_UnknownAccounts, arg0);
+
+    /// <summary>
+    /// Permissions captured on {0} will lose a set-user-id or set-group-id bit, because the owner or group the bit goes with will not be given back.
+    /// </summary>
+    private static string RestoreMetadata_SetIdBits => Get(nameof(RestoreMetadata_SetIdBits));
+
+    /// <summary>
+    /// Permissions captured on {0} will lose a set-user-id or set-group-id bit, because the owner or group the bit goes with will not be given back.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SetIdBits(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SetIdBits, arg0);
+
+    /// <summary>
+    /// Permissions captured on {0} will not be applied; this target gives every symlink the same permissions and has no call that changes them.
+    /// </summary>
+    private static string RestoreMetadata_SymlinkPermissions => Get(nameof(RestoreMetadata_SymlinkPermissions));
+
+    /// <summary>
+    /// Permissions captured on {0} will not be applied; this target gives every symlink the same permissions and has no call that changes them.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SymlinkPermissions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SymlinkPermissions, arg0);
+
+    /// <summary>
+    /// Security descriptors captured on {0} will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_SecurityDescriptors => Get(nameof(RestoreMetadata_SecurityDescriptors));
+
+    /// <summary>
+    /// Security descriptors captured on {0} will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SecurityDescriptors(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SecurityDescriptors, arg0);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know, so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_SecurityDescriptorAccounts => Get(nameof(RestoreMetadata_SecurityDescriptorAccounts));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know, so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SecurityDescriptorAccounts(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SecurityDescriptorAccounts, arg0);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name an owner the account running the restore may not give: giving it needs SeRestorePrivilege, which the account does not hold. Their access control lists will be applied; their owner and group will not, so they will belong to that account.
+    /// </summary>
+    private static string RestoreMetadata_SecurityDescriptorOwners => Get(nameof(RestoreMetadata_SecurityDescriptorOwners));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name an owner the account running the restore may not give: giving it needs SeRestorePrivilege, which the account does not hold. Their access control lists will be applied; their owner and group will not, so they will belong to that account.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SecurityDescriptorOwners(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SecurityDescriptorOwners, arg0);
+
+    /// <summary>
+    /// Security descriptors captured on {0} carry an audit list the account running the restore may not write: writing it needs SeSecurityPrivilege, which the account does not hold. Their audit lists will not be applied; the rest of each will be, unless another line says otherwise.
+    /// </summary>
+    private static string RestoreMetadata_SecurityDescriptorAuditLists => Get(nameof(RestoreMetadata_SecurityDescriptorAuditLists));
+
+    /// <summary>
+    /// Security descriptors captured on {0} carry an audit list the account running the restore may not write: writing it needs SeSecurityPrivilege, which the account does not hold. Their audit lists will not be applied; the rest of each will be, unless another line says otherwise.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SecurityDescriptorAuditLists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SecurityDescriptorAuditLists, arg0);
+
+    /// <summary>
+    /// Security descriptors captured on {0} carry an audit list naming accounts this machine does not know, so their audit lists will not be applied; the rest of each will be, unless another line says otherwise.
+    /// </summary>
+    private static string RestoreMetadata_SecurityDescriptorAuditAccounts => Get(nameof(RestoreMetadata_SecurityDescriptorAuditAccounts));
+
+    /// <summary>
+    /// Security descriptors captured on {0} carry an audit list naming accounts this machine does not know, so their audit lists will not be applied; the rest of each will be, unless another line says otherwise.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SecurityDescriptorAuditAccounts(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SecurityDescriptorAuditAccounts, arg0);
+
+    /// <summary>
+    /// Extended attributes captured on {0} will not be written back.
+    /// </summary>
+    private static string RestoreMetadata_ExtendedAttributes => Get(nameof(RestoreMetadata_ExtendedAttributes));
+
+    /// <summary>
+    /// Extended attributes captured on {0} will not be written back.
+    /// </summary>
+    internal static string FormatRestoreMetadata_ExtendedAttributes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_ExtendedAttributes, arg0);
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number, and this installation did not capture them; a number may belong to another account here, so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_NumberedAcls => Get(nameof(RestoreMetadata_NumberedAcls));
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number, and this installation did not capture them; a number may belong to another account here, so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_NumberedAcls(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_NumberedAcls, arg0);
+
+    /// <summary>
+    /// Access control lists captured on {0} will not be applied, because this target keeps no POSIX access control lists; the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_PosixAcls => Get(nameof(RestoreMetadata_PosixAcls));
+
+    /// <summary>
+    /// Access control lists captured on {0} will not be applied, because this target keeps no POSIX access control lists; the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_PosixAcls(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_PosixAcls, arg0);
+
+    /// <summary>
+    /// Extended attributes in the security and trusted namespaces, captured on {0}, will not be applied; writing them needs root.
+    /// </summary>
+    private static string RestoreMetadata_PrivilegedAttributes => Get(nameof(RestoreMetadata_PrivilegedAttributes));
+
+    /// <summary>
+    /// Extended attributes in the security and trusted namespaces, captured on {0}, will not be applied; writing them needs root.
+    /// </summary>
+    internal static string FormatRestoreMetadata_PrivilegedAttributes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_PrivilegedAttributes, arg0);
+
+    /// <summary>
+    /// Extended attributes in Linux's security and trusted namespaces, and POSIX access control lists, captured on {0}, will not be kept as streams: only Linux's kernel reads them. Their files' other attributes will be.
+    /// </summary>
+    private static string RestoreMetadata_KernelAttributes => Get(nameof(RestoreMetadata_KernelAttributes));
+
+    /// <summary>
+    /// Extended attributes in Linux's security and trusted namespaces, and POSIX access control lists, captured on {0}, will not be kept as streams: only Linux's kernel reads them. Their files' other attributes will be.
+    /// </summary>
+    internal static string FormatRestoreMetadata_KernelAttributes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_KernelAttributes, arg0);
+
+    /// <summary>
+    /// Extended attributes captured on {0} include one whose name no stream may have, or whose name the file's own stream or another of its attributes already has as Windows compares names; it will not be kept as a stream. Their files' other attributes will be.
+    /// </summary>
+    private static string RestoreMetadata_AttributeStreamNames => Get(nameof(RestoreMetadata_AttributeStreamNames));
+
+    /// <summary>
+    /// Extended attributes captured on {0} include one whose name no stream may have, or whose name the file's own stream or another of its attributes already has as Windows compares names; it will not be kept as a stream. Their files' other attributes will be.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AttributeStreamNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AttributeStreamNames, arg0);
+
+    /// <summary>
+    /// Extended attributes captured on {0} will not all be applied; Linux keeps no user-namespace attribute and no access control list on a symlink.
+    /// </summary>
+    private static string RestoreMetadata_SymlinkAttributes => Get(nameof(RestoreMetadata_SymlinkAttributes));
+
+    /// <summary>
+    /// Extended attributes captured on {0} will not all be applied; Linux keeps no user-namespace attribute and no access control list on a symlink.
+    /// </summary>
+    internal static string FormatRestoreMetadata_SymlinkAttributes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_SymlinkAttributes, arg0);
+
+    /// <summary>
+    /// Creation times captured on {0} will not be applied; this target cannot set them.
+    /// </summary>
+    private static string RestoreMetadata_CreationTimes => Get(nameof(RestoreMetadata_CreationTimes));
+
+    /// <summary>
+    /// Creation times captured on {0} will not be applied; this target cannot set them.
+    /// </summary>
+    internal static string FormatRestoreMetadata_CreationTimes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CreationTimes, arg0);
+
+    /// <summary>
+    /// File attributes (read-only, hidden, system, archive) captured on {0} will not be applied.
+    /// </summary>
+    private static string RestoreMetadata_FileAttributes => Get(nameof(RestoreMetadata_FileAttributes));
+
+    /// <summary>
+    /// File attributes (read-only, hidden, system, archive) captured on {0} will not be applied.
+    /// </summary>
+    internal static string FormatRestoreMetadata_FileAttributes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_FileAttributes, arg0);
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one whose name no stream may be written under: joined to the file's path, it would name another file or the file itself. That stream will not be written, and the file will be restored degraded.
+    /// </summary>
+    private static string RestoreMetadata_AlternateStreamNames => Get(nameof(RestoreMetadata_AlternateStreamNames));
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one whose name no stream may be written under: joined to the file's path, it would name another file or the file itself. That stream will not be written, and the file will be restored degraded.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AlternateStreamNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AlternateStreamNames, arg0);
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one with no name in the user namespace, the only one Linux gives a file's own attributes, so it will not be kept as an attribute, and the file will be restored degraded.
+    /// </summary>
+    private static string RestoreMetadata_AlternateStreamAttributeNames => Get(nameof(RestoreMetadata_AlternateStreamAttributeNames));
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one with no name in the user namespace, the only one Linux gives a file's own attributes, so it will not be kept as an attribute, and the file will be restored degraded.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AlternateStreamAttributeNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AlternateStreamAttributeNames, arg0);
+
+    /// <summary>
+    /// Symlinks cannot be created on this target; {0} will be reported as skipped.
+    /// </summary>
+    private static string RestoreMetadata_Symlinks => Get(nameof(RestoreMetadata_Symlinks));
+
+    /// <summary>
+    /// Symlinks cannot be created on this target; {0} will be reported as skipped.
+    /// </summary>
+    internal static string FormatRestoreMetadata_Symlinks(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_Symlinks, arg0);
+
+    /// <summary>
+    /// {0} captured as Windows junctions will be made as symbolic links to the same path: this target makes no junction.
+    /// </summary>
+    private static string RestoreMetadata_Junctions => Get(nameof(RestoreMetadata_Junctions));
+
+    /// <summary>
+    /// {0} captured as Windows junctions will be made as symbolic links to the same path: this target makes no junction.
+    /// </summary>
+    internal static string FormatRestoreMetadata_Junctions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_Junctions, arg0);
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one larger than this target takes in an attribute ({1}), so it will not be kept as an attribute, and the file will be restored degraded.
+    /// </summary>
+    private static string RestoreMetadata_AlternateStreamAttributeSizes => Get(nameof(RestoreMetadata_AlternateStreamAttributeSizes));
+
+    /// <summary>
+    /// Alternate streams captured on {0} include one larger than this target takes in an attribute ({1}), so it will not be kept as an attribute, and the file will be restored degraded.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AlternateStreamAttributeSizes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AlternateStreamAttributeSizes, arg0, arg1);
+
+    /// <summary>
+    /// File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will.
+    /// </summary>
+    private static string RestoreMetadata_UnsetFileAttributes => Get(nameof(RestoreMetadata_UnsetFileAttributes));
+
+    /// <summary>
+    /// File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will.
+    /// </summary>
+    internal static string FormatRestoreMetadata_UnsetFileAttributes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_UnsetFileAttributes, arg0, arg1);
+
+    /// <summary>
+    /// File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will, and so will compression.
+    /// </summary>
+    private static string RestoreMetadata_UnsetFileAttributesButCompression => Get(nameof(RestoreMetadata_UnsetFileAttributesButCompression));
+
+    /// <summary>
+    /// File attributes captured on {0} include bits no restore sets: {1}. Those will not be applied; the read-only, hidden, system, archive and not-content-indexed bits will, and so will compression.
+    /// </summary>
+    internal static string FormatRestoreMetadata_UnsetFileAttributesButCompression(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_UnsetFileAttributesButCompression, arg0, arg1);
+
+    /// <summary>
+    /// File flags captured on {0} will not be applied: {1}. This target does not set them.
+    /// </summary>
+    private static string RestoreMetadata_FileFlags => Get(nameof(RestoreMetadata_FileFlags));
+
+    /// <summary>
+    /// File flags captured on {0} will not be applied: {1}. This target does not set them.
+    /// </summary>
+    internal static string FormatRestoreMetadata_FileFlags(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_FileFlags, arg0, arg1);
+
+    /// <summary>
+    /// File flags captured on {0} will not be applied: {1}. This target does not set them; setting immutable and append-only needs root or CAP_LINUX_IMMUTABLE, which the account running the restore does not hold.
+    /// </summary>
+    private static string RestoreMetadata_FileFlagsNeedPrivilege => Get(nameof(RestoreMetadata_FileFlagsNeedPrivilege));
+
+    /// <summary>
+    /// File flags captured on {0} will not be applied: {1}. This target does not set them; setting immutable and append-only needs root or CAP_LINUX_IMMUTABLE, which the account running the restore does not hold.
+    /// </summary>
+    internal static string FormatRestoreMetadata_FileFlagsNeedPrivilege(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_FileFlagsNeedPrivilege, arg0, arg1);
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number that their folders do not name ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_AclUnnamed => Get(nameof(RestoreMetadata_AclUnnamed));
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number that their folders do not name ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AclUnnamed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AclUnnamed, arg0, arg1);
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts this machine does not have ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_AclUnresolved => Get(nameof(RestoreMetadata_AclUnresolved));
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts this machine does not have ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AclUnresolved(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AclUnresolved, arg0, arg1);
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_AclShared => Get(nameof(RestoreMetadata_AclShared));
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AclShared(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AclShared, arg0, arg1);
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number, and their folders' names for them could not be used ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    private static string RestoreMetadata_AclNamesUnread => Get(nameof(RestoreMetadata_AclNamesUnread));
+
+    /// <summary>
+    /// Access control lists captured on {0} name accounts by number, and their folders' names for them could not be used ({1}), so they will not be applied, and the group keeps no more access than the lists gave it.
+    /// </summary>
+    internal static string FormatRestoreMetadata_AclNamesUnread(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_AclNamesUnread, arg0, arg1);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know that their folders do not name ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_DescriptorUnnamed => Get(nameof(RestoreMetadata_DescriptorUnnamed));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know that their folders do not name ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_DescriptorUnnamed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_DescriptorUnnamed, arg0, arg1);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not have ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_DescriptorUnresolved => Get(nameof(RestoreMetadata_DescriptorUnresolved));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not have ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_DescriptorUnresolved(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_DescriptorUnresolved, arg0, arg1);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_DescriptorShared => Get(nameof(RestoreMetadata_DescriptorShared));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts that are one account on this machine ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_DescriptorShared(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_DescriptorShared, arg0, arg1);
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know, and their folders' names for them could not be used ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    private static string RestoreMetadata_DescriptorNamesUnread => Get(nameof(RestoreMetadata_DescriptorNamesUnread));
+
+    /// <summary>
+    /// Security descriptors captured on {0} name accounts this machine does not know, and their folders' names for them could not be used ({1}), so they will not be applied; they will take the permissions of the folder they land in.
+    /// </summary>
+    internal static string FormatRestoreMetadata_DescriptorNamesUnread(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_DescriptorNamesUnread, arg0, arg1);
+
+    /// <summary>
+    /// Security descriptors captured on {0} will not be applied, and the folder they take their access from ({1}) gives them access their own did not, to {2}.
+    /// </summary>
+    private static string RestoreMetadata_WiderAccess => Get(nameof(RestoreMetadata_WiderAccess));
+
+    /// <summary>
+    /// Security descriptors captured on {0} will not be applied, and the folder they take their access from ({1}) gives them access their own did not, to {2}.
+    /// </summary>
+    internal static string FormatRestoreMetadata_WiderAccess(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_WiderAccess, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} not applied to {1} item(s)
+    /// </summary>
+    private static string RestoreMetadata_NotApplied => Get(nameof(RestoreMetadata_NotApplied));
+
+    /// <summary>
+    /// {0} not applied to {1} item(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_NotApplied(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_NotApplied, arg0, arg1);
+
+    /// <summary>
+    /// {0} not applied to {1} item(s); applying ownership needs root or CAP_CHOWN
+    /// </summary>
+    private static string RestoreMetadata_NotAppliedOwnership => Get(nameof(RestoreMetadata_NotAppliedOwnership));
+
+    /// <summary>
+    /// {0} not applied to {1} item(s); applying ownership needs root or CAP_CHOWN
+    /// </summary>
+    internal static string FormatRestoreMetadata_NotAppliedOwnership(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_NotAppliedOwnership, arg0, arg1);
+
+    /// <summary>
+    /// a name of at most {0} bytes
+    /// </summary>
+    private static string RestoreMetadata_NameLimit => Get(nameof(RestoreMetadata_NameLimit));
+
+    /// <summary>
+    /// a name of at most {0} bytes
+    /// </summary>
+    internal static string FormatRestoreMetadata_NameLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_NameLimit, arg0);
+
+    /// <summary>
+    /// a value of at most {0} bytes
+    /// </summary>
+    private static string RestoreMetadata_ValueLimit => Get(nameof(RestoreMetadata_ValueLimit));
+
+    /// <summary>
+    /// a value of at most {0} bytes
+    /// </summary>
+    internal static string FormatRestoreMetadata_ValueLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_ValueLimit, arg0);
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    private static string RestoreMetadata_CountFiles => Get(nameof(RestoreMetadata_CountFiles));
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountFiles, arg0);
+
+    /// <summary>
+    /// {0} folder(s)
+    /// </summary>
+    private static string RestoreMetadata_CountFolders => Get(nameof(RestoreMetadata_CountFolders));
+
+    /// <summary>
+    /// {0} folder(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountFolders(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountFolders, arg0);
+
+    /// <summary>
+    /// {0} symlink(s)
+    /// </summary>
+    private static string RestoreMetadata_CountLinks => Get(nameof(RestoreMetadata_CountLinks));
+
+    /// <summary>
+    /// {0} symlink(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountLinks(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountLinks, arg0);
+
+    /// <summary>
+    /// {0} file(s) and {1} folder(s)
+    /// </summary>
+    private static string RestoreMetadata_CountFilesFolders => Get(nameof(RestoreMetadata_CountFilesFolders));
+
+    /// <summary>
+    /// {0} file(s) and {1} folder(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountFilesFolders(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountFilesFolders, arg0, arg1);
+
+    /// <summary>
+    /// {0} file(s) and {1} symlink(s)
+    /// </summary>
+    private static string RestoreMetadata_CountFilesLinks => Get(nameof(RestoreMetadata_CountFilesLinks));
+
+    /// <summary>
+    /// {0} file(s) and {1} symlink(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountFilesLinks(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountFilesLinks, arg0, arg1);
+
+    /// <summary>
+    /// {0} folder(s) and {1} symlink(s)
+    /// </summary>
+    private static string RestoreMetadata_CountFoldersLinks => Get(nameof(RestoreMetadata_CountFoldersLinks));
+
+    /// <summary>
+    /// {0} folder(s) and {1} symlink(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountFoldersLinks(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountFoldersLinks, arg0, arg1);
+
+    /// <summary>
+    /// {0} file(s), {1} folder(s) and {2} symlink(s)
+    /// </summary>
+    private static string RestoreMetadata_CountAll => Get(nameof(RestoreMetadata_CountAll));
+
+    /// <summary>
+    /// {0} file(s), {1} folder(s) and {2} symlink(s)
+    /// </summary>
+    internal static string FormatRestoreMetadata_CountAll(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreMetadata_CountAll, arg0, arg1, arg2);
 }

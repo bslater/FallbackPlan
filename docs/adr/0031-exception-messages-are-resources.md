@@ -817,6 +817,52 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 **What remains, and why this record stays Partly built.**
 
 - **The restore project's other words**, in the one file `ArchitectureTests/RestoreWordsTests` names as owed: what did not come back to a restored entry, 74 literals in `Restore/RestoreMetadata`.
+
+  > **Done 2026-12** ([Amendment 29](#amendment-29-2026-12--what-a-restore-plan-says-a-target-cannot-keep-of-captured-metadata-is-resources-and-the-restore-project-owes-nothing)): what a restore plan says a target cannot keep of captured metadata is resources, and the restore project owes nothing.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 29 (2026-12) — what a restore plan says a target cannot keep of captured metadata is resources, and the restore project owes nothing
+
+**What was found.** `Restore/RestoreMetadata` (74 worded literals) was the last file `ArchitectureTests/RestoreWordsTests` named as owed. It gives the plan's lines of what a target cannot keep of captured metadata: ownership, permissions, security descriptors, access control lists, extended attributes, creation times, file attributes and flags, alternate streams, symlinks and junctions. It also gives the line for what a restore would open wider, and the run's summary of what it did not apply. Four things were built in code:
+
+- **A line's count** was joined from "file(s)", "folder(s)" and "symlink(s)" with commas and "and". The scanner did not count that phrase, because none of its literals holds two words.
+- **A translation's reason** was a phrase set in the middle of the sentence of the access control lists' line and of the security descriptors' line.
+- **Two lines added a clause where it held:** compression where the target sets it, and what setting immutable and append-only needs.
+- **The summary of what a run did not apply** added what ownership needs where it applies.
+
+**Decision.** Each line is a whole sentence of the restore project's own:
+
+- **A translation's line** is one sentence for each reason, four for access control lists and four for descriptors.
+- **Each line with a clause that may hold** is one sentence with it and one without.
+- **A line's count** is one of seven whole phrases, for each mix of files, folders and symlinks. The line takes it in a hole where it said it before. A sentence for each count would be seven for each of some thirty lines.
+- **The names a line lists**, and an attribute's limits, are parted by commas in the code, as names are.
+- **Each count** is written in the invariant form, as before.
+
+`ArchitectureTests/RestoreWordsTests` owes nothing.
+
+**What moved.** The 74 literals, and the count's three words, became 47 entries in the restore project's resx, which went from 60 to 107: 2 066 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests` reads, from plans over items whose facts it states:
+  - each of the seven count phrases;
+  - each line a target that keeps nothing brings about on any platform;
+  - each line with a clause that may hold, with it and without;
+  - what a restore would open wider, for files, for folders and for both;
+  - what a run did not apply, with ownership's need and without.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/RestoreWordsTests` naming the 74 literals once the file left its list. Seventeen mutants put back a fault each:
+  - one count said as another, or two counts the other way round;
+  - a clause always said or never;
+  - one line said as another;
+  - names or a count said wrongly;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+- **What no test brings about on every platform is moved as it was.** These are the lines of ownership and permissions a POSIX target applies, the translation and audit lines a Windows target's accounts decide, the lines of access control lists and attributes Linux's namespaces decide, and an attribute's limits. Each is one resource with the same words, read by the restore metadata tests where their platform runs them.
+
+**What remains, and why this record stays Partly built.**
+
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -854,3 +900,4 @@ The file also says why a whole run wrote nothing, and that a kept receipt file h
 | 2026-12 | Accepted | Amendment 26: a set's status warnings and a row's reasons, 25 literals and a state's three words, moved to the application project's resx as 31 whole sentences and clauses, a proof past its bound one sentence for each kind, held by `Application.Tests/StatusSentencesTests`; `ArchitectureTests/ApplicationWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 27: what a restore plan refuses and declares, why a folder's account names go unused, an earlier version's folder and a plan's unread failures, 20 literals in four files, moved to the restore project's resx as 19 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestorePlanSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the four files nothing, 108 left in two |
 | 2026-12 | Accepted | Amendment 28: what a restore receipt says of an item it could not restore as captured, why a whole run wrote nothing and a kept receipt that holds none, 34 literals, moved to the restore project's resx as 26 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RestoreItemSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes the file nothing, 74 left in one |
+| 2026-12 | Accepted | Amendment 29: what a restore plan says a target cannot keep of captured metadata, what a restore would open wider and what a run did not apply, 74 literals and a count's three words, moved to the restore project's resx as 47 whole sentences and phrases, a translation's line one sentence for each reason and a line's count one of seven phrases, held by `Repository.Tests/EndToEnd/RestoreMetadataSentencesTests`; `ArchitectureTests/RestoreWordsTests` owes nothing |
