@@ -97,4 +97,43 @@
   <data name="SegmentSize_OutOfRange" xml:space="preserve">
     <value>A fixed-v1 segment size must be a power of two between 64 KiB and 64 MiB (specification 09 §2.2).</value>
   </data>
+  <data name="RestorePaths_EmptyPath" xml:space="preserve">
+    <value>the manifest names an empty path</value>
+  </data>
+  <data name="RestorePaths_NotOnWindows" xml:space="preserve">
+    <value>the manifest path component cannot be made on Windows: {0}</value>
+  </data>
+  <data name="RestorePaths_OutsideRoot" xml:space="preserve">
+    <value>the path resolves outside the restore root</value>
+  </data>
+  <data name="RestorePaths_LinkLeavesRoot" xml:space="preserve">
+    <value>the path traverses a symlink that leaves the restore root</value>
+  </data>
+  <data name="RestorePaths_EmptyComponent" xml:space="preserve">
+    <value>the manifest path has an empty component</value>
+  </data>
+  <data name="RestorePaths_DotComponent" xml:space="preserve">
+    <value>the manifest path contains a '{0}' component</value>
+  </data>
+  <data name="RestorePaths_Nul" xml:space="preserve">
+    <value>the manifest path contains a NUL</value>
+  </data>
+  <data name="RestorePaths_Separator" xml:space="preserve">
+    <value>the manifest path component contains a separator or drive marker</value>
+  </data>
+  <data name="RestorePaths_Rooted" xml:space="preserve">
+    <value>the manifest path component is rooted</value>
+  </data>
+  <data name="RestorePaths_TooLongForWindows" xml:space="preserve">
+    <value>the name is longer than the {0} UTF-16 units Windows allows in one component</value>
+  </data>
+  <data name="RestorePaths_WindowsCharacter" xml:space="preserve">
+    <value>the name holds a character Windows refuses in a name</value>
+  </data>
+  <data name="RestorePaths_TrailingSpaceOrPeriod" xml:space="preserve">
+    <value>the name ends in a space or a period, which Windows strips</value>
+  </data>
+  <data name="RestorePaths_DeviceName" xml:space="preserve">
+    <value>the name is reserved for a device on Windows</value>
+  </data>
 </root>

@@ -169,4 +169,87 @@ internal static class Strings
     /// A fixed-v1 segment size must be a power of two between 64 KiB and 64 MiB (specification 09 §2.2).
     /// </summary>
     internal static string SegmentSize_OutOfRange => Get(nameof(SegmentSize_OutOfRange));
+
+    /// <summary>
+    /// the manifest names an empty path
+    /// </summary>
+    internal static string RestorePaths_EmptyPath => Get(nameof(RestorePaths_EmptyPath));
+
+    /// <summary>
+    /// the manifest path component cannot be made on Windows: {0}
+    /// </summary>
+    private static string RestorePaths_NotOnWindows => Get(nameof(RestorePaths_NotOnWindows));
+
+    /// <summary>
+    /// the manifest path component cannot be made on Windows: {0}
+    /// </summary>
+    internal static string FormatRestorePaths_NotOnWindows(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePaths_NotOnWindows, arg0);
+
+    /// <summary>
+    /// the path resolves outside the restore root
+    /// </summary>
+    internal static string RestorePaths_OutsideRoot => Get(nameof(RestorePaths_OutsideRoot));
+
+    /// <summary>
+    /// the path traverses a symlink that leaves the restore root
+    /// </summary>
+    internal static string RestorePaths_LinkLeavesRoot => Get(nameof(RestorePaths_LinkLeavesRoot));
+
+    /// <summary>
+    /// the manifest path has an empty component
+    /// </summary>
+    internal static string RestorePaths_EmptyComponent => Get(nameof(RestorePaths_EmptyComponent));
+
+    /// <summary>
+    /// the manifest path contains a '{0}' component
+    /// </summary>
+    private static string RestorePaths_DotComponent => Get(nameof(RestorePaths_DotComponent));
+
+    /// <summary>
+    /// the manifest path contains a '{0}' component
+    /// </summary>
+    internal static string FormatRestorePaths_DotComponent(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePaths_DotComponent, arg0);
+
+    /// <summary>
+    /// the manifest path contains a NUL
+    /// </summary>
+    internal static string RestorePaths_Nul => Get(nameof(RestorePaths_Nul));
+
+    /// <summary>
+    /// the manifest path component contains a separator or drive marker
+    /// </summary>
+    internal static string RestorePaths_Separator => Get(nameof(RestorePaths_Separator));
+
+    /// <summary>
+    /// the manifest path component is rooted
+    /// </summary>
+    internal static string RestorePaths_Rooted => Get(nameof(RestorePaths_Rooted));
+
+    /// <summary>
+    /// the name is longer than the {0} UTF-16 units Windows allows in one component
+    /// </summary>
+    private static string RestorePaths_TooLongForWindows => Get(nameof(RestorePaths_TooLongForWindows));
+
+    /// <summary>
+    /// the name is longer than the {0} UTF-16 units Windows allows in one component
+    /// </summary>
+    internal static string FormatRestorePaths_TooLongForWindows(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePaths_TooLongForWindows, arg0);
+
+    /// <summary>
+    /// the name holds a character Windows refuses in a name
+    /// </summary>
+    internal static string RestorePaths_WindowsCharacter => Get(nameof(RestorePaths_WindowsCharacter));
+
+    /// <summary>
+    /// the name ends in a space or a period, which Windows strips
+    /// </summary>
+    internal static string RestorePaths_TrailingSpaceOrPeriod => Get(nameof(RestorePaths_TrailingSpaceOrPeriod));
+
+    /// <summary>
+    /// the name is reserved for a device on Windows
+    /// </summary>
+    internal static string RestorePaths_DeviceName => Get(nameof(RestorePaths_DeviceName));
 }
