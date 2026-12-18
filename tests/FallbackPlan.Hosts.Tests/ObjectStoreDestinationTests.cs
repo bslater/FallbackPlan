@@ -468,6 +468,9 @@ public abstract class ObjectStoreDestinationTests : IAsyncDisposable
         await StoreCredentialAsync(runtime);
         var line = await ProbeAsync(runtime);
 
+        // A bucket and a container are each named as their kind is.
+        Assert.EndsWith(
+            DestinationProbe.ObjectStoreReached(runtime.Configuration.FindDestination("cloud")!), line, StringComparison.Ordinal);
         Assert.Contains("the credential is taken", line, StringComparison.Ordinal);
         Assert.IsNotEmpty(Store.Listings, "the probe asked the store");
         Assert.IsEmpty(Store.KeysIn(Namespace), "a probe leaves nothing there");

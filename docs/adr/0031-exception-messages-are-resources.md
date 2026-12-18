@@ -239,7 +239,11 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   - a store that cannot be opened, a job that waits and a run's result say why;
 
     > **Done for a job 2026-12** ([Amendment 14](#amendment-14-2026-12--the-account-refusals-and-a-jobs-reasons-are-resources)): why a job waits, was held, never started or was suspended is resources, with the account refusals no list here named. A store that cannot be opened and a run's result remain.
+    >
+    > **Done for a store 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): why a store cannot be opened is resources, with what a probe found, which no list here named. A run's result remains.
   - five files compose phrases that others' sentences take whole.
+
+    > **Done for a run's blobs 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): what a run's blobs did is whole sentences, and four files remain.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Amendment 9 (2026-12) — a drill's words are resources
@@ -388,6 +392,33 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores and runs that say why, and the five files that compose phrases others' sentences take whole.
+
+  > **Done for the stores 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): why a store cannot be opened is resources, and what a run's blobs did is whole sentences.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 15 (2026-12) — a destination's probe and a store's opening are resources
+
+**What was found.** A probe of a destination says what it found. A local path may be a file, missing, or refuse a write. A peer may be reached or not, and an object store reached, not reached or not serving. An object store says why it cannot be opened: no credential its kind can use, or a shared access signature past its expiry. A run's write-behind says, as the run ends, how many of its blobs went up as the run went. `ArchitectureTests/AgentWordsTests` named three files as owed, with 26 worded literals: `Agent/DestinationProbe` (14), `Agent/StoreComposition` (9) and `Agent/StoreWriteBehind` (3). None of [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources)'s lists named the probe, though the test owed it. Four places were not whole sentences:
+
+- An object store was named by one phrase, its bucket and endpoint or its container and account, dropped into three of the probe's sentences.
+- A peer that lends a bound and one that lends none were one sentence, with a clause added in the code.
+- A store with no credential was one sentence, with the credential its kind lacks dropped in as a phrase.
+- The blobs that found no room were a clause added to the write-behind's sentence, which took two forms.
+
+**Decision.** What a probe found, why a store cannot be opened and how far a run's write-behind got are resources, and `ArchitectureTests/AgentWordsTests` owes these three files nothing.
+
+**What moved.** The 26 literals became 23 entries, so the agent's resx went from 835 entries to 858. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A bucket and a container are named in sentences of their own.** Each of the three sentences that named an object store is now one sentence for a bucket and one for a container. The phrase that named a store in words is gone.
+- **Each case is a sentence of its own.** A peer that lends a bound and one that lends none each have a sentence. So do a store with no access key and one with no account key or signature. The write-behind has four: it sent to the end or stopped, with or without blobs that found no room.
+- **A reason from elsewhere stays a hole after a colon:** why a write was refused, why a peer or a store was not reached or did not serve, a peer's or a store's refusal, and why a write-behind stopped.
+- **When a signature lapsed is the same in every culture.** It is the universal time, formatted invariantly before it reaches the sentence, as the lapse watch's notice already was.
+- **Each choice is held by its whole words.** `Hosts.Tests/DestinationProbeSentencesTests` reads what a peer reached says it lends, and each object-store sentence for a bucket and for a container. It reads each missing credential, and a lapsed signature's time given in another zone and under a culture with another calendar. It reads the write-behind's four endings. Thirty-three mutants put back a fault each. They put one kind's or one case's sentence for another's, left out or swapped a bound, a reason, a name, an address or a count, stamped a lapsed signature in the reader's culture, in another form or in its own zone, or wrote words back inline. Twenty-seven failed a test at once. Five put back a fault where the probe or the run calls a sentence, and the tests there read too little: a kind not yet served named no kind, a peer's bound was dropped, an unreachable peer's reason was dropped, a container was named as a bucket, and the blobs that found no room were passed as those offered. Each failed once those tests read the whole words. `Hosts.Tests/DestinationVerificationTests` now probes a peer whose grant lends a bound, and reads that a reason follows an unreachable peer's address. The object-store probe test reads its kind's sentence, for a bucket and a container alike. `Hosts.Tests/StoreBesideAPeerTests` reads that every blob offered went up and none lacked room, and `Hosts.Tests/DestinationOfflineWarningTests` probes a kind not yet served. The last, a store's refusal with no reason, did not build as first written. Rewritten, it failed the refused-credential tests already there.
+
+**What remains, and why this record stays Partly built.**
+
+- **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the runs that say why, and the four files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -410,3 +441,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 12: the peer exchange's 31 reasons in six files moved to the agent's resx, a repair refusal naming its destination in a hole and the responder's two filing problems carried apart for the log's own templates, held by `Hosts.Tests/ExchangeReasonsTests` and the receipt checks read whole; the exchange's lines remain |
 | 2026-12 | Accepted | Amendment 13: the peer exchange's 30 lines in three files moved to the agent's resx, the redeemed invite's notice one of three sentences by role and the ended peering's one of four by what it gave, held by `Hosts.Tests/PairingSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 14: the account refusals and a job's reasons, 22 literals in four files, moved to the agent's resx, a window's opening stamped invariantly and the full walk's row one resource with the run's words in a hole, held by `Hosts.Tests/AccountRefusalsTests` and `Hosts.Tests/JobReasonsTests`; the queued count's log-only description is a job-kind label; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
+| 2026-12 | Accepted | Amendment 15: what a probe found, why a store cannot be opened and how far a run's write-behind got, 26 literals in three files, moved to the agent's resx, an object store named in a sentence for each kind and a lapsed signature's time stamped invariantly in universal time, held by `Hosts.Tests/DestinationProbeSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |

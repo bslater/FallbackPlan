@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Threading.Channels;
 using FallbackPlan.Agent.Resources;
 using FallbackPlan.Domain.Diagnostics;
@@ -114,24 +113,23 @@ internal sealed class StoreWriteBehind : IDisposable
         await _ending.CancelAsync().ConfigureAwait(false);
         await _sending.ConfigureAwait(false);
 
-        var sent = Volatile.Read(ref _sent);
-        var offered = Volatile.Read(ref _offered);
-        var left = Volatile.Read(ref _left);
-        var noRoom = left > 0
-            ? string.Format(
-                CultureInfo.InvariantCulture,
-                "; {0} found no room on this machine to wait in", left)
-            : string.Empty;
-        return _stoppedBecause is { } reason
-            ? string.Format(
-                CultureInfo.InvariantCulture,
-                "the run stopped sending its blobs on to it after {0} of {1}: {2}{3}; the sync that follows sends the rest, and the snapshot",
-                sent, offered, reason, noRoom)
-            : string.Format(
-                CultureInfo.InvariantCulture,
-                "{0} of the {1} blob(s) the run wrote went up as the run went{2}; the sync that follows sends the rest, and the snapshot",
-                sent, offered, noRoom);
+        return Finished(
+            Volatile.Read(ref _sent), Volatile.Read(ref _offered), Volatile.Read(ref _left), _stoppedBecause);
     }
+
+    /// <summary>What a write-behind that has ended says it did, in a sentence for each case.</summary>
+    /// <param name="sent">The blobs it sent.</param>
+    /// <param name="offered">The blobs the run offered it.</param>
+    /// <param name="left">The blobs that found no room to wait in.</param>
+    /// <param name="stoppedBecause">Why it stopped sending, or null when it sent until the run ended.</param>
+    internal static string Finished(int sent, int offered, int left, string? stoppedBecause) =>
+        (stoppedBecause, left > 0) switch
+        {
+            (null, false) => Strings.FormatStoreWriteBehind_WentUp(sent, offered),
+            (null, true) => Strings.FormatStoreWriteBehind_WentUpNoRoom(sent, offered, left),
+            ({ } reason, false) => Strings.FormatStoreWriteBehind_Stopped(sent, offered, reason),
+            ({ } reason, true) => Strings.FormatStoreWriteBehind_StoppedNoRoom(sent, offered, reason, left),
+        };
 
     /// <inheritdoc />
     /// <remarks>After <see cref="FinishAsync"/>, which is what ends the sending.</remarks>
