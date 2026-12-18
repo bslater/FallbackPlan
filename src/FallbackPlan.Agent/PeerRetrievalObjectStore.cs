@@ -187,7 +187,11 @@ internal sealed class PeerRetrievalObjectStore(IRetrievalSession client) : IObje
     {
         ThrowHelper.ThrowIfNull(options);
         return ListingContract.HeldToKeyOrder(
-            ListAsSentAsync(prefix, options, cancellationToken), options, client.Peer, cancellationToken);
+            ListAsSentAsync(prefix, options, cancellationToken),
+            options,
+            (key, previous) => Strings.FormatPeerRetrievalObjectStore_OutOfKeyOrder(
+                client.Destination, client.Address, key, previous),
+            cancellationToken);
     }
 
     /// <summary>The peer's pages, chained, as it sends them.</summary>

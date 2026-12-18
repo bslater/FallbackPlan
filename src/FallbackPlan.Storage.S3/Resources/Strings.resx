@@ -103,4 +103,7 @@
   <data name="S3ObjectStore_BodyEndedEarly" xml:space="preserve">
     <value>The S3-compatible store's answer ended before the object it was sending did.</value>
   </data>
+  <data name="S3ObjectStore_OutOfKeyOrder" xml:space="preserve">
+    <value>The bucket '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.</value>
+  </data>
 </root>

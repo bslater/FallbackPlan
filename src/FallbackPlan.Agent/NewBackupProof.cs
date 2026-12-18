@@ -147,6 +147,8 @@ internal static class NewBackupProof
     /// it was taken, in UTC, and the start of its identity, which tells apart
     /// two backups of the same minute. A backup the catalogue no longer holds,
     /// or cannot be read for, is named by the identity its record key carries.
+    /// The name has no words of its own: each sentence that names a backup
+    /// says the word itself (ADR-0031 Amendment 17).
     /// </summary>
     /// <param name="archive">The set's archive.</param>
     /// <param name="set">The set.</param>
@@ -169,7 +171,7 @@ internal static class NewBackupProof
                     var id = Convert.ToHexStringLower(row.SnapshotId.Span);
                     return string.Create(
                         CultureInfo.InvariantCulture,
-                        $"the backup of {DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(row.CapturedAt, long.MaxValue)):yyyy-MM-dd HH:mm} UTC ({id[..8]})");
+                        $"{DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(row.CapturedAt, long.MaxValue)):yyyy-MM-dd HH:mm} UTC ({id[..8]})");
                 }
             }
         }
@@ -179,7 +181,7 @@ internal static class NewBackupProof
             // names the backup by its key rather than hiding the failure.
         }
 
-        return $"backup {IdentityOf(key)}";
+        return IdentityOf(key);
     }
 
     /// <summary>

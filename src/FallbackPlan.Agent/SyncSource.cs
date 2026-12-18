@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Protocol;
@@ -153,13 +154,28 @@ internal sealed class SyncSource : IAsyncDisposable
             return new SyncSource(archive.Store, refusal: null, peer: null, provesContent: false);
         }
 
-        var held = string.Join(" and ", whole.Select(holder => $"'{holder.Name}'"));
-        var why = unanswered.Count > 0 ? $" ({string.Join("; ", unanswered)})" : string.Empty;
-        return new SyncSource(
-            store: null,
-            $"the set's newest backup is held whole only at {held}, which could not be read{why}; "
-            + "this destination is brought current from there once it answers",
-            peer: null);
+        return new SyncSource(store: null, HeldElsewhere([.. whole.Select(holder => holder.Name)], unanswered), peer: null);
+    }
+
+    /// <summary>
+    /// Why a destination is left behind where the set's newest backup is held
+    /// whole only at <paramref name="holders"/>, none of which could be read:
+    /// one whole clause for one holder or several, with the reasons the peers
+    /// among them gave or without.
+    /// </summary>
+    /// <param name="holders">The destinations that hold it whole, by name.</param>
+    /// <param name="unanswered">Each peer among them that did not answer, with its reason.</param>
+    internal static string HeldElsewhere(IReadOnlyList<string> holders, IReadOnlyList<string> unanswered)
+    {
+        var held = string.Join("', '", holders);
+        var why = string.Join("; ", unanswered);
+        return (holders.Count > 1, unanswered.Count > 0) switch
+        {
+            (false, false) => Strings.FormatSyncSource_HeldOnlyAt(held),
+            (false, true) => Strings.FormatSyncSource_HeldOnlyAtBecause(held, why),
+            (true, false) => Strings.FormatSyncSource_HeldOnlyAtSeveral(held),
+            (true, true) => Strings.FormatSyncSource_HeldOnlyAtSeveralBecause(held, why),
+        };
     }
 
     /// <summary>

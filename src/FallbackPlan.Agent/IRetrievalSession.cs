@@ -8,8 +8,11 @@ namespace FallbackPlan.Agent;
 /// </summary>
 internal interface IRetrievalSession
 {
-    /// <summary>The peer, as a message names it to a person.</summary>
-    string Peer { get; }
+    /// <summary>The destination the peer is configured as.</summary>
+    string Destination { get; }
+
+    /// <summary>The address dialled for the peer, its host and port.</summary>
+    string Address { get; }
 
     /// <summary>One page of the replica's listing, of the keys under <paramref name="prefix"/> after <paramref name="after"/>.</summary>
     /// <param name="prefix">The prefix listed.</param>

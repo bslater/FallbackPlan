@@ -5510,45 +5510,45 @@ internal static class Strings
     internal static string FanOut_CopyMayBeDamaged => Get(nameof(FanOut_CopyMayBeDamaged));
 
     /// <summary>
-    /// '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}
+    /// '{0}' belongs to the backup {1}, which is not proven here; the newest backup proven here is {2}
     /// </summary>
     private static string FanOut_BelongsNotProvenNewestProven => Get(nameof(FanOut_BelongsNotProvenNewestProven));
 
     /// <summary>
-    /// '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}
+    /// '{0}' belongs to the backup {1}, which is not proven here; the newest backup proven here is {2}
     /// </summary>
     internal static string FormatFanOut_BelongsNotProvenNewestProven(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, FanOut_BelongsNotProvenNewestProven, arg0, arg1, arg2);
 
     /// <summary>
-    /// '{0}' belongs to {1}, which is not proven here; no backup is proven here yet
+    /// '{0}' belongs to the backup {1}, which is not proven here; no backup is proven here yet
     /// </summary>
     private static string FanOut_BelongsNotProvenNoneProven => Get(nameof(FanOut_BelongsNotProvenNoneProven));
 
     /// <summary>
-    /// '{0}' belongs to {1}, which is not proven here; no backup is proven here yet
+    /// '{0}' belongs to the backup {1}, which is not proven here; no backup is proven here yet
     /// </summary>
     internal static string FormatFanOut_BelongsNotProvenNoneProven(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, FanOut_BelongsNotProvenNoneProven, arg0, arg1);
 
     /// <summary>
-    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}.
+    /// Of the backup under proof there, '{0}' belongs to the backup {1}, which is not proven here; the newest backup proven here is {2}.
     /// </summary>
     private static string FanOut_OfTheBackupUnderProofNewestProven => Get(nameof(FanOut_OfTheBackupUnderProofNewestProven));
 
     /// <summary>
-    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; the newest backup proven here is {2}.
+    /// Of the backup under proof there, '{0}' belongs to the backup {1}, which is not proven here; the newest backup proven here is {2}.
     /// </summary>
     internal static string FormatFanOut_OfTheBackupUnderProofNewestProven(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, FanOut_OfTheBackupUnderProofNewestProven, arg0, arg1, arg2);
 
     /// <summary>
-    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; no backup is proven here yet.
+    /// Of the backup under proof there, '{0}' belongs to the backup {1}, which is not proven here; no backup is proven here yet.
     /// </summary>
     private static string FanOut_OfTheBackupUnderProofNoneProven => Get(nameof(FanOut_OfTheBackupUnderProofNoneProven));
 
     /// <summary>
-    /// Of the backup under proof there, '{0}' belongs to {1}, which is not proven here; no backup is proven here yet.
+    /// Of the backup under proof there, '{0}' belongs to the backup {1}, which is not proven here; no backup is proven here yet.
     /// </summary>
     internal static string FormatFanOut_OfTheBackupUnderProofNoneProven(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, FanOut_OfTheBackupUnderProofNoneProven, arg0, arg1);
@@ -7963,4 +7963,70 @@ internal static class Strings
     /// cancelled by request
     /// </summary>
     internal static string BackupRunner_Cancelled => Get(nameof(BackupRunner_Cancelled));
+
+    /// <summary>
+    /// The peer '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    private static string PeerRetrievalObjectStore_OutOfKeyOrder => Get(nameof(PeerRetrievalObjectStore_OutOfKeyOrder));
+
+    /// <summary>
+    /// The peer '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    internal static string FormatPeerRetrievalObjectStore_OutOfKeyOrder(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, PeerRetrievalObjectStore_OutOfKeyOrder, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// '{0}' refused the sender '{1}': {2}
+    /// </summary>
+    private static string SmtpMailer_SenderRefused => Get(nameof(SmtpMailer_SenderRefused));
+
+    /// <summary>
+    /// '{0}' refused the sender '{1}': {2}
+    /// </summary>
+    internal static string FormatSmtpMailer_SenderRefused(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, SmtpMailer_SenderRefused, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', which could not be read; this destination is brought current from there once it answers
+    /// </summary>
+    private static string SyncSource_HeldOnlyAt => Get(nameof(SyncSource_HeldOnlyAt));
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', which could not be read; this destination is brought current from there once it answers
+    /// </summary>
+    internal static string FormatSyncSource_HeldOnlyAt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SyncSource_HeldOnlyAt, arg0);
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', which could not be read ({1}); this destination is brought current from there once it answers
+    /// </summary>
+    private static string SyncSource_HeldOnlyAtBecause => Get(nameof(SyncSource_HeldOnlyAtBecause));
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', which could not be read ({1}); this destination is brought current from there once it answers
+    /// </summary>
+    internal static string FormatSyncSource_HeldOnlyAtBecause(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SyncSource_HeldOnlyAtBecause, arg0, arg1);
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', none of which could be read; this destination is brought current from one of them once it answers
+    /// </summary>
+    private static string SyncSource_HeldOnlyAtSeveral => Get(nameof(SyncSource_HeldOnlyAtSeveral));
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', none of which could be read; this destination is brought current from one of them once it answers
+    /// </summary>
+    internal static string FormatSyncSource_HeldOnlyAtSeveral(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SyncSource_HeldOnlyAtSeveral, arg0);
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', none of which could be read ({1}); this destination is brought current from one of them once it answers
+    /// </summary>
+    private static string SyncSource_HeldOnlyAtSeveralBecause => Get(nameof(SyncSource_HeldOnlyAtSeveralBecause));
+
+    /// <summary>
+    /// the set's newest backup is held whole only at '{0}', none of which could be read ({1}); this destination is brought current from one of them once it answers
+    /// </summary>
+    internal static string FormatSyncSource_HeldOnlyAtSeveralBecause(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SyncSource_HeldOnlyAtSeveralBecause, arg0, arg1);
 }

@@ -113,6 +113,20 @@ public sealed class SmtpMailerTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ARefusedSender_IsNamed_InTheServersWords()
+    {
+        await using var server = FakeSmtpServer.Start();
+        server.RefusingMail = true;
+
+        var refusal = await Assert.ThrowsExactlyAsync<EmailNotSentException>(() => SendAsync(server, Email(server)));
+
+        Assert.AreEqual(
+            "'localhost' refused the sender 'backups@example.org': 452 4.3.1 Insufficient system storage",
+            refusal.Message);
+        Assert.IsEmpty(server.Messages);
+    }
+
+    [TestMethod]
     public async Task AServerRefusingAtItsGreeting_IsSaidToHaveRefused_InItsWords()
     {
         await using var server = FakeSmtpServer.Start(greeting: "554 5.3.2 Not accepting mail now");
@@ -120,6 +134,18 @@ public sealed class SmtpMailerTests : IDisposable
         var refusal = await Assert.ThrowsExactlyAsync<EmailNotSentException>(() => SendAsync(server, Email(server)));
 
         Assert.AreEqual("'localhost' refused greeting: 554 5.3.2 Not accepting mail now", refusal.Message);
+        Assert.IsEmpty(server.Messages);
+    }
+
+    [TestMethod]
+    public async Task ARefusedCommand_IsNamedByItsVerb_InTheServersWords()
+    {
+        await using var server = FakeSmtpServer.Start();
+        server.RefusingHello = true;
+
+        var refusal = await Assert.ThrowsExactlyAsync<EmailNotSentException>(() => SendAsync(server, Email(server)));
+
+        Assert.AreEqual("'localhost' refused EHLO: 550 5.7.1 Client host rejected", refusal.Message);
         Assert.IsEmpty(server.Messages);
     }
 

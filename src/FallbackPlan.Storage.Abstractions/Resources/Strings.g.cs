@@ -43,15 +43,4 @@ internal static class Strings
     /// </summary>
     internal static string FormatObjectPrefix_CannotPrefixAnyValidObject(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, ObjectPrefix_CannotPrefixAnyValidObject, arg0);
-
-    /// <summary>
-    /// {0} listed '{1}' after '{2}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
-    /// </summary>
-    private static string ListingContract_OutOfKeyOrder => Get(nameof(ListingContract_OutOfKeyOrder));
-
-    /// <summary>
-    /// {0} listed '{1}' after '{2}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
-    /// </summary>
-    internal static string FormatListingContract_OutOfKeyOrder(object? arg0, object? arg1, object? arg2) =>
-        string.Format(CultureInfo.CurrentCulture, ListingContract_OutOfKeyOrder, arg0, arg1, arg2);
 }

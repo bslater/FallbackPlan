@@ -795,8 +795,8 @@ internal static class RecoveryDrillJob
         ServiceRuntime runtime, BackupSetConfiguration set, string destinationName, string newest, string restored,
         CancellationToken cancellationToken)
     {
-        var newestName = $"backup {newest}";
-        var restoredName = $"backup {restored}";
+        var newestName = newest;
+        var restoredName = restored;
         string? check = null;
         try
         {

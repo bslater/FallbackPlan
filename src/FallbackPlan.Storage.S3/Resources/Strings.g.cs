@@ -185,4 +185,15 @@ internal static class Strings
     /// The S3-compatible store's answer ended before the object it was sending did.
     /// </summary>
     internal static string S3ObjectStore_BodyEndedEarly => Get(nameof(S3ObjectStore_BodyEndedEarly));
+
+    /// <summary>
+    /// The bucket '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    private static string S3ObjectStore_OutOfKeyOrder => Get(nameof(S3ObjectStore_OutOfKeyOrder));
+
+    /// <summary>
+    /// The bucket '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    internal static string FormatS3ObjectStore_OutOfKeyOrder(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, S3ObjectStore_OutOfKeyOrder, arg0, arg1, arg2, arg3);
 }

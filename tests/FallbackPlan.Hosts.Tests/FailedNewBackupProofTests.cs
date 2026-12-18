@@ -41,7 +41,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
 
         var row = Row(runtime);
         Assert.AreEqual(DestinationSyncState.Failed, row.State, row.LastError);
-        var words = $"'{damaged}' belongs to {Name(second)}, which is not proven here; "
+        var words = $"'{damaged}' belongs to the backup {Name(second)}, which is not proven here; "
             + $"the newest backup proven here is {Name(first)}";
         Assert.Contains(words, row.LastError!, StringComparison.Ordinal);
         Assert.AreEqual(first.Key, row.ProvenSnapshot);
@@ -75,7 +75,7 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
         Assert.AreEqual(DestinationSyncState.Failed, row.State, row.LastError);
         var only = Assert.ContainsSingle(await SnapshotsAsync(runtime));
         Assert.Contains(
-            $"'{damaged}' belongs to {Name(only)}, which is not proven here; no backup is proven here yet",
+            $"'{damaged}' belongs to the backup {Name(only)}, which is not proven here; no backup is proven here yet",
             row.LastError!, StringComparison.Ordinal);
         Assert.IsNull(row.ProvenSnapshot);
         Assert.AreEqual(only.Key, row.ProvingSnapshot);
@@ -165,10 +165,10 @@ public sealed class FailedNewBackupProofTests : IAsyncDisposable
             .FirstOrDefault()
         ?? throw new AssertFailedException("the premise: the backup wrote a data blob");
 
-    /// <summary>A backup as the failure names it: when it was taken, and the start of its identity.</summary>
+    /// <summary>A backup as the failure names it, with no words of its own: when it was taken, and the start of its identity.</summary>
     private static string Name(Backup backup) => string.Create(
         CultureInfo.InvariantCulture,
-        $"the backup of {DateTimeOffset.FromUnixTimeMilliseconds((long)backup.Descriptor.CapturedAt):yyyy-MM-dd HH:mm} UTC ({backup.Descriptor.SnapshotId[..8]})");
+        $"{DateTimeOffset.FromUnixTimeMilliseconds((long)backup.Descriptor.CapturedAt):yyyy-MM-dd HH:mm} UTC ({backup.Descriptor.SnapshotId[..8]})");
 
     private async Task<ServiceRuntime> StartAsync()
     {

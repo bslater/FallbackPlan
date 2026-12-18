@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Application;
@@ -60,7 +61,7 @@ public sealed class PeerNewBackupProofTests : IAsyncDisposable
         Assert.Contains(rotted, row.LastError!, StringComparison.Ordinal);
         Assert.IsNull(row.ProvenSnapshot, "a backup with a blob that would not prove was called proven");
         Assert.AreEqual(rotted, row.ProvingFailedKey, "the read-back's failure did not name the blob of the backup under proof");
-        Assert.Contains($"'{rotted}' belongs to the backup of", row.LastError!, StringComparison.Ordinal);
+        Assert.MatchesRegex($@"'{Regex.Escape(rotted)}' belongs to the backup \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} UTC \([0-9a-f]{{8}}\), which is not proven here", row.LastError!);
     }
 
     [TestMethod]

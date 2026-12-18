@@ -207,4 +207,15 @@ internal static class Strings
     /// </summary>
     internal static string FormatAzureBlobObjectStore_HierarchicalNamespace(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_HierarchicalNamespace, arg0);
+
+    /// <summary>
+    /// The container '{0}' in the storage account '{1}' listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    private static string AzureBlobObjectStore_OutOfKeyOrder => Get(nameof(AzureBlobObjectStore_OutOfKeyOrder));
+
+    /// <summary>
+    /// The container '{0}' in the storage account '{1}' listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.
+    /// </summary>
+    internal static string FormatAzureBlobObjectStore_OutOfKeyOrder(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_OutOfKeyOrder, arg0, arg1, arg2, arg3);
 }

@@ -23,17 +23,21 @@ internal sealed class PeerRetrievalClient : IRetrievalSession, IAsyncDisposable
 
     private PeerRetrievalClient(
         PeerKeypair keypair, PeerTlsConnection connection, PeerSession session, ReadOnlyMemory<byte> repositoryId,
-        string peer)
+        string destination, string address)
     {
         _keypair = keypair;
         _connection = connection;
         _session = session;
         _repositoryId = repositoryId;
-        Peer = peer;
+        Destination = destination;
+        Address = address;
     }
 
     /// <inheritdoc/>
-    public string Peer { get; }
+    public string Destination { get; }
+
+    /// <inheritdoc/>
+    public string Address { get; }
 
     /// <summary>
     /// Whether this session admits a Merkle chunk challenge (07 §3.6).
@@ -95,7 +99,7 @@ internal sealed class PeerRetrievalClient : IRetrievalSession, IAsyncDisposable
                 .ConfigureAwait(false);
 
             return new PeerRetrievalClient(
-                keypair, connection, session, repositoryId, Describe(destination.Name, host, port));
+                keypair, connection, session, repositoryId, destination.Name, AddressOf(host, port));
         }
         catch
         {
@@ -109,12 +113,11 @@ internal sealed class PeerRetrievalClient : IRetrievalSession, IAsyncDisposable
         }
     }
 
-    /// <summary>A peer as a message names it: the destination it is configured as, and the address dialled.</summary>
-    /// <param name="destination">The destination's configured name.</param>
+    /// <summary>The address dialled for a peer, as a message names it: its host and port.</summary>
     /// <param name="host">The host dialled.</param>
     /// <param name="port">The port dialled.</param>
-    internal static string Describe(string destination, string host, int port) =>
-        $"The peer '{destination}' at {host}:{port.ToString(CultureInfo.InvariantCulture)}";
+    internal static string AddressOf(string host, int port) =>
+        $"{host}:{port.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>One page of the replica's listing.</summary>
     public async ValueTask<RetrieveListPage> ListPageAsync(

@@ -180,23 +180,26 @@ public sealed class NoticeWordsTests
     {
         const string Notice = "Destination 'vault' failed verification for set 'docs': 1 of 8 sampled range(s) unproven (first: 'blobs/x').";
         const string Last = "Its copy may be damaged or withheld; it does not count toward protection until a sync verifies clean.";
-        var proven = FanOut.FailedProofOf("blobs/x", "the second backup", "the first backup");
-        var none = FanOut.FailedProofOf("blobs/x", "the second backup", null);
+        var proven = FanOut.FailedProofOf("blobs/x", "2026-12-02 08:30 UTC (ab12cd34)", "2026-12-01 08:30 UTC (cd34ef56)");
+        var none = FanOut.FailedProofOf("blobs/x", "2026-12-02 08:30 UTC (ab12cd34)", null);
 
         Assert.AreEqual(
             ("verification failed: 1 of 8 sampled range(s) could not be proven, first 'blobs/x'", Notice + " " + Last),
             FanOut.VerificationFailure("vault", "docs", 1, 8, "blobs/x", null));
         Assert.AreEqual(
             ("verification failed: 1 of 8 sampled range(s) could not be proven, first 'blobs/x'; 'blobs/x' belongs to "
-                + "the second backup, which is not proven here; the newest backup proven here is the first backup",
-             Notice + " Of the backup under proof there, 'blobs/x' belongs to the second backup, which is not proven "
-                + "here; the newest backup proven here is the first backup. " + Last),
+                + "the backup 2026-12-02 08:30 UTC (ab12cd34), which is not proven here; the newest backup proven here is "
+                + "2026-12-01 08:30 UTC (cd34ef56)",
+             Notice + " Of the backup under proof there, 'blobs/x' belongs to the backup 2026-12-02 08:30 UTC (ab12cd34), "
+                + "which is not proven here; the newest backup proven here is 2026-12-01 08:30 UTC (cd34ef56). " + Last),
             FanOut.VerificationFailure("vault", "docs", 1, 8, "blobs/x", proven));
         Assert.AreEqual(
-            "'blobs/x' belongs to the second backup, which is not proven here; no backup is proven here yet", none.Clause);
+            "'blobs/x' belongs to the backup 2026-12-02 08:30 UTC (ab12cd34), which is not proven here; no backup is proven "
+            + "here yet",
+            none.Clause);
         Assert.AreEqual(
-            "Of the backup under proof there, 'blobs/x' belongs to the second backup, which is not proven here; no "
-            + "backup is proven here yet.",
+            "Of the backup under proof there, 'blobs/x' belongs to the backup 2026-12-02 08:30 UTC (ab12cd34), which is not "
+            + "proven here; no backup is proven here yet.",
             none.Sentence);
     }
 

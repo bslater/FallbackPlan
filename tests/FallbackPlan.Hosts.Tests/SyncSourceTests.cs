@@ -109,7 +109,8 @@ public sealed class SyncSourceTests : IAsyncDisposable
 
         var cloud = Row(runtime, "cloud");
         Assert.AreEqual(DestinationSyncState.Behind, cloud.State, cloud.LastError);
-        Assert.Contains("'friend'", cloud.LastError!, StringComparison.Ordinal);
+        Assert.Contains(
+            "held whole only at 'friend', which could not be read ('friend': ", cloud.LastError!, StringComparison.Ordinal);
         var snapshots = _store.KeysIn(Bucket).Where(key => key.Contains("/snapshots/", StringComparison.Ordinal)).ToList();
         Assert.IsEmpty(snapshots, $"a snapshot reached the store without its blobs: {string.Join(", ", snapshots)}");
     }
@@ -156,7 +157,8 @@ public sealed class SyncSourceTests : IAsyncDisposable
 
         var row = Row(runtime, "neighbour");
         Assert.AreEqual(DestinationSyncState.Behind, row.State, row.LastError);
-        Assert.Contains("'friend'", row.LastError!, StringComparison.Ordinal);
+        Assert.Contains(
+            "held whole only at 'friend', which could not be read ('friend': ", row.LastError!, StringComparison.Ordinal);
         Assert.IsEmpty(neighbour.Snapshots(), "the second peer was pushed a snapshot whose blobs it lacks");
     }
 
@@ -191,7 +193,8 @@ public sealed class SyncSourceTests : IAsyncDisposable
 
         var vault = Row(runtime, "vault");
         Assert.AreEqual(DestinationSyncState.Behind, vault.State, vault.LastError);
-        Assert.Contains("'vault-two'", vault.LastError!, StringComparison.Ordinal);
+        Assert.Contains(
+            "held whole only at 'vault-two', which could not be read; ", vault.LastError!, StringComparison.Ordinal);
         Assert.AreEqual(snapshotsBefore, VaultSnapshots(Vault), "the path was handed a snapshot whose blobs it lacks");
     }
 

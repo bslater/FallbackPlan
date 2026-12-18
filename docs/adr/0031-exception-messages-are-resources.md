@@ -236,6 +236,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
     > **Done for the exchange's reasons 2026-12** ([Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources)): 31 in six files are resources. A retrieval session's name for its peer, and the 30 lines a pairing, an unpairing and a re-pointed replica keep, remain.
     >
     > **Done for the exchange's lines 2026-12** ([Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources)): the 30 are resources, and a retrieval session's name for its peer remains.
+    >
+    > **Done for the peer's name 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): a retrieval session names its peer by its destination and its address, each in a hole, so none of the 62 remains.
   - a store that cannot be opened, a job that waits and a run's result say why;
 
     > **Done for a job 2026-12** ([Amendment 14](#amendment-14-2026-12--the-account-refusals-and-a-jobs-reasons-are-resources)): why a job waits, was held, never started or was suspended is resources, with the account refusals no list here named. A store that cannot be opened and a run's result remain.
@@ -246,6 +248,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
   - five files compose phrases that others' sentences take whole.
 
     > **Done for a run's blobs 2026-12** ([Amendment 15](#amendment-15-2026-12--a-destinations-probe-and-a-stores-opening-are-resources)): what a run's blobs did is whole sentences, and four files remain.
+    >
+    > **Done for two more 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): which backup a blob belongs to and where a destination is brought current from are whole sentences. What damage reaches and what a sync's closure lacks remain.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Amendment 9 (2026-12) — a drill's words are resources
@@ -343,6 +347,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
   > **Done 2026-12** ([Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources)): their 30 are resources.
 - **The name a store's listing is refused under.** `Agent/PeerRetrievalClient` names its peer as a phrase, "The peer 'name' at host:port", and the listing refusal in `Storage.Abstractions/ListingContract` takes it whole; the S3 and Azure stores pass phrases of the same kind. Each store would say its refusal as a whole sentence of its own.
+
+  > **Done 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): each store says its refusal as a whole sentence of its own.
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the stores, jobs and runs that say why, and the five files that compose phrases others' sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -447,8 +453,39 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 **What remains, and why this record stays Partly built.**
 
 - **The name a store's listing is refused under**, as [Amendment 12](#amendment-12-2026-12--the-peer-exchanges-reasons-are-resources) lists it.
+
+  > **Done 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)).
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the four files that compose phrases others' sentences take whole.
+
+  > **Done for two 2026-12** ([Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources)): two files remain.
 - **What a run behind kept.** The repository's publication says it in words of its own, and the run's sentence takes them as a reason. They stay inline with the repository's other phrases until that project's words are resources.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 17 (2026-12) — a store's listing refusal, a refused sender, a backup's name and a sync held elsewhere are resources
+
+**What was found.** Four sentences took a phrase built somewhere else as a name:
+
+- The refusal of a listing out of key order, in `Storage.Abstractions/ListingContract`, began with the store as each store named it: "The bucket 'name' at endpoint", "The container 'name' in the storage account 'account'", or "The peer 'name' at host:port", which `Agent/PeerRetrievalClient` built for the retrieval session.
+- A mail server's refusal of the sender filled "the sender (FROM:&lt;address&gt;)" where another command's refusal names its verb.
+- A backup was named "the backup of 2026-12-01 10:00 UTC (ab12cd34)", or "backup" and its identity where the catalogue could not say. The name went into the drill's notes and a failed proof's words, which said "the backup" or "the newest backup" around it.
+- Why a destination is left behind, where the set's newest backup is held whole only at destinations that could not be read, joined the holders' names with "and". It added the peers' reasons in brackets only where there were any.
+
+`ArchitectureTests/AgentWordsTests` named four files as owed, with 5 worded literals: `Agent/SyncSource` (2), `Agent/NewBackupProof` (1), `Agent/PeerRetrievalClient` (1) and `Agent/SmtpMailer` (1). It did not see six more of the same kind. An undated backup's name, in `Agent/NewBackupProof`, and the two names the drill gave before it looked a backup up, in `Agent/RecoveryDrillJob`, are each one word before a hole. The "and" between the holders' names is one word. The two object stores' names are outside the agent.
+
+**Decision.** Each store says its refusal of a listing out of key order as a whole sentence of its own, with its names in holes. A refused sender has a sentence of its own. A backup's name holds no words of its own, and each sentence that names a backup says the word itself. Where a set's newest backup is held, when a destination is left behind for it, is one of four clauses. `ArchitectureTests/AgentWordsTests` owes these four files nothing.
+
+**What moved.** The 5 literals, and the six the test did not see, became 7 entries. The contract's own refusal went, so the agent's resx went from 878 entries to 884, the S3 store's and the Azure store's gained one each, and the abstractions' lost one: 1 845 in all, from 1 838. Four of a failed proof's entries now say "the backup" before the name. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The contract holds the order, and each store words the refusal.** `Storage.Abstractions/ListingContract` takes the refusal as a function of the key and the key listed ahead of it. `Storage.S3/S3ObjectStore`, `Storage.AzureBlob/AzureBlobObjectStore` and `Agent/PeerRetrievalObjectStore` each give a resource of their own. The bucket and its endpoint, the container and its account, or the peer's destination and the address dialled each stand in a hole. The retrieval session carries its peer's destination and its address apart, where it carried the phrase.
+- **A refused sender is a sentence of its own**, naming the sender's address in a hole, as a refused recipient's sentence does. Another refused command names its verb as before, read from the command's first word.
+- **A backup's name is a name.** Dated, it is when the backup was taken and the start of its identity, "2026-12-01 10:00 UTC (ab12cd34)", stamped invariantly. Undated, it is the identity alone. The drill's notes already said "the backup drilled" or "the newest backup" before it, and now say it once. A failed proof's clause and sentence say "the backup" before it themselves. A sentence for each case would have doubled the drill's four sentences and tripled the proof's two pairs, for a name a person reads the same way either way.
+- **Where the newest backup is held is one of four clauses:** one holder or several, each with the reasons the peers among them gave or without. The holders' names stand in one hole, parted by punctuation, as a run's missing roots are. The reasons stand in another, parted by semicolons.
+- **Each choice is held by its whole words.** `Hosts.Tests/HeldElsewhereSentencesTests` reads each of the four clauses. `Hosts.Tests/SmtpMailerTests` reads a refused sender's whole sentence. `Hosts.Tests/PeerListingOrderTests` reads the peer's whole refusal. The S3 and Azure tests in `Storage.ContractTests` read each store's refusal around its endpoint or account. `Storage.ContractTests/ListingContractTests` reads that the contract refuses in the store's words, given both keys in order. `Hosts.Tests/DrillProofTests`, `Hosts.Tests/FailedNewBackupProofTests`, `Hosts.Tests/PeerNewBackupProofTests` and `Hosts.Tests/NoticeWordsTests` read a dated backup's name in the drill's notes and the proof's words. `Hosts.Tests/SyncSourceTests` now reads the clause a destination is left behind with, where it read only a holder's name. Twenty-nine mutants put back a fault each. They gave the contract's refusal the keys the other way round, or read on past a key listed twice. They named a bucket by its endpoint, a container by its account or a peer by its address, swapped a store's two keys, or dropped a peer's port. They named a refused sender by the server, dropped its reply, sent on past it, said it as a refused command, or named a refused command by its whole line. They named a dated backup without its identity or with words of its own, named an undated one with a word, or said a failed proof's clause or sentence without "the backup". They said one holder as several, dropped the peers' reasons, joined the holders with a word, put the reasons where the holders go, gave no reasons, or named the destination left behind as the holder. Or they wrote words back inline. Twenty-eight failed a test. Three of them first survived, and tests were added for each: `Hosts.Tests/SmtpMailerTests` now has the fake server refuse EHLO, whose line carries the machine's name, and `Hosts.Tests/DrillProofTests` names a backup the catalogue does not hold in both places a backup is named. The one left names the dialled peer by its host. A peer of this build lists its replica in order, so no test meets the refusal through a dialled session.
+
+**What remains, and why this record stays Partly built.**
+
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them: the two files that compose phrases others' sentences take whole, saying what damage reaches and what a sync's closure lacks.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -473,3 +510,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 14: the account refusals and a job's reasons, 22 literals in four files, moved to the agent's resx, a window's opening stamped invariantly and the full walk's row one resource with the run's words in a hole, held by `Hosts.Tests/AccountRefusalsTests` and `Hosts.Tests/JobReasonsTests`; the queued count's log-only description is a job-kind label; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
 | 2026-12 | Accepted | Amendment 15: what a probe found, why a store cannot be opened and how far a run's write-behind got, 26 literals in three files, moved to the agent's resx, an object store named in a sentence for each kind and a lapsed signature's time stamped invariantly in universal time, held by `Hosts.Tests/DestinationProbeSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 16: a run's result, why a set's next backup walks in full and why a circular capture is refused, 20 literals in three files and two the test did not see, moved to the agent's resx, a run's counts one of four sentences and each thing a capture would take a sentence of its own, held by `Hosts.Tests/RunResultSentencesTests` and `Hosts.Tests/CircularCaptureSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
+| 2026-12 | Accepted | Amendment 17: the name a store's listing is refused under, a refused sender, a backup's name and where a set's newest backup is held, 5 literals in four files and six the test did not see, moved to resources, each store saying its refusal whole with its names in holes and a backup's name holding no words of its own, held by `Hosts.Tests/HeldElsewhereSentencesTests`, `Hosts.Tests/PeerListingOrderTests` and `Storage.ContractTests/ListingContractTests`; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
