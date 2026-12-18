@@ -7,6 +7,7 @@ using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Repository.Resources;
 
 namespace FallbackPlan.Repository;
 
@@ -98,7 +99,7 @@ public sealed class CatalogueProjector
                 if (!StandaloneRecordCipher.TryOpen(record, repositoryId, metadataKey, out var plaintext))
                 {
                     target.RecordFinding(new DamageFinding(
-                        DamageKind.CorruptRecord, $"Snapshot object '{entry.Key}' failed authentication."));
+                        DamageKind.CorruptRecord, Strings.FormatCatalogueProjector_SnapshotUnauthenticated(entry.Key)));
                     continue;
                 }
 
@@ -201,7 +202,7 @@ public sealed class CatalogueProjector
             if (read.Outcome != RecordReadOutcome.Ok)
             {
                 target.RecordFinding(new DamageFinding(
-                    DamageKind.MissingIndexObject, $"Tree manifest {id} did not read: {read.Outcome}."), id);
+                    DamageKind.MissingIndexObject, Strings.FormatCatalogueProjector_TreeUnread(id, read.Outcome)), id);
                 return (entries, versions, missing + Unseen(reader, id), held);
             }
 
@@ -235,7 +236,7 @@ public sealed class CatalogueProjector
                 {
                     target.RecordFinding(new DamageFinding(
                         DamageKind.MissingIndexObject,
-                        $"File version {child.ObjectId} did not read: {manifestRead.Outcome}."), child.ObjectId);
+                        Strings.FormatCatalogueProjector_VersionUnread(child.ObjectId, manifestRead.Outcome)), child.ObjectId);
                     missing += Unseen(reader, child.ObjectId);
                     continue;
                 }
@@ -287,13 +288,13 @@ public sealed class CatalogueProjector
         catch (ReferenceRunMissingException lost)
         {
             target.RecordFinding(new DamageFinding(
-                DamageKind.MissingIndexObject, $"File version {versionId}: {lost.Message}"), lost.RunId);
+                DamageKind.MissingIndexObject, Strings.FormatCatalogueProjector_VersionFault(versionId, lost.Message)), lost.RunId);
             return Unseen(reader, lost.RunId);
         }
         catch (ManifestValidationException damaged)
         {
             target.RecordFinding(new DamageFinding(
-                DamageKind.CorruptRecord, $"File version {versionId}: {damaged.Message}"), versionId);
+                DamageKind.CorruptRecord, Strings.FormatCatalogueProjector_VersionFault(versionId, damaged.Message)), versionId);
         }
 
         return 0;

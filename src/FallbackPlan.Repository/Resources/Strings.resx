@@ -268,4 +268,97 @@
   <data name="PublicationOrchestrator_StreamFailed" xml:space="preserve">
     <value>Alternate stream '{0}': {1}</value>
   </data>
+  <data name="RepositoryReader_BlobNotHeld" xml:space="preserve">
+    <value>the store does not hold this blob</value>
+  </data>
+  <data name="RepositoryReader_BlobArchived" xml:space="preserve">
+    <value>the store holds this blob only in an archival tier</value>
+  </data>
+  <data name="RepositoryReader_RecordBlobGone" xml:space="preserve">
+    <value>The store does not hold blob {0}, which carries a record for object {1}.</value>
+  </data>
+  <data name="RepositoryReader_RecordNotLoaded" xml:space="preserve">
+    <value>No loaded blob carries a record for object {0}.</value>
+  </data>
+  <data name="RepositoryReader_NoOtherCopy" xml:space="preserve">
+    <value>No other copy served it: {0}.</value>
+  </data>
+  <data name="RepositoryReader_CopyLacksBlob" xml:space="preserve">
+    <value>it does not hold the blob the record is in</value>
+  </data>
+  <data name="RepositoryReader_CopyBlobUnlisted" xml:space="preserve">
+    <value>its blob does not list the record</value>
+  </data>
+  <data name="RepositoryReader_CopyUnreachable" xml:space="preserve">
+    <value>it could not be reached</value>
+  </data>
+  <data name="RepositoryReader_SegmentsNotContiguous" xml:space="preserve">
+    <value>Segment references must cover the file contiguously; expected offset {0}, got {1} (specification 06 §3.2).</value>
+  </data>
+  <data name="Segment_Unread" xml:space="preserve">
+    <value>Segment at offset {0}: {1} — {2}</value>
+  </data>
+  <data name="Segment_WrongLength" xml:space="preserve">
+    <value>Segment at offset {0} restored {1} bytes; the reference declares {2}.</value>
+  </data>
+  <data name="RepositoryReader_AssemblyMismatch" xml:space="preserve">
+    <value>The assembled content does not match the expected whole-file hash; every segment verified individually, so the reference list assembles a different file (architecture 08 §3).</value>
+  </data>
+  <data name="VerifyEngine_BlobAltered" xml:space="preserve">
+    <value>The blob's bytes do not hash to the sealed digest — altered since sealing (specification 05 §8).</value>
+  </data>
+  <data name="VerifyEngine_RecordUnread" xml:space="preserve">
+    <value>Record {0} at offset {1}: {2} — {3}</value>
+  </data>
+  <data name="VerifyEngine_RecordsSealed" xml:space="preserve">
+    <value>{0} record(s) are sealed to the repository public key — structure verified; content verification needs a restore grant (ADR-0042).</value>
+  </data>
+  <data name="VerifyEngine_FileSealed" xml:space="preserve">
+    <value>The file's segments are sealed to the repository public key — content verification needs a restore grant (ADR-0042); no damage was found.</value>
+  </data>
+  <data name="VerifyEngine_ReassemblyMismatch" xml:space="preserve">
+    <value>Every segment verified individually, but the reassembly does not hash to whole_file_hash — wrong order, gap, or duplication (specification 06 §4.2).</value>
+  </data>
+  <data name="VerifyEngine_DifferentBlob" xml:space="preserve">
+    <value>it holds a different blob under this key ({0})</value>
+  </data>
+  <data name="ReplicaRepair_NoLongerHeld" xml:space="preserve">
+    <value>no longer held there</value>
+  </data>
+  <data name="ReplicaRepair_NotHeldThere" xml:space="preserve">
+    <value>not held there</value>
+  </data>
+  <data name="ReplicaRepair_NotAsSealed" xml:space="preserve">
+    <value>it does not match what was sealed</value>
+  </data>
+  <data name="ReplicaRepair_SourceLacksIt" xml:space="preserve">
+    <value>does not hold it</value>
+  </data>
+  <data name="ReplicaRepair_LandedUnsound" xml:space="preserve">
+    <value>its copy did not prove sound where it landed ({0})</value>
+  </data>
+  <data name="ReplicaRepair_NoSource" xml:space="preserve">
+    <value>no source to repair it from</value>
+  </data>
+  <data name="ReplicaRepair_SourceUnreachable" xml:space="preserve">
+    <value>could not be reached</value>
+  </data>
+  <data name="CatalogueProjector_SnapshotUnauthenticated" xml:space="preserve">
+    <value>Snapshot object '{0}' failed authentication.</value>
+  </data>
+  <data name="CatalogueProjector_TreeUnread" xml:space="preserve">
+    <value>Tree manifest {0} did not read: {1}.</value>
+  </data>
+  <data name="CatalogueProjector_VersionUnread" xml:space="preserve">
+    <value>File version {0} did not read: {1}.</value>
+  </data>
+  <data name="CatalogueProjector_VersionFault" xml:space="preserve">
+    <value>File version {0}: {1}</value>
+  </data>
+  <data name="RestoreEngine_ReassemblyMismatch" xml:space="preserve">
+    <value>Every segment verified individually, but the reassembly does not hash to whole_file_hash (specification 06 §4.2; FR-RST-002).</value>
+  </data>
+  <data name="DedupTrustGate_NotReused" xml:space="preserve">
+    <value>Object {0}, stored by another writer, did not verify when offered for reuse; it was written again rather than referenced (ADR-0006).</value>
+  </data>
 </root>

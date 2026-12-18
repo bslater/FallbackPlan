@@ -105,7 +105,7 @@ public sealed class ReplicaRepairTests : ArchiveTestHarness
 
         Assert.IsFalse(outcome.Repaired);
         Assert.IsNull(outcome.RepairedFrom);
-        Assert.Contains("destination 'spare'", outcome.Detail, StringComparison.Ordinal);
+        Assert.AreEqual("destination 'spare': does not hold it", outcome.Detail);
         Assert.IsTrue(File.Exists(PathOf(ReplicaRoot, victim)), "a damaged blob with no replacement must not be deleted");
         CollectionAssert.AreEqual(damaged, await ReadAsync(ReplicaRoot, victim));
     }
@@ -128,6 +128,28 @@ public sealed class ReplicaRepairTests : ArchiveTestHarness
             CancellationToken.None);
 
         Assert.AreEqual("the source", outcome.RepairedFrom, outcome.Detail);
+    }
+
+    [TestMethod]
+    public async Task Repair_WithNoSourceAtAll_OrNoneReachable_SaysSoInWholeClauses()
+    {
+        var (_, replica, _, keys) = await SeedAsync();
+        using var held = keys;
+        var victim = (await BlobKeysAsync(replica))[0];
+        await RotAsync(ReplicaRoot, victim);
+
+        Assert.AreEqual(
+            "no source to repair it from",
+            (await ReplicaRepair.RepairAsync(Repo, keys, replica, victim, [], CancellationToken.None)).Detail);
+        Assert.AreEqual(
+            "destination 'gone': the drive is not mounted; destination 'away': could not be reached",
+            (await ReplicaRepair.RepairAsync(
+                Repo, keys, replica, victim,
+                [
+                    new CopySource("destination 'gone'", _ => throw new IOException("the drive is not mounted")),
+                    new CopySource("destination 'away'", _ => ValueTask.FromResult<IObjectStore?>(null)),
+                ],
+                CancellationToken.None)).Detail);
     }
 
     [TestMethod]

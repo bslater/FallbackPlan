@@ -39,7 +39,7 @@ public readonly record struct RepairInstall(bool Installed, bool Gone, string De
     public static RepairInstall Done => new(Installed: true, Gone: false, string.Empty);
 
     /// <summary>The target holds nothing under the key, and a repair creates nothing.</summary>
-    public static RepairInstall NoLongerHeld => new(Installed: false, Gone: true, "no longer held there");
+    public static RepairInstall NoLongerHeld => new(Installed: false, Gone: true, Strings.ReplicaRepair_NoLongerHeld);
 
     /// <summary>The target would not take the copy, for a reason about its own copy.</summary>
     /// <param name="detail">Why not, naming the target.</param>
@@ -125,7 +125,7 @@ public static class ReplicaRepair
         var metadata = await store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
         if (metadata.Metadata is not { } found)
         {
-            return new CopyProof(Held: false, Sound: false, Length: 0, "not held there");
+            return new CopyProof(Held: false, Sound: false, Length: 0, Strings.ReplicaRepair_NotHeldThere);
         }
 
         var length = found.Length;
@@ -135,7 +135,7 @@ public static class ReplicaRepair
             .ConfigureAwait(false);
         return verdict.Ok
             ? new CopyProof(Held: true, Sound: true, length, string.Empty)
-            : new CopyProof(Held: true, Sound: false, length, verdict.Detail ?? "it does not match what was sealed");
+            : new CopyProof(Held: true, Sound: false, length, verdict.Detail ?? Strings.ReplicaRepair_NotAsSealed);
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ public static class ReplicaRepair
                     .ConfigureAwait(false);
                 if (!proof.Sound)
                 {
-                    refusals.Add($"{source.Name}: {(proof.Held ? proof.Detail : "does not hold it")}");
+                    refusals.Add($"{source.Name}: {(proof.Held ? proof.Detail : Strings.ReplicaRepair_SourceLacksIt)}");
                     continue;
                 }
 
@@ -254,7 +254,7 @@ public static class ReplicaRepair
                     return new ReplicaRepairOutcome(key.Value, source.Name, string.Empty);
                 }
 
-                refusals.Add($"{source.Name}: its copy did not prove sound where it landed ({landed.Detail})");
+                refusals.Add($"{source.Name}: {Strings.FormatReplicaRepair_LandedUnsound(landed.Detail)}");
             }
             catch (Exception exception) when (exception is not OperationCanceledException && scratch is null)
             {
@@ -274,7 +274,7 @@ public static class ReplicaRepair
 
         return new ReplicaRepairOutcome(
             key.Value, RepairedFrom: null,
-            refusals.Count == 0 ? "no source to repair it from" : string.Join("; ", refusals));
+            refusals.Count == 0 ? Strings.ReplicaRepair_NoSource : string.Join("; ", refusals));
     }
 
     /// <summary>
@@ -300,7 +300,7 @@ public static class ReplicaRepair
 
         if (store is null)
         {
-            refusals.Add($"{source.Name}: could not be reached");
+            refusals.Add($"{source.Name}: {Strings.ReplicaRepair_SourceUnreachable}");
             return null;
         }
 
@@ -313,7 +313,7 @@ public static class ReplicaRepair
         {
             if (!(await store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false)).Found)
             {
-                refusals.Add($"{source.Name}: does not hold it");
+                refusals.Add($"{source.Name}: {Strings.ReplicaRepair_SourceLacksIt}");
                 return null;
             }
 

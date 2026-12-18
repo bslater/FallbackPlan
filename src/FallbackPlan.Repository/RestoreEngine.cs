@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Repository.Resources;
 
 namespace FallbackPlan.Repository;
 
@@ -184,13 +185,13 @@ public sealed class RestoreEngine
 
                                 if (read.Outcome != RecordReadOutcome.Ok)
                                 {
-                                    return Refuse($"Segment at offset {segment.LogicalOffset}: {read.Outcome} — {read.Detail}");
+                                    return Refuse(Strings.FormatSegment_Unread(segment.LogicalOffset, read.Outcome, read.Detail));
                                 }
 
                                 if (read.Plaintext!.LongLength != segment.LogicalLength)
                                 {
                                     return Refuse(
-                                        $"Segment at offset {segment.LogicalOffset} restored {read.Plaintext.Length} bytes; the reference declares {segment.LogicalLength}.");
+                                        Strings.FormatSegment_WrongLength(segment.LogicalOffset, read.Plaintext.Length, segment.LogicalLength));
                                 }
 
                                 // In the call: the spool's handle is synchronous and
@@ -234,7 +235,7 @@ public sealed class RestoreEngine
                 {
                     keep = false;
                     return Refuse(
-                        "Every segment verified individually, but the reassembly does not hash to whole_file_hash (specification 06 §4.2; FR-RST-002).");
+                        Strings.RestoreEngine_ReassemblyMismatch);
                 }
 
                 if (destination is null)
