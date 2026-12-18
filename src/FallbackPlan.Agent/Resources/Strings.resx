@@ -2125,4 +2125,115 @@
   <data name="AgentHost_HelperIsOptional" xml:space="preserve">
     <value># It is optional: a set that asks to capture through a volume snapshot reads through one it takes, and reads live where it cannot (ADR-0072).</value>
   </data>
+  <data name="RecoveryDrillJob_SealedContentLimit" xml:space="preserve">
+    <value>content sealed: this set is write-only, so the service could prove the road back only as far as the sealed content — the replica opens, its index and catalogue rebuild, and every sampled file's manifest and segment records were found — and could not read the content itself without the passphrase. A content drill is the recovery tool with the passphrase (ADR-0054).</value>
+  </data>
+  <data name="RecoveryDrillJob_DestinationNoLongerDeclared" xml:space="preserve">
+    <value>the destination is no longer declared</value>
+  </data>
+  <data name="RecoveryDrillJob_DestinationNotServedYet" xml:space="preserve">
+    <value>a {0} destination is not served yet</value>
+  </data>
+  <data name="RecoveryDrillJob_NothingCopiedThereYet" xml:space="preserve">
+    <value>nothing has been copied there yet, so there is nothing there to restore</value>
+  </data>
+  <data name="RecoveryDrillJob_CouldNotRestore" xml:space="preserve">
+    <value>could not restore — {0}</value>
+  </data>
+  <data name="RecoveryDrillJob_PassedWithLimit" xml:space="preserve">
+    <value>passed, {0} file(s) proved — {1}</value>
+  </data>
+  <data name="RecoveryDrillJob_PassedWithLimitReading" xml:space="preserve">
+    <value>passed, {0} file(s) proved, reading {1} byte(s) — {2}</value>
+  </data>
+  <data name="RecoveryDrillJob_Restored" xml:space="preserve">
+    <value>restored {0} file(s) from its replica</value>
+  </data>
+  <data name="RecoveryDrillJob_RestoredReading" xml:space="preserve">
+    <value>restored {0} file(s) from its replica, reading {1} byte(s)</value>
+  </data>
+  <data name="RecoveryDrillJob_PassedNothingToRestore" xml:space="preserve">
+    <value>passed — its newest snapshot holds no file to restore</value>
+  </data>
+  <data name="RecoveryDrillJob_DidNotComplete" xml:space="preserve">
+    <value>the drill did not complete: {0}</value>
+  </data>
+  <data name="RecoveryDrillJob_ReplicaWouldNotOpen" xml:space="preserve">
+    <value>the replica would not open: {0}</value>
+  </data>
+  <data name="RecoveryDrillJob_OpeningReplicaAnswered" xml:space="preserve">
+    <value>opening the replica answered {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_ReplicaHoldsNoSnapshot" xml:space="preserve">
+    <value>the replica holds no snapshot of this set.</value>
+  </data>
+  <data name="RecoveryDrillJob_NoneCouldBeSampled" xml:space="preserve">
+    <value>snapshot {0} lists {1} file(s), and none could be sampled.</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFileWouldNotRestore" xml:space="preserve">
+    <value>a sampled file would not restore: {0}</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFileRestoredFailedAt" xml:space="preserve">
+    <value>a sampled file restored {0} — {1} failed: {2}</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFileRestoredFailed" xml:space="preserve">
+    <value>a sampled file restored {0} — {1} failed.</value>
+  </data>
+  <data name="RecoveryDrillJob_RestoringSampledFileAnswered" xml:space="preserve">
+    <value>restoring a sampled file answered {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFileWouldNotPlan" xml:space="preserve">
+    <value>a sampled file would not plan: {0}</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFileMissingObjects" xml:space="preserve">
+    <value>a sampled file is missing objects at the replica.</value>
+  </data>
+  <data name="RecoveryDrillJob_PlanningSampledFileAnswered" xml:space="preserve">
+    <value>planning a sampled file answered {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_NewestNotYetProven" xml:space="preserve">
+    <value>The newest backup, {0}, was not yet proven here.</value>
+  </data>
+  <data name="RecoveryDrillJob_RestoredNewestProven" xml:space="preserve">
+    <value>The drill restored the newest backup proven here, {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_DrilledNotYetProven" xml:space="preserve">
+    <value>The backup drilled, {0}, was not yet proven here.</value>
+  </data>
+  <data name="RecoveryDrillJob_NewestProvenHere" xml:space="preserve">
+    <value>The newest backup proven here was {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_NoBackupProvenYet" xml:space="preserve">
+    <value>No backup was proven here yet.</value>
+  </data>
+  <data name="RecoveryDrillJob_CheckFailedAt" xml:space="preserve">
+    <value>Its check had failed at {0}.</value>
+  </data>
+  <data name="RecoveryDrillJob_CheckCounted" xml:space="preserve">
+    <value>Its check had proven {0} of {1} blobs.</value>
+  </data>
+  <data name="RecoveryDrillJob_CheckCountedOnePass" xml:space="preserve">
+    <value>Its check had proven {0} of {1} blobs, with at least {2} more pass to go.</value>
+  </data>
+  <data name="RecoveryDrillJob_CheckCountedPasses" xml:space="preserve">
+    <value>Its check had proven {0} of {1} blobs, with at least {2} more passes to go.</value>
+  </data>
+  <data name="RecoveryDrillJob_CheckUnderWay" xml:space="preserve">
+    <value>Its check was under way.</value>
+  </data>
+  <data name="RecoveryDrillJob_WithheldSentence" xml:space="preserve">
+    <value>Which file it was is shown only to someone who unlocks the set with its passphrase.</value>
+  </data>
+  <data name="RecoveryDrillJob_SampledFile" xml:space="preserve">
+    <value>the sampled file</value>
+  </data>
+  <data name="RecoveryDrillJob_CapLimit" xml:space="preserve">
+    <value>{0} file(s) the descent reached were not sampled under the peer drill's byte cap ({1} MiB per file, {2} MiB per drill); a file over the cap is proved by the manual drill, not on a cadence over a peer's link (ADR-0054 Amendment 3).</value>
+  </data>
+  <data name="RecoveryDrillJob_ArchivedLimit" xml:space="preserve">
+    <value>content archived: the store holds what {0} sampled file(s) need only in an archival tier, which serves nothing of it until it is rehydrated there, so the drill proved the road back to them as far as their content — the replica opens, its index and catalogue rebuild, and the store holds every object they need — and did not read it. A restore of them needs it rehydrated first (ADR-0105).</value>
+  </data>
+  <data name="RecoveryDrillJob_FailedNotice" xml:space="preserve">
+    <value>A restore drill against '{0}' could not bring back a file from set '{1}': {2} The destination may still hold every byte it was sent — a drill tests the path back, not the copy out — so check this before you need it.</value>
+  </data>
 </root>

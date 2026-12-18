@@ -162,8 +162,8 @@ public sealed class NewBackupProofDomTests
         // ADR-0199 Amendment 8: the drill's stated limit is drawn as its own
         // words beside what the drill did. Only a write-only set's drill
         // proves to the sealed content, and only it is called that.
-        const string NotYetProven = "The backup drilled, the backup of 2026-11-21 09:00 UTC (0b0b0b0b), was not yet proven here: "
-            + "its check had proven 3 of 10 blobs; the newest backup proven here was the backup of 2026-11-20 14:03 UTC (0a0a0a0a).";
+        const string NotYetProven = "The backup drilled, the backup of 2026-11-21 09:00 UTC (0b0b0b0b), was not yet proven here. "
+            + "Its check had proven 3 of 10 blobs. The newest backup proven here was the backup of 2026-11-20 14:03 UTC (0a0a0a0a).";
         await using var harness = await StartAsync(
             new NewBackupProofDescriptor(Earlier, NowMs - 86_400_000, ProvingSnapshotId: Newest, BlobsProven: 3, BlobsLeft: 7),
             drill: (3, NotYetProven));

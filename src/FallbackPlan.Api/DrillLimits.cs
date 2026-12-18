@@ -11,7 +11,9 @@ namespace FallbackPlan.Api;
 /// (<see cref="DestinationStatusDescriptor.DrillContentSealed"/>), so these
 /// words are read only from an older service, and from a pair's row written
 /// before ledger schema 17, whose limits are in English (ADR-0054 Amendment
-/// 13). The console's destination row matches the same words.
+/// 13). The console's destination row matches the same words. The drill
+/// writes its limit from its resources, whose English opens with these words
+/// (ADR-0031 Amendment 9).
 /// </remarks>
 public static class DrillLimits
 {

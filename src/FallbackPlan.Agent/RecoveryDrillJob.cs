@@ -136,11 +136,12 @@ internal static class RecoveryDrillJob
     /// the service holds no content key, so the road back is proved as far
     /// as the sealed content and no further.
     /// </summary>
-    public const string SealedContentLimit =
-        DrillLimits.SealedContentPrefix + " this set is write-only, so the service could prove the road back only as far as the "
-        + "sealed content — the replica opens, its index and catalogue rebuild, and every sampled file's manifest "
-        + "and segment records were found — and could not read the content itself without the passphrase. A "
-        + "content drill is the recovery tool with the passphrase (ADR-0054).";
+    /// <remarks>
+    /// Its English opens with <see cref="DrillLimits.SealedContentPrefix"/>,
+    /// which a client before contract 1.116 reads to tell it from any other
+    /// limit (ADR-0054 Amendment 13).
+    /// </remarks>
+    internal static string SealedContentLimit => Strings.RecoveryDrillJob_SealedContentLimit;
 
     /// <summary>
     /// Drills one (set, destination) pair and records the result, under the
@@ -211,39 +212,37 @@ internal static class RecoveryDrillJob
     {
         if (runtime.Configuration.FindDestination(destinationName) is not { } destination)
         {
-            return "the destination is no longer declared";
+            return Strings.RecoveryDrillJob_DestinationNoLongerDeclared;
         }
 
         if (destination.Kind is not (DestinationKind.LocalPath or DestinationKind.Peer)
             && !destination.Kind.IsObjectStore())
         {
-            return $"a {destination.Kind} destination is not served yet";
+            return Strings.FormatRecoveryDrillJob_DestinationNotServedYet(destination.Kind);
         }
 
         return runtime.DestinationSync.Find(set.Id, destinationName)?.LastSuccessAt is null
-            ? "nothing has been copied there yet, so there is nothing there to restore"
+            ? Strings.RecoveryDrillJob_NothingCopiedThereYet
             : null;
     }
 
     /// <summary>What a drill found, as the clause a person's report gives it.</summary>
     /// <param name="outcome">A drill's recorded outcome.</param>
+    /// <remarks>
+    /// A drill whose restores read anything says how much (ADR-0054
+    /// Amendment 7): what the destination gave the drill, which is what a
+    /// store that bills its reads charged for it.
+    /// </remarks>
     internal static string Describe(DrillOutcome outcome) => outcome switch
     {
-        { Failure: { } failure } => $"could not restore — {failure}",
-        { Limit: { } limit } => $"passed, {outcome.Files} file(s) proved{Reading(outcome)} — {limit}",
-        { Files: > 0 } => $"restored {outcome.Files} file(s) from its replica{Reading(outcome)}",
-        _ => "passed — its newest snapshot holds no file to restore",
+        { Failure: { } failure } => Strings.FormatRecoveryDrillJob_CouldNotRestore(failure),
+        { Limit: { } limit, ReadBytes: > 0 } =>
+            Strings.FormatRecoveryDrillJob_PassedWithLimitReading(outcome.Files, outcome.ReadBytes, limit),
+        { Limit: { } limit } => Strings.FormatRecoveryDrillJob_PassedWithLimit(outcome.Files, limit),
+        { Files: > 0, ReadBytes: > 0 } => Strings.FormatRecoveryDrillJob_RestoredReading(outcome.Files, outcome.ReadBytes),
+        { Files: > 0 } => Strings.FormatRecoveryDrillJob_Restored(outcome.Files),
+        _ => Strings.RecoveryDrillJob_PassedNothingToRestore,
     };
-
-    /// <summary>
-    /// What a drill's restores read from the replica, where they read
-    /// anything (ADR-0054 Amendment 7): what the destination gave the drill,
-    /// which is what a store that bills its reads charged for it.
-    /// </summary>
-    private static string Reading(DrillOutcome outcome) =>
-        outcome.ReadBytes > 0
-            ? string.Create(CultureInfo.InvariantCulture, $", reading {outcome.ReadBytes} byte(s)")
-            : string.Empty;
 
     /// <summary>
     /// Drills one pair as the scheduler does, under the budget the
@@ -480,7 +479,7 @@ internal static class RecoveryDrillJob
             // cancellation or a disposed object is not shutdown unless the
             // service is stopping; met while it runs, it is a fault on the
             // road back, and silence would hide it for as long as it lasted.
-            var failure = $"the drill did not complete: {Unnamed(exception.Message.ReplaceLineEndings(" "), at)}";
+            var failure = Strings.FormatRecoveryDrillJob_DidNotComplete(Unnamed(exception.Message.ReplaceLineEndings(" "), at));
             runtime.DestinationSync.RecordIncompleteDrill(set.Id, destinationName, failure, nowMs);
             var outcome = new DrillOutcome(0, 0, failure) { FailedPath = at };
             Announce(runtime, set, destinationName, outcome, nowMs);
@@ -615,12 +614,12 @@ internal static class RecoveryDrillJob
         if (opened is ServiceError openFailure)
         {
             ThrowIfCancelled(openFailure, Strings.RecoveryDrillJob_OpeningCancelled);
-            return new DrillOutcome(0, 0, $"the replica would not open: {openFailure.Message}");
+            return new DrillOutcome(0, 0, Strings.FormatRecoveryDrillJob_ReplicaWouldNotOpen(openFailure.Message));
         }
 
         if (opened is not RestoreSourceOpenedResult source)
         {
-            return new DrillOutcome(0, 0, $"opening the replica answered {opened.GetType().Name}.");
+            return new DrillOutcome(0, 0, Strings.FormatRecoveryDrillJob_OpeningReplicaAnswered(opened.GetType().Name));
         }
 
         keepSourceId(source.SourceId);
@@ -636,7 +635,7 @@ internal static class RecoveryDrillJob
         var newestHeld = ofSet.OrderByDescending(snapshot => snapshot.CapturedAt).FirstOrDefault();
         if (newestHeld is null)
         {
-            return new DrillOutcome(0, 0, "the replica holds no snapshot of this set.");
+            return new DrillOutcome(0, 0, Strings.RecoveryDrillJob_ReplicaHoldsNoSnapshot);
         }
 
         keepNewest(newestHeld.SnapshotId);
@@ -667,7 +666,7 @@ internal static class RecoveryDrillJob
 
             return skipped > 0
                 ? new DrillOutcome(0, 0, null, CapLimit(skipped, budget!))
-                : new DrillOutcome(0, 0, $"snapshot {newest.SnapshotId} lists {newest.Files} file(s), and none could be sampled.");
+                : new DrillOutcome(0, 0, Strings.FormatRecoveryDrillJob_NoneCouldBeSampled(newest.SnapshotId, newest.Files));
         }
 
         var files = 0;
@@ -711,7 +710,7 @@ internal static class RecoveryDrillJob
             {
                 case ServiceError error:
                     ThrowIfCancelled(error, Strings.RecoveryDrillJob_RestoringCancelled);
-                    return Failed($"a sampled file would not restore: {Unnamed(error.Message, path)}", path);
+                    return Failed(Strings.FormatRecoveryDrillJob_SampledFileWouldNotRestore(Unnamed(error.Message, path)), path);
 
                 // The whole-file hash is checked inside the restore, after
                 // reassembly and before a byte is emitted (specification 06
@@ -745,12 +744,12 @@ internal static class RecoveryDrillJob
 
                 case RestoreResult other:
                     return Failed(
-                        $"a sampled file restored {other.Outcome} — {other.Failed} failed"
-                        + (other.FailedSample is { Count: > 0 } sample ? $": {Unnamed(sample[0], path)}" : "."),
+                        SampledRestoreFailed(
+                            other.Outcome, other.Failed, other.FailedSample is { Count: > 0 } sample ? Unnamed(sample[0], path) : null),
                         path);
 
                 default:
-                    return Failed($"restoring a sampled file answered {restored.GetType().Name}.", path);
+                    return Failed(Strings.FormatRecoveryDrillJob_RestoringSampledFileAnswered(restored.GetType().Name), path);
             }
         }
 
@@ -798,7 +797,7 @@ internal static class RecoveryDrillJob
     {
         var newestName = $"backup {newest}";
         var restoredName = $"backup {restored}";
-        var check = string.Empty;
+        string? check = null;
         try
         {
             if (await runtime.ExistingArchiveAsync(set.Id, cancellationToken).ConfigureAwait(false) is { } archive)
@@ -832,7 +831,7 @@ internal static class RecoveryDrillJob
                     newestName = NewBackupProof.NameOf(archive, set, newestKey);
                     check = runtime.DestinationSync.Find(set.Id, destinationName) is { } ledger
                         ? CheckOf(ledger, newestKey, ShareAt(runtime, destinationName))
-                        : string.Empty;
+                        : null;
                 }
 
                 if (restoredKey is not null)
@@ -847,32 +846,70 @@ internal static class RecoveryDrillJob
             // another backup than the newest, which is never left unsaid.
         }
 
-        return $"The newest backup, {newestName}, was not yet proven here{check}; the drill restored the newest backup proven here, {restoredName}.";
+        return RestoredInsteadNote(newestName, check, restoredName);
     }
 
     /// <summary>
-    /// How far the proof of <paramref name="backup"/> had got at the
-    /// destination, as a note's clause: empty where it is not the backup under
-    /// proof there. A counted check says at least how many more passes it had
-    /// to go at <paramref name="share"/> (ADR-0199 Amendment 16).
+    /// What a passing drill states where it restored the backup proven at the
+    /// destination in place of the newest there: the newest, not yet proven,
+    /// how far its check had got, and the backup restored, a sentence each.
     /// </summary>
-    private static string CheckOf(DestinationSyncRecord ledger, string backup, int share) =>
+    /// <param name="newestName">The newest backup at the destination, named.</param>
+    /// <param name="check">How far its check had got, or null where it has none.</param>
+    /// <param name="restoredName">The backup the drill restored, named.</param>
+    internal static string RestoredInsteadNote(string newestName, string? check, string restoredName) =>
+        Sentences(
+            Strings.FormatRecoveryDrillJob_NewestNotYetProven(newestName),
+            check,
+            Strings.FormatRecoveryDrillJob_RestoredNewestProven(restoredName));
+
+    /// <summary>
+    /// What a passing drill states of a backup not yet proven at the
+    /// destination: that backup, how far its check had got, and the newest
+    /// backup proven there, a sentence each.
+    /// </summary>
+    /// <param name="drilledName">The backup drilled, named.</param>
+    /// <param name="check">How far its check had got, or null where it has none.</param>
+    /// <param name="provenName">The newest backup proven there, named, or null where none is.</param>
+    internal static string NotYetProvenNote(string drilledName, string? check, string? provenName) =>
+        Sentences(
+            Strings.FormatRecoveryDrillJob_DrilledNotYetProven(drilledName),
+            check,
+            provenName is null
+                ? Strings.RecoveryDrillJob_NoBackupProvenYet
+                : Strings.FormatRecoveryDrillJob_NewestProvenHere(provenName));
+
+    /// <summary>Whole sentences one after another, leaving out the one that is not said.</summary>
+    private static string Sentences(string first, string? middle, string last) =>
+        middle is null ? $"{first} {last}" : $"{first} {middle} {last}";
+
+    /// <summary>
+    /// How far the proof of <paramref name="backup"/> had got at the
+    /// destination, as a sentence of its own: null where it is not the backup
+    /// under proof there. A counted check says at least how many more passes
+    /// it had to go at <paramref name="share"/> (ADR-0199 Amendment 16).
+    /// </summary>
+    /// <param name="ledger">The pair's row.</param>
+    /// <param name="backup">The backup asked about, by its metadata key.</param>
+    /// <param name="share">The most of a new backup's blobs one pass proves there.</param>
+    internal static string? CheckOf(DestinationSyncRecord ledger, string backup, int share) =>
         !string.Equals(ledger.ProvingSnapshot, backup, StringComparison.Ordinal)
-            ? string.Empty
+            ? null
             : ledger switch
             {
-                { ProvingFailedKey: { } failed } => $": its check had failed at {failed}",
-                { ProvingBlobsProven: { } done, ProvingBlobsLeft: { } left } => string.Create(
-                    CultureInfo.InvariantCulture, $": its check had proven {done} of {done + left} blobs{PassesToGo(left, share)}"),
-                _ => ": its check was under way",
+                { ProvingFailedKey: { } failed } => Strings.FormatRecoveryDrillJob_CheckFailedAt(failed),
+                { ProvingBlobsProven: { } done, ProvingBlobsLeft: { } left } =>
+                    Counted(done, done + left, NewBackupProof.PassesLeft(left, share)),
+                _ => Strings.RecoveryDrillJob_CheckUnderWay,
             };
 
-    /// <summary>The passes a counted check had to go, as a clause; empty where none is left.</summary>
-    private static string PassesToGo(int blobsLeft, int share) =>
-        NewBackupProof.PassesLeft(blobsLeft, share) is var passes and > 0
-            ? string.Create(
-                CultureInfo.InvariantCulture, $", with at least {passes} more {(passes == 1 ? "pass" : "passes")} to go")
-            : string.Empty;
+    /// <summary>A counted check, with the passes it had to go where any are left.</summary>
+    private static string Counted(int proven, int of, int passes) => passes switch
+    {
+        <= 0 => Strings.FormatRecoveryDrillJob_CheckCounted(proven, of),
+        1 => Strings.FormatRecoveryDrillJob_CheckCountedOnePass(proven, of, passes),
+        _ => Strings.FormatRecoveryDrillJob_CheckCountedPasses(proven, of, passes),
+    };
 
     /// <summary>The most of a new backup's blobs one pass proves at the destination drilled.</summary>
     private static int ShareAt(ServiceRuntime runtime, string destinationName) =>
@@ -943,10 +980,8 @@ internal static class RecoveryDrillJob
             }
 
             var check = CheckOf(ledger, drilled, ShareAt(runtime, destinationName));
-            var standing = ledger.ProvenSnapshot is { } proven
-                ? $"the newest backup proven here was {NewBackupProof.NameOf(archive, set, proven)}"
-                : "no backup was proven here yet";
-            return $"The backup drilled, {NewBackupProof.NameOf(archive, set, drilled)}, was not yet proven here{check}; {standing}.";
+            var provenName = ledger.ProvenSnapshot is { } proven ? NewBackupProof.NameOf(archive, set, proven) : null;
+            return NotYetProvenNote(NewBackupProof.NameOf(archive, set, drilled), check, provenName);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -968,28 +1003,34 @@ internal static class RecoveryDrillJob
         {
             case ServiceError error:
                 ThrowIfCancelled(error, Strings.RecoveryDrillJob_PlanningCancelled);
-                return (null, Failed($"a sampled file would not plan: {Unnamed(error.Message, path)}", path));
+                return (null, Failed(Strings.FormatRecoveryDrillJob_SampledFileWouldNotPlan(Unnamed(error.Message, path)), path));
 
             case RestorePlanResult { MissingObjects.Count: 0 } plan:
                 return (plan, null);
 
             case RestorePlanResult:
-                return (null, Failed("a sampled file is missing objects at the replica.", path));
+                return (null, Failed(Strings.RecoveryDrillJob_SampledFileMissingObjects, path));
 
             default:
-                return (null, Failed($"planning a sampled file answered {planned.GetType().Name}.", path));
+                return (null, Failed(Strings.FormatRecoveryDrillJob_PlanningSampledFileAnswered(planned.GetType().Name), path));
         }
     }
 
+    /// <summary>
+    /// What a drill states where a sampled file's restore ended without
+    /// restoring it whole: how it ended, how many failed, and the first
+    /// failure where the restore named one.
+    /// </summary>
+    /// <param name="outcome">How the restore ended.</param>
+    /// <param name="failed">How many entries failed.</param>
+    /// <param name="firstFailure">The first failure, the file left unnamed, or null where none was named.</param>
+    internal static string SampledRestoreFailed(string outcome, long failed, string? firstFailure) =>
+        firstFailure is null
+            ? Strings.FormatRecoveryDrillJob_SampledFileRestoredFailed(outcome, failed)
+            : Strings.FormatRecoveryDrillJob_SampledFileRestoredFailedAt(outcome, failed, firstFailure);
+
     /// <summary>A drill that failed at <paramref name="path"/>, which the failure does not name.</summary>
     private static DrillOutcome Failed(string failure, string path) => new(0, 0, failure) { FailedPath = path };
-
-    /// <summary>What the drill's notice says in place of the file it leaves out.</summary>
-    private const string WithheldSentence =
-        "Which file it was is shown only to someone who unlocks the set with its passphrase.";
-
-    /// <summary>What a drill's words call the file they leave out.</summary>
-    private const string SampledFile = "the sampled file";
 
     /// <summary>
     /// <paramref name="message"/> with <paramref name="path"/> taken out, so a
@@ -1008,9 +1049,11 @@ internal static class RecoveryDrillJob
             return message;
         }
 
-        var said = message.Replace(path, SampledFile, StringComparison.Ordinal);
+        // What a drill's words call the file they leave out.
+        var sampledFile = Strings.RecoveryDrillJob_SampledFile;
+        var said = message.Replace(path, sampledFile, StringComparison.Ordinal);
         var native = path.Replace('/', Path.DirectorySeparatorChar);
-        said = said.Replace(native, SampledFile, StringComparison.Ordinal);
+        said = said.Replace(native, sampledFile, StringComparison.Ordinal);
 
         var name = path[(path.LastIndexOf('/') + 1)..];
         if (name.Length == 0)
@@ -1029,7 +1072,7 @@ internal static class RecoveryDrillJob
                 || char.IsWhiteSpace(said[end]);
             if (opens && closes)
             {
-                unnamed.Append(said, from, at - from).Append(SampledFile);
+                unnamed.Append(said, from, at - from).Append(sampledFile);
                 from = end;
             }
         }
@@ -1043,20 +1086,14 @@ internal static class RecoveryDrillJob
     /// from a capped one.
     /// </summary>
     private static string CapLimit(int skipped, SampleBudget budget) =>
-        $"{skipped} file(s) the descent reached were not sampled under the peer drill's byte cap "
-        + $"({budget.FileCap / (1024 * 1024)} MiB per file, {budget.TotalCap / (1024 * 1024)} MiB per drill); "
-        + "a file over the cap is proved by the manual drill, not on a cadence over a peer's link (ADR-0054 Amendment 3).";
+        Strings.FormatRecoveryDrillJob_CapLimit(skipped, budget.FileCap / (1024 * 1024), budget.TotalCap / (1024 * 1024));
 
     /// <summary>
     /// The limit a drill states when the store holds what sampled files need
     /// only in an archival tier (ADR-0105): how many, how far the road back
     /// was proved to them, and what a restore of them needs first.
     /// </summary>
-    private static string ArchivedLimit(int archived) =>
-        $"content archived: the store holds what {archived} sampled file(s) need only in an archival tier, which "
-        + "serves nothing of it until it is rehydrated there, so the drill proved the road back to them as far as their "
-        + "content — the replica opens, its index and catalogue rebuild, and the store holds every object they need — "
-        + "and did not read it. A restore of them needs it rehydrated first (ADR-0105).";
+    private static string ArchivedLimit(int archived) => Strings.FormatRecoveryDrillJob_ArchivedLimit(archived);
 
     /// <summary>
     /// Whether a restore failed for no reason other than sealed content:
@@ -1210,12 +1247,23 @@ internal static class RecoveryDrillJob
 
         runtime.Notices.Raise(
             key,
-            $"A restore drill against '{destinationName}' could not bring back a file from set '{set.Name}': "
-            + $"{outcome.Failure} The destination may still hold every byte it was sent — a drill tests the "
-            + "path back, not the copy out — so check this before you need it."
-            + (outcome.FailedPath is null ? string.Empty : " " + WithheldSentence),
+            NoticeOf(destinationName, set.Name, outcome.Failure, failedAtFile: outcome.FailedPath is not null),
             nowMs,
             outcome.FailedPath is null ? null : new NoticeNames(set.Id, [outcome.FailedPath]));
+    }
+
+    /// <summary>
+    /// What a failed drill's notice says: the failure, and, where the drill
+    /// failed at a file, who may see which one, in a sentence of its own.
+    /// </summary>
+    /// <param name="destinationName">The destination drilled.</param>
+    /// <param name="setName">The set drilled.</param>
+    /// <param name="failure">The drill's failure.</param>
+    /// <param name="failedAtFile">Whether the drill failed at a file it leaves unnamed.</param>
+    internal static string NoticeOf(string destinationName, string setName, string failure, bool failedAtFile)
+    {
+        var said = Strings.FormatRecoveryDrillJob_FailedNotice(destinationName, setName, failure);
+        return failedAtFile ? $"{said} {Strings.RecoveryDrillJob_WithheldSentence}" : said;
     }
 
     private static void TryDelete(string directory)
