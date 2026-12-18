@@ -420,7 +420,7 @@ public sealed record DestinationConfiguration
         {
             // Validation already refuses this; reaching it means the record was
             // built in code rather than loaded, and silence would be worse.
-            return "no path is declared.";
+            return Strings.DestinationConfiguration_NoPath;
         }
 
         return System.IO.Path.IsPathRooted(path)
@@ -428,22 +428,21 @@ public sealed record DestinationConfiguration
             // A relative path resolves against whatever directory the service
             // happens to have been started in, which is not a place anybody
             // chose to keep backups.
-            : $"path '{path}' is relative; a destination must name an absolute path.";
+            : Strings.FormatDestinationConfiguration_PathRelative(path);
     }
 
     private string? PeerDefect()
     {
         if (Fingerprint is not { Length: > 0 } fingerprint || Endpoint is not { Length: > 0 } endpoint)
         {
-            return "no fingerprint or endpoint is declared.";
+            return Strings.DestinationConfiguration_NoFingerprintOrEndpoint;
         }
 
         Span<byte> decoded = stackalloc byte[32];
         if (fingerprint.Length != FingerprintCharacters
             || !Base32.TryDecode(fingerprint, decoded, out _))
         {
-            return $"fingerprint '{fingerprint}' is not {FingerprintCharacters} characters of base32 — "
-                + "copy it from the peer's `pairings` output.";
+            return Strings.FormatDestinationConfiguration_FingerprintNotBase32(fingerprint, FingerprintCharacters);
         }
 
         // Shared with the dialling path so the two cannot disagree about what
@@ -463,7 +462,7 @@ public sealed record DestinationConfiguration
     {
         if (Endpoint is not { Length: > 0 } endpoint || Bucket is not { Length: > 0 } bucket)
         {
-            return "no endpoint or bucket is declared.";
+            return Strings.DestinationConfiguration_NoEndpointOrBucket;
         }
 
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
@@ -473,8 +472,7 @@ public sealed record DestinationConfiguration
             || uri.Query.Length > 0
             || uri.Fragment.Length > 0)
         {
-            return $"endpoint '{endpoint}' is not a base URL — give a scheme, a host and, where it is not the "
-                + "scheme's own, a port, such as https://objects.example.net.";
+            return Strings.FormatDestinationConfiguration_EndpointNotABaseUrl(endpoint);
         }
 
         if (uri.Scheme == "http" && !uri.IsLoopback)
@@ -482,7 +480,7 @@ public sealed record DestinationConfiguration
             // The objects are sealed already; their keys, their sizes and the
             // access key id are not, and a store across a network is reached
             // through whoever is in between.
-            return $"endpoint '{endpoint}' is not https; only a store on this machine is spoken to in clear.";
+            return Strings.FormatDestinationConfiguration_EndpointInClear(endpoint);
         }
 
         if (bucket.Length is < 3 or > 63
@@ -490,22 +488,20 @@ public sealed record DestinationConfiguration
             || !char.IsAsciiLetterOrDigit(bucket[0])
             || !char.IsAsciiLetterOrDigit(bucket[^1]))
         {
-            return $"'{bucket}' is not a bucket name: 3 to 63 lowercase letters, digits, dots and hyphens, "
-                + "starting and ending with a letter or a digit.";
+            return Strings.FormatDestinationConfiguration_BucketNotAName(bucket);
         }
 
         // A suffix the API keeps for directory buckets, whose listings keep
         // neither the key order nor the resume a listing promises.
         if (bucket.EndsWith("--x-s3", StringComparison.Ordinal))
         {
-            return $"'{bucket}' is a directory bucket, which lists its objects out of key order and cannot resume a "
-                + "listing after a key; use a general purpose bucket for this destination.";
+            return Strings.FormatDestinationConfiguration_DirectoryBucket(bucket);
         }
 
         if (Region is { } region
             && (region.Length == 0 || !region.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-')))
         {
-            return $"'{region}' is not a region: lowercase letters, digits and hyphens, such as us-east-1.";
+            return Strings.FormatDestinationConfiguration_RegionNotARegion(region);
         }
 
         return Prefix is not { } prefix
@@ -514,8 +510,7 @@ public sealed record DestinationConfiguration
                 && component[0] != '.'
                 && component.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '.' or '_' or '-')))
             ? null
-            : $"'{prefix}' is not a prefix: folders of lowercase letters, digits, dots, underscores and hyphens, "
-                + "separated by '/', none starting with a dot.";
+            : Strings.FormatDestinationConfiguration_PrefixNotAPrefix(prefix);
     }
 
     /// <summary>What is wrong with an Azure Blob destination's address, or null when nothing is.</summary>
@@ -528,12 +523,12 @@ public sealed record DestinationConfiguration
     {
         if (Account is not { Length: > 0 } account || Container is not { Length: > 0 } container)
         {
-            return "no account or container is declared.";
+            return Strings.DestinationConfiguration_NoAccountOrContainer;
         }
 
         if (account.Length is < 3 or > 24 || !account.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9')))
         {
-            return $"'{account}' is not a storage account name: 3 to 24 lowercase letters and digits.";
+            return Strings.FormatDestinationConfiguration_AccountNotAName(account);
         }
 
         if (Endpoint is { } endpoint)
@@ -545,8 +540,7 @@ public sealed record DestinationConfiguration
                 || uri.Fragment.Length > 0
                 || uri.AbsolutePath.Trim('/') is var path && path.Length > 0 && path != account)
             {
-                return $"endpoint '{endpoint}' is not the account's blob endpoint — give a scheme, a host and, where "
-                    + "it is not the scheme's own, a port, and at most the account's name as its path.";
+                return Strings.FormatDestinationConfiguration_EndpointNotTheBlobEndpoint(endpoint);
             }
 
             if (uri.Scheme == "http" && !uri.IsLoopback)
@@ -554,7 +548,7 @@ public sealed record DestinationConfiguration
                 // The blobs are sealed already; their names, their sizes and
                 // the account are not, and a store across a network is
                 // reached through whoever is in between.
-                return $"endpoint '{endpoint}' is not https; only a store on this machine is spoken to in clear.";
+                return Strings.FormatDestinationConfiguration_EndpointInClear(endpoint);
             }
         }
 
@@ -564,8 +558,7 @@ public sealed record DestinationConfiguration
             || !char.IsAsciiLetterOrDigit(container[^1])
             || container.Contains("--", StringComparison.Ordinal))
         {
-            return $"'{container}' is not a container name: 3 to 63 lowercase letters, digits and hyphens, starting "
-                + "with a letter or a digit, with no two hyphens together and none at the end.";
+            return Strings.FormatDestinationConfiguration_ContainerNotAName(container);
         }
 
         return Prefix is not { } prefix
@@ -574,8 +567,7 @@ public sealed record DestinationConfiguration
                 && component[0] != '.'
                 && component.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '.' or '_' or '-')))
             ? null
-            : $"'{prefix}' is not a prefix: folders of lowercase letters, digits, dots, underscores and hyphens, "
-                + "separated by '/', none starting with a dot.";
+            : Strings.FormatDestinationConfiguration_PrefixNotAPrefix(prefix);
     }
 }
 
