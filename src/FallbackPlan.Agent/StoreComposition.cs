@@ -140,24 +140,15 @@ internal static class StoreComposition
     /// <summary>What a destination with no credential stored is told, with the two ways to store one.</summary>
     /// <param name="destination">The destination.</param>
     internal static string NoCredential(DestinationConfiguration destination) =>
-        $"destination '{destination.Name}' has no "
-        + (destination.Kind == DestinationKind.AzureBlob ? "account key or shared access signature" : "access key")
-        + " stored — store one in the console's destination editor, or with "
-        + $"`fallbackplan destination-credentials {destination.Name}`";
+        destination.Kind == DestinationKind.AzureBlob
+            ? Strings.FormatStoreComposition_NoAccountKeyOrSignature(destination.Name)
+            : Strings.FormatStoreComposition_NoAccessKey(destination.Name);
 
     /// <summary>What a destination whose shared access signature has lapsed is told, with the two ways to replace it.</summary>
     /// <param name="destinationName">The destination.</param>
     /// <param name="expires">When the signature lapsed, as it states.</param>
     internal static string SignatureLapsed(string destinationName, DateTimeOffset expires) =>
-        string.Create(
-            CultureInfo.InvariantCulture,
-            $"the shared access signature stored for destination '{destinationName}' expired at "
-            + $"{expires.UtcDateTime:yyyy-MM-dd HH:mm} UTC, so nothing was sent under it — store a new one in the "
-            + $"console's destination editor, or with `fallbackplan destination-credentials {destinationName} --sas-env`");
+        Strings.FormatStoreComposition_SignatureLapsed(
+            destinationName, expires.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture));
 
-    /// <summary>An object store's address in words: its bucket and endpoint, or its container and account.</summary>
-    /// <param name="destination">The destination, of a kind <see cref="DestinationKinds.IsObjectStore"/> admits.</param>
-    internal static string Describe(DestinationConfiguration destination) => destination.Kind == DestinationKind.AzureBlob
-        ? $"container '{destination.Container}' of account '{destination.Account}'"
-        : $"bucket '{destination.Bucket}' at {destination.Endpoint}";
 }

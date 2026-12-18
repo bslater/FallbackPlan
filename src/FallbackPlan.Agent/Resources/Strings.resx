@@ -2560,4 +2560,73 @@
   <data name="PendingChangesBoard_FailuresUnread" xml:space="preserve">
     <value>its last backup's failures would not read</value>
   </data>
+  <data name="DestinationProbe_KindNotSupported" xml:space="preserve">
+    <value>destination kind '{0}' is not yet supported</value>
+  </data>
+  <data name="DestinationProbe_LocalIsAFile" xml:space="preserve">
+    <value>'{0}' is a file, not a directory</value>
+  </data>
+  <data name="DestinationProbe_LocalMissing" xml:space="preserve">
+    <value>'{0}' does not exist — if this is a removable drive, it is not attached</value>
+  </data>
+  <data name="DestinationProbe_LocalRefusesWrites" xml:space="preserve">
+    <value>'{0}' exists but will not accept a write: {1}</value>
+  </data>
+  <data name="DestinationProbe_LocalAcceptsWrites" xml:space="preserve">
+    <value>'{0}' exists and accepts writes</value>
+  </data>
+  <data name="DestinationProbe_PeerReachedLending" xml:space="preserve">
+    <value>reached {0}:{1}, session established, lending {2} byte(s)</value>
+  </data>
+  <data name="DestinationProbe_PeerReachedUnbounded" xml:space="preserve">
+    <value>reached {0}:{1}, session established, lending unbounded space</value>
+  </data>
+  <data name="DestinationProbe_PeerRefused" xml:space="preserve">
+    <value>the peer refused: {0} — {1}</value>
+  </data>
+  <data name="DestinationProbe_PeerUnreachable" xml:space="preserve">
+    <value>could not reach {0}:{1}: {2}</value>
+  </data>
+  <data name="DestinationProbe_BucketReached" xml:space="preserve">
+    <value>reached bucket '{0}' at {1}, and the credential is taken</value>
+  </data>
+  <data name="DestinationProbe_ContainerReached" xml:space="preserve">
+    <value>reached container '{0}' of account '{1}', and the credential is taken</value>
+  </data>
+  <data name="DestinationProbe_BucketUnreachable" xml:space="preserve">
+    <value>could not reach bucket '{0}' at {1}: {2}</value>
+  </data>
+  <data name="DestinationProbe_ContainerUnreachable" xml:space="preserve">
+    <value>could not reach container '{0}' of account '{1}': {2}</value>
+  </data>
+  <data name="DestinationProbe_BucketDidNotServe" xml:space="preserve">
+    <value>bucket '{0}' at {1} did not serve the probe: {2}</value>
+  </data>
+  <data name="DestinationProbe_ContainerDidNotServe" xml:space="preserve">
+    <value>container '{0}' of account '{1}' did not serve the probe: {2}</value>
+  </data>
+  <data name="DestinationProbe_StoreRefused" xml:space="preserve">
+    <value>the store refused: {0}</value>
+  </data>
+  <data name="StoreComposition_NoAccessKey" xml:space="preserve">
+    <value>destination '{0}' has no access key stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`</value>
+  </data>
+  <data name="StoreComposition_NoAccountKeyOrSignature" xml:space="preserve">
+    <value>destination '{0}' has no account key or shared access signature stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`</value>
+  </data>
+  <data name="StoreComposition_SignatureLapsed" xml:space="preserve">
+    <value>the shared access signature stored for destination '{0}' expired at {1} UTC, so nothing was sent under it — store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`</value>
+  </data>
+  <data name="StoreWriteBehind_WentUp" xml:space="preserve">
+    <value>{0} of the {1} blob(s) the run wrote went up as the run went; the sync that follows sends the rest, and the snapshot</value>
+  </data>
+  <data name="StoreWriteBehind_WentUpNoRoom" xml:space="preserve">
+    <value>{0} of the {1} blob(s) the run wrote went up as the run went; {2} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot</value>
+  </data>
+  <data name="StoreWriteBehind_Stopped" xml:space="preserve">
+    <value>the run stopped sending its blobs on to it after {0} of {1}: {2}; the sync that follows sends the rest, and the snapshot</value>
+  </data>
+  <data name="StoreWriteBehind_StoppedNoRoom" xml:space="preserve">
+    <value>the run stopped sending its blobs on to it after {0} of {1}: {2}; {3} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot</value>
+  </data>
 </root>

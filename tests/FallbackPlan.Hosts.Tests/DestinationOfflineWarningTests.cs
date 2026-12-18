@@ -128,6 +128,21 @@ public sealed class DestinationOfflineWarningTests : IDisposable
     }
 
     [TestMethod]
+    public async Task AProbeOfAKindNotYetServed_IsNoAnswer_AndSaysWhichKind()
+    {
+        // A reserved kind is a stated incapacity (FR-DEST-005): nothing
+        // answered, and the probe names the kind it cannot serve.
+        await using var runtime = await StartAsync(vaultPresent: true);
+        var reserved = new DestinationConfiguration { Id = new string('9', 32), Name = "reserved", Kind = DestinationKind.Dropbox };
+
+        var probed = await DestinationProbe.ProbeAsync(
+            runtime, runtime.Configuration.BackupSets.Single(), reserved, (ulong)_start.ToUnixTimeMilliseconds(), Timeout);
+
+        Assert.IsFalse(probed.Viable);
+        Assert.AreEqual("destination kind 'Dropbox' is not yet supported", probed.Detail);
+    }
+
+    [TestMethod]
     public async Task ADestinationNoSetBacksUpTo_IsNoLongerWarnedOf()
     {
         await using var runtime = await StartAsync(vaultPresent: true);

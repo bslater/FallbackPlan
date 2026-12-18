@@ -36,13 +36,10 @@ public sealed partial class AgentWordsTests
         ["ChangeHints.cs"] = (7, "why a walk goes in full is composed here"),
         ["CircularCapture.cs"] = (6, "a capture of the service's own files is described here"),
         ["DamageReachText.cs"] = (8, "its phrases are joined into the handler's sentences"),
-        ["DestinationProbe.cs"] = (14, "a probe's outcome is composed here"),
         ["FileHoldingCounter.cs"] = (9, "its phrases are joined into a sync's reason"),
         ["NewBackupProof.cs"] = (1, "its phrase names a backup inside another's sentence"),
         ["PeerRetrievalClient.cs"] = (1, "a peer exchange's reason"),
         ["SmtpMailer.cs"] = (1, "a mail refusal"),
-        ["StoreComposition.cs"] = (9, "why a store cannot be opened"),
-        ["StoreWriteBehind.cs"] = (3, "its phrases are joined into a run's result"),
         ["SyncSource.cs"] = (2, "why a destination is brought current from elsewhere"),
     };
 

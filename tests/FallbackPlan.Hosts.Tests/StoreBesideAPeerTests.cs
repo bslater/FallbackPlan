@@ -72,7 +72,9 @@ public sealed class StoreBesideAPeerTests : IAsyncDisposable
         Assert.IsEmpty(others, $"only blobs go up with the run: {string.Join(", ", others)}");
         var cloud = Row(runtime, "cloud");
         Assert.AreEqual(DestinationSyncState.Behind, cloud.State, cloud.LastError);
-        Assert.Contains("went up as the run went", cloud.LastError!, StringComparison.Ordinal);
+        Assert.MatchesRegex(
+            @"\b(\d+) of the \1 blob\(s\) the run wrote went up as the run went; the sync that follows", cloud.LastError!);
+        Assert.DoesNotContain("found no room", cloud.LastError!, StringComparison.Ordinal);
         Assert.IsEmpty(CopiesKept(), "the copies kept for the store are gone once the run ends");
     }
 

@@ -7526,4 +7526,257 @@ internal static class Strings
     /// its last backup's failures would not read
     /// </summary>
     internal static string PendingChangesBoard_FailuresUnread => Get(nameof(PendingChangesBoard_FailuresUnread));
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    private static string DestinationProbe_KindNotSupported => Get(nameof(DestinationProbe_KindNotSupported));
+
+    /// <summary>
+    /// destination kind '{0}' is not yet supported
+    /// </summary>
+    internal static string FormatDestinationProbe_KindNotSupported(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_KindNotSupported, arg0);
+
+    /// <summary>
+    /// '{0}' is a file, not a directory
+    /// </summary>
+    private static string DestinationProbe_LocalIsAFile => Get(nameof(DestinationProbe_LocalIsAFile));
+
+    /// <summary>
+    /// '{0}' is a file, not a directory
+    /// </summary>
+    internal static string FormatDestinationProbe_LocalIsAFile(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_LocalIsAFile, arg0);
+
+    /// <summary>
+    /// '{0}' does not exist — if this is a removable drive, it is not attached
+    /// </summary>
+    private static string DestinationProbe_LocalMissing => Get(nameof(DestinationProbe_LocalMissing));
+
+    /// <summary>
+    /// '{0}' does not exist — if this is a removable drive, it is not attached
+    /// </summary>
+    internal static string FormatDestinationProbe_LocalMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_LocalMissing, arg0);
+
+    /// <summary>
+    /// '{0}' exists but will not accept a write: {1}
+    /// </summary>
+    private static string DestinationProbe_LocalRefusesWrites => Get(nameof(DestinationProbe_LocalRefusesWrites));
+
+    /// <summary>
+    /// '{0}' exists but will not accept a write: {1}
+    /// </summary>
+    internal static string FormatDestinationProbe_LocalRefusesWrites(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_LocalRefusesWrites, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' exists and accepts writes
+    /// </summary>
+    private static string DestinationProbe_LocalAcceptsWrites => Get(nameof(DestinationProbe_LocalAcceptsWrites));
+
+    /// <summary>
+    /// '{0}' exists and accepts writes
+    /// </summary>
+    internal static string FormatDestinationProbe_LocalAcceptsWrites(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_LocalAcceptsWrites, arg0);
+
+    /// <summary>
+    /// reached {0}:{1}, session established, lending {2} byte(s)
+    /// </summary>
+    private static string DestinationProbe_PeerReachedLending => Get(nameof(DestinationProbe_PeerReachedLending));
+
+    /// <summary>
+    /// reached {0}:{1}, session established, lending {2} byte(s)
+    /// </summary>
+    internal static string FormatDestinationProbe_PeerReachedLending(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_PeerReachedLending, arg0, arg1, arg2);
+
+    /// <summary>
+    /// reached {0}:{1}, session established, lending unbounded space
+    /// </summary>
+    private static string DestinationProbe_PeerReachedUnbounded => Get(nameof(DestinationProbe_PeerReachedUnbounded));
+
+    /// <summary>
+    /// reached {0}:{1}, session established, lending unbounded space
+    /// </summary>
+    internal static string FormatDestinationProbe_PeerReachedUnbounded(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_PeerReachedUnbounded, arg0, arg1);
+
+    /// <summary>
+    /// the peer refused: {0} — {1}
+    /// </summary>
+    private static string DestinationProbe_PeerRefused => Get(nameof(DestinationProbe_PeerRefused));
+
+    /// <summary>
+    /// the peer refused: {0} — {1}
+    /// </summary>
+    internal static string FormatDestinationProbe_PeerRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_PeerRefused, arg0, arg1);
+
+    /// <summary>
+    /// could not reach {0}:{1}: {2}
+    /// </summary>
+    private static string DestinationProbe_PeerUnreachable => Get(nameof(DestinationProbe_PeerUnreachable));
+
+    /// <summary>
+    /// could not reach {0}:{1}: {2}
+    /// </summary>
+    internal static string FormatDestinationProbe_PeerUnreachable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_PeerUnreachable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// reached bucket '{0}' at {1}, and the credential is taken
+    /// </summary>
+    private static string DestinationProbe_BucketReached => Get(nameof(DestinationProbe_BucketReached));
+
+    /// <summary>
+    /// reached bucket '{0}' at {1}, and the credential is taken
+    /// </summary>
+    internal static string FormatDestinationProbe_BucketReached(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_BucketReached, arg0, arg1);
+
+    /// <summary>
+    /// reached container '{0}' of account '{1}', and the credential is taken
+    /// </summary>
+    private static string DestinationProbe_ContainerReached => Get(nameof(DestinationProbe_ContainerReached));
+
+    /// <summary>
+    /// reached container '{0}' of account '{1}', and the credential is taken
+    /// </summary>
+    internal static string FormatDestinationProbe_ContainerReached(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_ContainerReached, arg0, arg1);
+
+    /// <summary>
+    /// could not reach bucket '{0}' at {1}: {2}
+    /// </summary>
+    private static string DestinationProbe_BucketUnreachable => Get(nameof(DestinationProbe_BucketUnreachable));
+
+    /// <summary>
+    /// could not reach bucket '{0}' at {1}: {2}
+    /// </summary>
+    internal static string FormatDestinationProbe_BucketUnreachable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_BucketUnreachable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// could not reach container '{0}' of account '{1}': {2}
+    /// </summary>
+    private static string DestinationProbe_ContainerUnreachable => Get(nameof(DestinationProbe_ContainerUnreachable));
+
+    /// <summary>
+    /// could not reach container '{0}' of account '{1}': {2}
+    /// </summary>
+    internal static string FormatDestinationProbe_ContainerUnreachable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_ContainerUnreachable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// bucket '{0}' at {1} did not serve the probe: {2}
+    /// </summary>
+    private static string DestinationProbe_BucketDidNotServe => Get(nameof(DestinationProbe_BucketDidNotServe));
+
+    /// <summary>
+    /// bucket '{0}' at {1} did not serve the probe: {2}
+    /// </summary>
+    internal static string FormatDestinationProbe_BucketDidNotServe(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_BucketDidNotServe, arg0, arg1, arg2);
+
+    /// <summary>
+    /// container '{0}' of account '{1}' did not serve the probe: {2}
+    /// </summary>
+    private static string DestinationProbe_ContainerDidNotServe => Get(nameof(DestinationProbe_ContainerDidNotServe));
+
+    /// <summary>
+    /// container '{0}' of account '{1}' did not serve the probe: {2}
+    /// </summary>
+    internal static string FormatDestinationProbe_ContainerDidNotServe(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_ContainerDidNotServe, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the store refused: {0}
+    /// </summary>
+    private static string DestinationProbe_StoreRefused => Get(nameof(DestinationProbe_StoreRefused));
+
+    /// <summary>
+    /// the store refused: {0}
+    /// </summary>
+    internal static string FormatDestinationProbe_StoreRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DestinationProbe_StoreRefused, arg0);
+
+    /// <summary>
+    /// destination '{0}' has no access key stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`
+    /// </summary>
+    private static string StoreComposition_NoAccessKey => Get(nameof(StoreComposition_NoAccessKey));
+
+    /// <summary>
+    /// destination '{0}' has no access key stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`
+    /// </summary>
+    internal static string FormatStoreComposition_NoAccessKey(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StoreComposition_NoAccessKey, arg0);
+
+    /// <summary>
+    /// destination '{0}' has no account key or shared access signature stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`
+    /// </summary>
+    private static string StoreComposition_NoAccountKeyOrSignature => Get(nameof(StoreComposition_NoAccountKeyOrSignature));
+
+    /// <summary>
+    /// destination '{0}' has no account key or shared access signature stored — store one in the console's destination editor, or with `fallbackplan destination-credentials {0}`
+    /// </summary>
+    internal static string FormatStoreComposition_NoAccountKeyOrSignature(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StoreComposition_NoAccountKeyOrSignature, arg0);
+
+    /// <summary>
+    /// the shared access signature stored for destination '{0}' expired at {1} UTC, so nothing was sent under it — store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`
+    /// </summary>
+    private static string StoreComposition_SignatureLapsed => Get(nameof(StoreComposition_SignatureLapsed));
+
+    /// <summary>
+    /// the shared access signature stored for destination '{0}' expired at {1} UTC, so nothing was sent under it — store a new one in the console's destination editor, or with `fallbackplan destination-credentials {0} --sas-env`
+    /// </summary>
+    internal static string FormatStoreComposition_SignatureLapsed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StoreComposition_SignatureLapsed, arg0, arg1);
+
+    /// <summary>
+    /// {0} of the {1} blob(s) the run wrote went up as the run went; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    private static string StoreWriteBehind_WentUp => Get(nameof(StoreWriteBehind_WentUp));
+
+    /// <summary>
+    /// {0} of the {1} blob(s) the run wrote went up as the run went; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    internal static string FormatStoreWriteBehind_WentUp(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StoreWriteBehind_WentUp, arg0, arg1);
+
+    /// <summary>
+    /// {0} of the {1} blob(s) the run wrote went up as the run went; {2} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    private static string StoreWriteBehind_WentUpNoRoom => Get(nameof(StoreWriteBehind_WentUpNoRoom));
+
+    /// <summary>
+    /// {0} of the {1} blob(s) the run wrote went up as the run went; {2} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    internal static string FormatStoreWriteBehind_WentUpNoRoom(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StoreWriteBehind_WentUpNoRoom, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the run stopped sending its blobs on to it after {0} of {1}: {2}; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    private static string StoreWriteBehind_Stopped => Get(nameof(StoreWriteBehind_Stopped));
+
+    /// <summary>
+    /// the run stopped sending its blobs on to it after {0} of {1}: {2}; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    internal static string FormatStoreWriteBehind_Stopped(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StoreWriteBehind_Stopped, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the run stopped sending its blobs on to it after {0} of {1}: {2}; {3} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    private static string StoreWriteBehind_StoppedNoRoom => Get(nameof(StoreWriteBehind_StoppedNoRoom));
+
+    /// <summary>
+    /// the run stopped sending its blobs on to it after {0} of {1}: {2}; {3} found no room on this machine to wait in; the sync that follows sends the rest, and the snapshot
+    /// </summary>
+    internal static string FormatStoreWriteBehind_StoppedNoRoom(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, StoreWriteBehind_StoppedNoRoom, arg0, arg1, arg2, arg3);
 }

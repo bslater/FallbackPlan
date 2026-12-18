@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Agent;
@@ -69,7 +70,7 @@ internal static class DestinationProbe
 
             // A reserved kind is a stated incapacity, never a failure
             // (FR-DEST-005), and the probe must not spell it like one.
-            _ => new ProbeOutcome(false, $"destination kind '{declared.Kind}' is not yet supported"),
+            _ => new ProbeOutcome(false, Strings.FormatDestinationProbe_KindNotSupported(declared.Kind)),
         };
 
         // A destination that could take a backup answered, which is what the
@@ -103,14 +104,14 @@ internal static class DestinationProbe
             // of waiting fixes, so it is a failure rather than an outage.
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Failed,
-                $"'{path}' is a file, not a directory", nowMs);
+                Strings.FormatDestinationProbe_LocalIsAFile(path), nowMs);
         }
 
         if (!Directory.Exists(path))
         {
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Unavailable,
-                $"'{path}' does not exist — if this is a removable drive, it is not attached", nowMs);
+                Strings.FormatDestinationProbe_LocalMissing(path), nowMs);
         }
 
         // Existence is not permission, and a directory that will not take a
@@ -126,10 +127,10 @@ internal static class DestinationProbe
         {
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Failed,
-                $"'{path}' exists but will not accept a write: {exception.Message}", nowMs);
+                Strings.FormatDestinationProbe_LocalRefusesWrites(path, exception.Message), nowMs);
         }
 
-        return new ProbeOutcome(true, $"'{path}' exists and accepts writes");
+        return new ProbeOutcome(true, Strings.FormatDestinationProbe_LocalAcceptsWrites(path));
     }
 
     /// <summary>
@@ -167,17 +168,13 @@ internal static class DestinationProbe
                 requiredFeatures: declared.RequiresVerification ? FanOut.VerificationRequirement : null,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
 
-            var quota = session.TheirTerms?.QuotaBytes ?? 0;
-            return new ProbeOutcome(
-                true,
-                $"reached {host}:{port}, session established"
-                + (quota > 0 ? $", lending {quota} byte(s)" : ", lending unbounded space"));
+            return new ProbeOutcome(true, PeerReached(host, port, session.TheirTerms?.QuotaBytes ?? 0));
         }
         catch (Protocol.PeerProtocolException refusal)
         {
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Failed,
-                $"the peer refused: {refusal.Reason} — {refusal.Message}", nowMs);
+                Strings.FormatDestinationProbe_PeerRefused(refusal.Reason, refusal.Message), nowMs);
         }
         catch (Exception exception) when (exception is IOException or System.Net.Sockets.SocketException
             or System.Security.Authentication.AuthenticationException)
@@ -186,7 +183,7 @@ internal static class DestinationProbe
             // (FR-DEST-003) — never a fault to go and fix.
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Unavailable,
-                $"could not reach {host}:{port}: {exception.Message}", nowMs);
+                Strings.FormatDestinationProbe_PeerUnreachable(host, port, exception.Message), nowMs);
         }
     }
 
@@ -231,8 +228,7 @@ internal static class DestinationProbe
                 break;
             }
 
-            return new ProbeOutcome(
-                true, $"reached {StoreComposition.Describe(declared)}, and the credential is taken");
+            return new ProbeOutcome(true, ObjectStoreReached(declared));
         }
         catch (Storage.Abstractions.StoreUnreachableException unreachable)
         {
@@ -240,7 +236,7 @@ internal static class DestinationProbe
             // (FR-DEST-003).
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Unavailable,
-                $"could not reach {StoreComposition.Describe(declared)}: {unreachable.Message}", nowMs);
+                ObjectStoreUnreachable(declared, unreachable.Message), nowMs);
         }
         catch (Storage.Abstractions.StoreUnavailableException unavailable)
         {
@@ -248,15 +244,46 @@ internal static class DestinationProbe
             // itself as well (FR-DEST-003, FR-QUOTA-001).
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Unavailable,
-                $"{StoreComposition.Describe(declared)} did not serve the probe: {unavailable.Message}", nowMs);
+                ObjectStoreDidNotServe(declared, unavailable.Message), nowMs);
         }
         catch (IOException refused)
         {
             return Refuse(
                 runtime, set, declared, DestinationSyncState.Failed,
-                $"the store refused: {refused.Message}", nowMs);
+                Strings.FormatDestinationProbe_StoreRefused(refused.Message), nowMs);
         }
     }
+
+    /// <summary>What a peer that opened a session is said to lend: a bound, or none.</summary>
+    /// <param name="host">The peer's host.</param>
+    /// <param name="port">The peer's port.</param>
+    /// <param name="quotaBytes">The bytes its terms lend, or 0 for no bound.</param>
+    internal static string PeerReached(string host, int port, ulong quotaBytes) => quotaBytes > 0
+        ? Strings.FormatDestinationProbe_PeerReachedLending(host, port, quotaBytes)
+        : Strings.FormatDestinationProbe_PeerReachedUnbounded(host, port);
+
+    /// <summary>What an object store that answered the probe is said to be, named as its kind is named.</summary>
+    /// <param name="declared">The destination, of a kind <see cref="DestinationKinds.IsObjectStore"/> admits.</param>
+    internal static string ObjectStoreReached(DestinationConfiguration declared) =>
+        declared.Kind == DestinationKind.AzureBlob
+            ? Strings.FormatDestinationProbe_ContainerReached(declared.Container, declared.Account)
+            : Strings.FormatDestinationProbe_BucketReached(declared.Bucket, declared.Endpoint);
+
+    /// <summary>What an object store the probe could not reach is said to be.</summary>
+    /// <param name="declared">The destination, of a kind <see cref="DestinationKinds.IsObjectStore"/> admits.</param>
+    /// <param name="reason">Why, in the store client's words.</param>
+    internal static string ObjectStoreUnreachable(DestinationConfiguration declared, string reason) =>
+        declared.Kind == DestinationKind.AzureBlob
+            ? Strings.FormatDestinationProbe_ContainerUnreachable(declared.Container, declared.Account, reason)
+            : Strings.FormatDestinationProbe_BucketUnreachable(declared.Bucket, declared.Endpoint, reason);
+
+    /// <summary>What an object store that was reached and did not serve the probe is said to be.</summary>
+    /// <param name="declared">The destination, of a kind <see cref="DestinationKinds.IsObjectStore"/> admits.</param>
+    /// <param name="reason">Why, in the store client's words.</param>
+    internal static string ObjectStoreDidNotServe(DestinationConfiguration declared, string reason) =>
+        declared.Kind == DestinationKind.AzureBlob
+            ? Strings.FormatDestinationProbe_ContainerDidNotServe(declared.Container, declared.Account, reason)
+            : Strings.FormatDestinationProbe_BucketDidNotServe(declared.Bucket, declared.Endpoint, reason);
 
     /// <summary>
     /// Records the finding against the pair and returns it — the failure half

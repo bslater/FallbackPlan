@@ -341,7 +341,7 @@ public sealed class DestinationVerificationTests : IDisposable
             "--destination", "friend", "--probe");
 
         Assert.AreEqual(0, probe.ExitCode, probe.Error);
-        Assert.Contains("session established", probe.Output, StringComparison.Ordinal);
+        Assert.Contains("session established, lending unbounded space", probe.Output, StringComparison.Ordinal);
 
         // Reaching a peer is not syncing to it. A row claiming otherwise
         // would move both the trim gate and the scheduler's due-ness on the
@@ -352,6 +352,22 @@ public sealed class DestinationVerificationTests : IDisposable
             Directory.Exists(Path.Combine(_destinationState, "replicas"))
             && Directory.GetDirectories(Path.Combine(_destinationState, "replicas")).Length > 0,
             "a probe sends nothing");
+    }
+
+    [TestMethod]
+    public async Task VerifyDestination_ProbingAPeerThatLendsABound_SaysTheBound()
+    {
+        // What a peer lends is what its own grant enforces, announced in its
+        // hello, and the probe says it rather than calling every peer
+        // unbounded.
+        var destinationFingerprint = await StartDestinationAsync(
+            PeerRole.StoresHere, termsForSource: new PeerTerms(1_048_576, string.Empty, 0));
+        WritePeerConfiguration(destinationFingerprint);
+
+        var probe = await ProbeAsync();
+
+        Assert.AreEqual(0, probe.ExitCode, probe.Error);
+        Assert.Contains("session established, lending 1048576 byte(s)", probe.Output, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -374,7 +390,10 @@ public sealed class DestinationVerificationTests : IDisposable
         var probe = await ProbeAsync();
 
         Assert.AreEqual(0, probe.ExitCode, probe.Error);
-        Assert.Contains("could not reach", probe.Output, StringComparison.Ordinal);
+
+        // The reason is the platform's words, so only that one follows the
+        // address is read.
+        Assert.MatchesRegex(@"could not reach [^\s]+:\d+: \S", probe.Output);
         Assert.AreEqual(
             DestinationSyncState.Unavailable,
             DestinationSyncStore.Open(_source.StateDirectory).Find(_source.DocsSetId, "friend")!.State);
@@ -456,14 +475,14 @@ public sealed class DestinationVerificationTests : IDisposable
     /// this build supports, which is what a current peer does.
     /// </param>
     private async Task<string> StartDestinationAsync(
-        PeerRole destinationRoleForSource, IReadOnlyList<string>? offeredFeatures = null)
+        PeerRole destinationRoleForSource, IReadOnlyList<string>? offeredFeatures = null, PeerTerms? termsForSource = null)
     {
         using var sourceKeypair = PeerKeypairStore.Open(_source.StateDirectory);
         using var destinationKeypair = PeerKeypairStore.Open(_destinationState);
 
         _destinationGrants = PeerGrantStore.Open(_destinationState);
         _destinationGrants.Pin(new PeerGrant(
-            sourceKeypair.Identity, "source", destinationRoleForSource, PeerTerms.None, PairedAt));
+            sourceKeypair.Identity, "source", destinationRoleForSource, termsForSource ?? PeerTerms.None, PairedAt));
 
         PeerGrantStore.Open(_source.StateDirectory).Pin(new PeerGrant(
             destinationKeypair.Identity, "destination", PeerRole.StoresForUs, PeerTerms.None, PairedAt));
