@@ -751,6 +751,11 @@ prove.
   > **2026-12 ([Amendment 13](#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12)).** From contract 1.116 the
   > status row says whether a limit is the sealed content. The words are read
   > only from an older service, and from a row written before ledger schema 17.
+
+  > **2026-12 ([ADR-0031 Amendment 9](0031-exception-messages-are-resources.md#amendment-9-2026-12--a-drills-words-are-resources)).** The drill's
+  > limit is a resource, so the drill no longer builds it from these words. The English
+  > limit still opens with them, so an older client reads an English service as before,
+  > and `Hosts.Tests/DrillSentencesTests` holds that.
 - **A failed drill and a drill never run are unchanged.** A failed drill's
   token is its failure alone and it has no limit line. A destination never
   drilled is `drill:never`.
@@ -947,3 +952,4 @@ that did not complete alive, and the store test now ends on one.
 | 2026-11 | Amended | [ADR-0199 Amendment 11](0199-a-backup-is-proven-at-each-destination-it-lands-at.md#amendment-11-2026-11--a-drill-restores-the-newest-backup-proven-where-it-reads): §7's newest snapshot gives way to the newest backup proven at the destination while the newest's proof there is under way, and the drill says so. |
 | 2026-11 | Amended (related) | [ADR-0049 Amendment 2](0049-service-lifecycle-hygiene.md#amendment-2-2026-11--nothing-started-beside-the-queue-outlives-a-stop): a drill, the schedule's or a person's, runs under the service's stop as well as its asker's token, and a stopping service waits for every drill in flight before it lets go of the archives; a drill the stop cuts short states nothing, as Amendment 4 has it. `Agent/RecoveryDrillJob`; `Agent/DrillFlights`; `Hosts.Tests/BackgroundWorkAtStopTests` |
 | 2026-12 | Amended | [Amendment 13](#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12): a drill held at the sealed content says so on the pair's row (ledger schema 17) and the status matrix (contract 1.116), and the command line and console read that, not the limit's words. `Application/DestinationSyncStore`; `Hosts.Tests/DrillContentSealedTests` |
+| 2026-12 | Amended (related) | [ADR-0031 Amendment 9](0031-exception-messages-are-resources.md#amendment-9-2026-12--a-drills-words-are-resources): the drill's words are resources, its note on a backup not yet proven is whole sentences, and the English sealed-content limit keeps the opening older clients read. `Hosts.Tests/DrillSentencesTests` |

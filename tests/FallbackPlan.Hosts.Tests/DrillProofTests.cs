@@ -55,12 +55,12 @@ public sealed class DrillProofTests : IAsyncDisposable
         Assert.Contains("The newest backup, the backup of", row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains(NewBackupProof.IdentityOf(second)[..8], row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains(
-            $"was not yet proven here: its check had proven {proof.ProvingBlobsProven} of {proof.ProvingBlobsProven + proof.ProvingBlobsLeft} blobs",
+            $"was not yet proven here. Its check had proven {proof.ProvingBlobsProven} of {proof.ProvingBlobsProven + proof.ProvingBlobsLeft} blobs",
             row.DrillLimit, StringComparison.Ordinal);
         var left = proof.ProvingBlobsLeft!.Value;
         Assert.Contains(
-            $" blobs, with at least {left} more {(left == 1 ? "pass" : "passes")} to go;", row.DrillLimit, StringComparison.Ordinal);
-        Assert.Contains("the drill restored the newest backup proven here, the backup of", row.DrillLimit, StringComparison.Ordinal);
+            $" blobs, with at least {left} more {(left == 1 ? "pass" : "passes")} to go.", row.DrillLimit, StringComparison.Ordinal);
+        Assert.Contains("The drill restored the newest backup proven here, the backup of", row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains(NewBackupProof.IdentityOf(first)[..8], row.DrillLimit, StringComparison.Ordinal);
         Assert.Contains("was not yet proven here", Assert.ContainsSingle(drilled.Lines), StringComparison.Ordinal);
 
@@ -121,8 +121,8 @@ public sealed class DrillProofTests : IAsyncDisposable
         Assert.IsNotEmpty(restored, "the premise: the drill restored samples");
         Assert.IsTrue(restored.All(id => id == NewBackupProof.IdentityOf(only)), string.Join(", ", restored));
         Assert.Contains("was not yet proven here", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
-        Assert.Contains("no backup was proven here yet", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
-        Assert.DoesNotContain("the drill restored", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("No backup was proven here yet.", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("The drill restored", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -141,7 +141,7 @@ public sealed class DrillProofTests : IAsyncDisposable
         Assert.IsNull(outcome.Failure, outcome.Failure);
         Assert.IsNotEmpty(restored, "the premise: the drill restored samples");
         Assert.IsTrue(restored.All(id => id == NewBackupProof.IdentityOf(second)), string.Join(", ", restored));
-        Assert.DoesNotContain("the drill restored", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("The drill restored", outcome.Limit ?? string.Empty, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -188,7 +188,7 @@ public sealed class DrillProofTests : IAsyncDisposable
             NewBackupProof.IdentityOf(second), NewBackupProof.IdentityOf(first), Timeout);
 
         Assert.Contains(
-            "was not yet proven here: its check had proven 3 of 10 blobs, with at least 7 more passes to go;",
+            "was not yet proven here. Its check had proven 3 of 10 blobs, with at least 7 more passes to go.",
             note, StringComparison.Ordinal);
     }
 
@@ -209,28 +209,28 @@ public sealed class DrillProofTests : IAsyncDisposable
         runtime.DestinationSync.RecordNewBackupProof(_harness.DocsSetId, "vault", first, proving: null, cursor: null, now);
         var after = await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout);
         Assert.IsNotNull(after, "a backup taken after the one proven there was not said unproven");
-        Assert.Contains("was not yet proven here; the newest backup proven here was the backup of", after, StringComparison.Ordinal);
-        Assert.DoesNotContain("its check", after, StringComparison.Ordinal);
+        Assert.Contains("was not yet proven here. The newest backup proven here was the backup of", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("Its check", after, StringComparison.Ordinal);
 
         // Its own check failed at a blob.
         runtime.DestinationSync.RecordNewBackupProof(
             _harness.DocsSetId, "vault", first, second, cursor: null, now, blobsProven: 1, blobsLeft: 1, failedKey: "blobs/data/ab/cd");
         Assert.Contains(
-            "was not yet proven here: its check had failed at blobs/data/ab/cd;",
+            "was not yet proven here. Its check had failed at blobs/data/ab/cd.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // Its own check counted, with passes to go at one blob a pass.
         runtime.DestinationSync.RecordNewBackupProof(
             _harness.DocsSetId, "vault", first, second, cursor: null, now, blobsProven: 3, blobsLeft: 7);
         Assert.Contains(
-            "was not yet proven here: its check had proven 3 of 10 blobs, with at least 7 more passes to go;",
+            "was not yet proven here. Its check had proven 3 of 10 blobs, with at least 7 more passes to go.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // One pass to go.
         runtime.DestinationSync.RecordNewBackupProof(
             _harness.DocsSetId, "vault", first, second, cursor: null, now, blobsProven: 9, blobsLeft: 1);
         Assert.Contains(
-            "was not yet proven here: its check had proven 9 of 10 blobs, with at least 1 more pass to go;",
+            "was not yet proven here. Its check had proven 9 of 10 blobs, with at least 1 more pass to go.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // At the vault's own share of four blobs a pass, not the default's.
@@ -242,26 +242,26 @@ public sealed class DrillProofTests : IAsyncDisposable
         runtime.DestinationSync.RecordNewBackupProof(
             _harness.DocsSetId, "vault", first, second, cursor: null, now, blobsProven: 3, blobsLeft: 7);
         Assert.Contains(
-            "was not yet proven here: its check had proven 3 of 10 blobs, with at least 2 more passes to go;",
+            "was not yet proven here. Its check had proven 3 of 10 blobs, with at least 2 more passes to go.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // None left to count: no passes said.
         runtime.DestinationSync.RecordNewBackupProof(
             _harness.DocsSetId, "vault", first, second, cursor: null, now, blobsProven: 10, blobsLeft: 0);
         Assert.Contains(
-            "was not yet proven here: its check had proven 10 of 10 blobs;",
+            "was not yet proven here. Its check had proven 10 of 10 blobs.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // Its own check under way, begun before the ledger counted.
         runtime.DestinationSync.RecordNewBackupProof(_harness.DocsSetId, "vault", first, second, cursor: null, now);
         Assert.Contains(
-            "was not yet proven here: its check was under way;",
+            "was not yet proven here. Its check was under way.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // No backup proven there at all.
         runtime.DestinationSync.RecordNewBackupProof(_harness.DocsSetId, "vault", proven: null, second, cursor: null, now);
         Assert.EndsWith(
-            "; no backup was proven here yet.",
+            ". No backup was proven here yet.",
             await RecoveryDrillJob.NotYetProvenAsync(runtime, set, "vault", drilled, Timeout) ?? "", StringComparison.Ordinal);
 
         // The backup proven there, and one the set's catalogue does not hold.

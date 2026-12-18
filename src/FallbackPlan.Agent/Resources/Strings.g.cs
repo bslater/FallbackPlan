@@ -6297,4 +6297,351 @@ internal static class Strings
     /// # It is optional: a set that asks to capture through a volume snapshot reads through one it takes, and reads live where it cannot (ADR-0072).
     /// </summary>
     internal static string AgentHost_HelperIsOptional => Get(nameof(AgentHost_HelperIsOptional));
+
+    /// <summary>
+    /// content sealed: this set is write-only, so the service could prove the road back only as far as the sealed content — the replica opens, its index and catalogue rebuild, and every sampled file's manifest and segment records were found — and could not read the content itself without the passphrase. A content drill is the recovery tool with the passphrase (ADR-0054).
+    /// </summary>
+    internal static string RecoveryDrillJob_SealedContentLimit => Get(nameof(RecoveryDrillJob_SealedContentLimit));
+
+    /// <summary>
+    /// the destination is no longer declared
+    /// </summary>
+    internal static string RecoveryDrillJob_DestinationNoLongerDeclared => Get(nameof(RecoveryDrillJob_DestinationNoLongerDeclared));
+
+    /// <summary>
+    /// a {0} destination is not served yet
+    /// </summary>
+    private static string RecoveryDrillJob_DestinationNotServedYet => Get(nameof(RecoveryDrillJob_DestinationNotServedYet));
+
+    /// <summary>
+    /// a {0} destination is not served yet
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_DestinationNotServedYet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_DestinationNotServedYet, arg0);
+
+    /// <summary>
+    /// nothing has been copied there yet, so there is nothing there to restore
+    /// </summary>
+    internal static string RecoveryDrillJob_NothingCopiedThereYet => Get(nameof(RecoveryDrillJob_NothingCopiedThereYet));
+
+    /// <summary>
+    /// could not restore — {0}
+    /// </summary>
+    private static string RecoveryDrillJob_CouldNotRestore => Get(nameof(RecoveryDrillJob_CouldNotRestore));
+
+    /// <summary>
+    /// could not restore — {0}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CouldNotRestore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CouldNotRestore, arg0);
+
+    /// <summary>
+    /// passed, {0} file(s) proved — {1}
+    /// </summary>
+    private static string RecoveryDrillJob_PassedWithLimit => Get(nameof(RecoveryDrillJob_PassedWithLimit));
+
+    /// <summary>
+    /// passed, {0} file(s) proved — {1}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_PassedWithLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_PassedWithLimit, arg0, arg1);
+
+    /// <summary>
+    /// passed, {0} file(s) proved, reading {1} byte(s) — {2}
+    /// </summary>
+    private static string RecoveryDrillJob_PassedWithLimitReading => Get(nameof(RecoveryDrillJob_PassedWithLimitReading));
+
+    /// <summary>
+    /// passed, {0} file(s) proved, reading {1} byte(s) — {2}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_PassedWithLimitReading(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_PassedWithLimitReading, arg0, arg1, arg2);
+
+    /// <summary>
+    /// restored {0} file(s) from its replica
+    /// </summary>
+    private static string RecoveryDrillJob_Restored => Get(nameof(RecoveryDrillJob_Restored));
+
+    /// <summary>
+    /// restored {0} file(s) from its replica
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_Restored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_Restored, arg0);
+
+    /// <summary>
+    /// restored {0} file(s) from its replica, reading {1} byte(s)
+    /// </summary>
+    private static string RecoveryDrillJob_RestoredReading => Get(nameof(RecoveryDrillJob_RestoredReading));
+
+    /// <summary>
+    /// restored {0} file(s) from its replica, reading {1} byte(s)
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_RestoredReading(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_RestoredReading, arg0, arg1);
+
+    /// <summary>
+    /// passed — its newest snapshot holds no file to restore
+    /// </summary>
+    internal static string RecoveryDrillJob_PassedNothingToRestore => Get(nameof(RecoveryDrillJob_PassedNothingToRestore));
+
+    /// <summary>
+    /// the drill did not complete: {0}
+    /// </summary>
+    private static string RecoveryDrillJob_DidNotComplete => Get(nameof(RecoveryDrillJob_DidNotComplete));
+
+    /// <summary>
+    /// the drill did not complete: {0}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_DidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_DidNotComplete, arg0);
+
+    /// <summary>
+    /// the replica would not open: {0}
+    /// </summary>
+    private static string RecoveryDrillJob_ReplicaWouldNotOpen => Get(nameof(RecoveryDrillJob_ReplicaWouldNotOpen));
+
+    /// <summary>
+    /// the replica would not open: {0}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_ReplicaWouldNotOpen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_ReplicaWouldNotOpen, arg0);
+
+    /// <summary>
+    /// opening the replica answered {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_OpeningReplicaAnswered => Get(nameof(RecoveryDrillJob_OpeningReplicaAnswered));
+
+    /// <summary>
+    /// opening the replica answered {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_OpeningReplicaAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_OpeningReplicaAnswered, arg0);
+
+    /// <summary>
+    /// the replica holds no snapshot of this set.
+    /// </summary>
+    internal static string RecoveryDrillJob_ReplicaHoldsNoSnapshot => Get(nameof(RecoveryDrillJob_ReplicaHoldsNoSnapshot));
+
+    /// <summary>
+    /// snapshot {0} lists {1} file(s), and none could be sampled.
+    /// </summary>
+    private static string RecoveryDrillJob_NoneCouldBeSampled => Get(nameof(RecoveryDrillJob_NoneCouldBeSampled));
+
+    /// <summary>
+    /// snapshot {0} lists {1} file(s), and none could be sampled.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_NoneCouldBeSampled(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_NoneCouldBeSampled, arg0, arg1);
+
+    /// <summary>
+    /// a sampled file would not restore: {0}
+    /// </summary>
+    private static string RecoveryDrillJob_SampledFileWouldNotRestore => Get(nameof(RecoveryDrillJob_SampledFileWouldNotRestore));
+
+    /// <summary>
+    /// a sampled file would not restore: {0}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_SampledFileWouldNotRestore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_SampledFileWouldNotRestore, arg0);
+
+    /// <summary>
+    /// a sampled file restored {0} — {1} failed: {2}
+    /// </summary>
+    private static string RecoveryDrillJob_SampledFileRestoredFailedAt => Get(nameof(RecoveryDrillJob_SampledFileRestoredFailedAt));
+
+    /// <summary>
+    /// a sampled file restored {0} — {1} failed: {2}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_SampledFileRestoredFailedAt(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_SampledFileRestoredFailedAt, arg0, arg1, arg2);
+
+    /// <summary>
+    /// a sampled file restored {0} — {1} failed.
+    /// </summary>
+    private static string RecoveryDrillJob_SampledFileRestoredFailed => Get(nameof(RecoveryDrillJob_SampledFileRestoredFailed));
+
+    /// <summary>
+    /// a sampled file restored {0} — {1} failed.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_SampledFileRestoredFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_SampledFileRestoredFailed, arg0, arg1);
+
+    /// <summary>
+    /// restoring a sampled file answered {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_RestoringSampledFileAnswered => Get(nameof(RecoveryDrillJob_RestoringSampledFileAnswered));
+
+    /// <summary>
+    /// restoring a sampled file answered {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_RestoringSampledFileAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_RestoringSampledFileAnswered, arg0);
+
+    /// <summary>
+    /// a sampled file would not plan: {0}
+    /// </summary>
+    private static string RecoveryDrillJob_SampledFileWouldNotPlan => Get(nameof(RecoveryDrillJob_SampledFileWouldNotPlan));
+
+    /// <summary>
+    /// a sampled file would not plan: {0}
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_SampledFileWouldNotPlan(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_SampledFileWouldNotPlan, arg0);
+
+    /// <summary>
+    /// a sampled file is missing objects at the replica.
+    /// </summary>
+    internal static string RecoveryDrillJob_SampledFileMissingObjects => Get(nameof(RecoveryDrillJob_SampledFileMissingObjects));
+
+    /// <summary>
+    /// planning a sampled file answered {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_PlanningSampledFileAnswered => Get(nameof(RecoveryDrillJob_PlanningSampledFileAnswered));
+
+    /// <summary>
+    /// planning a sampled file answered {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_PlanningSampledFileAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_PlanningSampledFileAnswered, arg0);
+
+    /// <summary>
+    /// The newest backup, {0}, was not yet proven here.
+    /// </summary>
+    private static string RecoveryDrillJob_NewestNotYetProven => Get(nameof(RecoveryDrillJob_NewestNotYetProven));
+
+    /// <summary>
+    /// The newest backup, {0}, was not yet proven here.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_NewestNotYetProven(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_NewestNotYetProven, arg0);
+
+    /// <summary>
+    /// The drill restored the newest backup proven here, {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_RestoredNewestProven => Get(nameof(RecoveryDrillJob_RestoredNewestProven));
+
+    /// <summary>
+    /// The drill restored the newest backup proven here, {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_RestoredNewestProven(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_RestoredNewestProven, arg0);
+
+    /// <summary>
+    /// The backup drilled, {0}, was not yet proven here.
+    /// </summary>
+    private static string RecoveryDrillJob_DrilledNotYetProven => Get(nameof(RecoveryDrillJob_DrilledNotYetProven));
+
+    /// <summary>
+    /// The backup drilled, {0}, was not yet proven here.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_DrilledNotYetProven(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_DrilledNotYetProven, arg0);
+
+    /// <summary>
+    /// The newest backup proven here was {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_NewestProvenHere => Get(nameof(RecoveryDrillJob_NewestProvenHere));
+
+    /// <summary>
+    /// The newest backup proven here was {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_NewestProvenHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_NewestProvenHere, arg0);
+
+    /// <summary>
+    /// No backup was proven here yet.
+    /// </summary>
+    internal static string RecoveryDrillJob_NoBackupProvenYet => Get(nameof(RecoveryDrillJob_NoBackupProvenYet));
+
+    /// <summary>
+    /// Its check had failed at {0}.
+    /// </summary>
+    private static string RecoveryDrillJob_CheckFailedAt => Get(nameof(RecoveryDrillJob_CheckFailedAt));
+
+    /// <summary>
+    /// Its check had failed at {0}.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CheckFailedAt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CheckFailedAt, arg0);
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs.
+    /// </summary>
+    private static string RecoveryDrillJob_CheckCounted => Get(nameof(RecoveryDrillJob_CheckCounted));
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CheckCounted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CheckCounted, arg0, arg1);
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs, with at least {2} more pass to go.
+    /// </summary>
+    private static string RecoveryDrillJob_CheckCountedOnePass => Get(nameof(RecoveryDrillJob_CheckCountedOnePass));
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs, with at least {2} more pass to go.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CheckCountedOnePass(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CheckCountedOnePass, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs, with at least {2} more passes to go.
+    /// </summary>
+    private static string RecoveryDrillJob_CheckCountedPasses => Get(nameof(RecoveryDrillJob_CheckCountedPasses));
+
+    /// <summary>
+    /// Its check had proven {0} of {1} blobs, with at least {2} more passes to go.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CheckCountedPasses(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CheckCountedPasses, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Its check was under way.
+    /// </summary>
+    internal static string RecoveryDrillJob_CheckUnderWay => Get(nameof(RecoveryDrillJob_CheckUnderWay));
+
+    /// <summary>
+    /// Which file it was is shown only to someone who unlocks the set with its passphrase.
+    /// </summary>
+    internal static string RecoveryDrillJob_WithheldSentence => Get(nameof(RecoveryDrillJob_WithheldSentence));
+
+    /// <summary>
+    /// the sampled file
+    /// </summary>
+    internal static string RecoveryDrillJob_SampledFile => Get(nameof(RecoveryDrillJob_SampledFile));
+
+    /// <summary>
+    /// {0} file(s) the descent reached were not sampled under the peer drill's byte cap ({1} MiB per file, {2} MiB per drill); a file over the cap is proved by the manual drill, not on a cadence over a peer's link (ADR-0054 Amendment 3).
+    /// </summary>
+    private static string RecoveryDrillJob_CapLimit => Get(nameof(RecoveryDrillJob_CapLimit));
+
+    /// <summary>
+    /// {0} file(s) the descent reached were not sampled under the peer drill's byte cap ({1} MiB per file, {2} MiB per drill); a file over the cap is proved by the manual drill, not on a cadence over a peer's link (ADR-0054 Amendment 3).
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_CapLimit(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_CapLimit, arg0, arg1, arg2);
+
+    /// <summary>
+    /// content archived: the store holds what {0} sampled file(s) need only in an archival tier, which serves nothing of it until it is rehydrated there, so the drill proved the road back to them as far as their content — the replica opens, its index and catalogue rebuild, and the store holds every object they need — and did not read it. A restore of them needs it rehydrated first (ADR-0105).
+    /// </summary>
+    private static string RecoveryDrillJob_ArchivedLimit => Get(nameof(RecoveryDrillJob_ArchivedLimit));
+
+    /// <summary>
+    /// content archived: the store holds what {0} sampled file(s) need only in an archival tier, which serves nothing of it until it is rehydrated there, so the drill proved the road back to them as far as their content — the replica opens, its index and catalogue rebuild, and the store holds every object they need — and did not read it. A restore of them needs it rehydrated first (ADR-0105).
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_ArchivedLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_ArchivedLimit, arg0);
+
+    /// <summary>
+    /// A restore drill against '{0}' could not bring back a file from set '{1}': {2} The destination may still hold every byte it was sent — a drill tests the path back, not the copy out — so check this before you need it.
+    /// </summary>
+    private static string RecoveryDrillJob_FailedNotice => Get(nameof(RecoveryDrillJob_FailedNotice));
+
+    /// <summary>
+    /// A restore drill against '{0}' could not bring back a file from set '{1}': {2} The destination may still hold every byte it was sent — a drill tests the path back, not the copy out — so check this before you need it.
+    /// </summary>
+    internal static string FormatRecoveryDrillJob_FailedNotice(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryDrillJob_FailedNotice, arg0, arg1, arg2);
 }

@@ -225,9 +225,33 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **The other files `ArchitectureTests/AgentWordsTests` names as owed:**
   - the diagnostic bundle describes what it holds (29);
   - a sweep and a drill keep records (88);
+
+    > **Done for the drill 2026-12** ([Amendment 9](#amendment-9-2026-12--a-drills-words-are-resources)): its 42 are resources, and the sweep's 46 remain.
   - the peer exchange gives reasons and lines (62, in ten files);
   - a store that cannot be opened, a job that waits and a run's result say why;
   - five files compose phrases that others' sentences take whole.
+- **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 9 (2026-12) — a drill's words are resources
+
+**What was found.** A drill keeps a record: its line in a person's report, the limit or failure on the pair's row, and the notice it raises when it fails. `ArchitectureTests/AgentWordsTests` named `Agent/RecoveryDrillJob` as owed, with 42 worded literals. Two places built a sentence from clauses by a condition. The drill's line added what its restores read to the files it restored. Its note on a backup not yet proven joined how far that backup's check had got, and how many passes it had to go, into the backup's sentence with a colon and a semicolon. The limit a write-only set's drill states was built from the words `Api/DrillLimits` holds. [ADR-0054 Amendment 13](0054-scheduled-restore-drills.md#amendment-13--a-drill-held-at-the-sealed-content-says-so-on-the-wire-2026-12) first put on the wire which limit that is, so no client at contract 1.116 reads those words.
+
+**Decision.** A drill's words are resources, and `ArchitectureTests/AgentWordsTests` owes the drill nothing.
+
+**What moved.** The 42 literals, and one line the reading did not count, became 37 entries, so the agent's resx went from 690 entries to 727. That line is "passed, 3 file(s) proved — …", whose words a comma and a hole split. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **No sentence is built from clauses.**
+  - The drill's line is one of six whole clauses: it failed; it passed with a limit, with or without what it read; it restored files, with or without what it read; or there was nothing to restore.
+  - A backup not yet proven is said in sentences of its own, one after another, as the drill's limits already were. One names the backup: the backup drilled, or the newest where the drill restored another. One says how far its check had got: failed at a blob, counted with no passes left, with one pass or with more to go, or under way. One gives the standing there: the newest backup proven, none proven yet, or the backup the drill restored. The words change where they were joined: a full stop stands where a colon and a semicolon did. The console's test of the limit, which stands in for a service, follows.
+- **A reason from elsewhere stays a hole after a colon or a dash:** the engine's message where a sampled file would not plan or restore, the replica's refusal to open, an exception's message where the drill did not complete, and the drill's failure in its line and its notice.
+- **What a drill calls the file it leaves out is a resource.** It stands in the engine's words where the file's path stood, so it is a phrase in another's sentence. No sentence of this product's is built around it.
+- **The English sealed-content limit opens as it did.** A client before contract 1.116 reads how the limit opens, so the English entry keeps the opening `Api/DrillLimits` names, and a test holds it.
+- **Each choice is held by its whole sentence.** The choices are made in small functions, and `Hosts.Tests/DrillSentencesTests` reads the whole words each case says, the failed drill's notice among them. Sixteen mutants put back a fault each: a choice's sibling, a dropped sentence, the English sealed limit reworded, or words written back inline. Each failed a test. The first run left three alive, because no test read the failed drill's notice or a sampled restore that failed at a file; both are now read whole.
+
+**What remains, and why this record stays Partly built.**
+
+- **The sweep's record:** `Agent/ReplicaSweepJob`'s 46.
+- **The other files `ArchitectureTests/AgentWordsTests` names as owed**, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) lists them. Among the five that compose phrases others take whole is the name `Agent/NewBackupProof` gives a backup, which the drill's sentences take whole.
 - **Phrases other projects fill into the handler's holes, the command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -244,3 +268,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 7: the agent's notices, warnings, mail and ledger reasons moved to its resx, 187 literals in twelve files, and held by `ArchitectureTests/AgentWordsTests` with the files still owed named and counted; the agent's verb output, its sweep and drill records and the peer exchange's reasons remain |
 | 2026-12 | Accepted | Amendment 8: the agent host's verb output and run lines moved to the agent's resx, 141 literals, with every line that filled a phrase into another given whole sentences; the verbs' help set aside as help text; two verbs and the console still know the sign-in refusal by its words |
 | 2026-12 | Accepted | Amendment 8's sign-in refusal is marked on the wire at contract 1.115 ([ADR-0045](0045-client-authentication.md#amendment-2026-12-a-refusal-for-want-of-a-session-says-so-on-the-wire)), and `ArchitectureTests/AgentWordsTests` owes the agent host nothing |
+| 2026-12 | Accepted | Amendment 9: a drill's 42 literals moved to the agent's resx, its line and its note on a backup not yet proven given whole sentences and held by `Hosts.Tests/DrillSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the drill nothing; the sweep's record remains |

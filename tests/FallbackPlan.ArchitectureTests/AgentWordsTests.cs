@@ -49,7 +49,6 @@ public sealed partial class AgentWordsTests
         ["PeerShipStore.cs"] = (1, "a peer exchange's reason"),
         ["PeerUnpairing.cs"] = (5, "an unpairing's lines"),
         ["PendingChangesBoard.cs"] = (3, "why a count goes unmade"),
-        ["RecoveryDrillJob.cs"] = (42, "a drill's record"),
         ["RemoteServiceListener.cs"] = (8, "a pairing's notice and lines"),
         ["ReplicaReattribution.cs"] = (17, "a re-pointed replica's lines"),
         ["ReplicaSweepJob.cs"] = (46, "a sweep's record"),
