@@ -169,6 +169,8 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 - **Phrases other projects fill into the handler's holes.** A restore's shortfall comes from the restore project, a schedule's defect from the domain, and what damage reaches from the damage reader. Each is English inside a translated line.
 
   > **Done for what damage reaches 2026-12** ([Amendment 18](#amendment-18-2026-12--what-damage-reaches-and-what-a-syncs-closure-lacks-are-resources)): it is whole clauses, and verify-destination's line has a resource for each of its choices with them and one without. A restore's shortfall and a schedule's defect remain.
+  >
+  > **Done for a restore's shortfall 2026-12** ([Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted)): why a restore would not fit is whole clauses, and the plan's conflict takes one after its colon. A schedule's defect remains.
 - **The command line's own fragments**, and those [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) and [Amendment 2](#amendment-2-2026-12--the-command-lines-messages-are-resources) list.
 - **The pseudo-localised run** that [NFR-UX-002](../requirements/non-functional.md) asks for.
 
@@ -519,6 +521,26 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 
 - **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **Phrases other projects fill into the handler's holes**, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists them: a restore's shortfall from the restore project, and a schedule's defect from the domain.
+
+  > **Done for a restore's shortfall 2026-12** ([Amendment 19](#amendment-19-2026-12--a-restores-space-shortfall-is-resources-and-the-restore-projects-words-are-counted)).
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 19 (2026-12) — a restore's space shortfall is resources, and the restore project's words are counted
+
+**What was found.** Why a restore would not fit came from the restore project as a phrase. `Restore/RestoreSpace` described each volume's need from its verb: "needs 32 KiB on the volume holding '/out', which has 1000 bytes free". Room the engine needs to assemble files took the same form. The refusal put "it" in front and joined several needs with ", and". The handler's plan conflict did the same in its own resource: "the restore would not fit: it {1}". Nothing held the restore project's words. Read as `ArchitectureTests/AgentWordsTests` reads the agent's, it held 147 worded literals in nine files, 6 of them in `Restore/RestoreSpace`.
+
+**Decision.** A volume's need is one of four whole clauses beginning "it needs": room on a volume or working room to assemble files, each with what is free there or with the free space unknown. The refusal is one sentence, "The restore would not fit: …", and its clauses are parted by semicolons, as a sync's reasons are. The handler's plan conflict takes the clause after its colon, a reason from elsewhere. `ArchitectureTests/RestoreWordsTests` holds the restore project's words. It names the eight other files as owed, each with its count, as the agent's test names the agent's.
+
+**What moved.** The 6 literals became 6 entries in the restore project's resx, which went from 1 to 7: 1 876 in all. A person reads one change. Several short volumes are now parted by semicolons where ", and" joined them. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **A byte count is written as before.** `RestoreSpace.Bytes` writes a number and its unit, invariantly, and stands in a hole.
+- **Each choice is held by its whole words.** `Repository.Tests/EndToEnd/RestoreSpaceSentencesTests` reads each of the four clauses, the refusal for one volume and for several, and a restore that fits. `Repository.Tests/EndToEnd/RestoreSpaceTests` reads a working need's clause. `Hosts.Tests/RestoreHonestyServiceTests` reads the plan's conflict line whole, where it read the folder and the free figure. The four clauses were red against the phrases, and the words test was red on the 6 literals. Ten mutants put back a fault each. They said a volume's need as working room, or working room as a volume's, said the free space unknown as none, or gave the need and what is free the other way round. They joined the needs with a word, named every volume and not only those short, said a short restore fits, dropped a word from a clause, had the conflict line say "it" twice, or wrote words back inline. Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The restore project's other words**, in the eight files `ArchitectureTests/RestoreWordsTests` names as owed: 141 literals. What did not come back to a restored entry holds 74 in `Restore/RestoreMetadata`, and the run itself 34 in `Restore/RestoreExecutor`. A plan holds 14 in `Restore/RestorePlan`, and what is in its way 7 in `Restore/RestoreInTheWay`. A path past its limit holds 6, and an ACL's account names 4. One each is left in the blob set and the plan's figures.
+- **A schedule's defect**, which the domain's parser words and the handler fills into its hole, as [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources) lists it.
+- **What a run behind kept**, as [Amendment 16](#amendment-16-2026-12--a-runs-result-a-full-walks-reason-and-a-circular-capture-are-resources) lists it.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -545,3 +567,4 @@ Tests in `Hosts.Tests`, `Retention.Tests` and `Repository.Tests` hold the new se
 | 2026-12 | Accepted | Amendment 16: a run's result, why a set's next backup walks in full and why a circular capture is refused, 20 literals in three files and two the test did not see, moved to the agent's resx, a run's counts one of four sentences and each thing a capture would take a sentence of its own, held by `Hosts.Tests/RunResultSentencesTests` and `Hosts.Tests/CircularCaptureSentencesTests`; `ArchitectureTests/AgentWordsTests` owes the three files nothing |
 | 2026-12 | Accepted | Amendment 17: the name a store's listing is refused under, a refused sender, a backup's name and where a set's newest backup is held, 5 literals in four files and six the test did not see, moved to resources, each store saying its refusal whole with its names in holes and a backup's name holding no words of its own, held by `Hosts.Tests/HeldElsewhereSentencesTests`, `Hosts.Tests/PeerListingOrderTests` and `Storage.ContractTests/ListingContractTests`; `ArchitectureTests/AgentWordsTests` owes the four files nothing |
 | 2026-12 | Accepted | Amendment 18: what damage reaches and what a destination lacks after a sync, 17 literals in two files, moved to the agent's resx, each case a whole sentence or clause and verify-destination's line given a resource for each choice with what the damage reaches after its dash, held by `Hosts.Tests/DamageReachSentencesTests` and `Hosts.Tests/ShortfallSentencesTests`; `ArchitectureTests/AgentWordsTests` owes no file of the agent's |
+| 2026-12 | Accepted | Amendment 19: why a restore would not fit, 6 literals, moved to the restore project's resx as four whole clauses parted by semicolons, the plan's conflict taking one after its colon, held by `Repository.Tests/EndToEnd/RestoreSpaceSentencesTests`; `ArchitectureTests/RestoreWordsTests` counts the restore project's other words as owed, 141 in eight files |

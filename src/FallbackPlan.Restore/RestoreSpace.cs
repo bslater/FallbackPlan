@@ -5,6 +5,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Restore.Resources;
 
 namespace FallbackPlan.Restore;
 
@@ -114,17 +115,16 @@ public sealed record RestoreSpaceNeed(string Directory, ulong NeededBytes, long?
     /// <summary>Whether the platform says less is free than the run needs. Never, when it will not say.</summary>
     public bool IsShort => AvailableBytes is { } free && (free < 0 || (ulong)free < NeededBytes);
 
-    /// <summary>The need in words: how much, where, and what is free.</summary>
-    public string Describe()
+    /// <summary>The need as one whole clause, "it needs": how much, where, and what is free.</summary>
+    public string Describe() => (Working, AvailableBytes) switch
     {
-        var free = AvailableBytes is { } available
-            ? $"which has {RestoreSpace.Bytes((ulong)Math.Max(available, 0))} free"
-            : "where the free space is unknown";
-
-        return Working
-            ? $"needs {RestoreSpace.Bytes(NeededBytes)} of working space in '{Directory}' to assemble its files one at a time, {free}"
-            : $"needs {RestoreSpace.Bytes(NeededBytes)} on the volume holding '{Directory}', {free}";
-    }
+        (false, { } free) => Strings.FormatRestoreSpaceNeed_VolumeFree(
+            RestoreSpace.Bytes(NeededBytes), Directory, RestoreSpace.Bytes((ulong)Math.Max(free, 0))),
+        (false, null) => Strings.FormatRestoreSpaceNeed_VolumeFreeUnknown(RestoreSpace.Bytes(NeededBytes), Directory),
+        (true, { } free) => Strings.FormatRestoreSpaceNeed_WorkingFree(
+            RestoreSpace.Bytes(NeededBytes), Directory, RestoreSpace.Bytes((ulong)Math.Max(free, 0))),
+        (true, null) => Strings.FormatRestoreSpaceNeed_WorkingFreeUnknown(RestoreSpace.Bytes(NeededBytes), Directory),
+    };
 }
 
 /// <summary>A run's space, volume by volume.</summary>
@@ -146,8 +146,8 @@ public sealed record RestoreSpaceReport(IReadOnlyList<RestoreSpaceNeed> Needs, u
 
     /// <summary>Why the run would not fit, naming the space needed, the space free and where, for each short volume.</summary>
     public string Refusal() => IsShort
-        ? $"The restore would not fit: it {string.Join(", and ", Shortfalls.Select(need => need.Describe()))}."
-        : "The restore fits.";
+        ? Strings.FormatRestoreSpaceReport_WouldNotFit(string.Join("; ", Shortfalls.Select(need => need.Describe())))
+        : Strings.RestoreSpaceReport_Fits;
 }
 
 /// <summary>

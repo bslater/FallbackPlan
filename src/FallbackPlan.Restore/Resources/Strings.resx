@@ -58,4 +58,22 @@
   <data name="FirstHolderStore_ViewOnlyReads" xml:space="preserve">
     <value>A plan's view over the copies only reads.</value>
   </data>
+  <data name="RestoreSpaceNeed_VolumeFree" xml:space="preserve">
+    <value>it needs {0} on the volume holding '{1}', which has {2} free</value>
+  </data>
+  <data name="RestoreSpaceNeed_VolumeFreeUnknown" xml:space="preserve">
+    <value>it needs {0} on the volume holding '{1}', where the free space is unknown</value>
+  </data>
+  <data name="RestoreSpaceNeed_WorkingFree" xml:space="preserve">
+    <value>it needs {0} of working space in '{1}' to assemble its files one at a time, which has {2} free</value>
+  </data>
+  <data name="RestoreSpaceNeed_WorkingFreeUnknown" xml:space="preserve">
+    <value>it needs {0} of working space in '{1}' to assemble its files one at a time, where the free space is unknown</value>
+  </data>
+  <data name="RestoreSpaceReport_WouldNotFit" xml:space="preserve">
+    <value>The restore would not fit: {0}.</value>
+  </data>
+  <data name="RestoreSpaceReport_Fits" xml:space="preserve">
+    <value>The restore fits.</value>
+  </data>
 </root>

@@ -112,7 +112,7 @@ public sealed class RestoreSpaceTests : ArchiveTestHarness
         var need = new RestoreSpaceNeed("/state/restore-parts", 2 * Cluster, 1_000, Working: true);
 
         Assert.AreEqual(
-            "needs 8192 bytes (8.0 KiB) of working space in '/state/restore-parts' to assemble its files one at a time, which has 1000 bytes free",
+            "it needs 8192 bytes (8.0 KiB) of working space in '/state/restore-parts' to assemble its files one at a time, which has 1000 bytes free",
             need.Describe());
     }
 

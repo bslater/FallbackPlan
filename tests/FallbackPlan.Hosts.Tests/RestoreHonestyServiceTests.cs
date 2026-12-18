@@ -71,7 +71,9 @@ public sealed class RestoreHonestyServiceTests : IDisposable
         Assert.IsGreaterThanOrEqualTo(1L, plan.Conflicts);
         Assert.IsNotNull(plan.ConflictSample);
         Assert.Contains(
-            line => line.Contains(destination, StringComparison.Ordinal) && line.Contains("1000", StringComparison.Ordinal),
+            $"{destination} — the restore would not fit: it needs "
+            + $"{FallbackPlan.Restore.RestoreSpace.Bytes((ulong)space.NeededBytes)} on the volume holding "
+            + $"'{destination}', which has 1000 bytes free",
             plan.ConflictSample);
 
         Assert.IsFalse(Directory.Exists(destination), "a plan writes nothing");
