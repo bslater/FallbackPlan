@@ -113,7 +113,10 @@ public sealed class AuthenticatingService : IFallbackPlanService
                 Log.CommandRefusedUnauthenticated(_log, new LogLabel(command.GetType().Name));
                 return new ServiceError(
                     ServiceErrorReason.Refused,
-                    Strings.AuthenticatingService_NotSignedIn);
+                    Strings.AuthenticatingService_NotSignedIn)
+                {
+                    SessionRefusal = SessionRefusal.NotSignedIn,
+                };
             }
 
             if (command is ListUsersCommand or CreateUserCommand or DeleteUserCommand or ChangePasswordCommand)
@@ -261,7 +264,10 @@ public sealed class AuthenticatingService : IFallbackPlanService
             Log.SessionResumeRefused(_log);
             return new ServiceError(
                 ServiceErrorReason.Refused,
-                Strings.AuthenticatingService_SessionNotCurrent);
+                Strings.AuthenticatingService_SessionNotCurrent)
+                {
+                    SessionRefusal = SessionRefusal.NotCurrent,
+                };
         }
 
         lock (_gate)

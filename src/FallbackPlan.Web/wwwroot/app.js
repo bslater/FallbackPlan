@@ -342,13 +342,22 @@ async function api(command, { signal } = {}) {
   // Read from the answer rather than guessed from the command, because the
   // service is the one that decides whether an installation has accounts.
   if (body?.result === "error" && typeof body.message === "string") {
+    // A 1.115 service marks a refusal that came for want of a session, and
+    // its words may be in any language. An older one says so only in its
+    // English words, so they are read where the service is not known to mark.
+    const words = !contractAtLeast(S.desc?.contractVersion, 1, 115);
+    const lapsed = body.sessionRefusal === "NotCurrent"
+      || (words && body.message.includes("not current"));
+    const anonymous = body.sessionRefusal === "NotSignedIn"
+      || (words && body.message.includes("has not signed in"));
+
     // The session this browser held has lapsed — it idled out, was revoked,
     // or did not survive a service restart. Forget it: a dead token
     // re-presented on every request is a doomed resume per poll, for ever.
     // (The 2026-08-25 service log: 581 of them in sixteen minutes.)
-    if (session && body.message.includes("not current")) {
+    if (session && lapsed) {
       sessionExpired();
-    } else if (body.message.includes("has not signed in")) {
+    } else if (anonymous) {
       S.everRefused = true;
       S.signInRequired = true;
       renderSignIn();

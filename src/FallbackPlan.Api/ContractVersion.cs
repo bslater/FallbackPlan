@@ -1089,8 +1089,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// sent a field it skips, and a pre-1.114 service ignores the question and
     /// reports nothing.
     /// </para>
+    /// <para>
+    /// 1.115 marks a refusal that came for want of a session (FR-USR-001,
+    /// ADR-0045 2026-12 amendment). An `error` gains `session_refusal`:
+    /// NotSignedIn (0) where the command needed a session and came with none,
+    /// NotCurrent (1) where the session presented has lapsed, ended or was
+    /// never issued, and null on every other refusal, so a client asks the
+    /// person to sign in by the mark and not by the refusal's words, which
+    /// may be in any language. Additive: a pre-1.115 client skips the
+    /// field and reads the words as before, and a pre-1.115 service sends
+    /// none, so a client reads its words.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 114);
+    public static ContractVersion Current { get; } = new(1, 115);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

@@ -57,7 +57,8 @@ namespace FallbackPlan.Api.Tests;
 /// FR-SNP-018's amendment by ADR-0072 Amendment 7; and 1.114's report of a
 /// draft's roots, each root's volume, what it offers and what the setting
 /// would give it, the wire half of FR-SNP-018's amendment by ADR-0072
-/// Amendment 8.
+/// Amendment 8; and 1.115's mark on a refusal for want of a session, the
+/// wire half of FR-USR-001's amendment by ADR-0045's 2026-12 amendment.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1883,6 +1884,32 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.IsInstanceOfType<SetDraftValidationResult>(
             JsonSerializer.Deserialize<ServiceResult>(oldAnswer, FrameCodec.SerializerOptions), out var silent);
         Assert.IsNull(silent.RootVolumes);
+    }
+
+    [TestMethod]
+    public void ASessionRefusal_WireNameAndPre1115Default()
+    {
+        // Contract 1.115 (FR-USR-001, ADR-0045): the session gate's refusal
+        // says which it is, so a client knows to sign in without reading
+        // the message's words, which a translation changes. A pre-1.115
+        // service's refusal reads as unmarked.
+        var modern = JsonSerializer.Serialize<ServiceResult>(
+            new ServiceError(ServiceErrorReason.Refused, "x") { SessionRefusal = SessionRefusal.NotCurrent },
+            FrameCodec.SerializerOptions);
+        const string Field = ",\"session_refusal\":1";
+        Assert.Contains(Field, modern, StringComparison.Ordinal);
+
+        var old = modern.Replace(Field, "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        var parsed = JsonSerializer.Deserialize<ServiceResult>(old, FrameCodec.SerializerOptions);
+        Assert.IsInstanceOfType<ServiceError>(parsed, out var refusal);
+        Assert.IsNull(refusal.SessionRefusal);
+        Assert.IsInstanceOfType<ServiceError>(
+            JsonSerializer.Deserialize<ServiceResult>(
+                modern.Replace(Field, ",\"session_refusal\":0", StringComparison.Ordinal),
+                FrameCodec.SerializerOptions),
+            out var unsigned);
+        Assert.AreEqual(SessionRefusal.NotSignedIn, unsigned.SessionRefusal);
     }
 
     [TestMethod]
