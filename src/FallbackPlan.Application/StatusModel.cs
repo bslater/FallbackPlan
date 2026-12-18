@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Application.Resources;
 using FallbackPlan.Domain.Status;
 
 namespace FallbackPlan.Application;
@@ -102,7 +103,7 @@ public static class DestinationStatus
                 Kind = DestinationKind.LocalPath,
                 Sync = DestinationSyncState.Failed,
                 Domain = FailureDomain.SameVolume,
-                Detail = "no longer declared",
+                Detail = Strings.DestinationStatus_NoLongerDeclared,
                 Cause = SyncCause.Reported,
             };
         }
@@ -123,12 +124,12 @@ public static class DestinationStatus
             // in its own words keeps them: that wait does not end by itself.
             sync = DestinationSyncState.Behind;
             cause = SyncCause.AwaitingFirstBackup;
-            detail = "waiting for the set's first backup — nothing is copied here until one completes";
+            detail = Strings.DestinationStatus_AwaitingFirstBackup;
         }
         else if (record is null)
         {
             cause = SyncCause.NeverSynced;
-            detail = "never synced — no sync has been attempted for this destination yet";
+            detail = Strings.DestinationStatus_NeverSynced;
         }
 
         if (sync == DestinationSyncState.InSync && record is { NeedsFull: true })
@@ -142,7 +143,7 @@ public static class DestinationStatus
             // under the derivation's amendment when the pair holds nothing.
             sync = DestinationSyncState.Behind;
             cause = SyncCause.AwaitingSeed;
-            detail ??= "owed its full backup — incrementals skip this destination until the seed lands";
+            detail ??= Strings.DestinationStatus_AwaitingSeed;
         }
 
         if (sync == DestinationSyncState.InSync && (record!.LastSuccessAt ?? 0) < lastCompletedAt)
@@ -154,7 +155,7 @@ public static class DestinationStatus
             // state that heals unaided on the next sync pass.
             sync = DestinationSyncState.Behind;
             cause = SyncCause.CatchingUp;
-            detail = "a backup completed after this destination's last sync — it catches up on the next sync pass";
+            detail = Strings.DestinationStatus_CatchingUp;
         }
 
         if (cause == SyncCause.None && detail is not null)
@@ -489,7 +490,7 @@ public static class StatusDeriver
 
         if (inputs.LatestSnapshotAt is null)
         {
-            return new BackupSetStatus(ProtectionState.NeverBackedUp, null, ["No snapshot has ever committed for this set."]);
+            return new BackupSetStatus(ProtectionState.NeverBackedUp, null, [Strings.StatusDeriver_NeverBackedUp]);
         }
 
         // The most recent proof of bytes at any destination, whatever state
@@ -508,17 +509,17 @@ public static class StatusDeriver
             return new BackupSetStatus(
                 ProtectionState.Unrecoverable,
                 latestClaim,
-                ["Required objects are missing or damaged with no replica able to heal them."]);
+                [Strings.StatusDeriver_Unrecoverable]);
         }
 
         if (inputs.LatestCaptureStatus == 2 && !inputs.LatestBehind)
         {
-            warnings.Add("The latest snapshot is PARTIAL — its error manifest names what was not captured.");
+            warnings.Add(Strings.StatusDeriver_Partial);
         }
 
         if (inputs.DamageFindings > 0)
         {
-            warnings.Add($"{inputs.DamageFindings} damage finding(s) are open — run `check`.");
+            warnings.Add(Strings.FormatStatusDeriver_DamageOpen(inputs.DamageFindings));
             return new BackupSetStatus(ProtectionState.Degraded, latestClaim, warnings);
         }
 
@@ -548,16 +549,12 @@ public static class StatusDeriver
                 // is never. A typo'd endpoint used to be discovered by the
                 // fan-out, and only for a (set, destination) pair that had
                 // been attempted at least once.
-                warnings.Add($"'{destination.Name}' cannot be reached as declared: {defect}");
+                warnings.Add(Strings.FormatStatusDeriver_NotReachableAsDeclared(destination.Name, defect));
             }
 
             if (destination.VerificationOverdue)
             {
-                warnings.Add(
-                    $"'{destination.Name}' was last proven {destination.VerificationAgeDays} days ago, past the "
-                    + $"{destination.VerificationBoundDays}-day bound for {WithArticle(DestinationLabel(destination.Kind))} "
-                    + "destination — the proof still covers what was sent, "
-                    + "but nothing has re-read those bytes since.");
+                warnings.Add(Overdue(destination));
             }
 
             switch (destination.Sync)
@@ -595,29 +592,28 @@ public static class StatusDeriver
                         // a copy nobody can audit, and the reason it is
                         // tolerated should stay in front of the person who
                         // chose to tolerate it (FR-VER-006).
-                        warnings.Add(
-                            $"'{destination.Name}' is in sync but cannot be proven — it was knowingly accepted "
-                            + "unverifiable, so it never counts as verified and never licenses reclaiming local space.");
+                        warnings.Add(Strings.FormatStatusDeriver_Unprovable(destination.Name));
                     }
                     else
                     {
-                        warnings.Add(
-                            $"'{destination.Name}' is in sync but its copy is not proven"
-                            + $"{(destination.VerifiedAt is null ? " — no challenge has ever succeeded there" : " for what it was last sent")}.");
+                        warnings.Add(destination.VerifiedAt is null
+                            ? Strings.FormatStatusDeriver_NeverProven(destination.Name)
+                            : Strings.FormatStatusDeriver_NotProvenSinceSent(destination.Name));
                     }
 
                     break;
 
                 case DestinationSyncState.InSync:
                     capturedOnlyByAny = true;
-                    warnings.Add(
-                        $"'{destination.Name}' shares the source's volume ({DomainLabel(destination.Domain)}) — a safeguard against mistakes, none against losing the drive.");
+                    warnings.Add(Strings.FormatStatusDeriver_SharesTheVolume(destination.Name, DomainLabel(destination.Domain)));
                     break;
 
                 case DestinationSyncState.NotSupported:
                     // A stated incapacity, never a failure (FR-DEST-005) —
                     // but no protection comes from it either.
-                    warnings.Add($"'{destination.Name}' is not served yet: {destination.Detail ?? "kind not supported"}.");
+                    warnings.Add(destination.Detail is { } unserved
+                        ? Strings.FormatStatusDeriver_NotServed(destination.Name, unserved)
+                        : Strings.FormatStatusDeriver_KindNotServed(destination.Name));
                     break;
 
                 // The catch-up window keeps the badge (ADR-0050 amendment):
@@ -641,20 +637,17 @@ public static class StatusDeriver
                     bestProtectingDomain = destination.Domain > bestProtectingDomain
                         ? destination.Domain
                         : bestProtectingDomain;
-                    warnings.Add(
-                        $"'{destination.Name}' holds the previous backup; the newest is still replicating — it catches up on the next sync pass.");
+                    warnings.Add(Strings.FormatStatusDeriver_HoldsPrevious(destination.Name));
                     break;
 
                 case DestinationSyncState.Behind when destination.HoldsPreviousBackup:
                     capturedOnlyByAny = true;
-                    warnings.Add(
-                        $"'{destination.Name}' holds the previous backup; the newest is still replicating — it catches up on the next sync pass.");
+                    warnings.Add(Strings.FormatStatusDeriver_HoldsPrevious(destination.Name));
                     break;
 
                 default:
                     supportedButNotInSync = true;
-                    warnings.Add(
-                        $"'{destination.Name}' is {Describe(destination.Sync)}{(destination.Detail is null ? "" : $": {destination.Detail}")}.");
+                    warnings.Add(NotInSync(destination));
                     break;
             }
         }
@@ -667,13 +660,11 @@ public static class StatusDeriver
             // does not survive should stay in front of them.
             if (bestProtectingDomain == FailureDomain.SameMachine)
             {
-                warnings.Add(
-                    "Protection rests on a second drive in this machine — it survives drive failure, not fire, theft, or losing the machine.");
+                warnings.Add(Strings.StatusDeriver_OnASecondDrive);
             }
             else if (bestProtectingDomain == FailureDomain.SameSite)
             {
-                warnings.Add(
-                    "Protection rests on same-site destination(s) — a copy at the same site survives losing this machine, not losing the site.");
+                warnings.Add(Strings.StatusDeriver_OnTheSameSite);
             }
 
             // Verified only ever appears WITH coverage and age (10 §1.2), and
@@ -697,7 +688,7 @@ public static class StatusDeriver
         // the capture committed, and nothing off-domain holds a copy.
         if (!capturedOnlyByAny)
         {
-            warnings.Add("No destination holds this set's data yet.");
+            warnings.Add(Strings.StatusDeriver_NothingHeld);
         }
 
         return new BackupSetStatus(ProtectionState.Captured, latestClaim, warnings);
@@ -710,13 +701,40 @@ public static class StatusDeriver
             : 0,
         destination.VerifiedAt!.Value);
 
-    private static string Describe(DestinationSyncState state) => state switch
+    /// <summary>A destination that should hold the set's data and does not, in the words of its state and its reason.</summary>
+    /// <remarks>
+    /// In sync and not served are said where they are decided, and behind and
+    /// unreachable have sentences of their own; a state this build does not
+    /// know reads as failing, the word that asks for attention rather than
+    /// patience.
+    /// </remarks>
+    private static string NotInSync(DestinationStatusInput destination) => (destination.Sync, destination.Detail) switch
     {
-        DestinationSyncState.Behind => "behind",
-        DestinationSyncState.Unavailable => "unreachable",
-        DestinationSyncState.Failed => "failing",
-        _ => state.ToString().ToLowerInvariant(),
+        (DestinationSyncState.Behind, null) => Strings.FormatStatusDeriver_Behind(destination.Name),
+        (DestinationSyncState.Behind, { } why) => Strings.FormatStatusDeriver_BehindBecause(destination.Name, why),
+        (DestinationSyncState.Unavailable, null) => Strings.FormatStatusDeriver_Unreachable(destination.Name),
+        (DestinationSyncState.Unavailable, { } why) => Strings.FormatStatusDeriver_UnreachableBecause(destination.Name, why),
+        (_, null) => Strings.FormatStatusDeriver_Failing(destination.Name),
+        (_, { } why) => Strings.FormatStatusDeriver_FailingBecause(destination.Name, why),
     };
+
+    /// <summary>
+    /// A proof past its kind's bound, one sentence for each kind: the kind is
+    /// named as the configuration spells it, with the article it is read with.
+    /// </summary>
+    private static string Overdue(DestinationStatusInput destination)
+    {
+        var (name, age, bound) = (destination.Name, destination.VerificationAgeDays, destination.VerificationBoundDays);
+        return destination.Kind switch
+        {
+            DestinationKind.LocalPath => Strings.FormatStatusDeriver_OverdueLocalPath(name, age, bound),
+            DestinationKind.Peer => Strings.FormatStatusDeriver_OverduePeer(name, age, bound),
+            DestinationKind.S3 => Strings.FormatStatusDeriver_OverdueS3(name, age, bound),
+            DestinationKind.AzureBlob => Strings.FormatStatusDeriver_OverdueAzureBlob(name, age, bound),
+            // Dropbox, the one kind left.
+            _ => Strings.FormatStatusDeriver_OverdueDropbox(name, age, bound),
+        };
+    }
 
     /// <summary>
     /// Where one destination stands on proving itself, for the status matrix
@@ -740,19 +758,6 @@ public static class StatusDeriver
             _ => "stale",
         };
     }
-
-    /// <summary>The configuration's spelling of a destination kind.</summary>
-    private static string DestinationLabel(DestinationKind kind) => kind switch
-    {
-        DestinationKind.LocalPath => "local-path",
-        DestinationKind.Peer => "peer",
-        DestinationKind.AzureBlob => "azure-blob",
-        _ => kind.ToString().ToLowerInvariant(),
-    };
-
-    /// <summary>A kind's spelling with the article it is read aloud with: an s3, an azure-blob, a peer.</summary>
-    private static string WithArticle(string label) =>
-        (label[0] is 'a' or 'e' or 'i' or 'o' or 'u' || label == "s3" ? "an " : "a ") + label;
 
     /// <summary>The configuration's spelling of a domain (FR-SNP-007).</summary>
     public static string DomainLabel(FailureDomain domain) => domain switch

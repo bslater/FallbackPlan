@@ -1167,4 +1167,279 @@ internal static class Strings
     /// </summary>
     internal static string FormatDestinationConfiguration_ContainerNotAName(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, DestinationConfiguration_ContainerNotAName, arg0);
+
+    /// <summary>
+    /// no longer declared
+    /// </summary>
+    internal static string DestinationStatus_NoLongerDeclared => Get(nameof(DestinationStatus_NoLongerDeclared));
+
+    /// <summary>
+    /// waiting for the set's first backup — nothing is copied here until one completes
+    /// </summary>
+    internal static string DestinationStatus_AwaitingFirstBackup => Get(nameof(DestinationStatus_AwaitingFirstBackup));
+
+    /// <summary>
+    /// never synced — no sync has been attempted for this destination yet
+    /// </summary>
+    internal static string DestinationStatus_NeverSynced => Get(nameof(DestinationStatus_NeverSynced));
+
+    /// <summary>
+    /// owed its full backup — incrementals skip this destination until the seed lands
+    /// </summary>
+    internal static string DestinationStatus_AwaitingSeed => Get(nameof(DestinationStatus_AwaitingSeed));
+
+    /// <summary>
+    /// a backup completed after this destination's last sync — it catches up on the next sync pass
+    /// </summary>
+    internal static string DestinationStatus_CatchingUp => Get(nameof(DestinationStatus_CatchingUp));
+
+    /// <summary>
+    /// No snapshot has ever committed for this set.
+    /// </summary>
+    internal static string StatusDeriver_NeverBackedUp => Get(nameof(StatusDeriver_NeverBackedUp));
+
+    /// <summary>
+    /// Required objects are missing or damaged with no replica able to heal them.
+    /// </summary>
+    internal static string StatusDeriver_Unrecoverable => Get(nameof(StatusDeriver_Unrecoverable));
+
+    /// <summary>
+    /// The latest snapshot is PARTIAL — its error manifest names what was not captured.
+    /// </summary>
+    internal static string StatusDeriver_Partial => Get(nameof(StatusDeriver_Partial));
+
+    /// <summary>
+    /// {0} damage finding(s) are open — run `check`.
+    /// </summary>
+    private static string StatusDeriver_DamageOpen => Get(nameof(StatusDeriver_DamageOpen));
+
+    /// <summary>
+    /// {0} damage finding(s) are open — run `check`.
+    /// </summary>
+    internal static string FormatStatusDeriver_DamageOpen(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_DamageOpen, arg0);
+
+    /// <summary>
+    /// '{0}' cannot be reached as declared: {1}
+    /// </summary>
+    private static string StatusDeriver_NotReachableAsDeclared => Get(nameof(StatusDeriver_NotReachableAsDeclared));
+
+    /// <summary>
+    /// '{0}' cannot be reached as declared: {1}
+    /// </summary>
+    internal static string FormatStatusDeriver_NotReachableAsDeclared(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_NotReachableAsDeclared, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a local-path destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    private static string StatusDeriver_OverdueLocalPath => Get(nameof(StatusDeriver_OverdueLocalPath));
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a local-path destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    internal static string FormatStatusDeriver_OverdueLocalPath(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_OverdueLocalPath, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a peer destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    private static string StatusDeriver_OverduePeer => Get(nameof(StatusDeriver_OverduePeer));
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a peer destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    internal static string FormatStatusDeriver_OverduePeer(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_OverduePeer, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for an s3 destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    private static string StatusDeriver_OverdueS3 => Get(nameof(StatusDeriver_OverdueS3));
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for an s3 destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    internal static string FormatStatusDeriver_OverdueS3(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_OverdueS3, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for an azure-blob destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    private static string StatusDeriver_OverdueAzureBlob => Get(nameof(StatusDeriver_OverdueAzureBlob));
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for an azure-blob destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    internal static string FormatStatusDeriver_OverdueAzureBlob(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_OverdueAzureBlob, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a dropbox destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    private static string StatusDeriver_OverdueDropbox => Get(nameof(StatusDeriver_OverdueDropbox));
+
+    /// <summary>
+    /// '{0}' was last proven {1} days ago, past the {2}-day bound for a dropbox destination — the proof still covers what was sent, but nothing has re-read those bytes since.
+    /// </summary>
+    internal static string FormatStatusDeriver_OverdueDropbox(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_OverdueDropbox, arg0, arg1, arg2);
+
+    /// <summary>
+    /// '{0}' is in sync but cannot be proven — it was knowingly accepted unverifiable, so it never counts as verified and never licenses reclaiming local space.
+    /// </summary>
+    private static string StatusDeriver_Unprovable => Get(nameof(StatusDeriver_Unprovable));
+
+    /// <summary>
+    /// '{0}' is in sync but cannot be proven — it was knowingly accepted unverifiable, so it never counts as verified and never licenses reclaiming local space.
+    /// </summary>
+    internal static string FormatStatusDeriver_Unprovable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_Unprovable, arg0);
+
+    /// <summary>
+    /// '{0}' is in sync but its copy is not proven — no challenge has ever succeeded there.
+    /// </summary>
+    private static string StatusDeriver_NeverProven => Get(nameof(StatusDeriver_NeverProven));
+
+    /// <summary>
+    /// '{0}' is in sync but its copy is not proven — no challenge has ever succeeded there.
+    /// </summary>
+    internal static string FormatStatusDeriver_NeverProven(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_NeverProven, arg0);
+
+    /// <summary>
+    /// '{0}' is in sync but its copy is not proven for what it was last sent.
+    /// </summary>
+    private static string StatusDeriver_NotProvenSinceSent => Get(nameof(StatusDeriver_NotProvenSinceSent));
+
+    /// <summary>
+    /// '{0}' is in sync but its copy is not proven for what it was last sent.
+    /// </summary>
+    internal static string FormatStatusDeriver_NotProvenSinceSent(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_NotProvenSinceSent, arg0);
+
+    /// <summary>
+    /// '{0}' shares the source's volume ({1}) — a safeguard against mistakes, none against losing the drive.
+    /// </summary>
+    private static string StatusDeriver_SharesTheVolume => Get(nameof(StatusDeriver_SharesTheVolume));
+
+    /// <summary>
+    /// '{0}' shares the source's volume ({1}) — a safeguard against mistakes, none against losing the drive.
+    /// </summary>
+    internal static string FormatStatusDeriver_SharesTheVolume(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_SharesTheVolume, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not served yet: {1}.
+    /// </summary>
+    private static string StatusDeriver_NotServed => Get(nameof(StatusDeriver_NotServed));
+
+    /// <summary>
+    /// '{0}' is not served yet: {1}.
+    /// </summary>
+    internal static string FormatStatusDeriver_NotServed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_NotServed, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is not served yet: kind not supported.
+    /// </summary>
+    private static string StatusDeriver_KindNotServed => Get(nameof(StatusDeriver_KindNotServed));
+
+    /// <summary>
+    /// '{0}' is not served yet: kind not supported.
+    /// </summary>
+    internal static string FormatStatusDeriver_KindNotServed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_KindNotServed, arg0);
+
+    /// <summary>
+    /// '{0}' holds the previous backup; the newest is still replicating — it catches up on the next sync pass.
+    /// </summary>
+    private static string StatusDeriver_HoldsPrevious => Get(nameof(StatusDeriver_HoldsPrevious));
+
+    /// <summary>
+    /// '{0}' holds the previous backup; the newest is still replicating — it catches up on the next sync pass.
+    /// </summary>
+    internal static string FormatStatusDeriver_HoldsPrevious(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_HoldsPrevious, arg0);
+
+    /// <summary>
+    /// '{0}' is behind.
+    /// </summary>
+    private static string StatusDeriver_Behind => Get(nameof(StatusDeriver_Behind));
+
+    /// <summary>
+    /// '{0}' is behind.
+    /// </summary>
+    internal static string FormatStatusDeriver_Behind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_Behind, arg0);
+
+    /// <summary>
+    /// '{0}' is behind: {1}.
+    /// </summary>
+    private static string StatusDeriver_BehindBecause => Get(nameof(StatusDeriver_BehindBecause));
+
+    /// <summary>
+    /// '{0}' is behind: {1}.
+    /// </summary>
+    internal static string FormatStatusDeriver_BehindBecause(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_BehindBecause, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is unreachable.
+    /// </summary>
+    private static string StatusDeriver_Unreachable => Get(nameof(StatusDeriver_Unreachable));
+
+    /// <summary>
+    /// '{0}' is unreachable.
+    /// </summary>
+    internal static string FormatStatusDeriver_Unreachable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_Unreachable, arg0);
+
+    /// <summary>
+    /// '{0}' is unreachable: {1}.
+    /// </summary>
+    private static string StatusDeriver_UnreachableBecause => Get(nameof(StatusDeriver_UnreachableBecause));
+
+    /// <summary>
+    /// '{0}' is unreachable: {1}.
+    /// </summary>
+    internal static string FormatStatusDeriver_UnreachableBecause(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_UnreachableBecause, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' is failing.
+    /// </summary>
+    private static string StatusDeriver_Failing => Get(nameof(StatusDeriver_Failing));
+
+    /// <summary>
+    /// '{0}' is failing.
+    /// </summary>
+    internal static string FormatStatusDeriver_Failing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_Failing, arg0);
+
+    /// <summary>
+    /// '{0}' is failing: {1}.
+    /// </summary>
+    private static string StatusDeriver_FailingBecause => Get(nameof(StatusDeriver_FailingBecause));
+
+    /// <summary>
+    /// '{0}' is failing: {1}.
+    /// </summary>
+    internal static string FormatStatusDeriver_FailingBecause(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StatusDeriver_FailingBecause, arg0, arg1);
+
+    /// <summary>
+    /// Protection rests on a second drive in this machine — it survives drive failure, not fire, theft, or losing the machine.
+    /// </summary>
+    internal static string StatusDeriver_OnASecondDrive => Get(nameof(StatusDeriver_OnASecondDrive));
+
+    /// <summary>
+    /// Protection rests on same-site destination(s) — a copy at the same site survives losing this machine, not losing the site.
+    /// </summary>
+    internal static string StatusDeriver_OnTheSameSite => Get(nameof(StatusDeriver_OnTheSameSite));
+
+    /// <summary>
+    /// No destination holds this set's data yet.
+    /// </summary>
+    internal static string StatusDeriver_NothingHeld => Get(nameof(StatusDeriver_NothingHeld));
 }
