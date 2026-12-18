@@ -358,9 +358,43 @@ public sealed class LocalPlacementTests : IDisposable
 
         Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
         var said = Assert.ContainsSingle(line => line.Contains("Debug build", StringComparison.Ordinal), saved.Lines);
-        Assert.Contains($"Moving '{declared.Name}' to '{moved}'", said, StringComparison.Ordinal);
-        Assert.Contains("a Release build refuses", said, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Moving '{declared.Name}' to '{moved}' puts it on the same volume as root '{_harness.SourceRoot}' of backup set "
+            + "'docs', which only a Debug build allows: a Release build refuses it, because a backup on the drive the files "
+            + "live on dies with them (ADR-0051).",
+            said);
         Assert.AreEqual(moved, runtime.Configuration.Destinations.Single().Path);
+    }
+
+    [TestMethod]
+    public async Task UpsertDestination_APathEditOntoARootsDrive_WhereTheBuildAllowsIt_IsAcceptedAndSaysTheDrive()
+    {
+        // A volume of its own on the root's physical drive is the other half
+        // of the rule, and the answer names which half it met.
+        _harness.WriteConfiguration("every 4h");
+        var moved = Path.Combine(_harness.WorkPath, "vault-moved");
+        await using var runtime = await StartAsync(options => options with
+        {
+            VolumeIdentityOverride = path =>
+                path.StartsWith(moved, StringComparison.Ordinal) ? 3UL
+                : path.StartsWith(Path.Combine(_harness.StateDirectory, "vault"), StringComparison.Ordinal) ? 2UL
+                : 1UL,
+            PhysicalDiskOverride = _ => ["disk-a"],
+            SameDrivePlacementOverride = true,
+        });
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var declared = runtime.Configuration.Destinations.Single();
+
+        var result = await handler.ExecuteAsync(new UpsertDestinationCommand(new DestinationDescriptor(
+            declared.Id, declared.Name, "local-path", moved, null, null)), Timeout);
+
+        Assert.IsInstanceOfType<ConfigurationChangeResult>(result, out var saved, (result as ServiceError)?.Message);
+        var said = Assert.ContainsSingle(line => line.Contains("Debug build", StringComparison.Ordinal), saved.Lines);
+        Assert.AreEqual(
+            $"Moving '{declared.Name}' to '{moved}' puts it on the same physical drive as root '{_harness.SourceRoot}' of "
+            + "backup set 'docs', which only a Debug build allows: a Release build refuses it, because a backup on the "
+            + "drive the files live on dies with them (ADR-0051).",
+            said);
     }
 
     [TestMethod]

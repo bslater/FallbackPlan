@@ -205,9 +205,10 @@ public sealed class ServiceSettingsCommandTests : IDisposable
         // a running pool just grew.
         Assert.IsTrue(change.Lines.Any(line => line.Contains("22:00-06:00", StringComparison.Ordinal)), string.Join(" | ", change.Lines));
         Assert.IsTrue(change.Lines.Any(line => line.Contains("40 MiB/s", StringComparison.Ordinal)), string.Join(" | ", change.Lines));
-        Assert.IsTrue(
-            change.Lines.Any(line => line.Contains("max_concurrent_backups", StringComparison.Ordinal)
-                && line.Contains("restart", StringComparison.Ordinal)),
+        Assert.Contains(
+            $"max_concurrent_backups set to 3; the pool is sized when the service starts, so it runs "
+            + $"{runtime.BackupPoolWidth} until the service restarts.",
+            change.Lines,
             string.Join(" | ", change.Lines));
 
         Assert.IsInstanceOfType<ServiceSettingsResult>(

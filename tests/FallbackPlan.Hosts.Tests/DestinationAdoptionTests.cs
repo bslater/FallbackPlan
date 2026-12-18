@@ -171,6 +171,11 @@ public sealed class DestinationAdoptionTests : IDisposable
 
         Assert.AreEqual(
             new RetentionPolicyDescriptor(KeepDaily: 7, KeepMonthly: 12, MinGenerations: 3), adopted.Retention);
+        Assert.Contains(
+            "Retention comes back as the archive recorded it: 7 daily, 12 monthly, never fewer than 3 snapshots. "
+            + "A destination's own override is not kept in the archive, and is declared with the destination.",
+            adopted.Lines,
+            "the retention the set came back with is not said in words: " + string.Join(" | ", adopted.Lines));
 
         var set = Assert.ContainsSingle(runtime.Configuration.BackupSets);
         Assert.AreEqual(
@@ -245,8 +250,10 @@ public sealed class DestinationAdoptionTests : IDisposable
         Assert.IsNotNull(preview.NewestSnapshotId);
         Assert.IsFalse(preview.AlreadyAdopted);
         Assert.IsFalse(string.IsNullOrWhiteSpace(preview.Confirmation), "the preview carries no confirmation");
-        Assert.IsTrue(
-            preview.Lines.Any(line => line.Contains("7 daily", StringComparison.Ordinal)),
+        Assert.Contains(
+            "The set would delete by the retention the archive recorded: 7 daily, 12 monthly, never fewer than 3 "
+            + "snapshots. A destination's own override is not kept in the archive, and is declared with the destination.",
+            preview.Lines,
             "the retention the set would delete by is not said in words: " + string.Join(" | ", preview.Lines));
 
         // Nothing took effect: no set, credential, metadata, catalogue or

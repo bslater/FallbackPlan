@@ -92,6 +92,21 @@ public sealed class AgentDeleteSnapshotsVerbTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ADryRunThroughTheService_SaysInItsLinesWhereEachSnapshotIsHeld()
+    {
+        var (older, _) = await TwoBackupsAsync();
+
+        await using var runtime = await ServiceRuntime.StartAsync(
+            new ServiceOptions { ArchivesRoot = ArchivesRoot, StateDirectory = StateDirectory }, CancellationToken.None);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        Assert.IsInstanceOfType<DeleteSnapshotsResult>(
+            await handler.ExecuteAsync(new DeleteSnapshotsCommand(SetId, [older]), CancellationToken.None), out var dry);
+
+        Assert.AreEqual(
+            $"docs: would delete {older[..12]}… from this machine and from vault", Assert.ContainsSingle(dry.Lines));
+    }
+
+    [TestMethod]
     public async Task ADryRun_SaysWhatWouldGoAndWhereItIsHeld_AndDeletesNothing()
     {
         var (older, _) = await TwoBackupsAsync();

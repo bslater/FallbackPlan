@@ -55,6 +55,9 @@ public abstract class ObjectStoreAdoptionTests : IAsyncDisposable
     /// <summary>What a destination with no credential stored is told it lacks.</summary>
     protected abstract string MissingCredentialWords { get; }
 
+    /// <summary>What the destination is, as the adoption's answer names it.</summary>
+    protected abstract string StoreWords { get; }
+
     /// <summary>The endpoint a destination names for a store listening at <paramref name="origin"/>.</summary>
     /// <param name="origin">The store's scheme, host and port.</param>
     protected abstract string EndpointAt(Uri origin);
@@ -121,11 +124,15 @@ public abstract class ObjectStoreAdoptionTests : IAsyncDisposable
         Assert.AreEqual("docs", adopted.SetName);
         Assert.AreEqual(repositoryId, adopted.RepositoryId);
         Assert.IsTrue(adopted.WriterIdentityResumed, "a never-published installation resumes the archive's writer");
-        Assert.IsTrue(
-            preview.Lines.Any(line => line.Contains("ships straight to it", StringComparison.Ordinal)),
+        Assert.Contains(
+            $"Destination '{Cloud}' is {StoreWords}, which is all the adopted set has (ADR-0196), so the set ships "
+            + "straight to it: only the archive's metadata is copied here, and each backup writes through the store as it runs.",
+            preview.Lines,
             "the preview says the set would ship straight to the store: " + string.Join(" | ", preview.Lines));
-        Assert.IsTrue(
-            adopted.Lines.Any(line => line.Contains("ships straight to it", StringComparison.Ordinal)),
+        Assert.Contains(
+            $"Destination '{Cloud}' is {StoreWords}, which is all the adopted set has (ADR-0196), so the set ships "
+            + "straight to it: only the archive's metadata was copied here, and each backup writes through the store as it runs.",
+            adopted.Lines,
             "the answer says the set ships straight to the store: " + string.Join(" | ", adopted.Lines));
         Assert.IsFalse(
             adopted.Lines.Any(line => line.Contains("staged", StringComparison.Ordinal)),

@@ -1,3 +1,4 @@
+using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
@@ -36,11 +37,9 @@ public sealed partial class ServiceCommandHandler
             // set (ADR-0089 Amendment 1).
             var reach = archive.TraceDamage(keys);
             var names = DamageReachText.Names(set.Id, reach);
-            var what = $"{keys.Count} object(s) that no longer match what was sealed: {found.First().Detail.TrimEnd('.')}. "
-                + DamageReachText.Sentences(reach);
             var after = found.All(passedOver.Contains)
-                ? "The files that needed them were read from another copy of the set instead, and verified. "
-                : "Files that no other copy of the set held sound did not restore. ";
+                ? Strings.ServiceCommandHandler_FilesNeededReadAnother
+                : Strings.ServiceCommandHandler_FilesNoOtherCopy;
 
             if (copies.DestinationNamed(found.Key) is not { } destination)
             {
@@ -53,24 +52,18 @@ public sealed partial class ServiceCommandHandler
             var outstanding = ledger.RecordDamage(set.Id, destination.Name, keys, resolved: [], nowMs).DamagedKeys ?? keys;
             ledger.RecordFailure(
                 set.Id, destination.Name, DestinationSyncState.Failed,
-                $"a restore found {keys.Count} damaged object(s) here: {found.First().Detail}; "
-                + DestinationSyncStore.DamageStatement(outstanding),
+                Strings.FormatServiceCommandHandler_RestoreFoundDamageHere(keys.Count, found.First().Detail, DestinationSyncStore.DamageStatement(outstanding)),
                 nowMs,
                 damageOnly: true);
 
-            var said = $"A restore found destination '{destination.Name}' of set '{set.Name}' holding {what} {after}";
+            var said = Strings.FormatServiceCommandHandler_RestoreFoundDamageAt(
+                    destination.Name, set.Name, keys.Count, found.First().Detail.TrimEnd('.'))
+                + " " + DamageReachText.Sentences(reach) + " " + after + " ";
             runtime.Notices.Raise(
                 $"restore-found-damage:{set.Id}:{destination.Name}",
                 destination.Kind == DestinationKind.Peer
-                    ? said + "The next sync offers the peer a sound copy from here, which it takes only where its "
-                        + "own check of its copy finds it damaged too (ADR-0100), and re-verifies what it took where "
-                        + "it landed. What it will not take — or cannot be offered, with no sound copy here — cannot "
-                        + "be restored from there until it is gone. Ask the owner of that machine to remove it from "
-                        + $"its replica of repository {repositoryId}: {string.Join(", ", keys)}; the next sync sends "
-                        + "it again whole. Its storage altered a backup once and may again."
-                    : said + "The next sync replaces them from a sound copy and re-verifies them where they land. "
-                        + "Its storage altered a backup once and may again: check the device, the filesystem, and "
-                        + "anything else that writes there before counting on it.",
+                    ? said + Strings.FormatServiceCommandHandler_PeerOffersSoundCopy(repositoryId, string.Join(", ", keys))
+                    : said + Strings.ServiceCommandHandler_NextSyncReplacesFromSound,
                 nowMs,
                 names);
         }

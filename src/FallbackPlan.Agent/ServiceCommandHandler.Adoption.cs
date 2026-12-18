@@ -167,7 +167,7 @@ public sealed partial class ServiceCommandHandler
         }
         catch (RepositoryOpenException damaged)
         {
-            warnings.Add($"'{candidateName}' looks like an archive but its descriptor does not read: {damaged.Message}");
+            warnings.Add(Strings.FormatServiceCommandHandler_CandidateDescriptorDoesNotRead(candidateName, damaged.Message));
             return;
         }
 
@@ -715,31 +715,27 @@ public sealed partial class ServiceCommandHandler
         await runtime.EvictArchiveAsync(setId, cancellationToken).ConfigureAwait(false);
 
         var missingRoots = resolvedRoots.Where(root => !Directory.Exists(root.Path)).Select(root => root.Path).ToList();
-        lines.Insert(0, $"Set '{name}' adopted from destination '{destination.Name}' under its original id; "
-            + $"{shape.SnapshotCount} snapshot(s) resume here, and the next backup is incremental.");
+        lines.Insert(0, Strings.FormatServiceCommandHandler_SetAdoptedUnderOriginalId(name, destination.Name, shape.SnapshotCount));
         if (destination.Kind.IsObjectStore())
         {
-            lines.Insert(1, $"Destination '{destination.Name}' is {WrittenThrough(destination)}, so the set "
-                + "ships straight to it: only the archive's metadata was copied here, and each backup writes through "
-                + "the store as it runs.");
+            lines.Insert(1, ShipsStraight(destination, previewing: false));
         }
         if (missingRoots.Count > 0)
         {
-            lines.Add($"Recorded root folder(s) not found on this machine: {string.Join(", ", missingRoots)} — "
-                + "edit the set before its next run, or restore them there first.");
+            lines.Add(Strings.FormatServiceCommandHandler_RecordedRootsNotFound(string.Join(", ", missingRoots)));
         }
 
         lines.Add(RetentionLine(retention, retentionRefused, previewing: false));
 
         if (shape.OtherSetIds.Count > 0)
         {
-            lines.Add($"The archive also holds snapshots for other set id(s): {string.Join(", ", shape.OtherSetIds)}.");
+            lines.Add(Strings.FormatServiceCommandHandler_ArchiveHoldsOtherSets(string.Join(", ", shape.OtherSetIds)));
         }
 
         lines.AddRange(allowed);
 
-        lines.AddRange(warnings.Select(warning => $"Catalogue rebuild: {warning}"));
-        lines.Add("This service can add to the archive and read its structure, but never file contents.");
+        lines.AddRange(warnings.Select(warning => Strings.FormatServiceCommandHandler_CatalogueRebuildWarning(warning)));
+        lines.Add(Strings.ServiceCommandHandler_ServiceCannotReadContents);
 
         var logger = runtime.LoggerFor<ServiceCommandHandler>();
         var adoptedSet = LogId.BackupSet(setId);
@@ -773,7 +769,7 @@ public sealed partial class ServiceCommandHandler
         ClientConfiguration configuration,
         CancellationToken cancellationToken)
     {
-        var lines = new List<string> { $"Set '{existing.Name}' is already configured against this archive; nothing was repeated." };
+        var lines = new List<string> { Strings.FormatServiceCommandHandler_SetAlreadyAdoptedNothingRepeated(existing.Name) };
         var set = existing;
         if (!existing.Destinations.Any(reference => string.Equals(reference.Ref, destination.Name, StringComparison.Ordinal)))
         {
@@ -793,7 +789,7 @@ public sealed partial class ServiceCommandHandler
                 return new ServiceError(ServiceErrorReason.InvalidArgument, exception.Message);
             }
 
-            lines.Add($"Destination '{destination.Name}' is now referenced by the set.");
+            lines.Add(Strings.FormatServiceCommandHandler_DestinationNowReferenced(destination.Name));
         }
 
         if (runtime.WriteCredentials.TryLoad(existing.Id) is { } held)
@@ -803,7 +799,7 @@ public sealed partial class ServiceCommandHandler
         else
         {
             runtime.WriteCredentials.Save(existing.Id, credential);
-            lines.Add("The write credential is stored.");
+            lines.Add(Strings.ServiceCommandHandler_WriteCredentialStored);
         }
 
         if (runtime.DestinationSync.Find(existing.Id, destination.Name) is null)
@@ -872,19 +868,17 @@ public sealed partial class ServiceCommandHandler
         var lines = new List<string>
         {
             policy is null
-                ? $"Archive '{repositoryIdHex}' at destination '{destination.Name}' holds no snapshot, so it records no "
-                    + "set — give the set a name and at least one root folder when you confirm."
-                : $"Archive '{repositoryIdHex}' at destination '{destination.Name}' records "
-                    + $"{(name is null ? "a set with no name — give it one when you confirm" : $"set '{name}'")}, "
-                    + $"with {shape.SnapshotCount} snapshot(s).",
+                ? Strings.FormatServiceCommandHandler_AdoptionArchiveHoldsNoSnapshot(repositoryIdHex, destination.Name)
+                : name is null
+                    ? Strings.FormatServiceCommandHandler_ArchiveRecordsUnnamedSet(repositoryIdHex, destination.Name, shape.SnapshotCount)
+                    : Strings.FormatServiceCommandHandler_ArchiveRecordsSet(repositoryIdHex, destination.Name, name, shape.SnapshotCount),
         };
         lines.AddRange(roots.Where(root => !root.Resolves).Select(root =>
-            $"Recorded root folder '{root.RecordedPath}' is not on this machine — re-point it when you confirm, or "
-            + "restore into it after adopting. A backup refuses a root folder that is not there."));
+            Strings.FormatServiceCommandHandler_RecordedRootNotHere(root.RecordedPath)));
         lines.Add(RetentionLine(retention, retentionRefused, previewing: true));
         if (shape.OtherSetIds.Count > 0)
         {
-            lines.Add($"The archive also holds snapshots for other set id(s): {string.Join(", ", shape.OtherSetIds)}.");
+            lines.Add(Strings.FormatServiceCommandHandler_ArchiveHoldsOtherSets(string.Join(", ", shape.OtherSetIds)));
         }
 
         // What adoption would say about this installation, said now, so the
@@ -897,7 +891,7 @@ public sealed partial class ServiceCommandHandler
         }
         catch (ClientStateException exception)
         {
-            lines.Add($"This installation's configuration does not load, so adoption would be refused: {exception.Message}");
+            lines.Add(Strings.FormatServiceCommandHandler_ConfigurationDoesNotLoad(exception.Message));
         }
 
         if (configuration?.BackupSets.FirstOrDefault(set => string.Equals(set.Id, shape.SetId, StringComparison.Ordinal))
@@ -908,27 +902,23 @@ public sealed partial class ServiceCommandHandler
                 repositoryIdHex,
                 StringComparison.Ordinal);
             lines.Add(alreadyAdopted
-                ? $"Set '{existing.Name}' is already configured against this archive: confirming makes sure of its "
-                    + "destination, credential and ledger, and repeats nothing."
-                : $"Set '{existing.Name}' ({existing.Id}) is already configured against a different archive, so "
-                    + "adopting this one would be refused — delete that set first if this archive is the one to keep.");
+                ? Strings.FormatServiceCommandHandler_SetAlreadyAdoptedConfirmRepeatsNothing(existing.Name)
+                : Strings.FormatServiceCommandHandler_SetConfiguredAgainstOtherArchive(existing.Name, existing.Id));
         }
         else if (name is not null
             && configuration?.BackupSets.Any(set => string.Equals(set.Name, name, StringComparison.Ordinal)) == true)
         {
-            lines.Add($"A backup set named '{name}' already exists — give the adopted set another name when you confirm.");
+            lines.Add(Strings.FormatServiceCommandHandler_AdoptedNameTaken(name));
         }
 
         if (destination.Kind.IsObjectStore())
         {
             lines.Add(
-                $"Destination '{destination.Name}' is {WrittenThrough(destination)}, so the set "
-                + "ships straight to it: only the archive's metadata is copied here, and each backup writes through "
-                + "the store as it runs.");
+                ShipsStraight(destination, previewing: true));
         }
 
-        lines.AddRange(warnings.Select(warning => $"Catalogue rebuild: {warning}"));
-        lines.Add("Confirming adopts the set as shown, and its next backup is incremental against this archive.");
+        lines.AddRange(warnings.Select(warning => Strings.FormatServiceCommandHandler_CatalogueRebuildWarning(warning)));
+        lines.Add(Strings.ServiceCommandHandler_ConfirmingAdoptsAsShown);
 
         return new AdoptionPreviewResult(
             destination.Name, repositoryIdHex, shape.SetId, name, roots,
@@ -1051,35 +1041,49 @@ public sealed partial class ServiceCommandHandler
     /// </summary>
     private static string RetentionLine(RetentionConfiguration? retention, bool refused, bool previewing)
     {
-        var adopted = previewing ? "would be adopted" : "is adopted";
-        return refused
-            ? $"The archive records a retention rule of zero, which is not a policy, so the set {adopted} with "
-                + "retention deferred and deletes nothing until one is declared."
-            : retention is null
-                ? $"The archive records no retention policy, so the set {adopted} with retention deferred and "
-                    + "deletes nothing until one is declared."
-                : $"{(previewing ? "The set would delete by the retention the archive recorded" : "Retention comes back as the archive recorded it")}: "
-                    + $"{DescribeRetention(retention)}. A destination's own override is not kept in the archive, and is "
-                    + "declared with the destination.";
+        if (refused)
+        {
+            return previewing
+                ? Strings.ServiceCommandHandler_ZeroRetentionWouldBeAdopted
+                : Strings.ServiceCommandHandler_ZeroRetentionIsAdopted;
+        }
+
+        if (retention is null)
+        {
+            return previewing
+                ? Strings.ServiceCommandHandler_NoRetentionWouldBeAdopted
+                : Strings.ServiceCommandHandler_NoRetentionIsAdopted;
+        }
+
+        return (DescribeRetention(retention), previewing) switch
+        {
+            (null, true) => Strings.ServiceCommandHandler_RetentionWouldDeleteByNoRules,
+            (null, false) => Strings.ServiceCommandHandler_RetentionComesBackNoRules,
+            ({ } rules, true) => Strings.FormatServiceCommandHandler_RetentionWouldDeleteBy(rules),
+            ({ } rules, false) => Strings.FormatServiceCommandHandler_RetentionComesBack(rules),
+        };
     }
 
-    /// <summary>A retention policy in a person's words, for the adoption report.</summary>
-    private static string DescribeRetention(RetentionConfiguration retention)
+    /// <summary>
+    /// A retention policy's rules in a person's words, as a list, for the
+    /// adoption report; or null when it names none.
+    /// </summary>
+    private static string? DescribeRetention(RetentionConfiguration retention)
     {
         List<string> rules = [];
-        AddRule(retention.KeepDaily, "{0} daily");
-        AddRule(retention.KeepWeekly, "{0} weekly");
-        AddRule(retention.KeepMonthly, "{0} monthly");
-        AddRule(retention.MinGenerations, "never fewer than {0} snapshots");
-        AddRule(retention.DeferralDays, "a lagging destination warned about after {0} days");
-        AddRule(retention.KeepDeletedDays, "a deleted file kept for {0} days");
-        return rules.Count == 0 ? "no rules" : string.Join(", ", rules);
+        AddRule(retention.KeepDaily, Strings.FormatServiceCommandHandler_RetentionKeepsDaily);
+        AddRule(retention.KeepWeekly, Strings.FormatServiceCommandHandler_RetentionKeepsWeekly);
+        AddRule(retention.KeepMonthly, Strings.FormatServiceCommandHandler_RetentionKeepsMonthly);
+        AddRule(retention.MinGenerations, Strings.FormatServiceCommandHandler_RetentionNeverFewerThan);
+        AddRule(retention.DeferralDays, Strings.FormatServiceCommandHandler_RetentionWarnsAfter);
+        AddRule(retention.KeepDeletedDays, Strings.FormatServiceCommandHandler_RetentionKeepsDeletedFor);
+        return rules.Count == 0 ? null : string.Join(", ", rules);
 
-        void AddRule(int? value, string format)
+        void AddRule(int? value, Func<object?, string> said)
         {
             if (value is { } rule)
             {
-                rules.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture, format, rule));
+                rules.Add(said(rule.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             }
         }
     }
@@ -1135,15 +1139,13 @@ public sealed partial class ServiceCommandHandler
             runtime.State.AdoptWriterId(decoded);
             var writerHex = Convert.ToHexStringLower(decoded);
             Log.WriterIdentityResumed(runtime.LoggerFor<ServiceCommandHandler>(), LogId.Writer(writerHex));
-            lines.Add("This installation now writes under the archive's writer identity, so unchanged files are reused.");
+            lines.Add(Strings.ServiceCommandHandler_WritesUnderArchivesIdentity);
             return true;
         }
 
         lines.Add(writers.Count > 1
-            ? $"The archive has {writers.Count} writers, so this machine keeps its own writer identity: the next run "
-              + "re-sends unchanged files once (ADR-0006's device domain)."
-            : "This machine has already published under its own writer identity and keeps it: the next run "
-              + "re-sends unchanged files once (ADR-0006's device domain).");
+            ? Strings.FormatServiceCommandHandler_ManyWritersKeepsOwnIdentity(writers.Count)
+            : Strings.ServiceCommandHandler_AlreadyPublishedKeepsOwnIdentity);
         return false;
     }
 
@@ -1219,9 +1221,15 @@ public sealed partial class ServiceCommandHandler
 
     /// <summary>What an object store is, said as why a set adopted from it writes through it.</summary>
     /// <param name="destination">The destination, of a kind <see cref="DestinationKinds.IsObjectStore"/> admits.</param>
-    private static string WrittenThrough(DestinationConfiguration destination) =>
-        (destination.Kind == DestinationKind.AzureBlob ? "an Azure Blob container" : "an S3-compatible store")
-            + ", which is all the adopted set has (ADR-0196)";
+    /// <param name="previewing">Whether the adoption is being previewed rather than done.</param>
+    private static string ShipsStraight(DestinationConfiguration destination, bool previewing) =>
+        (destination.Kind == DestinationKind.AzureBlob, previewing) switch
+        {
+            (true, false) => Strings.FormatServiceCommandHandler_AdoptedShipsStraightToContainer(destination.Name),
+            (false, false) => Strings.FormatServiceCommandHandler_AdoptedShipsStraightToStore(destination.Name),
+            (true, true) => Strings.FormatServiceCommandHandler_AdoptingShipsStraightToContainer(destination.Name),
+            (false, true) => Strings.FormatServiceCommandHandler_AdoptingShipsStraightToStore(destination.Name),
+        };
 
     /// <summary>
     /// The destination adoption can read from: declared, and a reachable

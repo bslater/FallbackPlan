@@ -95,7 +95,7 @@ public sealed partial class ServiceCommandHandler
                         Strings.ServiceCommandHandler_DerivedKeyDoesNotMatch);
                 }
 
-                lines.Add($"Set '{set.Name}' adopted its existing write-only archive; the write credential is stored.");
+                lines.Add(Strings.FormatServiceCommandHandler_SetAdoptedWriteOnlyArchive(set.Name));
             }
             else
             {
@@ -104,12 +104,12 @@ public sealed partial class ServiceCommandHandler
                         (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), cancellationToken)
                     .ConfigureAwait(false);
                 opened.Dispose();
-                lines.Add($"Set '{set.Name}' now has a write-only (format 2) metadata store; the write credential is stored.");
+                lines.Add(Strings.FormatServiceCommandHandler_SetNowWriteOnly(set.Name));
             }
 
             runtime.WriteCredentials.Save(set.Id, credential);
-            lines.Add("This service can add to the archive and read its structure, but never file contents.");
-            lines.Add("Restore and adoption need the passphrase again; if it is lost the backup is unrecoverable.");
+            lines.Add(Strings.ServiceCommandHandler_ServiceCannotReadContents);
+            lines.Add(Strings.ServiceCommandHandler_RestoreNeedsPassphraseAgain);
             return new ConfigurationChangeResult(lines);
         }
     }

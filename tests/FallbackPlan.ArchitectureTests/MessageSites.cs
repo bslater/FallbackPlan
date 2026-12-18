@@ -94,6 +94,31 @@ internal static partial class MessageSites
     }
 
     /// <summary>
+    /// The line of each literal in <paramref name="source"/> that holds words
+    /// of its own, or holds a literal in a hole that does, other than one
+    /// among a log call's arguments; and how many literals were read.
+    /// </summary>
+    /// <remarks>
+    /// A log's text is the operator's record, which ADR-0031 sets aside: a
+    /// literal is a log's when an enclosing call is <c>Log.…(</c>,
+    /// <c>Log…(</c> on a logger, or <c>new LogLabel(</c>.
+    /// </remarks>
+    public static (int Literals, List<int> WordedLines) ReadWords(string source)
+    {
+        var (masked, literals) = Mask(source);
+        var lines = new List<int>();
+        foreach (var (start, end) in literals)
+        {
+            if (HoldsWords(source, start, end) && !AmongLogArguments(masked, start))
+            {
+                lines.Add(LineOf(source, start));
+            }
+        }
+
+        return (literals.Count, lines);
+    }
+
+    /// <summary>
     /// What the inline sites found say against the counts stated: none in a
     /// project not stated, and exactly the count in one that is.
     /// </summary>
@@ -150,6 +175,14 @@ internal static partial class MessageSites
     [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
     private static partial Regex Words();
 
+    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel)\s*$")]
+    private static partial Regex LogCallee();
+
+    // A lane's job description, its first argument, is read only by the log:
+    // the scheduler names the job in JobFaulted and QueuedJobUntracked.
+    [GeneratedRegex(@"\bOn(?:Reader|Writer)LaneAsync\s*$")]
+    private static partial Regex LaneCallee();
+
     /// <summary>
     /// Whether a literal stands at the top of the arguments of the call whose
     /// opening bracket is at <paramref name="open"/>, counting a call that
@@ -203,6 +236,103 @@ internal static partial class MessageSites
     }
 
     private static int LineOf(string source, int index) => source.AsSpan(0, index).Count('\n') + 1;
+
+    /// <summary>
+    /// Whether the literal from <paramref name="start"/> to
+    /// <paramref name="end"/> holds words in its own text, or in a literal
+    /// one of its holes holds.
+    /// </summary>
+    private static bool HoldsWords(string source, int start, int end)
+    {
+        var at = start;
+        var interpolated = false;
+        while (source[at] is '$' or '@')
+        {
+            interpolated |= source[at++] == '$';
+        }
+
+        var own = new System.Text.StringBuilder();
+        while (at < end)
+        {
+            var c = source[at];
+            if (interpolated && c is '{' or '}' && At(source, at + 1) == c)
+            {
+                own.Append(c);
+                at += 2;
+            }
+            else if (interpolated && c == '{')
+            {
+                var close = HoleEnd(source, at + 1);
+                for (var inner = at + 1; inner < close;)
+                {
+                    if (StartsLiteral(source, inner))
+                    {
+                        var innerEnd = LiteralEnd(source, inner);
+                        if (HoldsWords(source, inner, innerEnd))
+                        {
+                            return true;
+                        }
+
+                        inner = innerEnd;
+                    }
+                    else
+                    {
+                        inner = source[inner] == '\'' ? CharacterEnd(source, inner) : inner + 1;
+                    }
+                }
+
+                own.Append(' ');
+                at = close;
+            }
+            else
+            {
+                own.Append(c);
+                at++;
+            }
+        }
+
+        return Words().IsMatch(own.ToString());
+    }
+
+    /// <summary>
+    /// Whether a call that encloses <paramref name="at"/> is a log's, or
+    /// <paramref name="at"/> is in the first argument of a lane's.
+    /// </summary>
+    private static bool AmongLogArguments(string masked, int at)
+    {
+        var depth = 0;
+        var first = true;
+        for (var back = at - 1; back >= 0; back--)
+        {
+            switch (masked[back])
+            {
+                case ')' or ']' or '}':
+                    depth++;
+                    break;
+                case '[' or '{' when depth == 0:
+                    break;
+                case '(' or '[' or '{' when depth > 0:
+                    depth--;
+                    break;
+                case '(' when LogCallee().IsMatch(Before(back)):
+                    return true;
+                case '(' when first && LaneCallee().IsMatch(Before(back)):
+                    return true;
+                case '(':
+                    first = true;
+                    break;
+                case ',' when depth == 0:
+                    first = false;
+                    break;
+                case ';' when depth == 0:
+                    return false;
+            }
+        }
+
+        return false;
+
+        ReadOnlySpan<char> Before(int open) => masked.AsSpan(Math.Max(0, open - 64), Math.Min(open, 64));
+    }
 
     /// <summary>
     /// The source with every comment blanked and every literal blanked but

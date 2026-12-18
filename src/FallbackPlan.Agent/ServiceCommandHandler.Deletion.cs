@@ -105,8 +105,8 @@ public sealed partial class ServiceCommandHandler
                     snapshot.Fact.DeletionRequest is null ? "would-delete" : "pending",
                     HoldersOf(set, snapshot.Fact)))],
                 [.. named.Select(snapshot => HoldersOf(set, snapshot.Fact) is { Count: > 0 } holders
-                    ? $"{set.Name}: would delete {Short(snapshot)} from this machine and from {string.Join(", ", holders)}"
-                    : $"{set.Name}: would delete {Short(snapshot)} from this machine")]);
+                    ? Strings.FormatServiceCommandHandler_WouldDeleteHereAndFrom(set.Name, Short(snapshot), string.Join(", ", holders))
+                    : Strings.FormatServiceCommandHandler_WouldDeleteHere(set.Name, Short(snapshot)))]);
         }
 
         var (grant, _, refusal) = await OpenReclaimGrantAsync(
@@ -176,9 +176,9 @@ public sealed partial class ServiceCommandHandler
             archive.Store, archive.Repository, runtime.Writer, archive.Sequence, named, actor, now,
             cancellationToken, grant).ConfigureAwait(false);
         lines.Add(request.SnapshotIds.Count > 0
-            ? string.Create(CultureInfo.InvariantCulture,
-                $"{set.Name}: deletion requested for {request.SnapshotIds.Count} snapshot(s) by {actor}")
-            : $"{set.Name}: deletion already requested; carrying it on");
+            ? Strings.FormatServiceCommandHandler_DeletionRequestedBy(
+                set.Name, request.SnapshotIds.Count.ToString(CultureInfo.InvariantCulture), actor)
+            : Strings.FormatServiceCommandHandler_DeletionAlreadyRequested(set.Name));
 
         if (grant is not null)
         {

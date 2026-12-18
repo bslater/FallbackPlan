@@ -202,7 +202,7 @@ public sealed partial class ServiceCommandHandler
                 SetId = set.Id,
                 SetName = set.Name,
                 IsSetArchive = true,
-                Location = "metadata store",
+                Location = Strings.ServiceCommandHandler_SetMetadataStoreLocation,
                 Store = archive.Store,
                 OwnedRepository = null,
                 RepositoryId = archive.Repository.RepositoryId,
@@ -382,7 +382,7 @@ public sealed partial class ServiceCommandHandler
             {
                 // Another owner's replica, or damage — either way not this
                 // set's; keep looking rather than failing the open.
-                warnings.Add($"a replica at '{Path.GetFileName(replicaRoot)}' would not open: {exception.Message}");
+                warnings.Add(Strings.FormatServiceCommandHandler_LocalReplicaWouldNotOpen(Path.GetFileName(replicaRoot), exception.Message));
                 continue;
             }
 
@@ -456,7 +456,7 @@ public sealed partial class ServiceCommandHandler
                 }
                 catch (Exception exception) when (exception is KeyUnwrapFailedException or RepositoryOpenException)
                 {
-                    warnings.Add($"a replica '{repositoryIdHex}' at the peer would not open: {exception.Message}");
+                    warnings.Add(Strings.FormatServiceCommandHandler_PeerReplicaWouldNotOpen(repositoryIdHex, exception.Message));
                     await client.DisposeAsync().ConfigureAwait(false);
                     continue;
                 }
@@ -560,7 +560,7 @@ public sealed partial class ServiceCommandHandler
                 }
                 catch (Exception exception) when (exception is KeyUnwrapFailedException or RepositoryOpenException)
                 {
-                    warnings.Add($"a replica '{repositoryIdHex}' in the store would not open: {exception.Message}");
+                    warnings.Add(Strings.FormatServiceCommandHandler_StoreReplicaWouldNotOpen(repositoryIdHex, exception.Message));
                     continue;
                 }
 

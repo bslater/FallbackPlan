@@ -72,8 +72,7 @@ public sealed partial class ServiceCommandHandler
                 remoteBinding.Enabled ? remoteBinding.Reason : null,
                 remoteBinding.Enabled
                     ? null
-                    : "The remote binding is off, so nobody can dial this invite yet — restart the "
-                      + "service with --remote-interface and --remote-port, then give the peer that address.");
+                    : Strings.ServiceCommandHandler_InviteUndialable);
         }
         catch (ClientStateException exception)
         {
@@ -227,7 +226,7 @@ public sealed partial class ServiceCommandHandler
                 ?? PeerUnpairing.EndpointFor(runtime.Options.StateDirectory, grant.Identity.Fingerprint);
             if (endpoint is null)
             {
-                lines.Add("No endpoint is known for the peer — it will learn of the ending at its next dial.");
+                lines.Add(Strings.ServiceCommandHandler_PeerEndpointUnknown);
             }
             else
             {
@@ -241,16 +240,15 @@ public sealed partial class ServiceCommandHandler
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
-                    lines.Add("The peer did not answer in time — it will learn of the ending at its next dial.");
+                    lines.Add(Strings.ServiceCommandHandler_PeerDidNotAnswerInTime);
                 }
             }
         }
 
         grants.Revoke(grant.Identity);
         lines.Add(
-            $"Revoked the pairing with {grant.Label} ({grant.Identity.Fingerprint}). A tombstone remains, so "
-            + "its next dial is told 'revoked' rather than 'never paired'.");
-        lines.Add("Objects already stored at the peer are theirs to keep or evict — revocation deletes nothing anywhere.");
+            Strings.FormatServiceCommandHandler_PairingRevoked(grant.Label, grant.Identity.Fingerprint));
+        lines.Add(Strings.ServiceCommandHandler_RevocationDeletesNothing);
         return new ConfigurationChangeResult(lines);
     }
 
