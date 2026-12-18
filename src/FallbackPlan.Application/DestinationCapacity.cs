@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Application.Resources;
 
 namespace FallbackPlan.Application;
 
@@ -42,8 +43,7 @@ public static class DestinationCapacity
         ThrowHelper.ThrowIfNullOrWhiteSpace(replicaRoot);
 
         return availableBytes is { } free && free < FreeSpaceFloorBytes
-            ? $"the volume holding '{replicaRoot}' has {free} byte(s) free, under the "
-                + $"{FreeSpaceFloorBytes}-byte floor this hub leaves for the machine that owns it"
+            ? Strings.FormatDestinationCapacity_UnderTheFloor(replicaRoot, free, FreeSpaceFloorBytes)
             : null;
     }
 

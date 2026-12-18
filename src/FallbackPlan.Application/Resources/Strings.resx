@@ -265,4 +265,28 @@
   <data name="CpuShare_Grammar" xml:space="preserve">
     <value>'{0}': a background CPU limit is a whole percentage of this machine's processors, 1% to 99%, as in '25%'.</value>
   </data>
+  <data name="PeerEndpoint_UnclosedLiteral" xml:space="preserve">
+    <value>endpoint '{0}' opens an IPv6 literal and never closes it.</value>
+  </data>
+  <data name="PeerEndpoint_AddressWithoutPort" xml:space="preserve">
+    <value>endpoint '{0}' looks like an IPv6 address with no port; write it as [{0}]:&lt;port&gt;.</value>
+  </data>
+  <data name="PeerEndpoint_NotAPort" xml:space="preserve">
+    <value>endpoint '{0}' names port {1}, which is not a port.</value>
+  </data>
+  <data name="PeerEndpoint_NotHostAndPort" xml:space="preserve">
+    <value>endpoint '{0}' is not host:port.</value>
+  </data>
+  <data name="BackgroundWindow_Grammar" xml:space="preserve">
+    <value>'{0}': a background window is 'HH:mm-HH:mm' (24-hour, local time).</value>
+  </data>
+  <data name="BackgroundWindow_NotATime" xml:space="preserve">
+    <value>'{0}': both ends must be HH:mm (24-hour, local time).</value>
+  </data>
+  <data name="BackgroundWindow_Empty" xml:space="preserve">
+    <value>'{0}': a window that opens and closes at the same time says nothing; omit it to run at any hour.</value>
+  </data>
+  <data name="DestinationCapacity_UnderTheFloor" xml:space="preserve">
+    <value>the volume holding '{0}' has {1} byte(s) free, under the {2}-byte floor this hub leaves for the machine that owns it</value>
+  </data>
 </root>
