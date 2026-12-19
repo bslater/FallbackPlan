@@ -3403,6 +3403,58 @@ None was a resource. The words test did not count them, since each is one word f
 
 **What remains, and why this record stays Partly built.** The pseudo-localised run, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+> **Done 2026-12** ([Amendment 98](#amendment-98-2026-12--the-pseudo-localised-run)): the pseudo-localised run is built for the command line, and names the 16 words it owes.
+
+## Amendment 98 (2026-12) — the pseudo-localised run
+
+**What was found.** Every amendment since [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) has named the pseudo-localised run that [NFR-UX-002](../requirements/non-functional.md) asks for: a pseudo-localisation build that renders without truncation or concatenation defects. No test made one. The words tests read literals. They cannot see a word filled into a hole at run time, a label joined onto a message, or a message cut short. Amendment 97 named two faults English could not tell apart, for the same reason.
+
+**Decision.**
+
+- **The pseudo-localisation build.** `eng/generate-resources.py` writes `Strings.qps-ploc.resx` beside each `Strings.resx`. Each message is accented, every letter a look-alike, and bracketed in ⟦ and ⟧, with its holes kept. The SDK builds each into a satellite assembly for `qps-ploc`, a pseudo culture .NET knows. `--check` holds each to its resx, as it holds the accessors, and CI runs it. A build carries them, but only a process whose UI culture is `qps-ploc` reads them.
+- **The run.** `Cli.Tests/PseudoLocalisedRunTests` runs a script of the command line's verbs in direct mode, with the UI culture set to `qps-ploc`:
+  - a backup and its listings;
+  - a restore planned and a restore run;
+  - three refusals;
+  - a verification and a check;
+  - the receipts and parts kept;
+  - the status matrix.
+- **The reading.**
+  - A plain English word anywhere on a line is the code's. Inside a bracket it filled a hole; outside one it was joined on.
+  - A bracket left open is a message cut short.
+  - What the run supplied is not the code's: the paths, the identities, the numbers and the files backed up.
+  - A log line is the log's. The parser's help and refusals are its library's, as [Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading) set the help aside.
+- **What it found is owed**, each word by the verb that says it. The list is exact: a word added fails, and one put right leaves the list.
+
+**What the run found.** No message was cut short. The code still writes 16 words of its own, in seven verbs:
+
+- the prefix a refusal is printed after ("error");
+- the snapshot listing's states ("complete", "verified", "live");
+- the kinds `ls` lists ("dir", "file");
+- the status matrix's words ("Captured", "default", "last", "next", "manual", "warning");
+- a verification's level, named as the code names it, in `verify` and `check` ("FooterAndDigest");
+- a metadata field, named as the code names it, in what a restore did not apply ("created_at").
+
+**What moved.**
+
+- No message moved. Twenty-six pseudo-localised resx joined the build, one beside each resx, 2 797 messages in all.
+- A person reads no change.
+
+- **The run reads the command line whole.** The new `Cli.Tests/PseudoLocalisedRunTests` runs the script and reads every line it writes. Its red is the build without the satellites: the run then reads every word of every line as the code's.
+- **Five mutants put back a fault each:**
+  - a message cut short;
+  - a word joined onto a refusal;
+  - an owed word put right without leaving the list;
+  - a pseudo-localised message left in English;
+  - a word filled into a message's hole.
+
+  Each failed the run.
+
+**What remains, and why this record stays Partly built.**
+
+- **The 16 words the run owes.**
+- **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3506,3 +3558,4 @@ None was a resource. The words test did not count them, since each is one word f
 | 2026-12 | Accepted | Amendment 95: what a restore's plan says of what it writes, reads and needs is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 775 messages; `ArchitectureTests/CliWordsTests` owes 9 in `Cli/RestorePlanReport` |
 | 2026-12 | Accepted | Amendment 96: what a restore's plan holds back, keeps and is held to is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 787 messages; `ArchitectureTests/CliWordsTests` holds the command line to owing none |
 | 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |
+| 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 16 words in seven verbs |

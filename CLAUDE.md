@@ -45,7 +45,8 @@ dotnet test  FallbackPlan.slnx -c Release
 ## Generated code and checkers
 
 - After editing any `.resx`: `python3 eng/generate-resources.py` — the
-  `Strings.g.cs` accessors are generated and CI checks they match
+  `Strings.g.cs` accessors and the pseudo-localised `Strings.qps-ploc.resx`
+  beside each resx are generated, and CI checks they match
   ([ADR-0031](docs/adr/0031-exception-messages-are-resources.md)).
 - Before committing doc or test-comment changes, run all four:
 
