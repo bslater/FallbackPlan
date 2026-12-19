@@ -2350,13 +2350,19 @@ public static class CliApplication
                 {
                     var current = await QueryLocalServiceAsync<ServiceSettingsResult>(
                         state, new GetServiceSettingsCommand(), cancellationToken).ConfigureAwait(false);
-                    output.WriteLine($"background window: {current.BackgroundWindow ?? "none"}");
-                    output.WriteLine($"background read limit: {current.BackgroundReadLimit ?? "none"}");
+                    output.WriteLine(current.BackgroundWindow is { } openWindow
+                        ? Strings.FormatCliApplication_SettingsBackgroundWindow(openWindow)
+                        : Strings.CliApplication_SettingsBackgroundWindowNone);
+                    output.WriteLine(current.BackgroundReadLimit is { } reads
+                        ? Strings.FormatCliApplication_SettingsBackgroundReadLimit(reads)
+                        : Strings.CliApplication_SettingsBackgroundReadLimitNone);
                     output.WriteLine(current.BackgroundCpuLimit is { } share
-                        ? $"background CPU limit: {share} of this machine's processors"
-                        : "background CPU limit: none");
-                    output.WriteLine($"max concurrent backups: {PoolWidth(current)}");
-                    output.WriteLine($"write-behind room: {current.WriteBehindRoom ?? "1 GiB (the default)"}");
+                        ? Strings.FormatCliApplication_SettingsBackgroundCpuLimit(share)
+                        : Strings.CliApplication_SettingsBackgroundCpuLimitNone);
+                    output.WriteLine(PoolWidth(current));
+                    output.WriteLine(current.WriteBehindRoom is { } writeBehind
+                        ? Strings.FormatCliApplication_SettingsWriteBehindRoom(writeBehind)
+                        : Strings.CliApplication_SettingsWriteBehindRoomDefault);
                     return 0;
                 }
 
@@ -2375,12 +2381,16 @@ public static class CliApplication
             // sized when the service starts.
             static string PoolWidth(ServiceSettingsResult settings)
             {
-                var stored = settings.MaxConcurrentBackups ?? 2;
-                var said = settings.MaxConcurrentBackups is null ? $"{stored} (the default)" : $"{stored}";
-                return stored == settings.EffectiveMaxConcurrentBackups
-                    ? said
-                    : $"{(settings.MaxConcurrentBackups is null ? $"{stored}, the default," : said)} "
-                        + $"(the pool runs {settings.EffectiveMaxConcurrentBackups} until the service restarts)";
+                var stored = OperationGateway.Count(settings.MaxConcurrentBackups ?? 2);
+                var running = OperationGateway.Count(settings.EffectiveMaxConcurrentBackups);
+                var runsAsStored = (settings.MaxConcurrentBackups ?? 2) == settings.EffectiveMaxConcurrentBackups;
+                return (settings.MaxConcurrentBackups is null, runsAsStored) switch
+                {
+                    (true, true) => Strings.FormatCliApplication_SettingsPoolDefault(stored),
+                    (false, true) => Strings.FormatCliApplication_SettingsPool(stored),
+                    (true, false) => Strings.FormatCliApplication_SettingsPoolDefaultUntilRestart(stored, running),
+                    (false, false) => Strings.FormatCliApplication_SettingsPoolUntilRestart(stored, running),
+                };
             }
         }
 
@@ -2454,24 +2464,34 @@ public static class CliApplication
                 if (transferLimit is null && drillDays is null && proofShare is null && rotationSample is null
                     && offlineDays is null)
                 {
-                    output.WriteLine($"transfer limit: {destination.TransferLimit ?? "none"}");
+                    output.WriteLine(destination.TransferLimit is { } limit
+                        ? Strings.FormatCliApplication_SettingsTransferLimit(limit)
+                        : Strings.CliApplication_SettingsTransferLimitNone);
                     // The scheduler's rule (ADR-0054 Amendment 3, ADR-0091,
                     // ADR-0093): only a local path has a default.
-                    output.WriteLine(destination.DrillIntervalDays is { } days
-                        ? $"drill every: {days} days"
-                        : destination.Kind == "local-path"
-                            ? "drill every: the default cadence"
-                            : $"drill every: never — a {destination.Kind} destination is drilled only on a cadence "
-                                + "written for it");
+                    output.WriteLine(destination.DrillIntervalDays switch
+                    {
+                        1 => Strings.CliApplication_SettingsDrillEveryDay,
+                        { } days => Strings.FormatCliApplication_SettingsDrillEveryDays(OperationGateway.Count(days)),
+                        null when destination.Kind == "local-path" => Strings.CliApplication_SettingsDrillDefault,
+                        null => Strings.FormatCliApplication_SettingsDrillNever(destination.Kind),
+                    });
                     output.WriteLine(destination.NewBackupProofShare is { } share
-                        ? $"proof share: {share} blobs a pass"
-                        : $"proof share: the default, {DestinationConfiguration.DefaultNewBackupProofShare} blobs a pass");
+                        ? Strings.FormatCliApplication_SettingsProofShare(OperationGateway.Count(share))
+                        : Strings.FormatCliApplication_SettingsProofShareDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultNewBackupProofShare)));
                     output.WriteLine(destination.RotationSample is { } sample
-                        ? $"rotating sample: {sample} keys a pass"
-                        : $"rotating sample: the default, {DestinationConfiguration.DefaultRotationSample} keys a pass");
-                    output.WriteLine(destination.OfflineWarningDays is { } away
-                        ? $"offline warning: after {DaysAway(away)} away"
-                        : $"offline warning: the default, after {DaysAway(DestinationConfiguration.DefaultOfflineWarningDays)} away");
+                        ? Strings.FormatCliApplication_SettingsRotationSample(OperationGateway.Count(sample))
+                        : Strings.FormatCliApplication_SettingsRotationSampleDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultRotationSample)));
+                    // The default is a week, so it is never one day.
+                    output.WriteLine(destination.OfflineWarningDays switch
+                    {
+                        1 => Strings.CliApplication_SettingsOfflineWarningDay,
+                        { } away => Strings.FormatCliApplication_SettingsOfflineWarningDays(OperationGateway.Count(away)),
+                        null => Strings.FormatCliApplication_SettingsOfflineWarningDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultOfflineWarningDays)),
+                    });
                     return 0;
                 }
 
@@ -4096,9 +4116,6 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(row);
         return row is { DrilledAt: not null, DrillFailure: { } failure } ? $"drill failed: {failure}" : null;
     }
-
-    private static string DaysAway(int days) =>
-        days == 1 ? "1 day" : string.Create(CultureInfo.InvariantCulture, $"{days} days");
 
     // The specification's own vocabulary (06 §6), not a friendlier
     // paraphrase: "best-effort live capture" and "application-consistent"

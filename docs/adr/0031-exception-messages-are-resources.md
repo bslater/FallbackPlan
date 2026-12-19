@@ -2705,6 +2705,48 @@ The role is named as the agent names it, with "this console" where the agent say
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 148 literals.
+
+  > **Done for the settings 2026-12** ([Amendment 84](#amendment-84-2026-12--what-the-settings-show-is-resources-and-a-daily-drill-is-said-as-one-day)): what the settings show is resources, 19 of the 148, and 129 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 84 (2026-12) — what the settings show is resources, and a daily drill is said as one day
+
+**What was found.** Of the 148 literals [Amendment 83](#amendment-83-2026-12--what-a-pairing-a-claim-a-discovery-and-an-adoption-say-is-resources-and-a-refusal-is-quoted-as-it-came) left owed, 89 are in `Cli/CliApplication`. Nineteen of them are what two verbs show when asked for no change:
+
+- **`settings`** shows the installation's background window, background read limit, processor share, backup pool width and write-behind room.
+- **`destination-settings`** shows a destination's transfer limit, drill cadence, proof share, rotating sample and offline warning.
+
+Each line said a value, or none, or the default, by a condition inside the line. The pool's width was built from clauses: whether the width was written or is the default, and whether the pool runs it yet. And a drill every day was said "drill every: 1 days", where the offline warning beside it already said "1 day".
+
+**Decision.** Each line becomes a resource: a sentence for a value, and a sentence for none or for the default, with the value as a placeholder. The pool's width takes four sentences, one for each pairing of written or default with running or waiting on a restart. A drill every day is said as one day, as the offline warning is. A count fills its hole in the invariant culture, as [Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources)'s counts do. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Nineteen literals became 25 entries in the command line's resx. The helper that said a count of days goes, each of its two forms now a sentence of its own. The resx went from 304 to 329: 2 619 in all. A person reads one change: a daily drill. `ArchitectureTests/CliWordsTests` owes 70 in `Cli/CliApplication` where it owed 89: 129 literals in five files in all.
+
+- **Each line is read whole.** `Hosts.Tests/ClientModeTests` reads each of these whole, where it read parts of most:
+  - the installation's five lines, as they stand by default and as written, with a width waiting on a restart;
+  - a destination's transfer limit and drill cadence, before an edit (none, and the default cadence) and after;
+  - its proof share, rotating sample and offline warning, by default and as written, and an offline warning of one day;
+  - an object store never drilled, by its whole sentence.
+
+  Each passed against the old words. A new step sets a drill every day, and it failed against the old words on "1 days". A width written and running, and a default width waiting on a restart, are read only by the words test. The words test's red was the 19 literals counted where none should be.
+
+  Sixteen mutants put back a fault each:
+  - a window, a write-behind room, a transfer limit or a rotating sample that is set, said to be none or the default;
+  - a read limit's or a processor share's words changed;
+  - the pool's default width said as one written;
+  - a pool waiting on a restart said as running;
+  - the width the pool runs named as the one stored;
+  - a daily drill, or a one-day offline warning, said in days;
+  - a local path's default cadence said as never;
+  - a destination never drilled named by no kind;
+  - the default proof share or offline warning counted wrong;
+  - a settings line written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 129 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2796,3 +2838,4 @@ The role is named as the agent names it, with "this console" where the agent say
 | 2026-12 | Accepted | Amendment 81: the command line's notes of where a verb ran, its session lines and its empty lists are resources, held by `Cli.Tests/CommandLineNotesSentencesTests` and `Hosts.Tests/ClientModeTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 132 in `Cli/CliApplication`, 191 in all |
 | 2026-12 | Accepted | Amendment 82: an engineering verb's dump of a record is set aside as a diagnostic record, in `Cli/RecordDumps`, held by `Cli.Tests/RecordDumpLinesTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 111 in `Cli/CliApplication`, 170 in all, and sets aside 21 |
 | 2026-12 | Accepted | Amendment 83: what a pairing, a claim, a discovery and an adoption say is resources, and a refusal is quoted as it came, held by `Hosts.Tests/PairingCeremonyProcessTests`, `Hosts.Tests/PeerClaimTests`, `Hosts.Tests/DestinationAdoptionTests` and `Hosts.Tests/AgentHostWordsTests`; 2 594 messages; `ArchitectureTests/CliWordsTests` owes 89 in `Cli/CliApplication`, 148 in all |
+| 2026-12 | Accepted | Amendment 84: what the settings show is resources, and a daily drill is said as one day, held by `Hosts.Tests/ClientModeTests`; 2 619 messages; `ArchitectureTests/CliWordsTests` owes 70 in `Cli/CliApplication`, 129 in all |

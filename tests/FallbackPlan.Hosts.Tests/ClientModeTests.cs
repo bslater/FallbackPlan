@@ -997,6 +997,9 @@ public sealed class ClientModeTests : IDisposable
             ]);
 
     /// <summary>Runs <c>backup</c> against this harness with the given extra arguments.</summary>
+    private static void AssertLine(HostHarness.Invocation result, string line) =>
+        Assert.ContainsSingle(result.Output.ReplaceLineEndings("\n").Split('\n').Where(said => said == line), result.All);
+
     private Task<HostHarness.Invocation> RunBackupAsync(params string[] extra) =>
         RunCliAsync(["backup", .. extra]);
 
@@ -1013,11 +1016,11 @@ public sealed class ClientModeTests : IDisposable
         var result = await RunAgainstServiceAsync("settings", "--state", _harness.StateDirectory);
 
         Assert.AreEqual(0, result.ExitCode, result.All);
-        Assert.Contains("background window: none", result.All, StringComparison.Ordinal);
-        Assert.Contains("background read limit: none", result.All, StringComparison.Ordinal);
-        Assert.Contains("background CPU limit: none", result.All, StringComparison.Ordinal);
-        Assert.Contains("write-behind room: 1 GiB (the default)", result.All, StringComparison.Ordinal);
-        Assert.Contains("max concurrent backups: 2 (the default)", result.All, StringComparison.Ordinal);
+        AssertLine(result, "background window: none");
+        AssertLine(result, "background read limit: none");
+        AssertLine(result, "background CPU limit: none");
+        AssertLine(result, "write-behind room: 1 GiB (the default)");
+        AssertLine(result, "max concurrent backups: 2 (the default)");
     }
 
     [TestMethod]
@@ -1047,11 +1050,11 @@ public sealed class ClientModeTests : IDisposable
         Assert.AreEqual("256 MiB", saved.WriteBehindRoom);
 
         var shown = await RunAgainstServiceAsync("settings", "--state", _harness.StateDirectory);
-        Assert.Contains("background CPU limit: 25% of this machine's processors", shown.All, StringComparison.Ordinal);
-        Assert.Contains("write-behind room: 256 MiB", shown.All, StringComparison.Ordinal);
-        Assert.Contains(
-            "max concurrent backups: 3 (the pool runs 2 until the service restarts)",
-            shown.All, StringComparison.Ordinal);
+        AssertLine(shown, "background window: 22:00-06:00");
+        AssertLine(shown, "background read limit: 40 MiB/s");
+        AssertLine(shown, "background CPU limit: 25% of this machine's processors");
+        AssertLine(shown, "write-behind room: 256 MiB");
+        AssertLine(shown, "max concurrent backups: 3 (the pool runs 2 until the service restarts)");
     }
 
     [TestMethod]
@@ -1100,6 +1103,11 @@ public sealed class ClientModeTests : IDisposable
         var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
         await using var listener = LocalServiceListener.Start(handler, _harness.StateDirectory);
 
+        var before = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
+        Assert.AreEqual(0, before.ExitCode, before.All);
+        AssertLine(before, "transfer limit: none");
+        AssertLine(before, "drill every: the default cadence");
+
         var result = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory,
             "--transfer-limit", "2 MiB/s", "--drill-days", "7");
@@ -1113,8 +1121,13 @@ public sealed class ClientModeTests : IDisposable
 
         var shown = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, shown.ExitCode, shown.All);
-        Assert.Contains("transfer limit: 2 MiB/s", shown.All, StringComparison.Ordinal);
-        Assert.Contains("drill every: 7 days", shown.All, StringComparison.Ordinal);
+        AssertLine(shown, "transfer limit: 2 MiB/s");
+        AssertLine(shown, "drill every: 7 days");
+
+        // One day is said as one, as the offline warning says it.
+        var daily = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory, "--drill-days", "1");
+        Assert.AreEqual(0, daily.ExitCode, daily.All);
+        AssertLine(await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory), "drill every: 1 day");
     }
 
     [TestMethod]
@@ -1164,10 +1177,7 @@ public sealed class ClientModeTests : IDisposable
 
         var unset = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, unset.ExitCode, unset.All);
-        Assert.Contains(
-            $"proof share: the default, {DestinationConfiguration.DefaultNewBackupProofShare} blobs a pass",
-            unset.All,
-            StringComparison.Ordinal);
+        AssertLine(unset, $"proof share: the default, {DestinationConfiguration.DefaultNewBackupProofShare} blobs a pass");
 
         var result = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--proof-share", "32");
@@ -1180,7 +1190,7 @@ public sealed class ClientModeTests : IDisposable
 
         var shown = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, shown.ExitCode, shown.All);
-        Assert.Contains("proof share: 32 blobs a pass", shown.All, StringComparison.Ordinal);
+        AssertLine(shown, "proof share: 32 blobs a pass");
 
         var cleared = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--proof-share", "0");
@@ -1210,10 +1220,7 @@ public sealed class ClientModeTests : IDisposable
 
         var unset = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, unset.ExitCode, unset.All);
-        Assert.Contains(
-            $"offline warning: the default, after {DestinationConfiguration.DefaultOfflineWarningDays} days away",
-            unset.All,
-            StringComparison.Ordinal);
+        AssertLine(unset, $"offline warning: the default, after {DestinationConfiguration.DefaultOfflineWarningDays} days away");
 
         var result = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--offline-warning-days", "3");
@@ -1225,13 +1232,13 @@ public sealed class ClientModeTests : IDisposable
 
         var shown = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, shown.ExitCode, shown.All);
-        Assert.Contains("offline warning: after 3 days away", shown.All, StringComparison.Ordinal);
+        AssertLine(shown, "offline warning: after 3 days away");
 
         var one = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--offline-warning-days", "1");
         Assert.AreEqual(0, one.ExitCode, one.All);
         var shownOne = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
-        Assert.Contains("offline warning: after 1 day away", shownOne.All, StringComparison.Ordinal);
+        AssertLine(shownOne, "offline warning: after 1 day away");
 
         var cleared = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--offline-warning-days", "0");
@@ -1260,10 +1267,7 @@ public sealed class ClientModeTests : IDisposable
 
         var unset = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, unset.ExitCode, unset.All);
-        Assert.Contains(
-            $"rotating sample: the default, {DestinationConfiguration.DefaultRotationSample} keys a pass",
-            unset.All,
-            StringComparison.Ordinal);
+        AssertLine(unset, $"rotating sample: the default, {DestinationConfiguration.DefaultRotationSample} keys a pass");
 
         var result = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--rotation-sample", "48");
@@ -1275,7 +1279,7 @@ public sealed class ClientModeTests : IDisposable
 
         var shown = await RunAgainstServiceAsync("destination-settings", "vault", "--state", _harness.StateDirectory);
         Assert.AreEqual(0, shown.ExitCode, shown.All);
-        Assert.Contains("rotating sample: 48 keys a pass", shown.All, StringComparison.Ordinal);
+        AssertLine(shown, "rotating sample: 48 keys a pass");
 
         var cleared = await RunAgainstServiceAsync(
             "destination-settings", "vault", "--state", _harness.StateDirectory, "--rotation-sample", "0");
@@ -1305,8 +1309,10 @@ public sealed class ClientModeTests : IDisposable
             var shown = await RunAgainstServiceAsync("destination-settings", name, "--state", _harness.StateDirectory);
             Assert.AreEqual(0, shown.ExitCode, shown.All);
             var drill = shown.All.Split('\n').Single(line => line.StartsWith("drill every:", StringComparison.Ordinal));
-            Assert.Contains("drill every: never", drill, StringComparison.Ordinal);
-            Assert.DoesNotContain("default", drill, StringComparison.Ordinal);
+            Assert.IsTrue(
+                System.Text.RegularExpressions.Regex.IsMatch(
+                    drill.TrimEnd('\r'), "^drill every: never — a [a-z0-9-]+ destination is drilled only on a cadence written for it$"),
+                drill);
         }
     }
 

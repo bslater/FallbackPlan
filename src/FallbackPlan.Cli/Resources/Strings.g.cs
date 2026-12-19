@@ -2699,4 +2699,231 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_AdoptedHistoryNotResumed(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptedHistoryNotResumed, arg0);
+
+    /// <summary>
+    /// background window: {0}
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundWindow => Get(nameof(CliApplication_SettingsBackgroundWindow));
+
+    /// <summary>
+    /// background window: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundWindow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundWindow, arg0);
+
+    /// <summary>
+    /// background window: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundWindowNone => Get(nameof(CliApplication_SettingsBackgroundWindowNone));
+
+    /// <summary>
+    /// background read limit: {0}
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundReadLimit => Get(nameof(CliApplication_SettingsBackgroundReadLimit));
+
+    /// <summary>
+    /// background read limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundReadLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundReadLimit, arg0);
+
+    /// <summary>
+    /// background read limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundReadLimitNone => Get(nameof(CliApplication_SettingsBackgroundReadLimitNone));
+
+    /// <summary>
+    /// background CPU limit: {0} of this machine's processors
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundCpuLimit => Get(nameof(CliApplication_SettingsBackgroundCpuLimit));
+
+    /// <summary>
+    /// background CPU limit: {0} of this machine's processors
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundCpuLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundCpuLimit, arg0);
+
+    /// <summary>
+    /// background CPU limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundCpuLimitNone => Get(nameof(CliApplication_SettingsBackgroundCpuLimitNone));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the default)
+    /// </summary>
+    private static string CliApplication_SettingsPoolDefault => Get(nameof(CliApplication_SettingsPoolDefault));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the default)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolDefault, arg0);
+
+    /// <summary>
+    /// max concurrent backups: {0}
+    /// </summary>
+    private static string CliApplication_SettingsPool => Get(nameof(CliApplication_SettingsPool));
+
+    /// <summary>
+    /// max concurrent backups: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPool(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPool, arg0);
+
+    /// <summary>
+    /// max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)
+    /// </summary>
+    private static string CliApplication_SettingsPoolDefaultUntilRestart => Get(nameof(CliApplication_SettingsPoolDefaultUntilRestart));
+
+    /// <summary>
+    /// max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolDefaultUntilRestart(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolDefaultUntilRestart, arg0, arg1);
+
+    /// <summary>
+    /// max concurrent backups: {0} (the pool runs {1} until the service restarts)
+    /// </summary>
+    private static string CliApplication_SettingsPoolUntilRestart => Get(nameof(CliApplication_SettingsPoolUntilRestart));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the pool runs {1} until the service restarts)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolUntilRestart(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolUntilRestart, arg0, arg1);
+
+    /// <summary>
+    /// write-behind room: {0}
+    /// </summary>
+    private static string CliApplication_SettingsWriteBehindRoom => Get(nameof(CliApplication_SettingsWriteBehindRoom));
+
+    /// <summary>
+    /// write-behind room: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsWriteBehindRoom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsWriteBehindRoom, arg0);
+
+    /// <summary>
+    /// write-behind room: 1 GiB (the default)
+    /// </summary>
+    internal static string CliApplication_SettingsWriteBehindRoomDefault => Get(nameof(CliApplication_SettingsWriteBehindRoomDefault));
+
+    /// <summary>
+    /// transfer limit: {0}
+    /// </summary>
+    private static string CliApplication_SettingsTransferLimit => Get(nameof(CliApplication_SettingsTransferLimit));
+
+    /// <summary>
+    /// transfer limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsTransferLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsTransferLimit, arg0);
+
+    /// <summary>
+    /// transfer limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsTransferLimitNone => Get(nameof(CliApplication_SettingsTransferLimitNone));
+
+    /// <summary>
+    /// drill every: 1 day
+    /// </summary>
+    internal static string CliApplication_SettingsDrillEveryDay => Get(nameof(CliApplication_SettingsDrillEveryDay));
+
+    /// <summary>
+    /// drill every: {0} days
+    /// </summary>
+    private static string CliApplication_SettingsDrillEveryDays => Get(nameof(CliApplication_SettingsDrillEveryDays));
+
+    /// <summary>
+    /// drill every: {0} days
+    /// </summary>
+    internal static string FormatCliApplication_SettingsDrillEveryDays(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsDrillEveryDays, arg0);
+
+    /// <summary>
+    /// drill every: the default cadence
+    /// </summary>
+    internal static string CliApplication_SettingsDrillDefault => Get(nameof(CliApplication_SettingsDrillDefault));
+
+    /// <summary>
+    /// drill every: never — a {0} destination is drilled only on a cadence written for it
+    /// </summary>
+    private static string CliApplication_SettingsDrillNever => Get(nameof(CliApplication_SettingsDrillNever));
+
+    /// <summary>
+    /// drill every: never — a {0} destination is drilled only on a cadence written for it
+    /// </summary>
+    internal static string FormatCliApplication_SettingsDrillNever(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsDrillNever, arg0);
+
+    /// <summary>
+    /// proof share: {0} blobs a pass
+    /// </summary>
+    private static string CliApplication_SettingsProofShare => Get(nameof(CliApplication_SettingsProofShare));
+
+    /// <summary>
+    /// proof share: {0} blobs a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsProofShare(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsProofShare, arg0);
+
+    /// <summary>
+    /// proof share: the default, {0} blobs a pass
+    /// </summary>
+    private static string CliApplication_SettingsProofShareDefault => Get(nameof(CliApplication_SettingsProofShareDefault));
+
+    /// <summary>
+    /// proof share: the default, {0} blobs a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsProofShareDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsProofShareDefault, arg0);
+
+    /// <summary>
+    /// rotating sample: {0} keys a pass
+    /// </summary>
+    private static string CliApplication_SettingsRotationSample => Get(nameof(CliApplication_SettingsRotationSample));
+
+    /// <summary>
+    /// rotating sample: {0} keys a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsRotationSample(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsRotationSample, arg0);
+
+    /// <summary>
+    /// rotating sample: the default, {0} keys a pass
+    /// </summary>
+    private static string CliApplication_SettingsRotationSampleDefault => Get(nameof(CliApplication_SettingsRotationSampleDefault));
+
+    /// <summary>
+    /// rotating sample: the default, {0} keys a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsRotationSampleDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsRotationSampleDefault, arg0);
+
+    /// <summary>
+    /// offline warning: after 1 day away
+    /// </summary>
+    internal static string CliApplication_SettingsOfflineWarningDay => Get(nameof(CliApplication_SettingsOfflineWarningDay));
+
+    /// <summary>
+    /// offline warning: after {0} days away
+    /// </summary>
+    private static string CliApplication_SettingsOfflineWarningDays => Get(nameof(CliApplication_SettingsOfflineWarningDays));
+
+    /// <summary>
+    /// offline warning: after {0} days away
+    /// </summary>
+    internal static string FormatCliApplication_SettingsOfflineWarningDays(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsOfflineWarningDays, arg0);
+
+    /// <summary>
+    /// offline warning: the default, after {0} days away
+    /// </summary>
+    private static string CliApplication_SettingsOfflineWarningDefault => Get(nameof(CliApplication_SettingsOfflineWarningDefault));
+
+    /// <summary>
+    /// offline warning: the default, after {0} days away
+    /// </summary>
+    internal static string FormatCliApplication_SettingsOfflineWarningDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsOfflineWarningDefault, arg0);
 }

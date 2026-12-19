@@ -967,4 +967,79 @@
   <data name="CliApplication_AdoptedHistoryNotResumed" xml:space="preserve">
     <value>  history   {0} snapshot(s); writer identity resumed: no</value>
   </data>
+  <data name="CliApplication_SettingsBackgroundWindow" xml:space="preserve">
+    <value>background window: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundWindowNone" xml:space="preserve">
+    <value>background window: none</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundReadLimit" xml:space="preserve">
+    <value>background read limit: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundReadLimitNone" xml:space="preserve">
+    <value>background read limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundCpuLimit" xml:space="preserve">
+    <value>background CPU limit: {0} of this machine's processors</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundCpuLimitNone" xml:space="preserve">
+    <value>background CPU limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsPoolDefault" xml:space="preserve">
+    <value>max concurrent backups: {0} (the default)</value>
+  </data>
+  <data name="CliApplication_SettingsPool" xml:space="preserve">
+    <value>max concurrent backups: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsPoolDefaultUntilRestart" xml:space="preserve">
+    <value>max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)</value>
+  </data>
+  <data name="CliApplication_SettingsPoolUntilRestart" xml:space="preserve">
+    <value>max concurrent backups: {0} (the pool runs {1} until the service restarts)</value>
+  </data>
+  <data name="CliApplication_SettingsWriteBehindRoom" xml:space="preserve">
+    <value>write-behind room: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsWriteBehindRoomDefault" xml:space="preserve">
+    <value>write-behind room: 1 GiB (the default)</value>
+  </data>
+  <data name="CliApplication_SettingsTransferLimit" xml:space="preserve">
+    <value>transfer limit: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsTransferLimitNone" xml:space="preserve">
+    <value>transfer limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsDrillEveryDay" xml:space="preserve">
+    <value>drill every: 1 day</value>
+  </data>
+  <data name="CliApplication_SettingsDrillEveryDays" xml:space="preserve">
+    <value>drill every: {0} days</value>
+  </data>
+  <data name="CliApplication_SettingsDrillDefault" xml:space="preserve">
+    <value>drill every: the default cadence</value>
+  </data>
+  <data name="CliApplication_SettingsDrillNever" xml:space="preserve">
+    <value>drill every: never — a {0} destination is drilled only on a cadence written for it</value>
+  </data>
+  <data name="CliApplication_SettingsProofShare" xml:space="preserve">
+    <value>proof share: {0} blobs a pass</value>
+  </data>
+  <data name="CliApplication_SettingsProofShareDefault" xml:space="preserve">
+    <value>proof share: the default, {0} blobs a pass</value>
+  </data>
+  <data name="CliApplication_SettingsRotationSample" xml:space="preserve">
+    <value>rotating sample: {0} keys a pass</value>
+  </data>
+  <data name="CliApplication_SettingsRotationSampleDefault" xml:space="preserve">
+    <value>rotating sample: the default, {0} keys a pass</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDay" xml:space="preserve">
+    <value>offline warning: after 1 day away</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDays" xml:space="preserve">
+    <value>offline warning: after {0} days away</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDefault" xml:space="preserve">
+    <value>offline warning: the default, after {0} days away</value>
+  </data>
 </root>
