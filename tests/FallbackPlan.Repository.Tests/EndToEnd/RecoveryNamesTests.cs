@@ -98,7 +98,7 @@ public sealed class RecoveryNamesTests : IDisposable
         var refused = Assert.ContainsSingle(noted);
         Assert.AreEqual(RecoveryNoteKind.Refused, refused.Kind);
         var landed = refused.Path == one ? other : one;
-        Assert.Contains($"the tool restored {landed} there", refused.Reason!, StringComparison.Ordinal);
+        Assert.AreEqual($"the output takes this name and {landed} for one, and the tool restored {landed} there", refused.Reason);
         SequenceAssert.AreEqual(contents[landed], File.ReadAllBytes(Path.Combine(output, landed)));
     }
 

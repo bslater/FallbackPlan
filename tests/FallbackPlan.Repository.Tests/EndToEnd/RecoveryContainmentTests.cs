@@ -196,7 +196,7 @@ public sealed class RecoveryContainmentTests : IDisposable
 
         Assert.AreEqual(1, report.Failed);
         Assert.Contains(note => note.Kind == RecoveryNoteKind.Refused && note.Path == spool
-            && note.Reason is { } reason && reason.Contains("good.txt", StringComparison.Ordinal), report.Notes);
+            && note.Reason == "the tool writes good.txt under this name first", report.Notes);
         SequenceAssert.AreEqual(new byte[] { 4, 5, 6 }, File.ReadAllBytes(Path.Combine(output, "good.txt")));
         Assert.ContainsSingle(Directory.GetFileSystemEntries(output), "nothing stands at the spool's name");
     }

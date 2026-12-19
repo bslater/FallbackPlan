@@ -130,7 +130,7 @@ public sealed class RecoveryAlternateStreamsTests : IDisposable
         Assert.AreEqual((landed, "notes"), Assert.ContainsSingle(held.Streams.Keys));
         Assert.AreEqual(1, report.Restored);
         var note = Assert.ContainsSingle(report.Notes.Where(candidate => candidate.Kind == RecoveryNoteKind.StreamNotWritten));
-        Assert.Contains(nameof(RecordReadOutcome.AuthenticationFailed), note.Reason!, StringComparison.Ordinal);
+        Assert.AreEqual($"'Zone.Identifier' was not written back: its record read {nameof(RecordReadOutcome.AuthenticationFailed)}", note.Reason);
     }
 
     [TestMethod]

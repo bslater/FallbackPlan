@@ -5,6 +5,7 @@ using System.Text;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Recovery.Resources;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Format.Lifecycle;
@@ -37,8 +38,8 @@ public sealed record RecoveryRestoreReport(
     /// </summary>
     public string? DescribeNotApplied() => NotApplied.Count == 0
         ? null
-        : "metadata not applied: " + string.Join(", ", NotApplied.Select(entry =>
-            string.Create(CultureInfo.InvariantCulture, $"{entry.Attribute} to {entry.Items} item(s)")));
+        : Strings.FormatRecoverySession_MetadataNotApplied(string.Join(", ", NotApplied.Select(entry =>
+            Strings.FormatRecoverySession_NotAppliedTo(entry.Attribute, entry.Items.ToString(CultureInfo.InvariantCulture)))));
 
     /// <summary>The most items <see cref="NotAppliedTo"/> names for one attribute.</summary>
     public const int MostNamed = 10_000;
@@ -66,9 +67,10 @@ public sealed record RecoveryRestoreReport(
             {
                 var named = NotAppliedTo[entry.Attribute];
                 var more = entry.Items - Math.Min(shown, named.Count);
-                return string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"  {entry.Attribute}: {string.Join(", ", named.Take(shown))}{(more > 0 ? $" and {more} more" : string.Empty)}");
+                var items = string.Join(", ", named.Take(shown));
+                return more > 0
+                    ? "  " + Strings.FormatRecoverySession_NamedAndMore(entry.Attribute, items, more.ToString(CultureInfo.InvariantCulture))
+                    : $"  {entry.Attribute}: {items}";
             }),
     ];
 }
@@ -795,7 +797,7 @@ public sealed class RecoverySession : IDisposable
                     {
                         failed++;
                         notes.Add(new RecoveryNote(
-                            RecoveryNoteKind.Refused, path, Reason: $"the tool writes {spooled} under this name first"));
+                            RecoveryNoteKind.Refused, path, Reason: Strings.FormatRecoverySession_SpoolsHere(spooled)));
                         continue;
                     }
 
@@ -851,7 +853,7 @@ public sealed class RecoverySession : IDisposable
                         notes.Add(new RecoveryNote(
                             RecoveryNoteKind.Refused,
                             path,
-                            Reason: $"the output takes this name and {takenFor} for one, and the tool restored {takenFor} there"));
+                            Reason: Strings.FormatRecoverySession_NameTakenForOne(takenFor)));
                         continue;
                     }
 
@@ -915,7 +917,7 @@ public sealed class RecoverySession : IDisposable
                         if (!string.Equals(first.Key, key, StringComparison.Ordinal))
                         {
                             notes.Add(new RecoveryNote(
-                                RecoveryNoteKind.NotLinked, path, Reason: "its content or attributes differ from its group's first name"));
+                                RecoveryNoteKind.NotLinked, path, Reason: Strings.RecoverySession_DiffersFromItsGroup));
                         }
                         else if (!Placed(path, () => Clear(destination)))
                         {
@@ -933,7 +935,7 @@ public sealed class RecoverySession : IDisposable
                         else
                         {
                             notes.Add(new RecoveryNote(
-                                RecoveryNoteKind.NotLinked, path, Reason: "the output would not make a hard link here"));
+                                RecoveryNoteKind.NotLinked, path, Reason: Strings.RecoverySession_NoHardLink));
                         }
                     }
 
@@ -1113,11 +1115,11 @@ public sealed class RecoverySession : IDisposable
         {
             if (!_records.TryGetValue(objectId, out var located))
             {
-                return (null, "its record is in no readable blob");
+                return (null, Strings.RecoverySession_RecordInNoBlob);
             }
 
             var read = await located.Reader.ReadRecordAsync(located.Entry, token).ConfigureAwait(false);
-            return read.Outcome == RecordReadOutcome.Ok ? (read.Plaintext, null) : (null, $"its record read {read.Outcome}");
+            return read.Outcome == RecordReadOutcome.Ok ? (read.Plaintext, null) : (null, Strings.FormatRecoverySession_RecordRead(read.Outcome));
         }
 
         // A file's pieces in its order a stretch at a time: the manifest's
@@ -1294,7 +1296,7 @@ public sealed class RecoverySession : IDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                var stays = $"its spool {Path.GetFileName(spool)} stays beside it: {exception.Message}";
+                var stays = Strings.FormatRecoverySession_SpoolStays(Path.GetFileName(spool), exception.Message);
                 var at = notes.FindLastIndex(note => note.Path == path);
                 if (at >= 0 && notes[at].Kind == RecoveryNoteKind.WriteFailed)
                 {

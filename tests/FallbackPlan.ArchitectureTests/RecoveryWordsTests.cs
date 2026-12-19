@@ -29,7 +29,6 @@ public sealed class RecoveryWordsTests
     {
         ["RecoveryBundle.cs"] = 23,
         ["RecoveryHost.cs"] = 14,
-        ["RecoverySession.cs"] = 10,
     };
 
     [TestMethod]

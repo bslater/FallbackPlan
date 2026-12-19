@@ -186,7 +186,7 @@ public sealed class RecoveryFifoTests : IDisposable
             Assert.AreEqual((2, 1, 0), (report.Restored, report.Failed, report.Skipped));
             var note = Assert.ContainsSingle(report.Notes);
             Assert.AreEqual((RecoveryNoteKind.Refused, "data/pipe"), (note.Kind, note.Path));
-            Assert.Contains("the tool restored data/Pipe there", note.Reason!, StringComparison.Ordinal);
+            Assert.AreEqual("the output takes this name and data/Pipe for one, and the tool restored data/Pipe there", note.Reason);
         }
 
         CollectionAssert.AreEqual(new byte[] { 5, 5, 5 }, File.ReadAllBytes(Path.Combine(output, "data", "Pipe")));

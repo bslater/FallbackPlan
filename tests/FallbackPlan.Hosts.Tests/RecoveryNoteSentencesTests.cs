@@ -6,9 +6,9 @@ using FallbackPlan.Storage.Abstractions;
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
-/// What the recovery tool notes of an item it could not recover, and why it
-/// refuses a log level it is given, are one whole sentence each
-/// (NFR-UX-002, ADR-0031 Amendment 42).
+/// What the recovery tool notes of an item it could not recover, what it
+/// says a restore did not apply, and why it refuses a log level it is given,
+/// are one whole sentence each (NFR-UX-002, ADR-0031 Amendments 42 and 43).
 /// </summary>
 /// <remarks>
 /// Each was a literal of the recovery project's. Each is now a resource of
@@ -64,6 +64,25 @@ public sealed class RecoveryNoteSentencesTests
         Assert.AreEqual(
             "docs/a.txt: alternate stream — 'Zone.Identifier' was not written back: alternate data streams are kept only on Windows",
             Note(RecoveryNoteKind.StreamNotWritten, reason: "'Zone.Identifier' was not written back: alternate data streams are kept only on Windows"));
+    }
+
+    [TestMethod]
+    public void WhatARestoreDidNotApply_IsOneSentence_AndEachAttributesItemsOneLine_SayingHowManyMore()
+    {
+        var report = new RecoveryRestoreReport(
+            4, 0, 0, [], [new RecoveryNotApplied("posix_mode", 3), new RecoveryNotApplied("extended_attributes", 1)])
+        {
+            NotAppliedTo = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["posix_mode"] = ["docs/a", "docs/b", "docs/c"],
+                ["extended_attributes"] = ["docs/d"],
+            },
+        };
+
+        Assert.AreEqual("metadata not applied: posix_mode to 3 item(s), extended_attributes to 1 item(s)", report.DescribeNotApplied());
+        CollectionAssert.AreEqual(
+            new[] { "  posix_mode: docs/a, docs/b and 1 more", "  extended_attributes: docs/d" },
+            report.DescribeNotAppliedTo(shown: 2).ToArray());
     }
 
     [TestMethod]

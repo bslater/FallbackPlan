@@ -127,4 +127,34 @@
   <data name="RecoveryNote_RootTree" xml:space="preserve">
     <value>&lt;root tree&gt;</value>
   </data>
+  <data name="RecoverySession_MetadataNotApplied" xml:space="preserve">
+    <value>metadata not applied: {0}</value>
+  </data>
+  <data name="RecoverySession_NotAppliedTo" xml:space="preserve">
+    <value>{0} to {1} item(s)</value>
+  </data>
+  <data name="RecoverySession_NamedAndMore" xml:space="preserve">
+    <value>{0}: {1} and {2} more</value>
+  </data>
+  <data name="RecoverySession_SpoolsHere" xml:space="preserve">
+    <value>the tool writes {0} under this name first</value>
+  </data>
+  <data name="RecoverySession_NameTakenForOne" xml:space="preserve">
+    <value>the output takes this name and {0} for one, and the tool restored {0} there</value>
+  </data>
+  <data name="RecoverySession_DiffersFromItsGroup" xml:space="preserve">
+    <value>its content or attributes differ from its group's first name</value>
+  </data>
+  <data name="RecoverySession_NoHardLink" xml:space="preserve">
+    <value>the output would not make a hard link here</value>
+  </data>
+  <data name="RecoverySession_RecordInNoBlob" xml:space="preserve">
+    <value>its record is in no readable blob</value>
+  </data>
+  <data name="RecoverySession_RecordRead" xml:space="preserve">
+    <value>its record read {0}</value>
+  </data>
+  <data name="RecoverySession_SpoolStays" xml:space="preserve">
+    <value>its spool {0} stays beside it: {1}</value>
+  </data>
 </root>
