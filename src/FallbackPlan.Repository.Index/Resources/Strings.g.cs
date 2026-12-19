@@ -395,4 +395,103 @@ internal static class Strings
     /// </summary>
     internal static string FormatIndexPrecedence_DeletedWinner(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, IndexPrecedence_DeletedWinner, arg0, arg1);
+
+    /// <summary>
+    /// Writer {0} sequence {1} is unaccounted for after {2} generations — neither delta, void, nor accounting object (specification 07 §4).
+    /// </summary>
+    private static string IndexLoader_GapUnaccounted => Get(nameof(IndexLoader_GapUnaccounted));
+
+    /// <summary>
+    /// Writer {0} sequence {1} is unaccounted for after {2} generations — neither delta, void, nor accounting object (specification 07 §4).
+    /// </summary>
+    internal static string FormatIndexLoader_GapUnaccounted(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_GapUnaccounted, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Delta '{0}': {1}
+    /// </summary>
+    private static string IndexLoader_DeltaUndecoded => Get(nameof(IndexLoader_DeltaUndecoded));
+
+    /// <summary>
+    /// Delta '{0}': {1}
+    /// </summary>
+    internal static string FormatIndexLoader_DeltaUndecoded(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_DeltaUndecoded, arg0, arg1);
+
+    /// <summary>
+    /// Index object '{0}' vanished between listing and read.
+    /// </summary>
+    private static string IndexLoader_Vanished => Get(nameof(IndexLoader_Vanished));
+
+    /// <summary>
+    /// Index object '{0}' vanished between listing and read.
+    /// </summary>
+    internal static string FormatIndexLoader_Vanished(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_Vanished, arg0);
+
+    /// <summary>
+    /// Index object '{0}' declares generation {1}, beyond the u32 key space.
+    /// </summary>
+    private static string IndexLoader_GenerationBeyondKeySpace => Get(nameof(IndexLoader_GenerationBeyondKeySpace));
+
+    /// <summary>
+    /// Index object '{0}' declares generation {1}, beyond the u32 key space.
+    /// </summary>
+    internal static string FormatIndexLoader_GenerationBeyondKeySpace(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_GenerationBeyondKeySpace, arg0, arg1);
+
+    /// <summary>
+    /// Index object '{0}' failed signature verification for generation {1}.
+    /// </summary>
+    private static string IndexLoader_SignatureFailed => Get(nameof(IndexLoader_SignatureFailed));
+
+    /// <summary>
+    /// Index object '{0}' failed signature verification for generation {1}.
+    /// </summary>
+    internal static string FormatIndexLoader_SignatureFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_SignatureFailed, arg0, arg1);
+
+    /// <summary>
+    /// Index object '{0}': {1}
+    /// </summary>
+    private static string IndexLoader_Unparsed => Get(nameof(IndexLoader_Unparsed));
+
+    /// <summary>
+    /// Index object '{0}': {1}
+    /// </summary>
+    internal static string FormatIndexLoader_Unparsed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_Unparsed, arg0, arg1);
+
+    /// <summary>
+    /// Index object '{0}' carries object type {1}, not {2}.
+    /// </summary>
+    private static string IndexLoader_OtherType => Get(nameof(IndexLoader_OtherType));
+
+    /// <summary>
+    /// Index object '{0}' carries object type {1}, not {2}.
+    /// </summary>
+    internal static string FormatIndexLoader_OtherType(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_OtherType, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Index object '{0}' failed authentication (specification 04 §7).
+    /// </summary>
+    private static string IndexLoader_NotAuthenticated => Get(nameof(IndexLoader_NotAuthenticated));
+
+    /// <summary>
+    /// Index object '{0}' failed authentication (specification 04 §7).
+    /// </summary>
+    internal static string FormatIndexLoader_NotAuthenticated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_NotAuthenticated, arg0);
+
+    /// <summary>
+    /// Index object '{0}' decrypted but its content does not match its identifier (04 §6 step 7).
+    /// </summary>
+    private static string IndexLoader_ContentNotIdentifier => Get(nameof(IndexLoader_ContentNotIdentifier));
+
+    /// <summary>
+    /// Index object '{0}' decrypted but its content does not match its identifier (04 §6 step 7).
+    /// </summary>
+    internal static string FormatIndexLoader_ContentNotIdentifier(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, IndexLoader_ContentNotIdentifier, arg0);
 }

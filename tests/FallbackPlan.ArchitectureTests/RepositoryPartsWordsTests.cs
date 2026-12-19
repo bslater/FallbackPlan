@@ -38,7 +38,6 @@ public sealed class RepositoryPartsWordsTests
         ["Catalogue.cs"] = 1,
         ["CatalogueSchema.cs"] = 1,
         ["ForensicRebuilder.cs"] = 8,
-        ["IndexLoader.cs"] = 8,
         ["JournalStore.cs"] = 4,
         ["RecordPadding.cs"] = 5,
         ["RepositoryDescriptorCodec.cs"] = 16,

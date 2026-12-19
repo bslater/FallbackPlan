@@ -149,7 +149,9 @@ public sealed class RetiredDeltaLoadTests : IDisposable
         Assert.IsTrue(racing.Fired);
         var finding = Assert.ContainsSingle(state.Findings);
         Assert.AreEqual(DamageKind.MissingIndexObject, finding.Kind);
-        Assert.Contains(MetadataStoreKeys.IndexDelta(0, deltas[1]).Value, finding.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Index object '{MetadataStoreKeys.IndexDelta(0, deltas[1]).Value}' vanished between listing and read.",
+            finding.Detail);
         Assert.HasCount(2, state.Resolved);
     }
 
