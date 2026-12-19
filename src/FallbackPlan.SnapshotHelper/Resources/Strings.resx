@@ -310,4 +310,7 @@
   <data name="SnapshotHelperService_RefusedToStart" xml:space="preserve">
     <value>The snapshot helper refused to start, with exit code {0}; its log says why.</value>
   </data>
+  <data name="CommandOutcome_ExitCode" xml:space="preserve">
+    <value>exit code {0}</value>
+  </data>
 </root>

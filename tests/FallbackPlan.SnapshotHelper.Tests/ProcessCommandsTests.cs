@@ -16,6 +16,15 @@ namespace FallbackPlan.SnapshotHelper.Tests;
 public sealed class ProcessCommandsTests
 {
     [TestMethod]
+    public void AProgramThatSaysNothing_FailsWithItsExitCode()
+    {
+        // What a failure says is the program's own words, and its exit code
+        // only where it said nothing (NFR-UX-002, ADR-0031 Amendment 65).
+        Assert.AreEqual("exit code 3", new CommandOutcome(3, " ", string.Empty).Said);
+        Assert.AreEqual("refused output", new CommandOutcome(3, " output ", " refused ").Said);
+    }
+
+    [TestMethod]
     [PlatformCondition(TestPlatforms.Posix, "The helper runs programs by their POSIX paths")]
     public async Task AProgramThatCannotBeStarted_IsAnIOExceptionNamingIt()
     {

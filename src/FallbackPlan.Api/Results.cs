@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Domain.Status;
+using FallbackPlan.Api.Resources;
 
 namespace FallbackPlan.Api;
 
@@ -1385,13 +1386,13 @@ public sealed record SnapshotDeletionOutcome(string SnapshotId, string State, IR
         var held = Awaiting.Count > 0 ? string.Join(", ", Awaiting) : null;
         return State switch
         {
-            "deleted" => $"{SnapshotId}: deleted",
+            "deleted" => Strings.FormatSnapshotDeletionOutcome_Deleted(SnapshotId),
             "would-delete" => held is null
-                ? $"{SnapshotId}: would delete from this machine"
-                : $"{SnapshotId}: would delete from this machine and from {held}",
+                ? Strings.FormatSnapshotDeletionOutcome_WouldDelete(SnapshotId)
+                : Strings.FormatSnapshotDeletionOutcome_WouldDeleteAndFrom(SnapshotId, held),
             _ => held is null
-                ? $"{SnapshotId}: deletion pending"
-                : $"{SnapshotId}: deletion pending, waiting on {held}",
+                ? Strings.FormatSnapshotDeletionOutcome_Pending(SnapshotId)
+                : Strings.FormatSnapshotDeletionOutcome_PendingWaitingOn(SnapshotId, held),
         };
     }
 }

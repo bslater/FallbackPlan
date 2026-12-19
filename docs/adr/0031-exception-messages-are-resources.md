@@ -2146,7 +2146,40 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The smaller projects' other words**, in the eleven files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 17 literals.
+
+  > **Done for four files 2026-12** ([Amendment 65](#amendment-65-2026-12--a-deletions-outcome-line-and-a-helpers-silent-exit-are-resources-and-a-drill-limits-prefix-is-set-aside)): 8 of the 17, one of them set aside, and 9 remain.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention, the peer protocol and the smaller projects: the web console's.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 65 (2026-12) — a deletion's outcome line and a helper's silent exit are resources, and a drill limit's prefix is set aside
+
+**What was found.** Of the 17 literals [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) left owed in the smaller projects, 8 are these:
+
+- **A deletion's line for one snapshot,** in `Api/Results` (4): what a dry run would delete and from where, and what a pending deletion waits on. The command line and the agent's verb print the same line (FR-GC-013). Its fifth line, for a deleted snapshot, holds one word, which the test does not count.
+- **A helper's failure when the program said nothing,** in `SnapshotHelper/HelperCommands` (1): the program's exit code.
+- **The copier's fallback name for a destination,** in `Replication/StoreToStoreCopier` (2): a log's label, made in a variable before the logs took it.
+- **The opening a drill's limit is told by,** in `Api/DrillLimits` (1): the words an older service's sealed-content limit opens with, which a client compares and never writes.
+
+**Decision.** Each of a deletion's five lines is one whole sentence of the API project's own, the deleted one too, so that a translation renders the five alike. The snapshot and the copies it waits on stay holes. The exit code is a resource of the snapshot helper's, its number written invariantly. The copier's fallback name is made inline in its log label, as [Amendment 63](#amendment-63-2026-12--why-a-filed-receipt-cannot-be-read-is-resources-and-the-protocol-project-owes-nothing) made the features', where the words test reads it as a log's. The drill limit's opening is set aside by count, with why, as [Amendment 47](#amendment-47-2026-12--a-change-journals-doubt-and-a-disk-tools-value-are-set-aside-and-the-local-file-system-owes-nothing) set aside the local file system's: a client matches it against an older service's English (ADR-0054 Amendment 13), so a translation of it would match nothing.
+
+**What moved.** The 5 lines of a deletion became 5 entries in the API project's resx, which went from 24 to 29. The exit code became one entry in the snapshot helper's, which went from 85 to 86: 2 381 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read whole.** `Api.Tests/SnapshotDeletionOutcomeTests` now also reads a pending deletion that waits on nothing named, a case no test held. `SnapshotHelper.Tests/ProcessCommandsTests` reads a silent program's failure with its exit code, and a program's failure with its own words. Each passed against the old words.
+
+  The red was `ArchitectureTests/SmallProjectsWordsTests` naming the 7 literals. Eight mutants put back a fault each:
+  - one deletion's line said as another (twice);
+  - a word changed (twice);
+  - the exit code left out;
+  - the copier's fallback name taken out of its log label;
+  - a line written back inline;
+  - a worded literal added where the drill limit's opening is set aside.
+
+  Each failed a test. A first run left one alive, a pending deletion said as a dry run's, and the pending deletion that waits on nothing named was read for it.
+
+**What remains, and why this record stays Partly built.**
+
+- **The smaller projects' other words**, in the seven files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 9 literals.
+- **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2219,3 +2252,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 62: why a pairing is refused and why an invite code is not one, 14 literals in `Protocol/PairingCeremony` and `Protocol/PairingInvite`, moved to the protocol project's resx as 10 whole resources, held by `Protocol.Tests/PairingRefusalSentencesTests` and `Protocol.Tests/InvitePairingTests`; `ArchitectureTests/ProtocolWordsTests` owes 9 in six files |
 | 2026-12 | Accepted | Amendment 63: why a filed receipt cannot be read, 8 literals in `Protocol/PeerReceiptFiles`, `Protocol/DeletionReceipt`, `Protocol/ReplicationReceipt`, `Protocol/DeletionReceiptStore` and `Protocol/ReplicationReceiptStore`, moved to the protocol project's resx as whole resources, held by `Protocol.Tests/FiledReceiptProblemSentencesTests`; a log's label in `Protocol/PeerAuthenticator` made inline; `ArchitectureTests/ProtocolWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 64: `ArchitectureTests/SmallProjectsWordsTests` counts the smaller projects' words, 17 owed in eleven files and 3 set aside; a contract mismatch, a remote binding's defects and a key that will not unwrap, 5 literals in `Api/ContractVersion`, `Api/Transport/RemoteBindingOptions` and `Repository.Crypto/KeyUnwrapFailedException`, moved to their projects' resx, held by `Api.Tests/ContractVersionTests`, `Api.Tests/LocalBindingTests` and `Repository.Tests/Crypto/KeyUnwrapSentenceTests` |
+| 2026-12 | Accepted | Amendment 65: a deletion's outcome line, 4 literals in `Api/Results`, and a helper's silent exit, 1 in `SnapshotHelper/HelperCommands`, moved to their projects' resx, held by `Api.Tests/SnapshotDeletionOutcomeTests` and `SnapshotHelper.Tests/ProcessCommandsTests`; the copier's fallback name in `Replication/StoreToStoreCopier` made inline in its log label; the drill limit's opening in `Api/DrillLimits` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 9 in seven files |

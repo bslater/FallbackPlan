@@ -35,21 +35,19 @@ public sealed class SmallProjectsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Api/DrillLimits.cs"] = 1,
         ["Api/LocalServiceClient.cs"] = 1,
         ["Api/RestorePlanFile.cs"] = 2,
-        ["Api/Results.cs"] = 4,
         ["Api/ServiceInterfaces.cs"] = 1,
         ["Diagnostics/FallbackPlanLoggerProvider.cs"] = 2,
         ["Diagnostics/LoggingOptions.cs"] = 1,
-        ["Replication/StoreToStoreCopier.cs"] = 2,
-        ["SnapshotHelper/HelperCommands.cs"] = 1,
         ["Storage.AzureBlob/AzureBlobObjectStore.cs"] = 1,
         ["Storage.S3/S3ObjectStore.cs"] = 1,
     };
 
     private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
     {
+        ["Api/DrillLimits.cs"] =
+            (1, "the opening an older service's drill limit is told by, which a client compares and never writes"),
         ["Api/InstallationDefaults.cs"] = (1, "the machine's root on macOS, a path"),
         ["SnapshotHelper/VssBackupComponents.cs"] =
             (2, "the name of the COM call a shadow copy failed in and the call it waited on, Windows interfaces' names"),

@@ -127,4 +127,19 @@
   <data name="RemoteBindingOptions_PortInvalid" xml:space="preserve">
     <value>The remote binding port {0} is not a port number.</value>
   </data>
+  <data name="SnapshotDeletionOutcome_Deleted" xml:space="preserve">
+    <value>{0}: deleted</value>
+  </data>
+  <data name="SnapshotDeletionOutcome_WouldDelete" xml:space="preserve">
+    <value>{0}: would delete from this machine</value>
+  </data>
+  <data name="SnapshotDeletionOutcome_WouldDeleteAndFrom" xml:space="preserve">
+    <value>{0}: would delete from this machine and from {1}</value>
+  </data>
+  <data name="SnapshotDeletionOutcome_Pending" xml:space="preserve">
+    <value>{0}: deletion pending</value>
+  </data>
+  <data name="SnapshotDeletionOutcome_PendingWaitingOn" xml:space="preserve">
+    <value>{0}: deletion pending, waiting on {1}</value>
+  </data>
 </root>
