@@ -1030,7 +1030,7 @@ internal sealed class ServiceGateway(
         // A notice that left nothing out needs no passphrase to say so.
         if (notice is not { NamesWithheld: > 0, SetId: { } setId })
         {
-            return new OperationReport(true, ["This notice names no files."]);
+            return new OperationReport(true, [Strings.OperationGateway_NoticeNamesNoFiles]);
         }
 
         var source = await GrantedSources.OpenAsync(
@@ -1299,19 +1299,21 @@ internal sealed class ServiceGateway(
         };
     }
 
-    private static string Describe(JobState state) => state switch
+    /// <summary>A finished job's state, as the status line of its report says it.</summary>
+    /// <param name="state">The state the job ended in.</param>
+    /// <returns>The words for it.</returns>
+    internal static string Describe(JobState state) => state switch
     {
-        JobState.Complete => "complete",
-        JobState.CompletedWithFailures =>
-            "PARTIAL — the snapshot is committed, but not everything could be read",
-        JobState.Cancelled => "cancelled",
+        JobState.Complete => Strings.OperationGateway_StateComplete,
+        JobState.CompletedWithFailures => Strings.OperationGateway_StatePartial,
+        JobState.Cancelled => Strings.OperationGateway_StateCancelled,
         // The cause belongs on the detail line beside this one, which carries
         // the run's own park reason: since ADR-0069 the pool has two askers —
         // a higher-priority arrival and a background window that has shut —
         // and naming one of them here would be wrong half the time.
-        JobState.Paused => "PAUSED — suspended with its state held; it resumes unattended",
-        JobState.FailedRecoverable => "FAILED (recoverable) — the service retries on its next pass",
-        JobState.FailedPermanent => "FAILED — needs intervention; it will not be retried",
+        JobState.Paused => Strings.OperationGateway_StatePaused,
+        JobState.FailedRecoverable => Strings.OperationGateway_StateFailedRecoverable,
+        JobState.FailedPermanent => Strings.OperationGateway_StateFailedPermanent,
         _ => state.ToString().ToLowerInvariant(),
     };
 

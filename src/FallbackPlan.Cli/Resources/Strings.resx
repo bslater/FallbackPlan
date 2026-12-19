@@ -520,4 +520,28 @@
   <data name="CliApplication_SecretUnsetFromAccount" xml:space="preserve">
     <value>the environment variable '{0}' holds no {1}; set it to the one the storage account issued.</value>
   </data>
+  <data name="OperationGateway_StateComplete" xml:space="preserve">
+    <value>complete</value>
+  </data>
+  <data name="OperationGateway_StatePartial" xml:space="preserve">
+    <value>PARTIAL — the snapshot is committed, but not everything could be read</value>
+  </data>
+  <data name="OperationGateway_StateCancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="OperationGateway_StatePaused" xml:space="preserve">
+    <value>PAUSED — suspended with its state held; it resumes unattended</value>
+  </data>
+  <data name="OperationGateway_StateFailedRecoverable" xml:space="preserve">
+    <value>FAILED (recoverable) — the service retries on its next pass</value>
+  </data>
+  <data name="OperationGateway_StateFailedPermanent" xml:space="preserve">
+    <value>FAILED — needs intervention; it will not be retried</value>
+  </data>
+  <data name="OperationGateway_NoticeNamesNoFiles" xml:space="preserve">
+    <value>This notice names no files.</value>
+  </data>
+  <data name="RestorePlanExport_FileExists" xml:space="preserve">
+    <value>'{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.</value>
+  </data>
 </root>

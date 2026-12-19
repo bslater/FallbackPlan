@@ -1324,4 +1324,50 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_SecretUnsetFromAccount(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromAccount, arg0, arg1);
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string OperationGateway_StateComplete => Get(nameof(OperationGateway_StateComplete));
+
+    /// <summary>
+    /// PARTIAL — the snapshot is committed, but not everything could be read
+    /// </summary>
+    internal static string OperationGateway_StatePartial => Get(nameof(OperationGateway_StatePartial));
+
+    /// <summary>
+    /// cancelled
+    /// </summary>
+    internal static string OperationGateway_StateCancelled => Get(nameof(OperationGateway_StateCancelled));
+
+    /// <summary>
+    /// PAUSED — suspended with its state held; it resumes unattended
+    /// </summary>
+    internal static string OperationGateway_StatePaused => Get(nameof(OperationGateway_StatePaused));
+
+    /// <summary>
+    /// FAILED (recoverable) — the service retries on its next pass
+    /// </summary>
+    internal static string OperationGateway_StateFailedRecoverable => Get(nameof(OperationGateway_StateFailedRecoverable));
+
+    /// <summary>
+    /// FAILED — needs intervention; it will not be retried
+    /// </summary>
+    internal static string OperationGateway_StateFailedPermanent => Get(nameof(OperationGateway_StateFailedPermanent));
+
+    /// <summary>
+    /// This notice names no files.
+    /// </summary>
+    internal static string OperationGateway_NoticeNamesNoFiles => Get(nameof(OperationGateway_NoticeNamesNoFiles));
+
+    /// <summary>
+    /// '{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.
+    /// </summary>
+    private static string RestorePlanExport_FileExists => Get(nameof(RestorePlanExport_FileExists));
+
+    /// <summary>
+    /// '{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.
+    /// </summary>
+    internal static string FormatRestorePlanExport_FileExists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanExport_FileExists, arg0);
 }

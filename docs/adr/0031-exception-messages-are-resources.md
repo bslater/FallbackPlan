@@ -2372,6 +2372,36 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
+  > **Done in part 2026-12** ([Amendment 72](#amendment-72-2026-12--a-jobs-state-a-notice-that-names-nothing-and-a-kept-plans-refusal-are-resources-and-the-command-lines-words-are-counted)): the command line's words are counted, 567 of them owed, and the pseudo-localised run remains.
+
+## Amendment 72 (2026-12) — a job's state, a notice that names nothing and a kept plan's refusal are resources, and the command line's words are counted
+
+**What was found.** The command line's own words were the last no test counted, the fragments [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists. Counted, it writes 573 worded literals in six of its sixteen files:
+
+- **Moved here:**
+  - `Cli/OperationGateway` (5): a finished job's state on its report's status line, and a notice that names no files. Four of the six states are counted; "complete" and "cancelled" are one word each, which the test does not count.
+  - `Cli/RestorePlanExport` (1): a plan refused where a file is already kept.
+- **Owed:** 567 literals in five files: `Cli/CliApplication` (424), `Cli/OperationGateway` (68), `Cli/RestoreReceiptReport` (29), `Cli/RestorePlanReport` (28) and `Cli/DirectRestorePartsReport` (18). Many are lines built from clauses, or phrases a refusal fills in for what was asked: the fragments themselves.
+
+**Decision.** `ArchitectureTests/CliWordsTests` holds the command line to the same reading as the web console, naming each file still owed with its count. Each moved message is one whole sentence of the command line's own. The six states are six resources, the one-word ones too, so a translation renders the status line alike.
+
+**What moved.** The 6 literals became 8 entries in the command line's resx, which went from 155 to 163: 2 453 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read whole.** The new `Cli.Tests/JobStateAndPlanFileSentencesTests` reads each state's words and the plan's refusal. `Cli.Tests/NoticeNamesVerbTests` now reads the notice's line whole. Each passed against the old words, with the state's wording made internal so that a test can read it.
+
+  The red was `ArchitectureTests/CliWordsTests` naming the 6 literals. Eight mutants put back a fault each:
+  - one state said as another (three times);
+  - words changed (twice);
+  - the file left out of the plan's refusal;
+  - a sentence written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 567 literals.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
 ## Status history
 
 | Date | Status | Note |
@@ -2449,3 +2479,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 69: `ArchitectureTests/WebWordsTests` counts the web console's words, 53 owed in `Web/WebConsoleHost`; the passphrase gate's refusals and a refused log level, 19 literals in `Web/ConsoleRestoreGate` and `Web/ConsoleLogging`, moved to the web project's resx, held by `Web.Tests/RestoreGateRefusalSentencesTests` and `Web.Tests/WriteOnlyCeremonyTests` |
 | 2026-12 | Accepted | Amendment 70: the console host's ceremony refusals and an unexpected answer, 30 literals in `Web/WebConsoleHost`, moved to the web project's resx as 14 whole resources, held by `Web.Tests/ConsoleCeremonyRefusalSentencesTests`; `ArchitectureTests/WebWordsTests` owes 23 |
 | 2026-12 | Accepted | Amendment 71: a credential request's defects, a password's checklist and a passphrase's advice, 22 literals in `Web/WebConsoleHost`, moved to the web project's resx as 20 whole resources, held by `Web.Tests/ConsoleAdviceSentencesTests`; the console's help set aside by count; `ArchitectureTests/WebWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 72: `ArchitectureTests/CliWordsTests` counts the command line's words, 567 owed in five files; a job's state, a notice that names nothing and a kept plan's refusal, 6 literals in `Cli/OperationGateway` and `Cli/RestorePlanExport`, moved to the command line's resx, held by `Cli.Tests/JobStateAndPlanFileSentencesTests` and `Cli.Tests/NoticeNamesVerbTests` |
