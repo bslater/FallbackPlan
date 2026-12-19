@@ -4,7 +4,7 @@ namespace FallbackPlan.ArchitectureTests;
 
 /// <summary>
 /// What the local file system project says in words is a resource
-/// (NFR-UX-002, ADR-0031 Amendment 46).
+/// (NFR-UX-002, ADR-0031 Amendments 46 and 47).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,18 +20,35 @@ namespace FallbackPlan.ArchitectureTests;
 /// that holds none leaves the list. A logger message's template is the log's,
 /// as a log call's arguments are.
 /// </para>
+/// <para>
+/// A change journal's words reach no one. <c>IChangeJournal</c> answers with
+/// the folders that changed or with nothing, and the agent says why a set
+/// walks in full in words of its own; only the journals' own tests read why
+/// one could not answer, to tell one reason from another. The files that say
+/// it are set aside, as a debug assertion's message is, and so is a value the
+/// platform's disk tool writes, which the code only compares. Each is named
+/// with the count it holds, so a literal added there is decided rather than
+/// passed over.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class FilesystemLocalWordsTests
 {
+    private const string JournalDoubt =
+        "why a change journal cannot answer, which IChangeJournal drops and only the journal's tests read";
+
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["FsEventsRecords.cs"] = 4,
-        ["JournalAnswer.cs"] = 3,
-        ["LinuxChangeJournal.cs"] = 16,
-        ["MacChangeJournal.cs"] = 14,
-        ["PhysicalDisk.cs"] = 1,
-        ["WindowsChangeJournal.cs"] = 11,
+    };
+
+    private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
+    {
+        ["FsEventsRecords.cs"] = (4, JournalDoubt),
+        ["JournalAnswer.cs"] = (3, JournalDoubt),
+        ["LinuxChangeJournal.cs"] = (16, JournalDoubt + ", and the name of the thread that reads one, a debugger's"),
+        ["MacChangeJournal.cs"] = (14, JournalDoubt),
+        ["PhysicalDisk.cs"] = (1, "a value the platform's disk tool writes, which the code compares and never writes"),
+        ["WindowsChangeJournal.cs"] = (11, JournalDoubt),
     };
 
     [TestMethod]
@@ -69,6 +86,20 @@ public sealed class FilesystemLocalWordsTests
                 continue;
             }
 
+            if (SetAside.TryGetValue(name, out var aside))
+            {
+                if (lines.Count != aside.Count)
+                {
+                    findings.Add(
+                        $"{name} holds {lines.Count} worded literal(s) where {aside.Count} are set aside as {aside.Why}: "
+                        + (lines.Count > aside.Count
+                            ? "move the ones added to the local file system project's Resources/Strings.resx, or set them aside by count"
+                            : $"set aside {lines.Count} now that the others are gone"));
+                }
+
+                continue;
+            }
+
             worded.AddRange(lines.Select(line => $"{relative}:{line}"));
         }
 
@@ -77,7 +108,7 @@ public sealed class FilesystemLocalWordsTests
         Assert.IsGreaterThan(50, literals, "the scan read too few of the local file system project's literals to say anything");
 
         findings.AddRange(
-            Owed.Keys
+            Owed.Keys.Concat(SetAside.Keys)
                 .Where(name => !files.Contains(name, StringComparer.Ordinal))
                 .Select(name => $"{name} is named but is not one of the local file system project's files"));
         if (worded.Count > 0)
