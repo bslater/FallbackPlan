@@ -1450,6 +1450,41 @@ The README moves to a file of its own, `Recovery/RecoveryBundleReadme`, which `A
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
+
+  > **Done for the local file system 2026-12** ([Amendment 46](#amendment-46-2026-12--what-a-scan-says-of-an-entry-it-could-not-capture-is-resources-and-the-local-file-systems-words-are-counted)): its words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 46 (2026-12) — what a scan says of an entry it could not capture is resources, and the local file system's words are counted
+
+**What was found.** The local file system was one of the projects whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, it writes 56 worded literals in seven files:
+
+- `Filesystem.Local/LocalFileSystemSource` (7): why a scan could not capture an entry. Each is kept with the entry's path in the snapshot's list of what is missing, and read back wherever that list is shown.
+- `Filesystem.Local/LinuxChangeJournal` (16), `Filesystem.Local/MacChangeJournal` (14), `Filesystem.Local/WindowsChangeJournal` (11), `Filesystem.Local/FsEventsRecords` (4) and `Filesystem.Local/JournalAnswer` (3): why a change journal cannot say what changed, and the name of the thread that reads one.
+- `Filesystem.Local/PhysicalDisk` (1): a value the platform's disk tool writes, which the code compares and never shows.
+
+Two of the scanner's seven were one fallback that no entry reaches. An entry is built or its build throws, and a throw is caught as the entry's failure, so the fallback's "The entry could not be captured." stood where nothing could reach it.
+
+**Decision.** `ArchitectureTests/FilesystemLocalWordsTests` holds the local file system to the same reading as the recovery tool's, and names the six files still owed with their counts. Each of the scanner's four reasons is one whole sentence of the project's own, and a person reads no change. The unreachable fallback is removed, not moved. `Filesystem.Local/LocalFileSystemSource` owes nothing.
+
+**What moved.** Five literals became 4 entries in the local file system's resx, which went from 34 to 38: 2 248 in all. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Filesystem.Tests/ScanFailureSentencesTests` reads two cases:
+  - an entry gone between its folder's listing and its own stat, on every platform;
+  - a file and a folder that will not open, in an unprivileged process on Linux and macOS.
+
+  `Filesystem.Tests/LocalScanTests` named part of a name with no faithful form, and now reads it whole on Linux and Windows. Each held the same words against the code before the change. The red was `ArchitectureTests/FilesystemLocalWordsTests` naming the scanner's 7 literals. Seven mutants, run on Linux, put back a fault each:
+  - a sentence cut short;
+  - a folder said as a file, or a file as a folder;
+  - words written back inline;
+  - the unreachable fallback put back;
+  - an owed count stated short.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The local file system's other words**, in the six files `ArchitectureTests/FilesystemLocalWordsTests` names as owed: 49 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool and the local file system.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1503,3 +1538,4 @@ The README moves to a file of its own, `Recovery/RecoveryBundleReadme`, which `A
 | 2026-12 | Accepted | Amendment 43: why the recovery tool refused or did not link an item, and what a restore did not apply, 10 literals with a clause added for how many more, moved to the recovery project's resx as 10 whole clauses, sentences and list items, held by `Hosts.Tests/RecoveryNoteSentencesTests` and the recovery end-to-end tests; `ArchitectureTests/RecoveryWordsTests` owes 37 in two files |
 | 2026-12 | Accepted | Amendment 44: the recovery tool's own lines, 13 literals with the bundle's choice of words inside its sentence, moved to the recovery project's resx as 12 whole sentences, held by `Hosts.Tests/RecoveryHostTests` and `Hosts.Tests/RecoveryBundleTests`; its help moved to `Recovery/RecoveryUsage` and set aside; `ArchitectureTests/RecoveryWordsTests` owes 23 in one file |
 | 2026-12 | Accepted | Amendment 45: the recovery tool's warning on paths, 3 literals, moved to the recovery project's resx as one whole resource, held by `Hosts.Tests/RecoveryBundleTests`; the diagnostic bundle's README moved to `Recovery/RecoveryBundleReadme` and set aside with the record it describes; `ArchitectureTests/RecoveryWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 46: `ArchitectureTests/FilesystemLocalWordsTests` counts the local file system's words, 49 owed in six files; the scanner's four reasons why an entry could not be captured, 5 literals, moved to the project's resx as whole resources, held by `Filesystem.Tests/ScanFailureSentencesTests` and `Filesystem.Tests/LocalScanTests`, and a fallback no entry reaches removed |

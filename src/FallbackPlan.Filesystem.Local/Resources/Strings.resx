@@ -157,4 +157,16 @@
   <data name="SnapshotHelperCapture_NotReleased" xml:space="preserve">
     <value>the snapshot helper did not release volume snapshot {0}: {1}</value>
   </data>
+  <data name="LocalFileSystemSource_NameNotRepresentable" xml:space="preserve">
+    <value>The entry's name has no faithful representation in both the host's string form and UTF-8, so capturing it would store a name the file does not have.</value>
+  </data>
+  <data name="LocalFileSystemSource_Vanished" xml:space="preserve">
+    <value>The entry vanished between listing and stat.</value>
+  </data>
+  <data name="LocalFileSystemSource_DirectoryNotOpened" xml:space="preserve">
+    <value>The directory could not be opened without following a link.</value>
+  </data>
+  <data name="LocalFileSystemSource_FileNotOpened" xml:space="preserve">
+    <value>The file could not be opened without following a link.</value>
+  </data>
 </root>
