@@ -64,4 +64,41 @@ internal static class Strings
     /// A tombstone needs the reclaim authority, which only a grant supplies for this run (ADR-0055 §6).
     /// </summary>
     internal static string StagingSweep_TombstoneNeedsReclaimAuthority => Get(nameof(StagingSweep_TombstoneNeedsReclaimAuthority));
+
+    /// <summary>
+    /// implausible capture time (dated before earlier publications)
+    /// </summary>
+    internal static string RetentionPlanner_ImplausibleBehind => Get(nameof(RetentionPlanner_ImplausibleBehind));
+
+    /// <summary>
+    /// implausible capture time (dated after later publications)
+    /// </summary>
+    internal static string RetentionPlanner_ImplausibleAhead => Get(nameof(RetentionPlanner_ImplausibleAhead));
+
+    /// <summary>
+    /// no rule configured
+    /// </summary>
+    internal static string RetentionPlanner_NoRule => Get(nameof(RetentionPlanner_NoRule));
+
+    /// <summary>
+    /// deleted files until {0}
+    /// </summary>
+    private static string RetentionPlanner_DeletedFiles => Get(nameof(RetentionPlanner_DeletedFiles));
+
+    /// <summary>
+    /// deleted files until {0}
+    /// </summary>
+    internal static string FormatRetentionPlanner_DeletedFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionPlanner_DeletedFiles, arg0);
+
+    /// <summary>
+    /// deleted files until {0} (first without them)
+    /// </summary>
+    private static string RetentionPlanner_FirstWithoutDeletedFiles => Get(nameof(RetentionPlanner_FirstWithoutDeletedFiles));
+
+    /// <summary>
+    /// deleted files until {0} (first without them)
+    /// </summary>
+    internal static string FormatRetentionPlanner_FirstWithoutDeletedFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionPlanner_FirstWithoutDeletedFiles, arg0);
 }

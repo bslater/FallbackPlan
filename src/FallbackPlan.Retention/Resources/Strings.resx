@@ -70,4 +70,19 @@
   <data name="StagingSweep_TombstoneNeedsReclaimAuthority" xml:space="preserve">
     <value>A tombstone needs the reclaim authority, which only a grant supplies for this run (ADR-0055 §6).</value>
   </data>
+  <data name="RetentionPlanner_ImplausibleBehind" xml:space="preserve">
+    <value>implausible capture time (dated before earlier publications)</value>
+  </data>
+  <data name="RetentionPlanner_ImplausibleAhead" xml:space="preserve">
+    <value>implausible capture time (dated after later publications)</value>
+  </data>
+  <data name="RetentionPlanner_NoRule" xml:space="preserve">
+    <value>no rule configured</value>
+  </data>
+  <data name="RetentionPlanner_DeletedFiles" xml:space="preserve">
+    <value>deleted files until {0}</value>
+  </data>
+  <data name="RetentionPlanner_FirstWithoutDeletedFiles" xml:space="preserve">
+    <value>deleted files until {0} (first without them)</value>
+  </data>
 </root>

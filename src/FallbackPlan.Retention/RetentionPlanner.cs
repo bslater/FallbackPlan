@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bodu;
 using FallbackPlan.Application;
+using FallbackPlan.Retention.Resources;
 
 namespace FallbackPlan.Retention;
 
@@ -101,10 +102,10 @@ public sealed record ImplausibleCapture(SnapshotFact Snapshot, ImplausibleCaptur
 public static class RetentionPlanner
 {
     /// <summary>The reason a snapshot dated before earlier publications is kept, in the dry-run report's words.</summary>
-    public const string ImplausibleBehindReason = "implausible capture time (dated before earlier publications)";
+    public static string ImplausibleBehindReason => Strings.RetentionPlanner_ImplausibleBehind;
 
     /// <summary>The reason a snapshot dated after later publications is kept, in the dry-run report's words.</summary>
-    public const string ImplausibleAheadReason = "implausible capture time (dated after later publications)";
+    public static string ImplausibleAheadReason => Strings.RetentionPlanner_ImplausibleAhead;
 
     /// <summary>Selects the snapshots the policy protects.</summary>
     /// <param name="snapshots">Every snapshot of the set, any order.</param>
@@ -160,7 +161,7 @@ public static class RetentionPlanner
             // human writes a rule that says so.
             foreach (var snapshot in ordered)
             {
-                reasons[snapshot].Add("no rule configured");
+                reasons[snapshot].Add(Strings.RetentionPlanner_NoRule);
             }
         }
 
@@ -275,7 +276,7 @@ public static class RetentionPlanner
     /// </summary>
     /// <param name="until">When the duration runs.</param>
     public static string DeletedFilesReason(DateTimeOffset until) =>
-        string.Create(CultureInfo.InvariantCulture, $"deleted files until {until.UtcDateTime:yyyy-MM-dd}");
+        Strings.FormatRetentionPlanner_DeletedFiles(Day(until));
 
     /// <summary>
     /// Why the first snapshot without a deleted file is kept: it dates the
@@ -283,7 +284,12 @@ public static class RetentionPlanner
     /// </summary>
     /// <param name="until">When the duration runs.</param>
     public static string FirstWithoutDeletedFilesReason(DateTimeOffset until) =>
-        $"{DeletedFilesReason(until)} (first without them)";
+        Strings.FormatRetentionPlanner_FirstWithoutDeletedFiles(Day(until));
+
+    // A day in a reason is written as a bucket's label is, in the invariant
+    // culture, whatever calendar the process's culture uses.
+    private static string Day(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The snapshots whose capture time does not fit the order their writer
