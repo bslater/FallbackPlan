@@ -847,4 +847,40 @@
   <data name="ServiceGateway_RunsStay" xml:space="preserve">
     <value>{0} restore runs begun within {1} stay</value>
   </data>
+  <data name="CliApplication_ModeServiceAnswered" xml:space="preserve">
+    <value>mode: service — the service holding the writer role for '{0}' answered this.</value>
+  </data>
+  <data name="CliApplication_ModeDirectNoEquivalent" xml:space="preserve">
+    <value>mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.</value>
+  </data>
+  <data name="CliApplication_ModeDirectVerifyFile" xml:space="preserve">
+    <value>mode: direct — verifying one file version has no service equivalent.</value>
+  </data>
+  <data name="CliApplication_ModeRemoteRedacted" xml:space="preserve">
+    <value>mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).</value>
+  </data>
+  <data name="CliApplication_NoSnapshotsService" xml:space="preserve">
+    <value>no snapshots known to the service.</value>
+  </data>
+  <data name="CliApplication_NoSnapshotsCatalogue" xml:space="preserve">
+    <value>no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.</value>
+  </data>
+  <data name="CliApplication_NoJobs" xml:space="preserve">
+    <value>no jobs recorded yet.</value>
+  </data>
+  <data name="CliApplication_SignedIn" xml:space="preserve">
+    <value>signed in as {0} ({1})</value>
+  </data>
+  <data name="CliApplication_LogoutUnreached" xml:space="preserve">
+    <value>note: the service could not be reached, so nothing was revoked there. The session is forgotten here, and no session survives a service restart.</value>
+  </data>
+  <data name="CliApplication_SignedOut" xml:space="preserve">
+    <value>signed out</value>
+  </data>
+  <data name="CliApplication_SignedOutWho" xml:space="preserve">
+    <value>signed out {0}</value>
+  </data>
+  <data name="CliApplication_RestartCommanded" xml:space="preserve">
+    <value>restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.</value>
+  </data>
 </root>

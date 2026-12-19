@@ -2355,4 +2355,88 @@ internal static class Strings
     /// </summary>
     internal static string FormatServiceGateway_RunsStay(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsStay, arg0, arg1);
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' answered this.
+    /// </summary>
+    private static string CliApplication_ModeServiceAnswered => Get(nameof(CliApplication_ModeServiceAnswered));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' answered this.
+    /// </summary>
+    internal static string FormatCliApplication_ModeServiceAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ModeServiceAnswered, arg0);
+
+    /// <summary>
+    /// mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.
+    /// </summary>
+    private static string CliApplication_ModeDirectNoEquivalent => Get(nameof(CliApplication_ModeDirectNoEquivalent));
+
+    /// <summary>
+    /// mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.
+    /// </summary>
+    internal static string FormatCliApplication_ModeDirectNoEquivalent(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ModeDirectNoEquivalent, arg0, arg1);
+
+    /// <summary>
+    /// mode: direct — verifying one file version has no service equivalent.
+    /// </summary>
+    internal static string CliApplication_ModeDirectVerifyFile => Get(nameof(CliApplication_ModeDirectVerifyFile));
+
+    /// <summary>
+    /// mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).
+    /// </summary>
+    internal static string CliApplication_ModeRemoteRedacted => Get(nameof(CliApplication_ModeRemoteRedacted));
+
+    /// <summary>
+    /// no snapshots known to the service.
+    /// </summary>
+    internal static string CliApplication_NoSnapshotsService => Get(nameof(CliApplication_NoSnapshotsService));
+
+    /// <summary>
+    /// no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.
+    /// </summary>
+    internal static string CliApplication_NoSnapshotsCatalogue => Get(nameof(CliApplication_NoSnapshotsCatalogue));
+
+    /// <summary>
+    /// no jobs recorded yet.
+    /// </summary>
+    internal static string CliApplication_NoJobs => Get(nameof(CliApplication_NoJobs));
+
+    /// <summary>
+    /// signed in as {0} ({1})
+    /// </summary>
+    private static string CliApplication_SignedIn => Get(nameof(CliApplication_SignedIn));
+
+    /// <summary>
+    /// signed in as {0} ({1})
+    /// </summary>
+    internal static string FormatCliApplication_SignedIn(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignedIn, arg0, arg1);
+
+    /// <summary>
+    /// note: the service could not be reached, so nothing was revoked there. The session is forgotten here, and no session survives a service restart.
+    /// </summary>
+    internal static string CliApplication_LogoutUnreached => Get(nameof(CliApplication_LogoutUnreached));
+
+    /// <summary>
+    /// signed out
+    /// </summary>
+    internal static string CliApplication_SignedOut => Get(nameof(CliApplication_SignedOut));
+
+    /// <summary>
+    /// signed out {0}
+    /// </summary>
+    private static string CliApplication_SignedOutWho => Get(nameof(CliApplication_SignedOutWho));
+
+    /// <summary>
+    /// signed out {0}
+    /// </summary>
+    internal static string FormatCliApplication_SignedOutWho(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignedOutWho, arg0);
+
+    /// <summary>
+    /// restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.
+    /// </summary>
+    internal static string CliApplication_RestartCommanded => Get(nameof(CliApplication_RestartCommanded));
 }

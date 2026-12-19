@@ -2592,6 +2592,35 @@ A count chose between "receipt" and "receipts", "run" and "runs", "stays" and "s
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 207 literals.
+
+  > **Done for the command line's notes 2026-12** ([Amendment 81](#amendment-81-2026-12--the-command-lines-notes-of-where-a-verb-ran-its-session-lines-and-its-empty-lists-are-resources)): the notes of where a verb ran, the session lines and the empty lists are resources, 16 of the 207, and 191 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 81 (2026-12) — the command line's notes of where a verb ran, its session lines and its empty lists are resources
+
+**What was found.** Of the 207 literals [Amendment 80](#amendment-80-2026-12--what-is-said-of-the-receipts-and-runs-a-letting-go-leaves-is-resources) left owed, 148 are in `Cli/CliApplication`. Sixteen of them are lines of three kinds:
+
+- **Notes of where a verb ran.** The service holding the writer role answered it, an engineering verb holds the role itself, one file version was verified in this process, or a paired caller's records are redacted. [Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources) made the gateways' mode lines resources. These are the verbs' own, said around the gateways.
+- **Session lines.** Who signed in, that the service could not hear a sign-out, who signed out, and that a restart was commanded.
+- **Empty lists.** No snapshot known to the service or to the catalogue, and no job recorded.
+
+Each was a whole sentence already, built by interpolation in the code.
+
+**Decision.** Each becomes a resource as it stands, with the state directory, the verb, the user or the role as a placeholder. A note keeps its "mode:" or "note:" opening, which the agent's tests read. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Sixteen literals became twelve entries in the command line's resx, the three notes that the service answered being one. The resx went from 264 to 276: 2 566 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 132 in `Cli/CliApplication` where it owed 148: 191 literals in five files in all.
+
+- **Each line is read whole where a test can reach it.** The new `Cli.Tests/CommandLineNotesSentencesTests` reads, in direct mode:
+  - an engineering verb's note;
+  - one file version's;
+  - a sign-out the service could not hear, and who signed out;
+  - an empty catalogue.
+
+  `Hosts.Tests/ClientModeTests` reads the service's answer and one file version's note as whole lines where it read parts of them. Each passed against the old words. Who signed in, a restart commanded, a paired caller's redaction and an empty service are read only by the words test: none is said without a service that signs in, restarts or pairs. The words test's red was the sixteen literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 191 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2680,3 +2709,4 @@ A count chose between "receipt" and "receipts", "run" and "runs", "stays" and "s
 | 2026-12 | Accepted | Amendment 78: what a backup's report says through either gateway is resources, held by `Cli.Tests/BackupReportSentencesTests`; 2 515 messages; `ArchitectureTests/CliWordsTests` owes 15 in `Cli/OperationGateway`, 238 in all |
 | 2026-12 | Accepted | Amendment 79: what a change preview says is resources, each kind of change a line of its own, held by `Cli.Tests/ChangePreviewSentencesTests`; 2 528 messages; `ArchitectureTests/CliWordsTests` owes 10 in `Cli/OperationGateway`, 233 in all |
 | 2026-12 | Accepted | Amendment 80: what is said of the receipts and runs a letting-go leaves is resources, a count choosing between two sentences, held by `Cli.Tests/ReceiptKeepingSentencesTests` and `Cli.Tests/RestoreResumeVerbTests`; 2 554 messages; `ArchitectureTests/CliWordsTests` owes 6 in `Cli/RestoreReceiptReport` and 7 in `Cli/OperationGateway`, 207 in all |
+| 2026-12 | Accepted | Amendment 81: the command line's notes of where a verb ran, its session lines and its empty lists are resources, held by `Cli.Tests/CommandLineNotesSentencesTests` and `Hosts.Tests/ClientModeTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 132 in `Cli/CliApplication`, 191 in all |

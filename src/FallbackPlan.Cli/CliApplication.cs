@@ -267,7 +267,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
 
                 var result = await client.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
                 return result switch
@@ -318,7 +318,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
                 return await work(client).ConfigureAwait(false);
             }
         }
@@ -343,9 +343,7 @@ public static class CliApplication
                 cancellationToken,
                 sessionLogger).ConfigureAwait(false);
 
-            error.WriteLine(
-                $"mode: direct — '{verb}' has no service equivalent, so this command holds the writer role for "
-                + $"'{session.StateDirectory}' itself.");
+            error.WriteLine(Strings.FormatCliApplication_ModeDirectNoEquivalent(verb, session.StateDirectory));
             return session;
         }
 
@@ -990,7 +988,7 @@ public static class CliApplication
                 if (parse.GetValue(fileOption) is { } manifestIdHex)
                 {
                     using var session = await OpenSessionAsync(parse, cancellationToken).ConfigureAwait(false);
-                    error.WriteLine("mode: direct — verifying one file version has no service equivalent.");
+                    error.WriteLine(Strings.CliApplication_ModeDirectVerifyFile);
 
                     using var reader = new RepositoryReader(session.Repository.RepositoryId, session.Repository.Keys, session.Store, session.ReadAuthority);
                     await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
@@ -1321,7 +1319,7 @@ public static class CliApplication
                 {
                     if (result.Snapshots.Count == 0)
                     {
-                        output.WriteLine("no snapshots known to the service.");
+                        output.WriteLine(Strings.CliApplication_NoSnapshotsService);
                         return 0;
                     }
 
@@ -1355,7 +1353,7 @@ public static class CliApplication
                 var snapshots = catalogue.EnumerateSnapshots();
                 if (snapshots.Count == 0)
                 {
-                    output.WriteLine("no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.");
+                    output.WriteLine(Strings.CliApplication_NoSnapshotsCatalogue);
                     return 0;
                 }
 
@@ -1500,7 +1498,7 @@ public static class CliApplication
                     {
                         if (result.Jobs.Count == 0)
                         {
-                            output.WriteLine("no jobs recorded yet.");
+                            output.WriteLine(Strings.CliApplication_NoJobs);
                             return 0;
                         }
 
@@ -2300,7 +2298,7 @@ public static class CliApplication
                     {
                         case SessionResult session:
                             new SessionCache(state).Save(session);
-                            output.WriteLine($"signed in as {session.User} ({session.Role.ToLowerInvariant()})");
+                            output.WriteLine(Strings.FormatCliApplication_SignedIn(session.User, session.Role.ToLowerInvariant()));
                             return 0;
 
                         case ServiceError refusal:
@@ -2344,13 +2342,11 @@ public static class CliApplication
                 }
                 catch (CliFailureException)
                 {
-                    error.WriteLine(
-                        "note: the service could not be reached, so nothing was revoked there. The session "
-                        + "is forgotten here, and no session survives a service restart.");
+                    error.WriteLine(Strings.CliApplication_LogoutUnreached);
                 }
 
                 cache.Clear();
-                output.WriteLine(who is null ? "signed out" : $"signed out {who}");
+                output.WriteLine(who is null ? Strings.CliApplication_SignedOut : Strings.FormatCliApplication_SignedOutWho(who));
                 return 0;
             }));
 
@@ -2385,9 +2381,7 @@ public static class CliApplication
                             // (FR-USR-003); forgetting it here saves the next
                             // verb a refusal.
                             cache.Clear();
-                            output.WriteLine(
-                                "restart commanded — the service is recycling in place. This session ended "
-                                + "with it; `fallbackplan login` again once the service is back.");
+                            output.WriteLine(Strings.CliApplication_RestartCommanded);
                             return 0;
 
                         case ServiceError refusal:
@@ -3007,7 +3001,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
                 return await work(client).ConfigureAwait(false);
             }
         }
@@ -3688,7 +3682,7 @@ public static class CliApplication
                     // Said once, because it changes what the records mean: a
                     // paired console reads redacted, so a path is a hash here
                     // and the whole path on the machine that holds the files.
-                    error.WriteLine("mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).");
+                    error.WriteLine(Strings.CliApplication_ModeRemoteRedacted);
                 }
 
                 var first = await ReadAsync(cursor, tail).ConfigureAwait(false);

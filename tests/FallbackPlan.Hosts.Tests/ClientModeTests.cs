@@ -24,6 +24,8 @@ namespace FallbackPlan.Hosts.Tests;
 /// FR-VER-002's share of a new backup's blobs one pass proves at a
 /// destination, and of its rotating sample a pass. And the CLI half of
 /// FR-DEST-022's time a destination may be away before it is warned of.
+/// Its notes of where a verb ran are read whole (NFR-UX-002, ADR-0031
+/// Amendment 81).
 /// </summary>
 [TestClass]
 public sealed class ClientModeTests : IDisposable
@@ -121,7 +123,10 @@ public sealed class ClientModeTests : IDisposable
                 verb, "--state", _harness.StateDirectory);
 
             Assert.AreEqual(0, result.ExitCode, $"{verb}: {result.All}");
-            Assert.Contains("mode: service", result.All, StringComparison.Ordinal);
+            Assert.Contains(
+                $"mode: service — the service holding the writer role for '{_harness.StateDirectory}' answered this.",
+                result.All,
+                StringComparison.Ordinal);
         }
     }
 
@@ -967,7 +972,7 @@ public sealed class ClientModeTests : IDisposable
         // branch stays direct and says so.
         var result = await RunCliAsync("verify", "--file", new string('0', 64));
 
-        Assert.Contains("has no service equivalent", result.All, StringComparison.Ordinal);
+        Assert.Contains("mode: direct — verifying one file version has no service equivalent.", result.All, StringComparison.Ordinal);
     }
 
     public void Dispose()
