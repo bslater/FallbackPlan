@@ -2246,6 +2246,33 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The smaller projects' other words**, in the two files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 3 literals.
+
+  > **Done 2026-12** ([Amendment 68](#amendment-68-2026-12--the-diagnostics-refusal-and-a-log-levels-defect-are-resources-and-the-smaller-projects-owe-nothing)): the smaller projects owe nothing.
+- **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 68 (2026-12) — the diagnostics' refusal and a log level's defect are resources, and the smaller projects owe nothing
+
+**What was found.** The 3 literals [Amendment 67](#amendment-67-2026-12--what-changed-since-a-restore-plan-was-kept-is-resources-and-a-logs-name-for-a-local-caller-is-set-aside) left owed in the smaller projects are the diagnostics project's, which had no resx:
+
+- `Diagnostics/FallbackPlanLoggerProvider` (2): why diagnostics are not being written to the directory asked for, which the host prints where a person sees it, built from two joined literals;
+- `Diagnostics/LoggingOptions` (1): a log level the flag or the variable named that is not one.
+
+**Decision.** The diagnostics project gains a resx of its own, the twenty-sixth assembly with one. Each message is one whole sentence of the project's. The file system's reason for the refusal stays a hole after a colon, as it was. The flag or variable that named the level, the text it named, and the list of levels stay holes. The smaller projects owe nothing.
+
+**What moved.** The 3 literals became 2 entries in the diagnostics project's new resx: 2 398 in all, in 26 assemblies' resx. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read whole.** `Diagnostics.Tests/DurableSinkRefusalTests` now reads the words around the file system's reason, and `Diagnostics.Tests/LevelResolutionTests` a level refused from the flag and from the variable. Each passed against the old words.
+
+  The red was `ArchitectureTests/SmallProjectsWordsTests` naming the 3 literals. Six mutants put back a fault each:
+  - two holes swapped (twice);
+  - words changed (twice);
+  - a sentence written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2322,3 +2349,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 65: a deletion's outcome line, 4 literals in `Api/Results`, and a helper's silent exit, 1 in `SnapshotHelper/HelperCommands`, moved to their projects' resx, held by `Api.Tests/SnapshotDeletionOutcomeTests` and `SnapshotHelper.Tests/ProcessCommandsTests`; the copier's fallback name in `Replication/StoreToStoreCopier` made inline in its log label; the drill limit's opening in `Api/DrillLimits` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 9 in seven files |
 | 2026-12 | Accepted | Amendment 66: a listing's refusal said of the bucket or the container, and a pipe that names no owner said so, 3 literals in `Storage.S3/S3ObjectStore`, `Storage.AzureBlob/AzureBlobObjectStore` and `Api/Transport/LocalServiceClient` that filled a hole with words, now 7 whole resources; a listing never refused as archived; held by `Storage.ContractTests/S3ObjectStoreTests`, `Storage.ContractTests/AzureBlobObjectStoreTests` and `Api.Tests/LocalBindingTests`; `ArchitectureTests/SmallProjectsWordsTests` owes 6 in four files |
 | 2026-12 | Accepted | Amendment 67: what changed since a restore plan was kept, 2 literals in `Api/RestorePlanFile`, now 8 whole resources held by `Api.Tests/RestorePlanFileTests`; a log's name for a local caller in `Api/ServiceInterfaces` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 3 in two files |
+| 2026-12 | Accepted | Amendment 68: the diagnostics' refusal and a log level's defect, 3 literals in `Diagnostics/FallbackPlanLoggerProvider` and `Diagnostics/LoggingOptions`, moved to the diagnostics project's new resx, held by `Diagnostics.Tests/DurableSinkRefusalTests` and `Diagnostics.Tests/LevelResolutionTests`; `ArchitectureTests/SmallProjectsWordsTests` owes nothing |

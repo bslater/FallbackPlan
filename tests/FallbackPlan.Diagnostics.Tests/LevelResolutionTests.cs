@@ -65,6 +65,22 @@ public sealed class LevelResolutionTests
     }
 
     [TestMethod]
+    public void Level_WhenTheFlagOrTheEnvironmentNamesNothingReal_IsRefusedWhole_NamingWhichSaidIt()
+    {
+        // The refusal names the source that named the level, the flag or the
+        // variable, and lists every level there is (NFR-UX-002, ADR-0031
+        // Amendment 68).
+        Assert.IsFalse(LoggingOptions.TryResolveLevel("loud", null, configured: null, out _, out var fromFlag));
+        Assert.AreEqual(
+            "--log-level 'loud' is not a log level — the levels are trace, debug, information, warning, error, critical, none.",
+            fromFlag);
+        Assert.IsFalse(LoggingOptions.TryResolveLevel(null, "noisy", configured: null, out _, out var fromEnvironment));
+        Assert.AreEqual(
+            "FALLBACKPLAN_LOG_LEVEL 'noisy' is not a log level — the levels are trace, debug, information, warning, error, critical, none.",
+            fromEnvironment);
+    }
+
+    [TestMethod]
     public void Level_WhenTheFlagNamesNothingReal_IsRefusedByName()
     {
         Assert.IsFalse(LoggingOptions.TryResolveLevel(

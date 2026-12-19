@@ -1,3 +1,4 @@
+using FallbackPlan.Diagnostics.Resources;
 using Microsoft.Extensions.Logging;
 
 namespace FallbackPlan.Diagnostics;
@@ -136,7 +137,7 @@ public sealed record LoggingOptions
     }
 
     private static string Unrecognised(string source, string text) =>
-        $"{source} '{text}' is not a log level — the levels are {Domain.Diagnostics.LogLevels.NameList()}.";
+        Strings.FormatLoggingOptions_NotALevel(source, text, Domain.Diagnostics.LogLevels.NameList());
 
     /// <summary>The names <see cref="TryParseLevel"/> accepts, for help text and refusals.</summary>
     public static IReadOnlyList<string> LevelNames => Domain.Diagnostics.LogLevels.Names;

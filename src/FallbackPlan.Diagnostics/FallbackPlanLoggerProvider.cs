@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Diagnostics.Resources;
 using FallbackPlan.Domain.Diagnostics;
 using Microsoft.Extensions.Logging;
 
@@ -96,9 +97,7 @@ public sealed class FallbackPlanLoggerProvider : ILoggerProvider
         catch (Exception failure)
             when (failure is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            refusal =
-                $"diagnostics are not being written to '{options.Directory}': {failure.Message} "
-                + "Records are still captured in memory and readable through the diagnostics verbs.";
+            refusal = Strings.FormatFallbackPlanLoggerProvider_NotWritten(options.Directory, failure.Message);
             return null;
         }
     }
