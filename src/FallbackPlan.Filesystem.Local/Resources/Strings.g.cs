@@ -329,4 +329,24 @@ internal static class Strings
     /// </summary>
     internal static string FormatSnapshotHelperCapture_NotReleased(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperCapture_NotReleased, arg0, arg1);
+
+    /// <summary>
+    /// The entry's name has no faithful representation in both the host's string form and UTF-8, so capturing it would store a name the file does not have.
+    /// </summary>
+    internal static string LocalFileSystemSource_NameNotRepresentable => Get(nameof(LocalFileSystemSource_NameNotRepresentable));
+
+    /// <summary>
+    /// The entry vanished between listing and stat.
+    /// </summary>
+    internal static string LocalFileSystemSource_Vanished => Get(nameof(LocalFileSystemSource_Vanished));
+
+    /// <summary>
+    /// The directory could not be opened without following a link.
+    /// </summary>
+    internal static string LocalFileSystemSource_DirectoryNotOpened => Get(nameof(LocalFileSystemSource_DirectoryNotOpened));
+
+    /// <summary>
+    /// The file could not be opened without following a link.
+    /// </summary>
+    internal static string LocalFileSystemSource_FileNotOpened => Get(nameof(LocalFileSystemSource_FileNotOpened));
 }

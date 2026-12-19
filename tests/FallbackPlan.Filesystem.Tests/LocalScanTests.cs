@@ -857,7 +857,10 @@ public sealed partial class LocalScanTests : IDisposable
         // entry was captured under a name it did not have, with content that
         // had never been read.
         var failure = Assert.ContainsSingle(f => f.Detail.Reason == CaptureFailureReason.NameNotRepresentable, events.OfType<ScanEvent.Failure>());
-        Assert.Contains("a name the file does not have", failure.Detail.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The entry's name has no faithful representation in both the host's string form and UTF-8, "
+            + "so capturing it would store a name the file does not have.",
+            failure.Detail.Detail);
 
             // And it is not also captured under a substituted name.
             Assert.DoesNotContain(leaf => leaf.Entry.NameBytes.Span.StartsWith("bad"u8), events.OfType<ScanEvent.Leaf>());
@@ -926,7 +929,10 @@ public sealed partial class LocalScanTests : IDisposable
         var events = await ScanAsync();
 
         var failure = Assert.ContainsSingle(f => f.Detail.Reason == CaptureFailureReason.NameNotRepresentable, events.OfType<ScanEvent.Failure>());
-        Assert.Contains("a name the file does not have", failure.Detail.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The entry's name has no faithful representation in both the host's string form and UTF-8, "
+            + "so capturing it would store a name the file does not have.",
+            failure.Detail.Detail);
 
         // 06 §4.3 forbids the substitute specifically: an entry stored as
         // "bad�name.txt" looks captured, lists, and restores as a file

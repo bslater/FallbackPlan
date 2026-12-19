@@ -223,8 +223,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                 yield return new ScanEvent.Failure(new ScanFailure(
                     relativePath,
                     CaptureFailureReason.NameNotRepresentable,
-                    "The entry's name has no faithful representation in both the host's string form "
-                    + "and UTF-8, so capturing it would store a name the file does not have."));
+                    Strings.LocalFileSystemSource_NameNotRepresentable));
                 continue;
             }
 
@@ -247,7 +246,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             {
                 Log.EntryFailed(_logger, new LogPath(relativePath), new LogLabel("vanished between listing and stat"));
                 yield return new ScanEvent.Failure(new ScanFailure(
-                    relativePath, CaptureFailureReason.NotFound, "The entry vanished between listing and stat."));
+                    relativePath, CaptureFailureReason.NotFound, Strings.LocalFileSystemSource_Vanished));
                 continue;
             }
 
@@ -297,7 +296,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                     yield return new ScanEvent.Failure(new ScanFailure(
                         relativePath,
                         CaptureFailureReason.Permission,
-                        "The directory could not be opened without following a link."));
+                        Strings.LocalFileSystemSource_DirectoryNotOpened));
                     continue;
                 }
 
@@ -315,8 +314,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
 
                 if (directoryEntry is null)
                 {
-                    yield return new ScanEvent.Failure(directoryFailure ?? new ScanFailure(
-                        relativePath, CaptureFailureReason.IoError, "The entry could not be captured."));
+                    yield return new ScanEvent.Failure(directoryFailure!);
                     continue;
                 }
 
@@ -416,7 +414,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
                     yield return new ScanEvent.Failure(new ScanFailure(
                         relativePath,
                         CaptureFailureReason.Permission,
-                        "The file could not be opened without following a link."));
+                        Strings.LocalFileSystemSource_FileNotOpened));
                     continue;
                 }
 
@@ -455,8 +453,7 @@ public sealed class LocalFileSystemSource(ILogger? logger = null) : IFileSystemS
             }
 
             yield return entry is null
-                ? new ScanEvent.Failure(entryFailure ?? new ScanFailure(
-                    relativePath, CaptureFailureReason.IoError, "The entry could not be captured."))
+                ? new ScanEvent.Failure(entryFailure!)
                 : new ScanEvent.Leaf(entry);
         }
     }
