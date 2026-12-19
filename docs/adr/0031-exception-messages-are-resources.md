@@ -1668,6 +1668,30 @@ A tenth, for a padded record whose padding a conforming writer would not leave, 
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the five files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 31 literals.
+
+  > **Done for one 2026-12** ([Amendment 52](#amendment-52-2026-12--why-a-padded-records-padding-is-refused-is-resources)): why a padded record's padding is refused is resources, and four files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 52 (2026-12) — why a padded record's padding is refused is resources
+
+**What was found.** `RecordPadding` (5 worded literals) says why a padded record's padding is not what a conforming writer leaves (specification 10 §4.2). The cases are a skippable frame with another magic, one shorter than its own header, one stating more bytes than the record holds, padding that is not all zero, and a frame not at its padded length. A blob's reader sets the reason after the record's identifier ([Amendment 51](#amendment-51-2026-12--why-a-blobs-reader-refuses-a-record-is-resources)). Two set numbers into the sentence in the current culture.
+
+**Decision.** Each is one whole sentence of the format project's own, with the lengths in holes, written invariantly. `RecordPadding` owes nothing.
+
+**What moved.** The 5 refusals became 5 entries in the format project's resx, which went from 178 to 183: 2 282 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Repository.Tests/Format/PaddingRefusalSentencesTests` hands `RecordPadding` a payload for each case and reads its refusal whole. The case of a frame not at its padded length puts an empty skippable frame before the frame, so the two lengths it names differ. No test read these refusals before; they held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 5 literals once the file left its list. Six mutants put back a fault each:
+  - one refusal said as another;
+  - a word lost, or the section a refusal cites;
+  - two lengths the other way round, twice;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the four files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 26 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1728,3 +1752,4 @@ A tenth, for a padded record whose padding a conforming writer would not leave, 
 | 2026-12 | Accepted | Amendment 49: why a load of the index passes over an object or reports a gap, 9 findings, moved to the index project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Index/IndexLoadSentencesTests` and `Repository.Tests/Index/RetiredDeltaLoadTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 44 in seven files |
 | 2026-12 | Accepted | Amendment 50: why a read of the journal counts a record as live, 4 findings, moved to the index project's resx as whole resources with the generation written invariantly, held by `Repository.Tests/Index/JournalReadSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 40 in six files |
 | 2026-12 | Accepted | Amendment 51: why a blob's reader refuses a record, 10 refusals, moved to the packing project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Packing/BlobReadSentencesTests`, `Repository.Tests/Packing/UnstatedRecordLengthTests` and `Repository.Tests/Packing/PaddedRecordTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 31 in five files |
+| 2026-12 | Accepted | Amendment 52: why a padded record's padding is refused, 5 refusals, moved to the format project's resx as whole resources with their lengths written invariantly, held by `Repository.Tests/Format/PaddingRefusalSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 26 in four files |

@@ -589,4 +589,19 @@
   <data name="RecordFormatException_Default" xml:space="preserve">
     <value>Record bytes violate the framing rules of specification 04.</value>
   </data>
+  <data name="RecordPadding_OtherMagic" xml:space="preserve">
+    <value>A zstd-padme-v1 record's padding carries a skippable-frame magic other than 0x184D2A50 (specification 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_ShorterThanHeader" xml:space="preserve">
+    <value>A zstd-padme-v1 record's padding is shorter than a skippable frame's header (specification 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_StatesMoreThanHeld" xml:space="preserve">
+    <value>A zstd-padme-v1 record's padding states {0} bytes and the record holds {1} (specification 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_NotZero" xml:space="preserve">
+    <value>A zstd-padme-v1 record's padding is not all zero (specification 10 §4.2).</value>
+  </data>
+  <data name="RecordPadding_NotPaddedLength" xml:space="preserve">
+    <value>A zstd-padme-v1 record holds a frame of {0} bytes in {1}, which is not that frame's padded length (specification 10 §4.2).</value>
+  </data>
 </root>
