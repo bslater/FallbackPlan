@@ -1138,4 +1138,52 @@
   <data name="CliApplication_JobDetail" xml:space="preserve">
     <value>detail         {0}</value>
   </data>
+  <data name="CliApplication_CreatedRepository" xml:space="preserve">
+    <value>created repository {0}</value>
+  </data>
+  <data name="CliApplication_PassphraseOnlyKey" xml:space="preserve">
+    <value>the passphrase is the only key: it can never change, and losing it loses the backup.</value>
+  </data>
+  <data name="CliApplication_FormatUnstable" xml:space="preserve">
+    <value>note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).</value>
+  </data>
+  <data name="CliApplication_ForensicResumed" xml:space="preserve">
+    <value>forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's</value>
+  </data>
+  <data name="CliApplication_ForensicRebuilt" xml:space="preserve">
+    <value>forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes</value>
+  </data>
+  <data name="CliApplication_ForensicRebuiltUnsatisfied" xml:space="preserve">
+    <value>forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no</value>
+  </data>
+  <data name="CliApplication_FindingsShown" xml:space="preserve">
+    <value>findings: {0} shown of {1}; the catalogue holds every one</value>
+  </data>
+  <data name="CliApplication_FileVerified" xml:space="preserve">
+    <value>file: OK (every segment and the whole-file hash verified)</value>
+  </data>
+  <data name="CliApplication_FileNotChecked" xml:space="preserve">
+    <value>file: NOT CHECKED — {0}</value>
+  </data>
+  <data name="CliApplication_FileFailed" xml:space="preserve">
+    <value>file: FAILED — {0}</value>
+  </data>
+  <data name="CliApplication_FileRestored" xml:space="preserve">
+    <value>restored {0} bytes to {1} (whole-file hash verified)</value>
+  </data>
+  <data name="CliApplication_NotApplied" xml:space="preserve">
+    <value>not applied: {0}</value>
+  </data>
+  <data name="CliApplication_NotAppliedWhy" xml:space="preserve">
+    <value>not applied: {0} ({1})</value>
+  </data>
+  <data name="CliApplication_StreamRecordRead" xml:space="preserve">
+    <value>its record read {0}</value>
+  </data>
+  <data name="CliApplication_StreamUnkept" xml:space="preserve">
+    <value>alternate stream {0}</value>
+  </data>
+  <data name="CliApplication_SnapshotFailedAuthentication" xml:space="preserve">
+    <value>warning: {0} failed authentication — skipped.</value>
+  </data>
 </root>

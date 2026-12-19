@@ -3248,4 +3248,156 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_JobDetail(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_JobDetail, arg0);
+
+    /// <summary>
+    /// created repository {0}
+    /// </summary>
+    private static string CliApplication_CreatedRepository => Get(nameof(CliApplication_CreatedRepository));
+
+    /// <summary>
+    /// created repository {0}
+    /// </summary>
+    internal static string FormatCliApplication_CreatedRepository(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_CreatedRepository, arg0);
+
+    /// <summary>
+    /// the passphrase is the only key: it can never change, and losing it loses the backup.
+    /// </summary>
+    internal static string CliApplication_PassphraseOnlyKey => Get(nameof(CliApplication_PassphraseOnlyKey));
+
+    /// <summary>
+    /// note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).
+    /// </summary>
+    internal static string CliApplication_FormatUnstable => Get(nameof(CliApplication_FormatUnstable));
+
+    /// <summary>
+    /// forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's
+    /// </summary>
+    internal static string CliApplication_ForensicResumed => Get(nameof(CliApplication_ForensicResumed));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes
+    /// </summary>
+    private static string CliApplication_ForensicRebuilt => Get(nameof(CliApplication_ForensicRebuilt));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes
+    /// </summary>
+    internal static string FormatCliApplication_ForensicRebuilt(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ForensicRebuilt, arg0, arg1, arg2);
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no
+    /// </summary>
+    private static string CliApplication_ForensicRebuiltUnsatisfied => Get(nameof(CliApplication_ForensicRebuiltUnsatisfied));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no
+    /// </summary>
+    internal static string FormatCliApplication_ForensicRebuiltUnsatisfied(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ForensicRebuiltUnsatisfied, arg0, arg1, arg2);
+
+    /// <summary>
+    /// findings: {0} shown of {1}; the catalogue holds every one
+    /// </summary>
+    private static string CliApplication_FindingsShown => Get(nameof(CliApplication_FindingsShown));
+
+    /// <summary>
+    /// findings: {0} shown of {1}; the catalogue holds every one
+    /// </summary>
+    internal static string FormatCliApplication_FindingsShown(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FindingsShown, arg0, arg1);
+
+    /// <summary>
+    /// file: OK (every segment and the whole-file hash verified)
+    /// </summary>
+    internal static string CliApplication_FileVerified => Get(nameof(CliApplication_FileVerified));
+
+    /// <summary>
+    /// file: NOT CHECKED — {0}
+    /// </summary>
+    private static string CliApplication_FileNotChecked => Get(nameof(CliApplication_FileNotChecked));
+
+    /// <summary>
+    /// file: NOT CHECKED — {0}
+    /// </summary>
+    internal static string FormatCliApplication_FileNotChecked(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileNotChecked, arg0);
+
+    /// <summary>
+    /// file: FAILED — {0}
+    /// </summary>
+    private static string CliApplication_FileFailed => Get(nameof(CliApplication_FileFailed));
+
+    /// <summary>
+    /// file: FAILED — {0}
+    /// </summary>
+    internal static string FormatCliApplication_FileFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileFailed, arg0);
+
+    /// <summary>
+    /// restored {0} bytes to {1} (whole-file hash verified)
+    /// </summary>
+    private static string CliApplication_FileRestored => Get(nameof(CliApplication_FileRestored));
+
+    /// <summary>
+    /// restored {0} bytes to {1} (whole-file hash verified)
+    /// </summary>
+    internal static string FormatCliApplication_FileRestored(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileRestored, arg0, arg1);
+
+    /// <summary>
+    /// not applied: {0}
+    /// </summary>
+    private static string CliApplication_NotApplied => Get(nameof(CliApplication_NotApplied));
+
+    /// <summary>
+    /// not applied: {0}
+    /// </summary>
+    internal static string FormatCliApplication_NotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotApplied, arg0);
+
+    /// <summary>
+    /// not applied: {0} ({1})
+    /// </summary>
+    private static string CliApplication_NotAppliedWhy => Get(nameof(CliApplication_NotAppliedWhy));
+
+    /// <summary>
+    /// not applied: {0} ({1})
+    /// </summary>
+    internal static string FormatCliApplication_NotAppliedWhy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotAppliedWhy, arg0, arg1);
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    private static string CliApplication_StreamRecordRead => Get(nameof(CliApplication_StreamRecordRead));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    internal static string FormatCliApplication_StreamRecordRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StreamRecordRead, arg0);
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    private static string CliApplication_StreamUnkept => Get(nameof(CliApplication_StreamUnkept));
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    internal static string FormatCliApplication_StreamUnkept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StreamUnkept, arg0);
+
+    /// <summary>
+    /// warning: {0} failed authentication — skipped.
+    /// </summary>
+    private static string CliApplication_SnapshotFailedAuthentication => Get(nameof(CliApplication_SnapshotFailedAuthentication));
+
+    /// <summary>
+    /// warning: {0} failed authentication — skipped.
+    /// </summary>
+    internal static string FormatCliApplication_SnapshotFailedAuthentication(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotFailedAuthentication, arg0);
 }

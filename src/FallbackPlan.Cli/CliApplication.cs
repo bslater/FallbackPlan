@@ -594,12 +594,11 @@ public static class CliApplication
                 using (created)
                 using (authority)
                 {
-                    output.WriteLine($"created repository {Base32.Encode(created.RepositoryId.ToArray())}");
-                    output.WriteLine(
-                        "the passphrase is the only key: it can never change, and losing it loses the backup.");
+                    output.WriteLine(Strings.FormatCliApplication_CreatedRepository(Base32.Encode(created.RepositoryId.ToArray())));
+                    output.WriteLine(Strings.CliApplication_PassphraseOnlyKey);
                 }
 
-                output.WriteLine("note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).");
+                output.WriteLine(Strings.CliApplication_FormatUnstable);
                 return 0;
             }));
         }
@@ -783,11 +782,15 @@ public static class CliApplication
 
                     if (report.Resumed)
                     {
-                        output.WriteLine("forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's");
+                        output.WriteLine(Strings.CliApplication_ForensicResumed);
                     }
 
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"forensic rebuild: {report.RecordsIndexed} records from {report.MetadataBlobsScanned} metadata + {report.DataBlobsScanned} data blob(s); target satisfied: {report.TargetSatisfied}"));
+                    var records = OperationGateway.Count(report.RecordsIndexed);
+                    var metadataBlobs = OperationGateway.Count(report.MetadataBlobsScanned);
+                    var dataBlobs = OperationGateway.Count(report.DataBlobsScanned);
+                    output.WriteLine(report.TargetSatisfied
+                        ? Strings.FormatCliApplication_ForensicRebuilt(records, metadataBlobs, dataBlobs)
+                        : Strings.FormatCliApplication_ForensicRebuiltUnsatisfied(records, metadataBlobs, dataBlobs));
                     findings = report.Findings;
                     findingsRecorded = report.FindingsRecorded;
                     targetFound = report.TargetFound;
@@ -840,8 +843,8 @@ public static class CliApplication
 
                 if (findingsRecorded > findings.Count)
                 {
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"findings: {findings.Count} shown of {findingsRecorded}; the catalogue holds every one"));
+                    output.WriteLine(Strings.FormatCliApplication_FindingsShown(
+                        OperationGateway.Count(findings.Count), OperationGateway.Count(findingsRecorded)));
                 }
 
                 output.WriteLine($"catalogue: {cataloguePath}");
@@ -900,10 +903,10 @@ public static class CliApplication
                     // (ADR-0042): still not a success — the file was NOT
                     // verified — but never reported as corrupt.
                     output.WriteLine(fileResult.Ok
-                        ? "file: OK (every segment and the whole-file hash verified)"
+                        ? Strings.CliApplication_FileVerified
                         : fileResult.NeedsRestoreGrant
-                            ? $"file: NOT CHECKED — {fileResult.Detail}"
-                            : $"file: FAILED — {fileResult.Detail}");
+                            ? Strings.FormatCliApplication_FileNotChecked(fileResult.Detail)
+                            : Strings.FormatCliApplication_FileFailed(fileResult.Detail));
                     return fileResult.Ok ? 0 : 2;
                 }
 
@@ -1007,8 +1010,7 @@ public static class CliApplication
                         stays is null ? refused : Strings.FormatCliApplication_SpoolStays(refused, Path.GetFileName(spool), stays));
                 }
 
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"restored {result.Length} bytes to {outputPath} (whole-file hash verified)"));
+                output.WriteLine(Strings.FormatCliApplication_FileRestored(OperationGateway.Count(result.Length), outputPath));
                 var streamsWritten = await WriteBackStreamsAsync(reader, outputPath, manifest.Metadata, cancellationToken)
                     .ConfigureAwait(false);
                 WriteBackMetadata(outputPath, manifest.Metadata, capturedHere, names, streamsWritten);
@@ -1036,7 +1038,10 @@ public static class CliApplication
                 var applied = written.Applied | (streamsWritten ? CapturedMetadata.AlternateStreams : CapturedMetadata.None);
                 if (MetadataRules.NotApplied(MetadataRules.Captured(metadata), applied) is { } left)
                 {
-                    output.WriteLine($"not applied: {string.Join(", ", left)}" + (written.Detail is { } detail ? $" ({detail})" : string.Empty));
+                    var unapplied = string.Join(", ", left);
+                    output.WriteLine(written.Detail is { } detail
+                        ? Strings.FormatCliApplication_NotAppliedWhy(unapplied, detail)
+                        : Strings.FormatCliApplication_NotApplied(unapplied));
                 }
             }
 
@@ -1057,7 +1062,7 @@ public static class CliApplication
                             var read = await reader.ReadSegmentAsync(objectId, token).ConfigureAwait(false);
                             return read.Outcome == RecordReadOutcome.Ok
                                 ? (read.Plaintext, null)
-                                : ((byte[]?)null, $"its record read {read.Outcome}");
+                                : ((byte[]?)null, Strings.FormatCliApplication_StreamRecordRead(read.Outcome));
                         },
                         calls: null,
                         cancellationToken).ConfigureAwait(false) is not { } left)
@@ -1067,7 +1072,7 @@ public static class CliApplication
 
                 foreach (var why in left)
                 {
-                    output.WriteLine($"alternate stream {why}");
+                    output.WriteLine(Strings.FormatCliApplication_StreamUnkept(why));
                 }
 
                 return left.Count == 0;
@@ -1089,7 +1094,7 @@ public static class CliApplication
                     var metadataKey = session.Repository.Keys.DeriveClassKey(BlobClass.Metadata, record.KeyGeneration);
                     if (!StandaloneRecordCipher.TryOpen(record, session.Repository.RepositoryId, metadataKey, out var plaintext))
                     {
-                        error.WriteLine($"warning: {entry.Key.Value} failed authentication — skipped.");
+                        error.WriteLine(Strings.FormatCliApplication_SnapshotFailedAuthentication(entry.Key.Value));
                         continue;
                     }
 

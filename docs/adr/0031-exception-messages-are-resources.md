@@ -2831,6 +2831,45 @@ Several lines chose a clause by a condition inside them: a count of files, bytes
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 105 literals.
+
+  > **Done for the verbs that work in this process 2026-12** ([Amendment 87](#amendment-87-2026-12--what-the-verbs-that-work-in-this-process-say-of-what-they-did-is-resources-and-a-rebuilds-target-is-said-satisfied-in-words)): what they say of what they did is resources, 12 of the 105, and 93 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 87 (2026-12) — what the verbs that work in this process say of what they did is resources, and a rebuild's target is said satisfied in words
+
+**What was found.** Of the 105 literals [Amendment 86](#amendment-86-2026-12--what-a-jobs-report-its-changes-and-its-failures-say-is-resources) left owed, 46 are in `Cli/CliApplication`. Twelve of them are what four verbs that work on a repository in this process say of what they did:
+
+- **`init`** names the repository it created, says the passphrase is its only key, and notes that the format is unstable.
+- **`rebuild-index --forensic`** says it resumed a rebuild cut short, what it read and whether its target was satisfied, and how many findings it shows of those the catalogue holds.
+- **`verify --file`** says the file was verified, not checked, or failed.
+- **`restore-file`** says how many bytes it wrote and where. It says what it did not apply and why, and which alternate stream it did not keep. It warns of a snapshot record that failed authentication.
+
+The rebuild's line said whether its target was satisfied with the code's own word for a truth value, "True" or "False", which no translation could reach. And what a restored file did not apply chose its clause, a reason or none, inside the line.
+
+**Decision.** Each line becomes a resource, with the identity, counts, path, outcome and reason as placeholders. Each choice becomes a sentence of its own, by [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules. The rebuild's target is said satisfied with "yes" or "no", each in a sentence of its own. An alternate stream's record that will not read is said as the restore and the recovery tool say it.
+
+**What moved.** Twelve literals became 16 entries in the command line's resx. The resx went from 361 to 377: 2 667 in all. A person reads one change: "yes" or "no" where "True" or "False" stood. `ArchitectureTests/CliWordsTests` owes 34 in `Cli/CliApplication` where it owed 46: 93 literals in five files in all.
+
+- **Each line is read whole where a test can reach it.**
+  - The new `Cli.Tests/DirectVerbSentencesTests` reads a new repository's three lines, one file version verified, and one file restored.
+  - `Cli.Tests/CommandTests` reads a rebuild's summary line, a resumed rebuild's line and the findings shown, each whole, where it read parts.
+  - These passed against the old words but for the summary, which failed on "True".
+- **Six lines are read only by the words test:** a file not checked or failed, what a restored file did not apply, a stream not kept, a stream's record that will not read, and a record that failed authentication. None is said without damage or a platform that keeps no streams. The words test's red was the 12 literals counted where none should be.
+
+  Ten mutants put back a fault each:
+  - a repository created, the passphrase's warning or a resumed rebuild with its words changed;
+  - an unstable format left unsaid;
+  - a satisfied target said to be unsatisfied;
+  - the findings shown and held counted each as the other;
+  - a verified file said not to be;
+  - a restored file's bytes counted as none, or naming no path;
+  - the passphrase's warning written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 93 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2925,3 +2964,4 @@ Several lines chose a clause by a condition inside them: a count of files, bytes
 | 2026-12 | Accepted | Amendment 84: what the settings show is resources, and a daily drill is said as one day, held by `Hosts.Tests/ClientModeTests`; 2 619 messages; `ArchitectureTests/CliWordsTests` owes 70 in `Cli/CliApplication`, 129 in all |
 | 2026-12 | Accepted | Amendment 85: what a diagnostics export says, the status matrix's background lines and a dropped log page's warning are resources, held by `Hosts.Tests/DiagnosticBundleTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/LogsVerbTests`; 2 630 messages; `ArchitectureTests/CliWordsTests` owes 57 in `Cli/CliApplication`, 116 in all |
 | 2026-12 | Accepted | Amendment 86: what a job's report, its changes and its failures say is resources, held by `Hosts.Tests/JobsVerbServiceTests`; 2 651 messages; `ArchitectureTests/CliWordsTests` owes 46 in `Cli/CliApplication`, 105 in all |
+| 2026-12 | Accepted | Amendment 87: what the verbs that work in this process say of what they did is resources, and a rebuild's target is said satisfied in words, held by `Cli.Tests/DirectVerbSentencesTests` and `Cli.Tests/CommandTests`; 2 667 messages; `ArchitectureTests/CliWordsTests` owes 34 in `Cli/CliApplication`, 93 in all |
