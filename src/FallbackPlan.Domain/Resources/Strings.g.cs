@@ -540,4 +540,46 @@ internal static class Strings
     /// </summary>
     internal static string FormatBlobWriteProfile_ExceedsProviderObjectSize(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, BlobWriteProfile_ExceedsProviderObjectSize, arg0, arg1);
+
+    /// <summary>
+    /// cdc-v1 requires validated parameters; construct them via CdcParameters.Create (specification 09 §3.1; ADR-0023).
+    /// </summary>
+    internal static string CapturePolicy_CdcParametersMissing => Get(nameof(CapturePolicy_CdcParametersMissing));
+
+    /// <summary>
+    /// The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).
+    /// </summary>
+    internal static string CapturePolicy_SegmentSizeUnset => Get(nameof(CapturePolicy_SegmentSizeUnset));
+
+    /// <summary>
+    /// cdc parameters are set but the segmentation profile is not cdc-v1 — one of the two is a mistake.
+    /// </summary>
+    internal static string CapturePolicy_CdcParametersWithoutCdcProfile => Get(nameof(CapturePolicy_CdcParametersWithoutCdcProfile));
+
+    /// <summary>
+    /// Concurrency {0} is outside 1..{1}; memory is bounded by concurrency × segment size (NFR-PERF-001), so an unbounded setting makes the bound unstatable.
+    /// </summary>
+    private static string CapturePolicy_ConcurrencyOutOfRange => Get(nameof(CapturePolicy_ConcurrencyOutOfRange));
+
+    /// <summary>
+    /// Concurrency {0} is outside 1..{1}; memory is bounded by concurrency × segment size (NFR-PERF-001), so an unbounded setting makes the bound unstatable.
+    /// </summary>
+    internal static string FormatCapturePolicy_ConcurrencyOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CapturePolicy_ConcurrencyOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// Trust domain {0} is not defined (specification 09 §5).
+    /// </summary>
+    private static string CapturePolicy_TrustDomainUnknown => Get(nameof(CapturePolicy_TrustDomainUnknown));
+
+    /// <summary>
+    /// Trust domain {0} is not defined (specification 09 §5).
+    /// </summary>
+    internal static string FormatCapturePolicy_TrustDomainUnknown(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CapturePolicy_TrustDomainUnknown, arg0);
+
+    /// <summary>
+    /// The repository-unverified trust domain reuses other writers' segments without reading them, so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled without acknowledging that risk (FR-DED-004).
+    /// </summary>
+    internal static string CapturePolicy_UnverifiedDedupUnacknowledged => Get(nameof(CapturePolicy_UnverifiedDedupUnacknowledged));
 }

@@ -244,4 +244,22 @@
   <data name="BlobWriteProfile_ExceedsProviderObjectSize" xml:space="preserve">
     <value>The blob maximum of {0} bytes exceeds the provider's maximum object size of {1} bytes.</value>
   </data>
+  <data name="CapturePolicy_CdcParametersMissing" xml:space="preserve">
+    <value>cdc-v1 requires validated parameters; construct them via CdcParameters.Create (specification 09 §3.1; ADR-0023).</value>
+  </data>
+  <data name="CapturePolicy_SegmentSizeUnset" xml:space="preserve">
+    <value>The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2).</value>
+  </data>
+  <data name="CapturePolicy_CdcParametersWithoutCdcProfile" xml:space="preserve">
+    <value>cdc parameters are set but the segmentation profile is not cdc-v1 — one of the two is a mistake.</value>
+  </data>
+  <data name="CapturePolicy_ConcurrencyOutOfRange" xml:space="preserve">
+    <value>Concurrency {0} is outside 1..{1}; memory is bounded by concurrency × segment size (NFR-PERF-001), so an unbounded setting makes the bound unstatable.</value>
+  </data>
+  <data name="CapturePolicy_TrustDomainUnknown" xml:space="preserve">
+    <value>Trust domain {0} is not defined (specification 09 §5).</value>
+  </data>
+  <data name="CapturePolicy_UnverifiedDedupUnacknowledged" xml:space="preserve">
+    <value>The repository-unverified trust domain reuses other writers' segments without reading them, so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled without acknowledging that risk (FR-DED-004).</value>
+  </data>
 </root>
