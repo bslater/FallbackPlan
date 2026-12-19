@@ -18,8 +18,9 @@ namespace FallbackPlan.ArchitectureTests;
 /// <see cref="RepositoryWordsTests"/> names the repository project's. The
 /// count is exact: one that rises fails, one that falls is stated anew, and a
 /// file that holds none leaves the list. A logger message's template is the
-/// log's, as a log call's arguments are, and a debug assertion's message is
-/// the debugger's.
+/// log's, as a log call's arguments are; a debug assertion's message is the
+/// debugger's; and a fail-fast message and an instrument's description are
+/// set aside with a log's (ADR-0031 Amendments 37 and 38).
 /// </para>
 /// </remarks>
 [TestClass]
@@ -27,7 +28,6 @@ public sealed class DomainWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["MetadataWriter.cs"] = 12,
     };
 
     [TestMethod]

@@ -382,4 +382,31 @@
   <data name="MetadataRules_AttributeNameTaken" xml:space="preserve">
     <value>another of the file's attributes has that name, as Windows compares names</value>
   </data>
+  <data name="MetadataWriter_CompressionNotApplied" xml:space="preserve">
+    <value>compression not applied ({0})</value>
+  </data>
+  <data name="MetadataWriter_DescriptorNotApplied" xml:space="preserve">
+    <value>security descriptor not applied: {0}</value>
+  </data>
+  <data name="MetadataWriter_AuditListNotTranslated" xml:space="preserve">
+    <value>security descriptor's audit list not applied: {0}; its owner, group and access control list were</value>
+  </data>
+  <data name="MetadataWriter_AuditListNeedsPrivilege" xml:space="preserve">
+    <value>security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, which the account does not hold; its owner, group and access control list were</value>
+  </data>
+  <data name="MetadataWriter_OwnerAndGroupRefused" xml:space="preserve">
+    <value>security descriptor's owner and group not applied (refused by the target); its access control list was</value>
+  </data>
+  <data name="MetadataWriter_OwnerGroupAndAuditListRefused" xml:space="preserve">
+    <value>security descriptor's owner and group not applied (refused by the target), nor its audit list; its access control list was</value>
+  </data>
+  <data name="MetadataWriter_DescriptorRefused" xml:space="preserve">
+    <value>security descriptor not applied (refused by the target)</value>
+  </data>
+  <data name="MetadataWriter_FileAttributesNotApplied" xml:space="preserve">
+    <value>file attribute(s) not applied: {0} (not set by a restore)</value>
+  </data>
+  <data name="MetadataWriter_ExtendedAttributesNotApplied" xml:space="preserve">
+    <value>extended attribute(s) not applied: {0}</value>
+  </data>
 </root>

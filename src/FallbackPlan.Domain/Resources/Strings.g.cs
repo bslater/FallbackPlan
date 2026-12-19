@@ -920,4 +920,79 @@ internal static class Strings
     /// another of the file's attributes has that name, as Windows compares names
     /// </summary>
     internal static string MetadataRules_AttributeNameTaken => Get(nameof(MetadataRules_AttributeNameTaken));
+
+    /// <summary>
+    /// compression not applied ({0})
+    /// </summary>
+    private static string MetadataWriter_CompressionNotApplied => Get(nameof(MetadataWriter_CompressionNotApplied));
+
+    /// <summary>
+    /// compression not applied ({0})
+    /// </summary>
+    internal static string FormatMetadataWriter_CompressionNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_CompressionNotApplied, arg0);
+
+    /// <summary>
+    /// security descriptor not applied: {0}
+    /// </summary>
+    private static string MetadataWriter_DescriptorNotApplied => Get(nameof(MetadataWriter_DescriptorNotApplied));
+
+    /// <summary>
+    /// security descriptor not applied: {0}
+    /// </summary>
+    internal static string FormatMetadataWriter_DescriptorNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_DescriptorNotApplied, arg0);
+
+    /// <summary>
+    /// security descriptor's audit list not applied: {0}; its owner, group and access control list were
+    /// </summary>
+    private static string MetadataWriter_AuditListNotTranslated => Get(nameof(MetadataWriter_AuditListNotTranslated));
+
+    /// <summary>
+    /// security descriptor's audit list not applied: {0}; its owner, group and access control list were
+    /// </summary>
+    internal static string FormatMetadataWriter_AuditListNotTranslated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_AuditListNotTranslated, arg0);
+
+    /// <summary>
+    /// security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, which the account does not hold; its owner, group and access control list were
+    /// </summary>
+    internal static string MetadataWriter_AuditListNeedsPrivilege => Get(nameof(MetadataWriter_AuditListNeedsPrivilege));
+
+    /// <summary>
+    /// security descriptor's owner and group not applied (refused by the target); its access control list was
+    /// </summary>
+    internal static string MetadataWriter_OwnerAndGroupRefused => Get(nameof(MetadataWriter_OwnerAndGroupRefused));
+
+    /// <summary>
+    /// security descriptor's owner and group not applied (refused by the target), nor its audit list; its access control list was
+    /// </summary>
+    internal static string MetadataWriter_OwnerGroupAndAuditListRefused => Get(nameof(MetadataWriter_OwnerGroupAndAuditListRefused));
+
+    /// <summary>
+    /// security descriptor not applied (refused by the target)
+    /// </summary>
+    internal static string MetadataWriter_DescriptorRefused => Get(nameof(MetadataWriter_DescriptorRefused));
+
+    /// <summary>
+    /// file attribute(s) not applied: {0} (not set by a restore)
+    /// </summary>
+    private static string MetadataWriter_FileAttributesNotApplied => Get(nameof(MetadataWriter_FileAttributesNotApplied));
+
+    /// <summary>
+    /// file attribute(s) not applied: {0} (not set by a restore)
+    /// </summary>
+    internal static string FormatMetadataWriter_FileAttributesNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_FileAttributesNotApplied, arg0);
+
+    /// <summary>
+    /// extended attribute(s) not applied: {0}
+    /// </summary>
+    private static string MetadataWriter_ExtendedAttributesNotApplied => Get(nameof(MetadataWriter_ExtendedAttributesNotApplied));
+
+    /// <summary>
+    /// extended attribute(s) not applied: {0}
+    /// </summary>
+    internal static string FormatMetadataWriter_ExtendedAttributesNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_ExtendedAttributesNotApplied, arg0);
 }

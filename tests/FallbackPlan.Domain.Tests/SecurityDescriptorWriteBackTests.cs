@@ -85,9 +85,10 @@ public sealed class SecurityDescriptorWriteBackTests : IDisposable
         var written = WriterHoldingSecurity(false).Write(file, new EntryMetadata { WindowsSecurityDescriptor = CapturedWithAudit(source) });
 
         Assert.IsFalse(written.Applied.HasFlag(CapturedMetadata.SecurityDescriptor));
-        Assert.IsNotNull(written.Detail);
-        Assert.Contains("audit list", written.Detail, StringComparison.Ordinal);
-        Assert.Contains("SeSecurityPrivilege", written.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, which the account does not hold; "
+            + "its owner, group and access control list were",
+            written.Detail);
         Assert.AreEqual(Dacl(source), Dacl(file));
         Assert.DoesNotContain(Everyone, Audits(file), StringComparison.Ordinal);
     }
@@ -114,9 +115,10 @@ public sealed class SecurityDescriptorWriteBackTests : IDisposable
             file, new EntryMetadata { WindowsSecurityDescriptor = captured.GetSecurityDescriptorBinaryForm() });
 
         Assert.IsFalse(written.Applied.HasFlag(CapturedMetadata.SecurityDescriptor));
-        Assert.IsNotNull(written.Detail);
-        Assert.Contains("audit list not applied", written.Detail, StringComparison.Ordinal);
-        Assert.Contains(Stranger, written.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"security descriptor's audit list not applied: it names {Stranger}, which this machine does not know; "
+            + "its owner, group and access control list were",
+            written.Detail);
         Assert.AreEqual(Dacl(source), Dacl(file));
     }
 
@@ -264,8 +266,8 @@ public sealed class SecurityDescriptorWriteBackTests : IDisposable
         var written = Writer(holdsRestorePrivilege: false).Write(file, new EntryMetadata { WindowsSecurityDescriptor = descriptor });
 
         Assert.IsFalse(written.Applied.HasFlag(CapturedMetadata.SecurityDescriptor));
-        Assert.IsNotNull(written.Detail);
-        Assert.Contains("owner and group not applied", written.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "security descriptor's owner and group not applied (refused by the target); its access control list was", written.Detail);
         Assert.AreEqual(Dacl(source), Dacl(file));
         Assert.AreEqual(before, new FileInfo(file).GetAccessControl().GetOwner(typeof(SecurityIdentifier)));
     }
@@ -286,9 +288,9 @@ public sealed class SecurityDescriptorWriteBackTests : IDisposable
         var written = writer.Write(file, new EntryMetadata { WindowsSecurityDescriptor = descriptor });
 
         Assert.IsFalse(written.Applied.HasFlag(CapturedMetadata.SecurityDescriptor));
-        Assert.IsNotNull(written.Detail);
-        Assert.Contains("owner and group not applied", written.Detail, StringComparison.Ordinal);
-        Assert.Contains("nor its audit list", written.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "security descriptor's owner and group not applied (refused by the target), nor its audit list; its access control list was",
+            written.Detail);
         Assert.AreEqual(Dacl(source), Dacl(file));
     }
 

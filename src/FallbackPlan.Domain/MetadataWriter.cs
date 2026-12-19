@@ -1,5 +1,6 @@
 using Bodu;
 using System.Runtime.Versioning;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -257,7 +258,7 @@ public sealed class MetadataWriter(MetadataTarget target)
             && metadata.FileAttributes is { } kept
             && target.Compression.Apply(destination, (kept & MetadataRules.CompressedFileAttribute) != 0) is { } refused)
         {
-            compressionDetail = $"compression not applied ({refused})";
+            compressionDetail = Strings.FormatMetadataWriter_CompressionNotApplied(refused);
         }
 
         // Both times in one call, onto the entry itself: a link's wherever
@@ -317,7 +318,7 @@ public sealed class MetadataWriter(MetadataTarget target)
             var translation = WindowsDescriptorTranslation.Translate(captured.Span, names ?? FolderAccountNames.None, Known, ResolveSid);
             if (translation is not { Value: { } descriptor, Read: { } read })
             {
-                descriptorDetail = $"security descriptor not applied: {translation.Why}";
+                descriptorDetail = Strings.FormatMetadataWriter_DescriptorNotApplied(translation.Why);
             }
             else
             {
@@ -330,9 +331,8 @@ public sealed class MetadataWriter(MetadataTarget target)
                     if (read.SaclPresent && !audit)
                     {
                         descriptorDetail = translation.AuditWhy is { } unaudited
-                            ? $"security descriptor's audit list not applied: {unaudited}; its owner, group and access control list were"
-                            : "security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, "
-                                + "which the account does not hold; its owner, group and access control list were";
+                            ? Strings.FormatMetadataWriter_AuditListNotTranslated(unaudited)
+                            : Strings.MetadataWriter_AuditListNeedsPrivilege;
                     }
                     else
                     {
@@ -342,9 +342,8 @@ public sealed class MetadataWriter(MetadataTarget target)
                 else
                 {
                     descriptorDetail = read.DaclPresent && WindowsSecurity.TryWrite(destination, descriptor, read, withOwner: false, link: link)
-                        ? "security descriptor's owner and group not applied (refused by the target)"
-                            + (read.SaclPresent ? ", nor its audit list" : "") + "; its access control list was"
-                        : "security descriptor not applied (refused by the target)";
+                        ? read.SaclPresent ? Strings.MetadataWriter_OwnerGroupAndAuditListRefused : Strings.MetadataWriter_OwnerAndGroupRefused
+                        : Strings.MetadataWriter_DescriptorRefused;
                 }
             }
         }
@@ -371,15 +370,15 @@ public sealed class MetadataWriter(MetadataTarget target)
 
             if (unset.Count > 0)
             {
-                unsetDetail = $"file attribute(s) not applied: {string.Join(", ", unset)} (not set by a restore)";
+                unsetDetail = Strings.FormatMetadataWriter_FileAttributesNotApplied(string.Join(", ", unset));
             }
         }
 
         var attributesDetail = left.Count == 0
             ? null
-            : "extended attribute(s) not applied: " + string.Join("; ", left
+            : Strings.FormatMetadataWriter_ExtendedAttributesNotApplied(string.Join("; ", left
                 .GroupBy(entry => entry.Why, StringComparer.Ordinal)
-                .Select(reason => $"{string.Join(", ", reason.Select(entry => entry.Name))} ({reason.Key})"));
+                .Select(reason => $"{string.Join(", ", reason.Select(entry => entry.Name))} ({reason.Key})")));
         var details = new[] { attributesDetail, unsetDetail, compressionDetail, descriptorDetail }.OfType<string>().ToList();
         return new MetadataWritten(applied, details.Count == 0 ? null : string.Join("; ", details));
 
@@ -399,7 +398,7 @@ public sealed class MetadataWriter(MetadataTarget target)
         string? WriteAttribute(ExtendedAttributeEntry attribute)
         {
             var (value, withheld) = MetadataRules.Judged(attribute, target, link, names, Resolve);
-            return withheld ?? (ExtendedAttributes.TrySet(destination, attribute.Name.Span, value.Span) ? null : "refused by the target");
+            return withheld ?? (ExtendedAttributes.TrySet(destination, attribute.Name.Span, value.Span) ? null : Strings.Target_Refused);
         }
     }
 
