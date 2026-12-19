@@ -26,7 +26,7 @@ public sealed class WebWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["WebConsoleHost.cs"] = 53,
+        ["WebConsoleHost.cs"] = 23,
     };
 
     [TestMethod]

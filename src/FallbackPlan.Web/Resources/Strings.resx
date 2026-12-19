@@ -148,4 +148,46 @@
   <data name="ConsoleLogging_NotALevel" xml:space="preserve">
     <value>{0} '{1}' is not a log level — the levels are {2}.</value>
   </data>
+  <data name="WebConsoleHost_NothingToCheckAgainst" xml:space="preserve">
+    <value>The service did not say what to check the passphrase against.</value>
+  </data>
+  <data name="WebConsoleHost_AdoptionNeedsAcknowledgement" xml:space="preserve">
+    <value>Adoption needs the loss acknowledgement: the passphrase can never change, and if it is lost the backup is unrecoverable.</value>
+  </data>
+  <data name="WebConsoleHost_ProvisioningNeedsAcknowledgement" xml:space="preserve">
+    <value>Provisioning needs the loss acknowledgement: the passphrase can never change, and if it is lost the backup is unrecoverable.</value>
+  </data>
+  <data name="WebConsoleHost_SetupNeedsAcknowledgement" xml:space="preserve">
+    <value>Setup needs the acknowledgement: this passphrase is the master key for the installation, it can never be changed, and if it is lost every backup is permanently unrecoverable.</value>
+  </data>
+  <data name="WebConsoleHost_NoGrantRecipient" xml:space="preserve">
+    <value>The service does not publish a grant-recipient key.</value>
+  </data>
+  <data name="WebConsoleHost_NoRecipientToSealTo" xml:space="preserve">
+    <value>The service does not publish a recipient key to seal to.</value>
+  </data>
+  <data name="WebConsoleHost_ServiceDidNotDescribe" xml:space="preserve">
+    <value>The service did not describe itself.</value>
+  </data>
+  <data name="WebConsoleHost_ServiceDidNotListSets" xml:space="preserve">
+    <value>The service did not list its backup sets.</value>
+  </data>
+  <data name="WebConsoleHost_ArchiveNotListed" xml:space="preserve">
+    <value>Destination '{0}' does not list an archive '{1}' — discover again and pick one it shows.</value>
+  </data>
+  <data name="WebConsoleHost_NoSetNamed" xml:space="preserve">
+    <value>No backup set named '{0}' is configured.</value>
+  </data>
+  <data name="WebConsoleHost_NoSetWithId" xml:space="preserve">
+    <value>No backup set '{0}' is configured.</value>
+  </data>
+  <data name="WebConsoleHost_PassphrasesDiffer" xml:space="preserve">
+    <value>The two passphrases do not match.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseTooWeak" xml:space="preserve">
+    <value>This passphrase is too weak to be an installation's master key (it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit).</value>
+  </data>
+  <data name="WebConsoleHost_UnexpectedResult" xml:space="preserve">
+    <value>Unexpected result '{0}'.</value>
+  </data>
 </root>

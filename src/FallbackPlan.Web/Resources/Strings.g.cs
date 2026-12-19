@@ -272,4 +272,104 @@ internal static class Strings
     /// </summary>
     internal static string FormatConsoleLogging_NotALevel(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, ConsoleLogging_NotALevel, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The service did not say what to check the passphrase against.
+    /// </summary>
+    internal static string WebConsoleHost_NothingToCheckAgainst => Get(nameof(WebConsoleHost_NothingToCheckAgainst));
+
+    /// <summary>
+    /// Adoption needs the loss acknowledgement: the passphrase can never change, and if it is lost the backup is unrecoverable.
+    /// </summary>
+    internal static string WebConsoleHost_AdoptionNeedsAcknowledgement => Get(nameof(WebConsoleHost_AdoptionNeedsAcknowledgement));
+
+    /// <summary>
+    /// Provisioning needs the loss acknowledgement: the passphrase can never change, and if it is lost the backup is unrecoverable.
+    /// </summary>
+    internal static string WebConsoleHost_ProvisioningNeedsAcknowledgement => Get(nameof(WebConsoleHost_ProvisioningNeedsAcknowledgement));
+
+    /// <summary>
+    /// Setup needs the acknowledgement: this passphrase is the master key for the installation, it can never be changed, and if it is lost every backup is permanently unrecoverable.
+    /// </summary>
+    internal static string WebConsoleHost_SetupNeedsAcknowledgement => Get(nameof(WebConsoleHost_SetupNeedsAcknowledgement));
+
+    /// <summary>
+    /// The service does not publish a grant-recipient key.
+    /// </summary>
+    internal static string WebConsoleHost_NoGrantRecipient => Get(nameof(WebConsoleHost_NoGrantRecipient));
+
+    /// <summary>
+    /// The service does not publish a recipient key to seal to.
+    /// </summary>
+    internal static string WebConsoleHost_NoRecipientToSealTo => Get(nameof(WebConsoleHost_NoRecipientToSealTo));
+
+    /// <summary>
+    /// The service did not describe itself.
+    /// </summary>
+    internal static string WebConsoleHost_ServiceDidNotDescribe => Get(nameof(WebConsoleHost_ServiceDidNotDescribe));
+
+    /// <summary>
+    /// The service did not list its backup sets.
+    /// </summary>
+    internal static string WebConsoleHost_ServiceDidNotListSets => Get(nameof(WebConsoleHost_ServiceDidNotListSets));
+
+    /// <summary>
+    /// Destination '{0}' does not list an archive '{1}' — discover again and pick one it shows.
+    /// </summary>
+    private static string WebConsoleHost_ArchiveNotListed => Get(nameof(WebConsoleHost_ArchiveNotListed));
+
+    /// <summary>
+    /// Destination '{0}' does not list an archive '{1}' — discover again and pick one it shows.
+    /// </summary>
+    internal static string FormatWebConsoleHost_ArchiveNotListed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_ArchiveNotListed, arg0, arg1);
+
+    /// <summary>
+    /// No backup set named '{0}' is configured.
+    /// </summary>
+    private static string WebConsoleHost_NoSetNamed => Get(nameof(WebConsoleHost_NoSetNamed));
+
+    /// <summary>
+    /// No backup set named '{0}' is configured.
+    /// </summary>
+    internal static string FormatWebConsoleHost_NoSetNamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_NoSetNamed, arg0);
+
+    /// <summary>
+    /// No backup set '{0}' is configured.
+    /// </summary>
+    private static string WebConsoleHost_NoSetWithId => Get(nameof(WebConsoleHost_NoSetWithId));
+
+    /// <summary>
+    /// No backup set '{0}' is configured.
+    /// </summary>
+    internal static string FormatWebConsoleHost_NoSetWithId(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_NoSetWithId, arg0);
+
+    /// <summary>
+    /// The two passphrases do not match.
+    /// </summary>
+    internal static string WebConsoleHost_PassphrasesDiffer => Get(nameof(WebConsoleHost_PassphrasesDiffer));
+
+    /// <summary>
+    /// This passphrase is too weak to be an installation's master key (it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit).
+    /// </summary>
+    private static string WebConsoleHost_PassphraseTooWeak => Get(nameof(WebConsoleHost_PassphraseTooWeak));
+
+    /// <summary>
+    /// This passphrase is too weak to be an installation's master key (it needs at least {0} characters including an uppercase letter, two digits and a special character, and more than one repeated unit).
+    /// </summary>
+    internal static string FormatWebConsoleHost_PassphraseTooWeak(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_PassphraseTooWeak, arg0);
+
+    /// <summary>
+    /// Unexpected result '{0}'.
+    /// </summary>
+    private static string WebConsoleHost_UnexpectedResult => Get(nameof(WebConsoleHost_UnexpectedResult));
+
+    /// <summary>
+    /// Unexpected result '{0}'.
+    /// </summary>
+    internal static string FormatWebConsoleHost_UnexpectedResult(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_UnexpectedResult, arg0);
 }
