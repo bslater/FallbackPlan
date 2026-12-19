@@ -3663,10 +3663,7 @@ public static class CliApplication
                 {
                     // Said before anything is built, where the person who typed
                     // the flag is looking (architecture 10 §4).
-                    error.WriteLine(
-                        "This bundle will include plaintext paths: the folders you back up, where your destinations "
-                        + "are, the names of files in the log, and the text of errors. Path names can say more about "
-                        + "a person than the files' contents do; send it only to someone you would show those names to.");
+                    error.WriteLine(Strings.CliApplication_DiagnosticsIncludesPaths);
                 }
 
                 var request = new ExportDiagnosticsCommand(includePaths);
@@ -3719,13 +3716,16 @@ public static class CliApplication
                     await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 }
 
-                var leftOut = bundle.LogRecordsLeftOut > 0
-                    ? string.Create(CultureInfo.InvariantCulture, $", {bundle.LogRecordsLeftOut} older one(s) left out")
-                    : string.Empty;
-                output.WriteLine(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"wrote {file} ({bytes.Length} bytes): {bundle.LogRecords} log record(s){leftOut}; "
-                    + $"paths {(bundle.IncludesPaths ? "included" : "left out")}."));
+                var length = OperationGateway.Count(bytes.Length);
+                var records = OperationGateway.Count(bundle.LogRecords);
+                var older = OperationGateway.Count(bundle.LogRecordsLeftOut);
+                output.WriteLine((bundle.LogRecordsLeftOut > 0, bundle.IncludesPaths) switch
+                {
+                    (false, false) => Strings.FormatCliApplication_DiagnosticsWrote(file, length, records),
+                    (false, true) => Strings.FormatCliApplication_DiagnosticsWroteWithPaths(file, length, records),
+                    (true, false) => Strings.FormatCliApplication_DiagnosticsWroteLeftOut(file, length, records, older),
+                    (true, true) => Strings.FormatCliApplication_DiagnosticsWroteLeftOutWithPaths(file, length, records, older),
+                });
                 return 0;
             }));
         }
@@ -3755,8 +3755,8 @@ public static class CliApplication
                             .ToString("u", CultureInfo.InvariantCulture);
                         output.WriteLine(
                             window.Open
-                                ? $"background window {window.Text} — open, shuts {changes}"
-                                : $"background window {window.Text} — SHUT, opens {changes}");
+                                ? Strings.FormatCliApplication_StatusWindowOpen(window.Text, changes)
+                                : Strings.FormatCliApplication_StatusWindowShut(window.Text, changes));
                     }
 
                     // Beside the window, and for the same reason: a paced
@@ -3766,20 +3766,19 @@ public static class CliApplication
                     {
                         if (limits.ReadLimit is { } reads)
                         {
-                            output.WriteLine($"background reads limited to {reads.Text}");
+                            output.WriteLine(Strings.FormatCliApplication_StatusReadsLimited(reads.Text));
                         }
 
                         foreach (var transfer in limits.TransferLimits)
                         {
-                            output.WriteLine(
-                                $"background transfers to '{transfer.DestinationName}' limited to {transfer.Text}");
+                            output.WriteLine(Strings.FormatCliApplication_StatusTransfersLimited(transfer.DestinationName, transfer.Text));
                         }
 
                         // A share of the whole machine, said so (ADR-0200):
                         // a per-core reader takes "25%" for a quarter core.
                         if (limits.CpuLimit is { } cpu)
                         {
-                            output.WriteLine($"background work limited to {cpu.Text} of this machine's processors");
+                            output.WriteLine(Strings.FormatCliApplication_StatusWorkLimited(cpu.Text));
                         }
                     }
 
@@ -3927,13 +3926,11 @@ public static class CliApplication
     /// and a client that renders the two alike will one day have somebody
     /// reporting that nothing happened during the hour everything did.
     /// </remarks>
-    private static void WriteLogPage(LogRecordsResult page, TextWriter output, TextWriter error)
+    internal static void WriteLogPage(LogRecordsResult page, TextWriter output, TextWriter error)
     {
         if (page.Dropped)
         {
-            error.WriteLine(
-                "warning: records were dropped before this page — the service logged faster than this reader "
-                + "was reading. Raise ring_capacity in config.json, or read more often.");
+            error.WriteLine(Strings.CliApplication_LogRecordsDropped);
         }
 
         foreach (var record in page.Records)

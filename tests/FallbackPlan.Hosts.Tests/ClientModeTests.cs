@@ -161,8 +161,37 @@ public sealed class ClientModeTests : IDisposable
             "status", "--state", _harness.StateDirectory);
 
         Assert.AreEqual(0, result.ExitCode, result.All);
-        Assert.Contains($"background window {shut}", result.All, StringComparison.Ordinal);
-        Assert.Contains("SHUT", result.All, StringComparison.Ordinal);
+        AssertLineMatches(
+            result, $"^background window {System.Text.RegularExpressions.Regex.Escape(shut)} — SHUT, opens [0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} [0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}Z$");
+    }
+
+    [TestMethod]
+    public async Task Status_InsideTheBackgroundWindow_SaysItIsOpenAndWhenItShuts()
+    {
+        await _harness.CreateRepositoryAsync();
+        _harness.WriteSourceFile("notes.txt", "hello");
+        await _harness.BackUpAsync();
+        _harness.WriteConfiguration("every 1h");
+
+        var now = DateTimeOffset.Now;
+        var open = string.Create(
+            System.Globalization.CultureInfo.InvariantCulture,
+            $"{now.AddHours(-1):HH\\:mm}-{now.AddHours(2):HH\\:mm}");
+        var configuration = Path.Combine(_harness.StateDirectory, "config.json");
+        (ClientConfiguration.Load(configuration) with { BackgroundWindow = open }).Save(configuration);
+
+        await using var runtime = await StartServiceAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        await using var listener = LocalServiceListener.Start(handler, _harness.StateDirectory);
+
+        var result = await HostHarness.RunAsync(
+            (a, o, e, c) => Cli.CliApplication.RunAsync(
+                a, new InvocationConfiguration { Output = o, Error = e, EnableDefaultExceptionHandler = false }),
+            "status", "--state", _harness.StateDirectory);
+
+        Assert.AreEqual(0, result.ExitCode, result.All);
+        AssertLineMatches(
+            result, $"^background window {System.Text.RegularExpressions.Regex.Escape(open)} — open, shuts [0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} [0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}Z$");
     }
 
     [TestMethod]
@@ -219,12 +248,11 @@ public sealed class ClientModeTests : IDisposable
             "status", "--state", _harness.StateDirectory);
 
         Assert.AreEqual(0, result.ExitCode, result.All);
-        Assert.Contains("background reads limited to 40 MiB/s", result.All, StringComparison.Ordinal);
-        Assert.Contains("background transfers to 'vault' limited to 2 MiB/s", result.All, StringComparison.Ordinal);
+        AssertLine(result, "background reads limited to 40 MiB/s");
+        AssertLine(result, "background transfers to 'vault' limited to 2 MiB/s");
 
         // The CPU limit is the machine's, so its line says of what (ADR-0200).
-        Assert.Contains(
-            "background work limited to 25% of this machine's processors", result.All, StringComparison.Ordinal);
+        AssertLine(result, "background work limited to 25% of this machine's processors");
     }
 
     [TestMethod]
@@ -997,6 +1025,11 @@ public sealed class ClientModeTests : IDisposable
             ]);
 
     /// <summary>Runs <c>backup</c> against this harness with the given extra arguments.</summary>
+    private static void AssertLineMatches(HostHarness.Invocation result, string pattern) =>
+        Assert.ContainsSingle(
+            result.Output.ReplaceLineEndings("\n").Split('\n').Where(said => System.Text.RegularExpressions.Regex.IsMatch(said, pattern)),
+            result.All);
+
     private static void AssertLine(HostHarness.Invocation result, string line) =>
         Assert.ContainsSingle(result.Output.ReplaceLineEndings("\n").Split('\n').Where(said => said == line), result.All);
 

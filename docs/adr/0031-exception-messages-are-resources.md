@@ -2747,6 +2747,45 @@ Each line said a value, or none, or the default, by a condition inside the line.
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 129 literals.
+
+  > **Done for a diagnostics export, the status matrix's background lines and a dropped log page 2026-12** ([Amendment 85](#amendment-85-2026-12--what-a-diagnostics-export-says-the-status-matrixs-background-lines-and-a-dropped-log-pages-warning-are-resources)): those lines are resources, 13 of the 129, and 116 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 85 (2026-12) — what a diagnostics export says, the status matrix's background lines and a dropped log page's warning are resources
+
+**What was found.** Of the 129 literals [Amendment 84](#amendment-84-2026-12--what-the-settings-show-is-resources-and-a-daily-drill-is-said-as-one-day) left owed, 70 are in `Cli/CliApplication`. Thirteen of them are lines of three kinds:
+
+- **A diagnostics export.** `diagnostics-export` warns, before anything is built, that a bundle with paths says more about a person than the files do. Then it says what it wrote: the file, its size, how many log records it holds, how many older ones it left out, and whether paths are in it. That line was built from clauses: the records left out, and paths included or left out.
+- **The background lines above the status matrix.** These say whether the background window is open or shut and when that changes, and what reads, transfers and processor share are limited to.
+- **A dropped log page.** `logs` says that records were dropped before a page when the reader fell behind the service's ring.
+
+**Decision.** Each line becomes a resource, with the file, the counts, the window, the time and the limits as placeholders. The written line takes four sentences, one for each pairing of records left out or none with paths included or left out. A count fills its hole in the invariant culture. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held. The log page's writer becomes internal, so a test can hand it a page that was dropped, which no running service can be made to give on demand.
+
+**What moved.** Thirteen literals became 11 entries in the command line's resx. The resx went from 329 to 340: 2 630 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 57 in `Cli/CliApplication` where it owed 70: 116 literals in five files in all.
+
+- **Each line is read whole.**
+  - `Hosts.Tests/DiagnosticBundleTests` reads the paths warning and a bundle's written line, with paths and without. It also runs the verb against a log too large for one bundle, where it reads the records left out.
+  - `Hosts.Tests/ClientModeTests` reads the shut window's line whole, where it read parts. A new case reads an open window's line. It reads the three limits as whole lines.
+  - These passed against the old words.
+  - `Cli.Tests/LogsVerbTests` hands the log page's writer a page that was dropped and one that was not. Its red was a compile error, since the writer was private.
+- **No line is read only by the words test.** The words test's red was the 13 literals counted where none should be.
+
+  Twelve mutants put back a fault each:
+  - the paths warning, a read limit or the dropped warning with its words changed;
+  - a bundle with paths said to leave them out;
+  - a bundle that left records out said to have kept them all, or to have left none out;
+  - an open window said to be shut;
+  - a shut window naming no time it opens;
+  - a transfer limit naming no destination;
+  - a processor share said of one processor;
+  - dropped records said of a quiet page;
+  - a status line written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 116 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2839,3 +2878,4 @@ Each line said a value, or none, or the default, by a condition inside the line.
 | 2026-12 | Accepted | Amendment 82: an engineering verb's dump of a record is set aside as a diagnostic record, in `Cli/RecordDumps`, held by `Cli.Tests/RecordDumpLinesTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 111 in `Cli/CliApplication`, 170 in all, and sets aside 21 |
 | 2026-12 | Accepted | Amendment 83: what a pairing, a claim, a discovery and an adoption say is resources, and a refusal is quoted as it came, held by `Hosts.Tests/PairingCeremonyProcessTests`, `Hosts.Tests/PeerClaimTests`, `Hosts.Tests/DestinationAdoptionTests` and `Hosts.Tests/AgentHostWordsTests`; 2 594 messages; `ArchitectureTests/CliWordsTests` owes 89 in `Cli/CliApplication`, 148 in all |
 | 2026-12 | Accepted | Amendment 84: what the settings show is resources, and a daily drill is said as one day, held by `Hosts.Tests/ClientModeTests`; 2 619 messages; `ArchitectureTests/CliWordsTests` owes 70 in `Cli/CliApplication`, 129 in all |
+| 2026-12 | Accepted | Amendment 85: what a diagnostics export says, the status matrix's background lines and a dropped log page's warning are resources, held by `Hosts.Tests/DiagnosticBundleTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/LogsVerbTests`; 2 630 messages; `ArchitectureTests/CliWordsTests` owes 57 in `Cli/CliApplication`, 116 in all |

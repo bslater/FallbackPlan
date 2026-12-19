@@ -1042,4 +1042,37 @@
   <data name="CliApplication_SettingsOfflineWarningDefault" xml:space="preserve">
     <value>offline warning: the default, after {0} days away</value>
   </data>
+  <data name="CliApplication_DiagnosticsIncludesPaths" xml:space="preserve">
+    <value>This bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors. Path names can say more about a person than the files' contents do; send it only to someone you would show those names to.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWrote" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s); paths left out.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteWithPaths" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s); paths included.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteLeftOut" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteLeftOutWithPaths" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.</value>
+  </data>
+  <data name="CliApplication_StatusWindowOpen" xml:space="preserve">
+    <value>background window {0} — open, shuts {1}</value>
+  </data>
+  <data name="CliApplication_StatusWindowShut" xml:space="preserve">
+    <value>background window {0} — SHUT, opens {1}</value>
+  </data>
+  <data name="CliApplication_StatusReadsLimited" xml:space="preserve">
+    <value>background reads limited to {0}</value>
+  </data>
+  <data name="CliApplication_StatusTransfersLimited" xml:space="preserve">
+    <value>background transfers to '{0}' limited to {1}</value>
+  </data>
+  <data name="CliApplication_StatusWorkLimited" xml:space="preserve">
+    <value>background work limited to {0} of this machine's processors</value>
+  </data>
+  <data name="CliApplication_LogRecordsDropped" xml:space="preserve">
+    <value>warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.</value>
+  </data>
 </root>

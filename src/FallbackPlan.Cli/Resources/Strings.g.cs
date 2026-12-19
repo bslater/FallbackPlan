@@ -2926,4 +2926,113 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_SettingsOfflineWarningDefault(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsOfflineWarningDefault, arg0);
+
+    /// <summary>
+    /// This bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors. Path names can say more about a person than the files' contents do; send it only to someone you would show those names to.
+    /// </summary>
+    internal static string CliApplication_DiagnosticsIncludesPaths => Get(nameof(CliApplication_DiagnosticsIncludesPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths left out.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWrote => Get(nameof(CliApplication_DiagnosticsWrote));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths left out.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWrote(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWrote, arg0, arg1, arg2);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths included.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteWithPaths => Get(nameof(CliApplication_DiagnosticsWroteWithPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths included.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteWithPaths(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteWithPaths, arg0, arg1, arg2);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteLeftOut => Get(nameof(CliApplication_DiagnosticsWroteLeftOut));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteLeftOut(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteLeftOut, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteLeftOutWithPaths => Get(nameof(CliApplication_DiagnosticsWroteLeftOutWithPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteLeftOutWithPaths(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteLeftOutWithPaths, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// background window {0} — open, shuts {1}
+    /// </summary>
+    private static string CliApplication_StatusWindowOpen => Get(nameof(CliApplication_StatusWindowOpen));
+
+    /// <summary>
+    /// background window {0} — open, shuts {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusWindowOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWindowOpen, arg0, arg1);
+
+    /// <summary>
+    /// background window {0} — SHUT, opens {1}
+    /// </summary>
+    private static string CliApplication_StatusWindowShut => Get(nameof(CliApplication_StatusWindowShut));
+
+    /// <summary>
+    /// background window {0} — SHUT, opens {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusWindowShut(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWindowShut, arg0, arg1);
+
+    /// <summary>
+    /// background reads limited to {0}
+    /// </summary>
+    private static string CliApplication_StatusReadsLimited => Get(nameof(CliApplication_StatusReadsLimited));
+
+    /// <summary>
+    /// background reads limited to {0}
+    /// </summary>
+    internal static string FormatCliApplication_StatusReadsLimited(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusReadsLimited, arg0);
+
+    /// <summary>
+    /// background transfers to '{0}' limited to {1}
+    /// </summary>
+    private static string CliApplication_StatusTransfersLimited => Get(nameof(CliApplication_StatusTransfersLimited));
+
+    /// <summary>
+    /// background transfers to '{0}' limited to {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusTransfersLimited(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusTransfersLimited, arg0, arg1);
+
+    /// <summary>
+    /// background work limited to {0} of this machine's processors
+    /// </summary>
+    private static string CliApplication_StatusWorkLimited => Get(nameof(CliApplication_StatusWorkLimited));
+
+    /// <summary>
+    /// background work limited to {0} of this machine's processors
+    /// </summary>
+    internal static string FormatCliApplication_StatusWorkLimited(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWorkLimited, arg0);
+
+    /// <summary>
+    /// warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.
+    /// </summary>
+    internal static string CliApplication_LogRecordsDropped => Get(nameof(CliApplication_LogRecordsDropped));
 }
