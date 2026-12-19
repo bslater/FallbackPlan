@@ -461,6 +461,23 @@ public sealed class CatalogueReachTests : IDisposable
     }
 
     [TestMethod]
+    public void ResolveLocation_AWinnerInABlobKnownDeleted_IsPassedOver_AndReportedInOneSentence()
+    {
+        using var catalogue = Open();
+        Locate(catalogue, 1, 0, (Object(0x01), Blob(0xD1)));
+        Locate(catalogue, 2, 1, (Object(0x01), Blob(0xD2)));
+        catalogue.SetBlobState(Blob(0xD2), BlobState.Deleted);
+
+        Assert.AreEqual(Blob(0xD1), catalogue.ResolveLocation(Object(0x01))?.BlobId);
+        var finding = Assert.ContainsSingle(catalogue.Findings());
+        Assert.AreEqual(DamageKind.MissingBlob, finding.Kind);
+        Assert.AreEqual(
+            $"The winning index entry for object {Object(0x01)} names deleted blob {Blob(0xD2)}; "
+            + "treated as superseded (specification 07 §3 rule 3).",
+            finding.Detail);
+    }
+
+    [TestMethod]
     public void LocatedBlobs_NamesABlobOnce_HoweverOftenAndByWhomItsObjectsArePlacedAgain()
     {
         // The same object placed in the same blob by a later delta, a second

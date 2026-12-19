@@ -384,4 +384,15 @@ internal static class Strings
     /// The write-intent payload is incomplete or carries an unassigned purpose (specification 08 §3).
     /// </summary>
     internal static string JournalRecordCodec_WriteIntentPayloadIncompleteCarries => Get(nameof(JournalRecordCodec_WriteIntentPayloadIncompleteCarries));
+
+    /// <summary>
+    /// The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).
+    /// </summary>
+    private static string IndexPrecedence_DeletedWinner => Get(nameof(IndexPrecedence_DeletedWinner));
+
+    /// <summary>
+    /// The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).
+    /// </summary>
+    internal static string FormatIndexPrecedence_DeletedWinner(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, IndexPrecedence_DeletedWinner, arg0, arg1);
 }

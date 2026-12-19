@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Packing.Resources;
+
 namespace FallbackPlan.Repository.Packing;
 
 /// <summary>
@@ -9,7 +11,7 @@ public sealed class BlobFormatException : FormatException
 {
     /// <summary>Creates the exception with a default message.</summary>
     public BlobFormatException()
-        : base("Blob bytes violate the container rules of specification 05.")
+        : base(Strings.BlobFormatException_Default)
     {
     }
 

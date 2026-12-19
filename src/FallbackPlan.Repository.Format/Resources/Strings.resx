@@ -580,4 +580,13 @@
   <data name="RecordAad_FormatBindsOrdinal" xml:space="preserve">
     <value>Format {0} records bind their ordinal; only format {1} and later omit it (specification 04 §4).</value>
   </data>
+  <data name="CborFormatException_Default" xml:space="preserve">
+    <value>CBOR input violates the deterministic encoding profile.</value>
+  </data>
+  <data name="CompressionFormatException_Default" xml:space="preserve">
+    <value>Stored bytes violate the compression rules of specification 10.</value>
+  </data>
+  <data name="RecordFormatException_Default" xml:space="preserve">
+    <value>Record bytes violate the framing rules of specification 04.</value>
+  </data>
 </root>

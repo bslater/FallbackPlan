@@ -73,4 +73,7 @@
   <data name="ForensicScan_LocationNamesAnotherBlob" xml:space="preserve">
     <value>A footer's locations name its own blob and no other.</value>
   </data>
+  <data name="Catalogue_DeletedWinner" xml:space="preserve">
+    <value>The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).</value>
+  </data>
 </root>

@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Format.Resources;
+
 namespace FallbackPlan.Repository.Format.Cbor;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed class CborFormatException : FormatException
 {
     /// <summary>Creates the exception with a default message.</summary>
     public CborFormatException()
-        : base("CBOR input violates the deterministic encoding profile.")
+        : base(Strings.CborFormatException_Default)
     {
     }
 

@@ -2687,7 +2687,7 @@ public sealed class Catalogue : IDisposable
         {
             RecordFinding(new DamageFinding(
                 DamageKind.MissingBlob,
-                $"The winning index entry for object {objectId} names deleted blob {raw.BlobId}; treated as superseded (specification 07 §3 rule 3)."));
+                Strings.FormatCatalogue_DeletedWinner(objectId, raw.BlobId)));
         }
 
         return live;

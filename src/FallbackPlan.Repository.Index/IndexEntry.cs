@@ -1,6 +1,7 @@
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Repository.Index.Resources;
 
 namespace FallbackPlan.Repository.Index;
 
@@ -135,7 +136,7 @@ public static class IndexPrecedence
         {
             findings.Add(new DamageFinding(
                 DamageKind.MissingBlob,
-                $"The winning index entry for object {winner.Entry.ObjectId} names deleted blob {winner.Entry.BlobId}; treated as superseded (specification 07 §3 rule 3)."));
+                Strings.FormatIndexPrecedence_DeletedWinner(winner.Entry.ObjectId, winner.Entry.BlobId)));
 
             var survivors = candidates
                 .Where(candidate => blobState(candidate.Entry.BlobId) != BlobState.Deleted)

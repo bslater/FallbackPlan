@@ -51,4 +51,15 @@ internal static class Strings
     /// A footer's locations name its own blob and no other.
     /// </summary>
     internal static string ForensicScan_LocationNamesAnotherBlob => Get(nameof(ForensicScan_LocationNamesAnotherBlob));
+
+    /// <summary>
+    /// The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).
+    /// </summary>
+    private static string Catalogue_DeletedWinner => Get(nameof(Catalogue_DeletedWinner));
+
+    /// <summary>
+    /// The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).
+    /// </summary>
+    internal static string FormatCatalogue_DeletedWinner(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Catalogue_DeletedWinner, arg0, arg1);
 }

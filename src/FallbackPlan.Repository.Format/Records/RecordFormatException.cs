@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Format.Resources;
+
 namespace FallbackPlan.Repository.Format.Records;
 
 /// <summary>
@@ -10,7 +12,7 @@ public sealed class RecordFormatException : FormatException
 {
     /// <summary>Creates the exception with a default message.</summary>
     public RecordFormatException()
-        : base("Record bytes violate the framing rules of specification 04.")
+        : base(Strings.RecordFormatException_Default)
     {
     }
 

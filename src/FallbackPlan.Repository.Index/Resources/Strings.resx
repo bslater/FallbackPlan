@@ -208,4 +208,7 @@
   <data name="JournalRecordCodec_WriteIntentPayloadIncompleteCarries" xml:space="preserve">
     <value>The write-intent payload is incomplete or carries an unassigned purpose (specification 08 §3).</value>
   </data>
+  <data name="IndexPrecedence_DeletedWinner" xml:space="preserve">
+    <value>The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).</value>
+  </data>
 </root>

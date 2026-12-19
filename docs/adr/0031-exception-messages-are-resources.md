@@ -1512,6 +1512,52 @@ Two of the scanner's seven were one fallback that no entry reaches. An entry is 
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool and the local file system.
+
+  > **Done for the repository's parts 2026-12** ([Amendment 48](#amendment-48-2026-12--a-format-refusals-default-message-and-a-winning-entry-in-a-deleted-blob-are-resources-and-the-repositorys-parts-words-are-counted)): the format, index, packing and catalogue projects' words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 48 (2026-12) — a format refusal's default message and a winning entry in a deleted blob are resources, and the repository's parts' words are counted
+
+**What was found.** The repository's format, index, packing and catalogue projects were among those whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, they write 58 worded literals in thirteen files:
+
+- **The format project (24):** `RepositoryDescriptorCodec` (16), `RecordPadding` (5), and the default messages of its three format refusals (3).
+- **The packing project (10):** `BlobReader` (9), and its blob refusal's default message (1).
+- **The index project (13):** `IndexLoader` (8), `JournalStore` (4), and the precedence rule's finding in `IndexEntry` (1).
+- **The catalogue project (11):** `ForensicRebuilder` (8), `Catalogue` (2) and `CatalogueSchema` (1).
+
+Four are the message a format refusal carries when it is made without one of its own, through the constructor every exception type has. `ArchitectureTests/ExceptionMessageTests` reads the messages exceptions are made with, and a message passed to the base type is not one of those, so these four went unread. The index and the catalogue each say, in the same words, that a winning index entry names a deleted blob and is treated as superseded. That is a damage finding, which a check reports.
+
+**Decision.** `ArchitectureTests/RepositoryPartsWordsTests` counts the four projects together, as Amendment 32 lists them, and names the eight files still owed with their counts. Each default message is one whole resource of its project's own. The finding is one whole sentence with the object and the blob in holes. It is a resource of the index's and one of the catalogue's, because a project's resources are its own. The four refusals and `IndexEntry` owe nothing, and `Catalogue` owes one.
+
+**What moved.** The 6 literals became 6 entries:
+
+- the format project's resx, 175 to 178;
+- the packing project's, 48 to 49;
+- the index project's, 51 to 52;
+- the catalogue's, 6 to 7.
+
+That is 2 254 in all, and a person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/Format/FormatRefusalSentencesTests` reads each default message whole.
+  - `Repository.Tests/Index/IndexPrecedenceTests` named only the finding's kind, and now reads its sentence whole.
+  - `Repository.Tests/Catalogue/CatalogueReachTests` reads the catalogue's finding whole in a new case.
+
+  Each held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 6 literals. Eight mutants put back a fault each:
+  - one refusal said as another's;
+  - a refusal without its specification, or with a word changed;
+  - words written back inline;
+  - the finding's holes the other way round;
+  - the live blob named where the deleted one was;
+  - the rule the finding cites lost;
+  - an owed count stated short.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the eight files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 52 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1567,3 +1613,4 @@ Two of the scanner's seven were one fallback that no entry reaches. An entry is 
 | 2026-12 | Accepted | Amendment 45: the recovery tool's warning on paths, 3 literals, moved to the recovery project's resx as one whole resource, held by `Hosts.Tests/RecoveryBundleTests`; the diagnostic bundle's README moved to `Recovery/RecoveryBundleReadme` and set aside with the record it describes; `ArchitectureTests/RecoveryWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 46: `ArchitectureTests/FilesystemLocalWordsTests` counts the local file system's words, 49 owed in six files; the scanner's four reasons why an entry could not be captured, 5 literals, moved to the project's resx as whole resources, held by `Filesystem.Tests/ScanFailureSentencesTests` and `Filesystem.Tests/LocalScanTests`, and a fallback no entry reaches removed |
 | 2026-12 | Accepted | Amendment 47: `ArchitectureTests/FilesystemLocalWordsTests` sets aside, each by its exact count, the five files that say why a change journal cannot answer, which the journal's interface drops, and the disk tool's value `Filesystem.Local/PhysicalDisk` compares; the local file system owes nothing |
+| 2026-12 | Accepted | Amendment 48: `ArchitectureTests/RepositoryPartsWordsTests` counts the repository's format, index, packing and catalogue projects' words, 52 owed in eight files; four format refusals' default messages and the finding for a winning entry in a deleted blob, 6 literals, moved to their projects' resx as whole resources, held by `Repository.Tests/Format/FormatRefusalSentencesTests`, `Repository.Tests/Index/IndexPrecedenceTests` and `Repository.Tests/Catalogue/CatalogueReachTests` |

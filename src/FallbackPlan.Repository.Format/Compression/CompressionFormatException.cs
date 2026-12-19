@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Format.Resources;
+
 namespace FallbackPlan.Repository.Format.Compression;
 
 /// <summary>
@@ -10,7 +12,7 @@ public sealed class CompressionFormatException : FormatException
 {
     /// <summary>Creates the exception with a default message.</summary>
     public CompressionFormatException()
-        : base("Stored bytes violate the compression rules of specification 10.")
+        : base(Strings.CompressionFormatException_Default)
     {
     }
 
