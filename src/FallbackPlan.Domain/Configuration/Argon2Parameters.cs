@@ -1,3 +1,5 @@
+using FallbackPlan.Domain.Resources;
+
 namespace FallbackPlan.Domain.Configuration;
 
 /// <summary>
@@ -47,28 +49,28 @@ public sealed record Argon2Parameters
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "kdf_memory_below_creation_minimum",
-                $"Argon2id memory is {MemoryKiB} KiB; a new repository requires at least {MinimumCreationMemoryKiB} KiB."));
+                Strings.FormatArgon2Parameters_MemoryBelowMinimum(MemoryKiB, MinimumCreationMemoryKiB)));
         }
 
         if (Iterations < MinimumCreationIterations)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "kdf_iterations_below_creation_minimum",
-                $"Argon2id iteration count is {Iterations}; a new repository requires at least {MinimumCreationIterations}."));
+                Strings.FormatArgon2Parameters_IterationsBelowMinimum(Iterations, MinimumCreationIterations)));
         }
 
         if (Parallelism < MinimumCreationParallelism)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "kdf_parallelism_below_creation_minimum",
-                $"Argon2id parallelism is {Parallelism}; a new repository requires at least {MinimumCreationParallelism}."));
+                Strings.FormatArgon2Parameters_ParallelismBelowMinimum(Parallelism, MinimumCreationParallelism)));
         }
 
         if (Parallelism == 0)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "kdf_parallelism_zero",
-                "Argon2id parallelism of zero is not computable in any mode."));
+                Strings.Argon2Parameters_ParallelismZero));
         }
 
         return defects is null ? ConfigurationValidationResult.Valid : new ConfigurationValidationResult(defects);

@@ -27,17 +27,13 @@ public sealed class DomainWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Argon2Parameters.cs"] = 4,
-        ["BlobWriteProfile.cs"] = 5,
         ["CapturePolicy.cs"] = 9,
-        ["CompressionSettings.cs"] = 2,
         ["EngineDiagnostics.cs"] = 10,
         ["FileCompression.cs"] = 3,
         ["MetadataRules.cs"] = 12,
         ["MetadataWriter.cs"] = 12,
         ["MountPoints.cs"] = 3,
         ["PosixAclTranslation.cs"] = 6,
-        ["RepositoryCreationSettings.cs"] = 2,
         ["SpecialFiles.cs"] = 2,
         ["WindowsDescriptorTranslation.cs"] = 8,
         ["WindowsPrivileges.cs"] = 1,

@@ -1,4 +1,5 @@
 using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain.Configuration;
 
@@ -45,15 +46,15 @@ public sealed record RepositoryCreationSettings
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "format_version_unwritable",
-                $"Format {FormatVersion} cannot be created; formats {FormatVersions.SealedDataPlane} to "
-                + $"{FormatLimits.LatestFormatVersion} can (specification 00 §5)."));
+                Strings.FormatRepositoryCreationSettings_FormatUnwritable(
+                    FormatVersion, FormatVersions.SealedDataPlane, FormatLimits.LatestFormatVersion)));
         }
 
         if (string.IsNullOrWhiteSpace(CreatedBy))
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "created_by_empty",
-                "The created_by identification must not be empty (specification 01 §3.2)."));
+                Strings.RepositoryCreationSettings_CreatedByEmpty));
         }
 
         return defects is null ? ConfigurationValidationResult.Valid : new ConfigurationValidationResult(defects);
