@@ -205,4 +205,43 @@
   <data name="AlternateStreams_OnlyOnWindows" xml:space="preserve">
     <value>alternate data streams are kept only on Windows</value>
   </data>
+  <data name="Argon2Parameters_MemoryBelowMinimum" xml:space="preserve">
+    <value>Argon2id memory is {0} KiB; a new repository requires at least {1} KiB.</value>
+  </data>
+  <data name="Argon2Parameters_IterationsBelowMinimum" xml:space="preserve">
+    <value>Argon2id iteration count is {0}; a new repository requires at least {1}.</value>
+  </data>
+  <data name="Argon2Parameters_ParallelismBelowMinimum" xml:space="preserve">
+    <value>Argon2id parallelism is {0}; a new repository requires at least {1}.</value>
+  </data>
+  <data name="Argon2Parameters_ParallelismZero" xml:space="preserve">
+    <value>Argon2id parallelism of zero is not computable in any mode.</value>
+  </data>
+  <data name="CompressionSettings_LevelOutOfRange" xml:space="preserve">
+    <value>zstd level {0} is outside {1}–{2} (specification 10 §4).</value>
+  </data>
+  <data name="CompressionSettings_ThresholdOutOfRange" xml:space="preserve">
+    <value>Threshold {0} permille exceeds 1000 (specification 10 §3).</value>
+  </data>
+  <data name="RepositoryCreationSettings_FormatUnwritable" xml:space="preserve">
+    <value>Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).</value>
+  </data>
+  <data name="RepositoryCreationSettings_CreatedByEmpty" xml:space="preserve">
+    <value>The created_by identification must not be empty (specification 01 §3.2).</value>
+  </data>
+  <data name="BlobWriteProfile_TargetExceedsMaximum" xml:space="preserve">
+    <value>Target size {0} must be positive and no greater than the maximum {1}.</value>
+  </data>
+  <data name="BlobWriteProfile_MaximumExceedsFormatLimit" xml:space="preserve">
+    <value>Maximum size {0} exceeds the format's blob limit of {1} (specification 00 §8).</value>
+  </data>
+  <data name="BlobWriteProfile_RecordCountOutOfRange" xml:space="preserve">
+    <value>Record count {0} is outside 1–{1} (specification 00 §8).</value>
+  </data>
+  <data name="BlobWriteProfile_OpenAgeNotPositive" xml:space="preserve">
+    <value>The open-blob maximum age must be positive.</value>
+  </data>
+  <data name="BlobWriteProfile_ExceedsProviderObjectSize" xml:space="preserve">
+    <value>The blob maximum of {0} bytes exceeds the provider's maximum object size of {1} bytes.</value>
+  </data>
 </root>

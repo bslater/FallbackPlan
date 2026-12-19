@@ -1,4 +1,5 @@
 using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain.Configuration;
 
@@ -43,14 +44,14 @@ public sealed record CompressionSettings
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "compression_level_out_of_range",
-                $"zstd level {ZstdLevel} is outside {MinimumZstdLevel}–{MaximumZstdLevel} (specification 10 §4)."));
+                Strings.FormatCompressionSettings_LevelOutOfRange(ZstdLevel, MinimumZstdLevel, MaximumZstdLevel)));
         }
 
         if (ThresholdPermille > 1000)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "compression_threshold_out_of_range",
-                $"Threshold {ThresholdPermille} permille exceeds 1000 (specification 10 §3)."));
+                Strings.FormatCompressionSettings_ThresholdOutOfRange(ThresholdPermille)));
         }
 
         return defects is null ? ConfigurationValidationResult.Valid : new ConfigurationValidationResult(defects);

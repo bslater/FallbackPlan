@@ -1,3 +1,5 @@
+using FallbackPlan.Domain.Resources;
+
 namespace FallbackPlan.Domain.Configuration;
 
 /// <summary>
@@ -47,28 +49,28 @@ public sealed record BlobWriteProfile
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "blob_target_exceeds_maximum",
-                $"Target size {TargetSizeBytes} must be positive and no greater than the maximum {MaximumSizeBytes}."));
+                Strings.FormatBlobWriteProfile_TargetExceedsMaximum(TargetSizeBytes, MaximumSizeBytes)));
         }
 
         if (MaximumSizeBytes > FormatLimits.MaxBlobSize)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "blob_maximum_exceeds_format_limit",
-                $"Maximum size {MaximumSizeBytes} exceeds the format's blob limit of {FormatLimits.MaxBlobSize} (specification 00 §8)."));
+                Strings.FormatBlobWriteProfile_MaximumExceedsFormatLimit(MaximumSizeBytes, FormatLimits.MaxBlobSize)));
         }
 
         if (MaximumRecordCount is <= 0 or > FormatLimits.MaxRecordsPerBlob)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "blob_record_count_exceeds_format_limit",
-                $"Record count {MaximumRecordCount} is outside 1–{FormatLimits.MaxRecordsPerBlob} (specification 00 §8)."));
+                Strings.FormatBlobWriteProfile_RecordCountOutOfRange(MaximumRecordCount, FormatLimits.MaxRecordsPerBlob)));
         }
 
         if (OpenBlobMaximumAge <= TimeSpan.Zero)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "blob_open_age_not_positive",
-                "The open-blob maximum age must be positive."));
+                Strings.BlobWriteProfile_OpenAgeNotPositive));
         }
 
         return defects is null ? ConfigurationValidationResult.Valid : new ConfigurationValidationResult(defects);
@@ -88,7 +90,7 @@ public sealed record BlobWriteProfile
             [
                 new ConfigurationDefect(
                     "blob_maximum_exceeds_provider_object_size",
-                    $"The blob maximum of {MaximumSizeBytes} bytes exceeds the provider's maximum object size of {maximumObjectSizeBytes} bytes."),
+                    Strings.FormatBlobWriteProfile_ExceedsProviderObjectSize(MaximumSizeBytes, maximumObjectSizeBytes)),
             ]);
         }
 

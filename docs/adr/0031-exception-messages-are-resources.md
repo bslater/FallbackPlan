@@ -1050,6 +1050,44 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the fourteen files `ArchitectureTests/DomainWordsTests` names as owed: 79 literals.
+
+  > **Done for four 2026-12** ([Amendment 35](#amendment-35-2026-12--a-new-repositorys-settings-defects-are-resources)): a new repository's settings' defects are resources, and ten files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 35 (2026-12) — a new repository's settings' defects are resources
+
+**What was found.** Four records of the domain project's check what a new repository is made with. Each defect they find carries a code and a message:
+
+- `Domain/Configuration/Argon2Parameters` (4 worded literals): a key-derivation cost below a creation minimum (specification 03 §2);
+- `Domain/Configuration/CompressionSettings` (2): a compression level or threshold out of range (specification 10 §3, §4);
+- `Domain/Configuration/RepositoryCreationSettings` (2): a format that cannot be created, or an empty creator (specification 00 §5, 01 §3.2);
+- `Domain/Configuration/BlobWriteProfile` (5): a blob-write limit exceeded, against the format or a provider's object size (specification 05 §5, 00 §8).
+
+Each message set the value refused, and the limit it fails, into a sentence written in the code.
+
+**Decision.** Each defect's message is one whole sentence of the domain project's own, with the value and its limits in holes. Each defect's code is unchanged, so whatever reads a code reads the same. The four files owe nothing.
+
+**What moved.** The 13 literals became 13 entries in the domain project's resx, which went from 50 to 63: 2 153 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/Configuration/SettingsDefectSentencesTests` reads:
+  - each key-derivation cost below a creation minimum, and a parallelism of zero;
+  - a compression level and a threshold out of range;
+  - a format that cannot be created, and an empty creator;
+  - each blob-write limit exceeded, and a blob maximum above a provider's object size.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 13 literals once the four files left its list. Fourteen mutants put back a fault each:
+  - a value and its limit the other way round;
+  - one defect said as another;
+  - a value given another's limit;
+  - a reference or a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the ten files `ArchitectureTests/DomainWordsTests` names as owed: 66 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1093,3 +1131,4 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 | 2026-12 | Accepted | Amendment 32: why a restored path is refused and why Windows would not keep a name, 13 literals, moved to the domain project's resx, held by `Domain.Tests/RestorePathsSentencesTests`; `ArchitectureTests/DomainWordsTests` counts the domain project's other words, 105 in sixteen files |
 | 2026-12 | Accepted | Amendment 33: why a capture rule is refused, 13 literals, and a set's refusal, which took the rule's kind as a word, moved to the domain project's resx as 13 whole clauses and sentences, held by `Domain.Tests/PathRuleSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 92 in fifteen files |
 | 2026-12 | Accepted | Amendment 34: why a stream's captured name is no stream's, and why a stream was not written back or not kept as an attribute, 13 literals, moved to the domain project's resx as 10 whole clauses and sentences, held by `Domain.Tests/AlternateStreamsSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 79 in fourteen files |
+| 2026-12 | Accepted | Amendment 35: the defects a new repository's key-derivation costs, compression settings, creation settings and blob-write profile are refused for, 13 literals, moved to the domain project's resx as 13 whole sentences with their codes unchanged, held by `Domain.Tests/Configuration/SettingsDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 66 in ten files |

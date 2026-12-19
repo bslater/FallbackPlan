@@ -415,4 +415,129 @@ internal static class Strings
     /// alternate data streams are kept only on Windows
     /// </summary>
     internal static string AlternateStreams_OnlyOnWindows => Get(nameof(AlternateStreams_OnlyOnWindows));
+
+    /// <summary>
+    /// Argon2id memory is {0} KiB; a new repository requires at least {1} KiB.
+    /// </summary>
+    private static string Argon2Parameters_MemoryBelowMinimum => Get(nameof(Argon2Parameters_MemoryBelowMinimum));
+
+    /// <summary>
+    /// Argon2id memory is {0} KiB; a new repository requires at least {1} KiB.
+    /// </summary>
+    internal static string FormatArgon2Parameters_MemoryBelowMinimum(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Argon2Parameters_MemoryBelowMinimum, arg0, arg1);
+
+    /// <summary>
+    /// Argon2id iteration count is {0}; a new repository requires at least {1}.
+    /// </summary>
+    private static string Argon2Parameters_IterationsBelowMinimum => Get(nameof(Argon2Parameters_IterationsBelowMinimum));
+
+    /// <summary>
+    /// Argon2id iteration count is {0}; a new repository requires at least {1}.
+    /// </summary>
+    internal static string FormatArgon2Parameters_IterationsBelowMinimum(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Argon2Parameters_IterationsBelowMinimum, arg0, arg1);
+
+    /// <summary>
+    /// Argon2id parallelism is {0}; a new repository requires at least {1}.
+    /// </summary>
+    private static string Argon2Parameters_ParallelismBelowMinimum => Get(nameof(Argon2Parameters_ParallelismBelowMinimum));
+
+    /// <summary>
+    /// Argon2id parallelism is {0}; a new repository requires at least {1}.
+    /// </summary>
+    internal static string FormatArgon2Parameters_ParallelismBelowMinimum(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, Argon2Parameters_ParallelismBelowMinimum, arg0, arg1);
+
+    /// <summary>
+    /// Argon2id parallelism of zero is not computable in any mode.
+    /// </summary>
+    internal static string Argon2Parameters_ParallelismZero => Get(nameof(Argon2Parameters_ParallelismZero));
+
+    /// <summary>
+    /// zstd level {0} is outside {1}–{2} (specification 10 §4).
+    /// </summary>
+    private static string CompressionSettings_LevelOutOfRange => Get(nameof(CompressionSettings_LevelOutOfRange));
+
+    /// <summary>
+    /// zstd level {0} is outside {1}–{2} (specification 10 §4).
+    /// </summary>
+    internal static string FormatCompressionSettings_LevelOutOfRange(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CompressionSettings_LevelOutOfRange, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Threshold {0} permille exceeds 1000 (specification 10 §3).
+    /// </summary>
+    private static string CompressionSettings_ThresholdOutOfRange => Get(nameof(CompressionSettings_ThresholdOutOfRange));
+
+    /// <summary>
+    /// Threshold {0} permille exceeds 1000 (specification 10 §3).
+    /// </summary>
+    internal static string FormatCompressionSettings_ThresholdOutOfRange(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CompressionSettings_ThresholdOutOfRange, arg0);
+
+    /// <summary>
+    /// Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).
+    /// </summary>
+    private static string RepositoryCreationSettings_FormatUnwritable => Get(nameof(RepositoryCreationSettings_FormatUnwritable));
+
+    /// <summary>
+    /// Format {0} cannot be created; formats {1} to {2} can (specification 00 §5).
+    /// </summary>
+    internal static string FormatRepositoryCreationSettings_FormatUnwritable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryCreationSettings_FormatUnwritable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The created_by identification must not be empty (specification 01 §3.2).
+    /// </summary>
+    internal static string RepositoryCreationSettings_CreatedByEmpty => Get(nameof(RepositoryCreationSettings_CreatedByEmpty));
+
+    /// <summary>
+    /// Target size {0} must be positive and no greater than the maximum {1}.
+    /// </summary>
+    private static string BlobWriteProfile_TargetExceedsMaximum => Get(nameof(BlobWriteProfile_TargetExceedsMaximum));
+
+    /// <summary>
+    /// Target size {0} must be positive and no greater than the maximum {1}.
+    /// </summary>
+    internal static string FormatBlobWriteProfile_TargetExceedsMaximum(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriteProfile_TargetExceedsMaximum, arg0, arg1);
+
+    /// <summary>
+    /// Maximum size {0} exceeds the format's blob limit of {1} (specification 00 §8).
+    /// </summary>
+    private static string BlobWriteProfile_MaximumExceedsFormatLimit => Get(nameof(BlobWriteProfile_MaximumExceedsFormatLimit));
+
+    /// <summary>
+    /// Maximum size {0} exceeds the format's blob limit of {1} (specification 00 §8).
+    /// </summary>
+    internal static string FormatBlobWriteProfile_MaximumExceedsFormatLimit(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriteProfile_MaximumExceedsFormatLimit, arg0, arg1);
+
+    /// <summary>
+    /// Record count {0} is outside 1–{1} (specification 00 §8).
+    /// </summary>
+    private static string BlobWriteProfile_RecordCountOutOfRange => Get(nameof(BlobWriteProfile_RecordCountOutOfRange));
+
+    /// <summary>
+    /// Record count {0} is outside 1–{1} (specification 00 §8).
+    /// </summary>
+    internal static string FormatBlobWriteProfile_RecordCountOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriteProfile_RecordCountOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// The open-blob maximum age must be positive.
+    /// </summary>
+    internal static string BlobWriteProfile_OpenAgeNotPositive => Get(nameof(BlobWriteProfile_OpenAgeNotPositive));
+
+    /// <summary>
+    /// The blob maximum of {0} bytes exceeds the provider's maximum object size of {1} bytes.
+    /// </summary>
+    private static string BlobWriteProfile_ExceedsProviderObjectSize => Get(nameof(BlobWriteProfile_ExceedsProviderObjectSize));
+
+    /// <summary>
+    /// The blob maximum of {0} bytes exceeds the provider's maximum object size of {1} bytes.
+    /// </summary>
+    internal static string FormatBlobWriteProfile_ExceedsProviderObjectSize(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobWriteProfile_ExceedsProviderObjectSize, arg0, arg1);
 }
