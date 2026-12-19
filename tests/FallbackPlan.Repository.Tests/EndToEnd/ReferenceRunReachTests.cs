@@ -212,7 +212,9 @@ public sealed class ReferenceRunReachTests : ReferenceRunHarness
 
         Assert.IsFalse(report.TargetSatisfied);
         var finding = Assert.ContainsSingle(report.Findings);
-        Assert.Contains(built.SecondSegment.ToString(), finding.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Object {built.SecondSegment} is referenced by the target but no scanned blob carries it (specification 01 §5).",
+            finding.Detail);
     }
 
     [TestMethod]
@@ -228,7 +230,10 @@ public sealed class ReferenceRunReachTests : ReferenceRunHarness
         var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
 
         var finding = Assert.ContainsSingle(report.Findings.Where(finding => finding.Kind == DamageKind.MissingIndexObject));
-        Assert.Contains(built.SecondRun.ToString(), finding.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"File version {built.Version}: Reference run {built.SecondRun}, run 1 of the 2 its file version lists, did not read: "
+            + "the version cannot be read whole (ADR-0202).",
+            finding.Detail);
         Assert.Contains(finding, catalogue.Findings().ToList(), "the rebuilt catalogue keeps the finding as the report states it");
         AssertReaches(catalogue, keys, built.FirstData, "the segment the run before the missing one names");
     }
@@ -267,8 +272,11 @@ public sealed class ReferenceRunReachTests : ReferenceRunHarness
 
         var finding = Assert.ContainsSingle(report.Findings);
         Assert.AreEqual(DamageKind.CorruptRecord, finding.Kind);
-        Assert.Contains(built.Version.ToString(), finding.Detail, StringComparison.Ordinal);
-        Assert.Contains("run 1", finding.Detail, StringComparison.Ordinal);
+        StringAssert.Matches(
+            finding.Detail,
+            new System.Text.RegularExpressions.Regex(
+                $"^File version {built.Version}: Reference run 1 starts at [0-9]+, but the one before it ended at [0-9]+: "
+                + "a file's runs MUST follow one another from 0 \\(ADR-0202\\)\\.$"));
         Assert.Contains(finding, catalogue.Findings().ToList(), "the rebuilt catalogue keeps the finding as the report states it");
     }
 }

@@ -319,19 +319,24 @@ public sealed class Catalogue : IDisposable
         ThrowHelper.ThrowIfNullOrWhiteSpace(path);
 
         var connection = ConnectUnlessUnreadable(path);
-        var disposition = "reused";
+        var disposition = new LogLabel("reused");
+        var recreated = false;
 
         if (connection is null || !IsCompatible(connection, repositoryId))
         {
             connection?.Dispose();
             File.Delete(path);
             connection = Connect(path);
-            disposition = "discarded and recreated — unreadable, or schema version or repository identity did not match";
+            disposition = new LogLabel("discarded and recreated — unreadable, or schema version or repository identity did not match");
+            recreated = true;
         }
 
         if (!HasSchema(connection))
         {
-            disposition = disposition == "reused" ? "created" : disposition;
+            if (!recreated)
+            {
+                disposition = new LogLabel("created");
+            }
 
             using var create = connection.CreateCommand();
             create.CommandText = CatalogueSchema.Ddl;
@@ -353,7 +358,7 @@ public sealed class Catalogue : IDisposable
             stamp.ExecuteNonQuery();
         }
 
-        Log.CatalogueOpened(logger ?? NullLogger.Instance, repositoryId, new LogLabel(disposition));
+        Log.CatalogueOpened(logger ?? NullLogger.Instance, repositoryId, disposition);
 
         return new Catalogue(connection, logger);
     }

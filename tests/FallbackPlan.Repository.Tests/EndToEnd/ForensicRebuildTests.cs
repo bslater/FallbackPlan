@@ -275,8 +275,72 @@ public sealed class ForensicRebuildTests : ArchiveTestHarness
 
         Assert.Contains(finding => finding.Kind == DamageKind.CorruptRecord, report.Findings);
 
+        // The blob's own reason follows its key; the locator it read is the
+        // truncated blob's last bytes, so the offset it names is whatever
+        // they hold.
+        var key = Path.GetRelativePath(StoreRoot, victim).Replace(Path.DirectorySeparatorChar, '/');
+        StringAssert.Matches(
+            report.Findings.First(finding => finding.Kind == DamageKind.CorruptRecord).Detail,
+            new System.Text.RegularExpressions.Regex(
+                "^Blob object '" + System.Text.RegularExpressions.Regex.Escape(key) + "': Footer offset [0-9]+ does not fall inside "
+                + "a [0-9]+-byte blob — the locator is damaged \\(specification 05 §4\\)\\.$"));
+
         // Corruption is local (04 §7): the other blobs' records still indexed.
         Assert.IsTrue(report.RecordsIndexed > 0);
+    }
+
+    [TestMethod]
+    public async Task ForensicRebuild_ASnapshotThatFailsAuthentication_IsAFindingNamingIt()
+    {
+        var (_, _, keys, credential, store) = await PublishAsync();
+        using var _keys = keys;
+        using var _credential = credential;
+        var (key, path) = await OnlySnapshotAsync(store);
+        var bytes = await File.ReadAllBytesAsync(path);
+        bytes[^1] ^= 0xFF;
+        await File.WriteAllBytesAsync(path, bytes);
+
+        var finding = await OnlyCorruptRecordAsync(store, credential);
+
+        Assert.AreEqual($"Snapshot object '{key}' failed authentication.", finding.Detail);
+    }
+
+    [TestMethod]
+    public async Task ForensicRebuild_ASnapshotThatIsNoRecord_IsAFindingSayingWhy()
+    {
+        var (_, _, keys, credential, store) = await PublishAsync();
+        using var _keys = keys;
+        using var _credential = credential;
+        var (key, path) = await OnlySnapshotAsync(store);
+        byte[] garbage = [.. "not a record"u8];
+        await File.WriteAllBytesAsync(path, garbage);
+        var why = Assert.ThrowsExactly<Repository.Format.Records.RecordFormatException>(
+            () => Repository.Format.Records.StandaloneRecordFraming.Parse(garbage)).Message;
+
+        var finding = await OnlyCorruptRecordAsync(store, credential);
+
+        Assert.AreEqual($"Snapshot object '{key}': {why}", finding.Detail);
+    }
+
+    private async Task<(string Key, string Path)> OnlySnapshotAsync(Storage.Local.LocalFileSystemObjectStore store)
+    {
+        var keys = new List<string>();
+        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, CancellationToken.None))
+        {
+            keys.Add(entry.Key.Value);
+        }
+
+        var key = Assert.ContainsSingle(keys);
+        return (key, Path.Combine(StoreRoot, key.Replace('/', Path.DirectorySeparatorChar)));
+    }
+
+    private async Task<DamageFinding> OnlyCorruptRecordAsync(
+        Storage.Local.LocalFileSystemObjectStore store, RepositoryWriteCredential credential)
+    {
+        using var rebuilder = new ForensicRebuilder(store, Repo, credential);
+        using var catalogue = Catalogue.Open(Path.Combine(SpoolDirectory, "snapshot.db"), Repo);
+        var report = await rebuilder.RebuildAsync(catalogue, new ForensicTarget.Everything(), CancellationToken.None);
+        return Assert.ContainsSingle(report.Findings.Where(finding => finding.Kind == DamageKind.CorruptRecord));
     }
 
     [TestMethod]

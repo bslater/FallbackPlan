@@ -272,7 +272,7 @@ public sealed class ForensicResumeTests : ArchiveTestHarness
         using var catalogue = Open("unreadable");
         var report = await RebuildAsync(garbling, credential, catalogue);
 
-        Assert.ContainsSingle(finding => finding.Detail.Contains(folder.ToString(), StringComparison.Ordinal), catalogue.Findings());
+        Assert.ContainsSingle(finding => finding.Detail == $"The tree manifest {folder} is not present in any metadata blob.", catalogue.Findings());
         Assert.AreEqual(catalogue.Findings().Count, report.FindingsRecorded);
     }
 
