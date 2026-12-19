@@ -1412,4 +1412,19 @@ internal static class Strings
     /// </summary>
     internal static string FormatRecordAad_FormatBindsOrdinal(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RecordAad_FormatBindsOrdinal, arg0, arg1);
+
+    /// <summary>
+    /// CBOR input violates the deterministic encoding profile.
+    /// </summary>
+    internal static string CborFormatException_Default => Get(nameof(CborFormatException_Default));
+
+    /// <summary>
+    /// Stored bytes violate the compression rules of specification 10.
+    /// </summary>
+    internal static string CompressionFormatException_Default => Get(nameof(CompressionFormatException_Default));
+
+    /// <summary>
+    /// Record bytes violate the framing rules of specification 04.
+    /// </summary>
+    internal static string RecordFormatException_Default => Get(nameof(RecordFormatException_Default));
 }

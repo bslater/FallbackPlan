@@ -199,4 +199,7 @@
   <data name="SealedRecordKey_AadLength" xml:space="preserve">
     <value>A sealed record key's AAD is exactly {0} bytes.</value>
   </data>
+  <data name="BlobFormatException_Default" xml:space="preserve">
+    <value>Blob bytes violate the container rules of specification 05.</value>
+  </data>
 </root>

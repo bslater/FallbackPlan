@@ -441,4 +441,9 @@ internal static class Strings
     /// </summary>
     internal static string FormatSealedRecordKey_AadLength(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, SealedRecordKey_AadLength, arg0);
+
+    /// <summary>
+    /// Blob bytes violate the container rules of specification 05.
+    /// </summary>
+    internal static string BlobFormatException_Default => Get(nameof(BlobFormatException_Default));
 }

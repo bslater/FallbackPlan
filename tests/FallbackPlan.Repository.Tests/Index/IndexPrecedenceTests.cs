@@ -92,6 +92,10 @@ public sealed class IndexPrecedenceTests
         Assert.AreEqual(Blob(2), winner!.Entry.BlobId);
         var finding = Assert.ContainsSingle(findings);
         Assert.AreEqual(DamageKind.MissingBlob, finding.Kind);
+        Assert.AreEqual(
+            $"The winning index entry for object {deletedWinner.Entry.ObjectId} names deleted blob {Blob(1)}; "
+            + "treated as superseded (specification 07 §3 rule 3).",
+            finding.Detail);
     }
 
     [TestMethod]
