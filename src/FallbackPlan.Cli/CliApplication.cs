@@ -3957,11 +3957,12 @@ public static class CliApplication
     /// `verified` is allowed to take (10 §1.2) — or nothing when no pass has
     /// ever proven bytes at a destination.
     /// </summary>
-    private static string DescribeVerification(FallbackPlan.Domain.Status.VerificationDetail? verification) =>
+    internal static string DescribeVerification(FallbackPlan.Domain.Status.VerificationDetail? verification) =>
         verification is { } detail
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"  verified: {detail.Coverage:P0} of objects at {DateTimeOffset.FromUnixTimeMilliseconds((long)detail.VerifiedAtUnixMilliseconds):yyyy-MM-dd HH:mm}")
+            ? Strings.FormatCliApplication_StatusVerified(
+                detail.Coverage.ToString("P0", CultureInfo.InvariantCulture),
+                DateTimeOffset.FromUnixTimeMilliseconds((long)detail.VerifiedAtUnixMilliseconds)
+                    .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
             : string.Empty;
 
     /// <summary>
@@ -4007,13 +4008,13 @@ public static class CliApplication
         {
             // A pre-1.116 service sends no mark, and its limit opens in English.
             qualifiers.Add((row.DrillContentSealed ?? limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal))
-                ? "as far as the sealed content"
-                : "with a limit");
+                ? Strings.CliApplication_DrillAsFarAsSealed
+                : Strings.CliApplication_DrillWithLimit);
         }
 
         if (row.DrillReadBytes is { } read)
         {
-            qualifiers.Add(string.Create(CultureInfo.InvariantCulture, $"read {read} bytes"));
+            qualifiers.Add(Strings.FormatCliApplication_DrillRead(OperationGateway.Count(read)));
         }
 
         return qualifiers.Count == 0 ? token : $"{token} ({string.Join(", ", qualifiers)})";
@@ -4073,23 +4074,33 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(row);
         if (row.FilesTotal is not { } total)
         {
-            return "nothing backed up yet";
+            return Strings.CliApplication_FilesNothingBackedUp;
         }
 
         if (row.FilesHeld is not { } held)
         {
-            return "not counted yet";
+            return Strings.CliApplication_FilesNotCounted;
         }
 
-        var files = total == 1 ? "file" : "files";
+        var of = total.ToString("N0", CultureInfo.InvariantCulture);
+        var one = total == 1;
         if (held < total)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{total - held:N0} of {total:N0} {files} not backed up");
+            var missing = (total - held).ToString("N0", CultureInfo.InvariantCulture);
+            return one
+                ? Strings.FormatCliApplication_FileNotBackedUp(missing, of)
+                : Strings.FormatCliApplication_FilesNotBackedUp(missing, of);
         }
 
-        return row.HoldsNewest
-            ? string.Create(CultureInfo.InvariantCulture, $"all {total:N0} {files} backed up")
-            : string.Create(CultureInfo.InvariantCulture, $"{held:N0} of {total:N0} {files} held, not yet the backup whole");
+        if (row.HoldsNewest)
+        {
+            return one ? Strings.FormatCliApplication_FileAllBackedUp(of) : Strings.FormatCliApplication_FilesAllBackedUp(of);
+        }
+
+        var whole = held.ToString("N0", CultureInfo.InvariantCulture);
+        return one
+            ? Strings.FormatCliApplication_FileHeldNotWhole(whole, of)
+            : Strings.FormatCliApplication_FilesHeldNotWhole(whole, of);
     }
 
     /// <summary>
@@ -4100,7 +4111,7 @@ public static class CliApplication
     internal static string? DescribeDrillLimit(DestinationStatusDescriptor row)
     {
         ThrowHelper.ThrowIfNull(row);
-        return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? $"drill limit: {limit}" : null;
+        return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? Strings.FormatCliApplication_DrillLimit(limit) : null;
     }
 
     /// <summary>
@@ -4115,7 +4126,7 @@ public static class CliApplication
     internal static string? DescribeDrillFailure(DestinationStatusDescriptor row)
     {
         ThrowHelper.ThrowIfNull(row);
-        return row is { DrilledAt: not null, DrillFailure: { } failure } ? $"drill failed: {failure}" : null;
+        return row is { DrilledAt: not null, DrillFailure: { } failure } ? Strings.FormatCliApplication_DrillFailed(failure) : null;
     }
 
     // The specification's own vocabulary (06 §6), not a friendlier

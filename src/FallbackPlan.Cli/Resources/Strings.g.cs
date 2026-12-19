@@ -3400,4 +3400,134 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_SnapshotFailedAuthentication(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotFailedAuthentication, arg0);
+
+    /// <summary>
+    /// verified: {0} of objects at {1}
+    /// </summary>
+    private static string CliApplication_StatusVerified => Get(nameof(CliApplication_StatusVerified));
+
+    /// <summary>
+    /// verified: {0} of objects at {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusVerified(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusVerified, arg0, arg1);
+
+    /// <summary>
+    /// as far as the sealed content
+    /// </summary>
+    internal static string CliApplication_DrillAsFarAsSealed => Get(nameof(CliApplication_DrillAsFarAsSealed));
+
+    /// <summary>
+    /// with a limit
+    /// </summary>
+    internal static string CliApplication_DrillWithLimit => Get(nameof(CliApplication_DrillWithLimit));
+
+    /// <summary>
+    /// read {0} bytes
+    /// </summary>
+    private static string CliApplication_DrillRead => Get(nameof(CliApplication_DrillRead));
+
+    /// <summary>
+    /// read {0} bytes
+    /// </summary>
+    internal static string FormatCliApplication_DrillRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillRead, arg0);
+
+    /// <summary>
+    /// nothing backed up yet
+    /// </summary>
+    internal static string CliApplication_FilesNothingBackedUp => Get(nameof(CliApplication_FilesNothingBackedUp));
+
+    /// <summary>
+    /// not counted yet
+    /// </summary>
+    internal static string CliApplication_FilesNotCounted => Get(nameof(CliApplication_FilesNotCounted));
+
+    /// <summary>
+    /// {0} of {1} file not backed up
+    /// </summary>
+    private static string CliApplication_FileNotBackedUp => Get(nameof(CliApplication_FileNotBackedUp));
+
+    /// <summary>
+    /// {0} of {1} file not backed up
+    /// </summary>
+    internal static string FormatCliApplication_FileNotBackedUp(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileNotBackedUp, arg0, arg1);
+
+    /// <summary>
+    /// {0} of {1} files not backed up
+    /// </summary>
+    private static string CliApplication_FilesNotBackedUp => Get(nameof(CliApplication_FilesNotBackedUp));
+
+    /// <summary>
+    /// {0} of {1} files not backed up
+    /// </summary>
+    internal static string FormatCliApplication_FilesNotBackedUp(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesNotBackedUp, arg0, arg1);
+
+    /// <summary>
+    /// all {0} file backed up
+    /// </summary>
+    private static string CliApplication_FileAllBackedUp => Get(nameof(CliApplication_FileAllBackedUp));
+
+    /// <summary>
+    /// all {0} file backed up
+    /// </summary>
+    internal static string FormatCliApplication_FileAllBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileAllBackedUp, arg0);
+
+    /// <summary>
+    /// all {0} files backed up
+    /// </summary>
+    private static string CliApplication_FilesAllBackedUp => Get(nameof(CliApplication_FilesAllBackedUp));
+
+    /// <summary>
+    /// all {0} files backed up
+    /// </summary>
+    internal static string FormatCliApplication_FilesAllBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesAllBackedUp, arg0);
+
+    /// <summary>
+    /// {0} of {1} file held, not yet the backup whole
+    /// </summary>
+    private static string CliApplication_FileHeldNotWhole => Get(nameof(CliApplication_FileHeldNotWhole));
+
+    /// <summary>
+    /// {0} of {1} file held, not yet the backup whole
+    /// </summary>
+    internal static string FormatCliApplication_FileHeldNotWhole(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileHeldNotWhole, arg0, arg1);
+
+    /// <summary>
+    /// {0} of {1} files held, not yet the backup whole
+    /// </summary>
+    private static string CliApplication_FilesHeldNotWhole => Get(nameof(CliApplication_FilesHeldNotWhole));
+
+    /// <summary>
+    /// {0} of {1} files held, not yet the backup whole
+    /// </summary>
+    internal static string FormatCliApplication_FilesHeldNotWhole(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesHeldNotWhole, arg0, arg1);
+
+    /// <summary>
+    /// drill limit: {0}
+    /// </summary>
+    private static string CliApplication_DrillLimit => Get(nameof(CliApplication_DrillLimit));
+
+    /// <summary>
+    /// drill limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_DrillLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillLimit, arg0);
+
+    /// <summary>
+    /// drill failed: {0}
+    /// </summary>
+    private static string CliApplication_DrillFailed => Get(nameof(CliApplication_DrillFailed));
+
+    /// <summary>
+    /// drill failed: {0}
+    /// </summary>
+    internal static string FormatCliApplication_DrillFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillFailed, arg0);
 }

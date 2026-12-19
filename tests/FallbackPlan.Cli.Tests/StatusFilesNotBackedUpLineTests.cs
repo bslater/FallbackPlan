@@ -58,6 +58,18 @@ public sealed class StatusFilesNotBackedUpLineTests
             CliApplication.DescribeFilesNotBackedUp(Row(held: 0, total: 1, whole: false)));
 
     [TestMethod]
+    public void ABackupOfOneFileHeldWhole_SaysFile() =>
+        Assert.AreEqual(
+            "all 1 file backed up",
+            CliApplication.DescribeFilesNotBackedUp(Row(held: 1, total: 1, whole: true)));
+
+    [TestMethod]
+    public void ABackupOfOneFileHeldButNotWhole_SaysFile() =>
+        Assert.AreEqual(
+            "1 of 1 file held, not yet the backup whole",
+            CliApplication.DescribeFilesNotBackedUp(Row(held: 1, total: 1, whole: false)));
+
+    [TestMethod]
     public void TheLine_IsPrintedUnderTheDestinationsRow()
     {
         using var output = new StringWriter();

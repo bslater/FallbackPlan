@@ -1186,4 +1186,46 @@
   <data name="CliApplication_SnapshotFailedAuthentication" xml:space="preserve">
     <value>warning: {0} failed authentication — skipped.</value>
   </data>
+  <data name="CliApplication_StatusVerified" xml:space="preserve">
+    <value>  verified: {0} of objects at {1}</value>
+  </data>
+  <data name="CliApplication_DrillAsFarAsSealed" xml:space="preserve">
+    <value>as far as the sealed content</value>
+  </data>
+  <data name="CliApplication_DrillWithLimit" xml:space="preserve">
+    <value>with a limit</value>
+  </data>
+  <data name="CliApplication_DrillRead" xml:space="preserve">
+    <value>read {0} bytes</value>
+  </data>
+  <data name="CliApplication_FilesNothingBackedUp" xml:space="preserve">
+    <value>nothing backed up yet</value>
+  </data>
+  <data name="CliApplication_FilesNotCounted" xml:space="preserve">
+    <value>not counted yet</value>
+  </data>
+  <data name="CliApplication_FileNotBackedUp" xml:space="preserve">
+    <value>{0} of {1} file not backed up</value>
+  </data>
+  <data name="CliApplication_FilesNotBackedUp" xml:space="preserve">
+    <value>{0} of {1} files not backed up</value>
+  </data>
+  <data name="CliApplication_FileAllBackedUp" xml:space="preserve">
+    <value>all {0} file backed up</value>
+  </data>
+  <data name="CliApplication_FilesAllBackedUp" xml:space="preserve">
+    <value>all {0} files backed up</value>
+  </data>
+  <data name="CliApplication_FileHeldNotWhole" xml:space="preserve">
+    <value>{0} of {1} file held, not yet the backup whole</value>
+  </data>
+  <data name="CliApplication_FilesHeldNotWhole" xml:space="preserve">
+    <value>{0} of {1} files held, not yet the backup whole</value>
+  </data>
+  <data name="CliApplication_DrillLimit" xml:space="preserve">
+    <value>drill limit: {0}</value>
+  </data>
+  <data name="CliApplication_DrillFailed" xml:space="preserve">
+    <value>drill failed: {0}</value>
+  </data>
 </root>

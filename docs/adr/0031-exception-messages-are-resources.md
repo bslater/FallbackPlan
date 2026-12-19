@@ -2870,6 +2870,48 @@ The rebuild's line said whether its target was satisfied with the code's own wor
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 93 literals.
+
+  > **Done for a destination row's lines 2026-12** ([Amendment 88](#amendment-88-2026-12--a-destination-rows-verification-drill-and-files-lines-are-resources)): a destination row's verification, drill and files lines are resources, 11 of the 93, and 82 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 88 (2026-12) — a destination row's verification, drill and files lines are resources
+
+**What was found.** Of the 93 literals [Amendment 87](#amendment-87-2026-12--what-the-verbs-that-work-in-this-process-say-of-what-they-did-is-resources-and-a-rebuilds-target-is-said-satisfied-in-words) left owed, 34 are in `Cli/CliApplication`. Eleven of them are what the status matrix says beside and under a destination's row and a set's line:
+
+- **A verification claim**: the coverage a pass proved and when.
+- **A drill's qualifiers**: a pass that went as far as sealed content, one with a limit, and what it read.
+- **The lines under a destination's row**: how many of the newest backup's files it does not hold, or that all are backed up, held but not yet whole, not counted yet, or that nothing is backed up yet; and a passed drill's limit or a failed drill's reason, each after its own label.
+
+The files' line chose "file" or "files" by the count and put the word into the line, so a translation could not agree its own words with the number.
+
+**Decision.** Each line and each qualifier becomes a resource, with the coverage, the time, the counts and the drill's own words as placeholders. One file and several files are sentences of their own, for each of the three counts, by [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules. The counts keep the invariant culture's grouping, formatted in the code before they fill their holes. A drill's status token, such as `drill:ok@2026-12-06`, holds no words and stays in the code.
+
+**What moved.** Eleven literals became 14 entries in the command line's resx. The resx went from 377 to 391: 2 681 in all. A person reads no change. The verification claim's writer becomes internal, so a test can read it. `ArchitectureTests/CliWordsTests` owes 23 in `Cli/CliApplication` where it owed 34: 82 literals in five files in all.
+
+- **Each line is read whole.**
+  - The new `Cli.Tests/StatusVerificationClaimTests` reads a claim and the absence of one.
+  - `Cli.Tests/StatusFilesNotBackedUpLineTests` adds one file held whole and one file held but not whole to the counts it read.
+  - `Cli.Tests/StatusDrillTokenTests`, `Cli.Tests/StatusDrillLimitTests` and `Cli.Tests/StatusDrillFailureTests` already read the qualifiers, the limit and the failure whole.
+  - Each passed against the old words. The claim's test first failed to compile, since its writer was private.
+- **No line is read only by the words test.** The words test's red was the 11 literals counted where none should be.
+
+  Eleven mutants put back a fault each:
+  - a verification claim with its words changed, or said without its time;
+  - a drill sealed short said to have a limit;
+  - a drill's read counted as none;
+  - one file said in the plural;
+  - the files not backed up counted as the whole;
+  - a backup held whole said not to be;
+  - an uncounted destination said to hold nothing backed up;
+  - a drill's limit said as its failure;
+  - a drill's failure with its words changed;
+  - a row's line written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 82 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2965,3 +3007,4 @@ The rebuild's line said whether its target was satisfied with the code's own wor
 | 2026-12 | Accepted | Amendment 85: what a diagnostics export says, the status matrix's background lines and a dropped log page's warning are resources, held by `Hosts.Tests/DiagnosticBundleTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/LogsVerbTests`; 2 630 messages; `ArchitectureTests/CliWordsTests` owes 57 in `Cli/CliApplication`, 116 in all |
 | 2026-12 | Accepted | Amendment 86: what a job's report, its changes and its failures say is resources, held by `Hosts.Tests/JobsVerbServiceTests`; 2 651 messages; `ArchitectureTests/CliWordsTests` owes 46 in `Cli/CliApplication`, 105 in all |
 | 2026-12 | Accepted | Amendment 87: what the verbs that work in this process say of what they did is resources, and a rebuild's target is said satisfied in words, held by `Cli.Tests/DirectVerbSentencesTests` and `Cli.Tests/CommandTests`; 2 667 messages; `ArchitectureTests/CliWordsTests` owes 34 in `Cli/CliApplication`, 93 in all |
+| 2026-12 | Accepted | Amendment 88: a destination row's verification, drill and files lines are resources, held by `Cli.Tests/StatusVerificationClaimTests` and `Cli.Tests/StatusFilesNotBackedUpLineTests`; 2 681 messages; `ArchitectureTests/CliWordsTests` owes 23 in `Cli/CliApplication`, 82 in all |
