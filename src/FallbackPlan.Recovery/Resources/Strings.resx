@@ -157,4 +157,40 @@
   <data name="RecoverySession_SpoolStays" xml:space="preserve">
     <value>its spool {0} stays beside it: {1}</value>
   </data>
+  <data name="RecoveryHost_IncludePathsWithoutBundle" xml:space="preserve">
+    <value>error: --include-paths changes only a diagnostic bundle — name one with --diagnostic-bundle &lt;file&gt;.</value>
+  </data>
+  <data name="RecoveryHost_BundleNeedsFile" xml:space="preserve">
+    <value>error: --diagnostic-bundle needs the file to write.</value>
+  </data>
+  <data name="RecoveryHost_BundleExists" xml:space="preserve">
+    <value>error: '{0}' already exists — a diagnostic bundle is never written over a file that is already there.</value>
+  </data>
+  <data name="RecoveryHost_FormatUpgraded" xml:space="preserve">
+    <value>{0} (created at {1})</value>
+  </data>
+  <data name="RecoveryHost_DerivationReproduced" xml:space="preserve">
+    <value>derivation     reproduced — this passphrase opens this archive, and every other archive this installation wrote</value>
+  </data>
+  <data name="RecoveryHost_BlobsReadable" xml:space="preserve">
+    <value>blobs          {0} readable</value>
+  </data>
+  <data name="RecoveryHost_SignatureNotVerified" xml:space="preserve">
+    <value>warning: this snapshot's signature does NOT verify — a security finding (06 §6.1); restoring anyway because recovery is the last line of defence.</value>
+  </data>
+  <data name="RecoveryHost_Restored" xml:space="preserve">
+    <value>restored {0} file(s), {1} failed, {2} skipped, to {3}</value>
+  </data>
+  <data name="RecoveryHost_PassphraseRefused" xml:space="preserve">
+    <value>error: the passphrase does not reproduce this archive's keys — wrong passphrase, or an archive another installation wrote.</value>
+  </data>
+  <data name="RecoveryHost_BundleWrittenWithPaths" xml:space="preserve">
+    <value>wrote diagnostic bundle {0} ({1} bytes); paths included.</value>
+  </data>
+  <data name="RecoveryHost_BundleWrittenWithoutPaths" xml:space="preserve">
+    <value>wrote diagnostic bundle {0} ({1} bytes); paths left out.</value>
+  </data>
+  <data name="RecoveryHost_BundleNotWritten" xml:space="preserve">
+    <value>error: the diagnostic bundle was not written: {0}</value>
+  </data>
 </root>

@@ -19,7 +19,8 @@ namespace FallbackPlan.ArchitectureTests;
 /// <see cref="DomainWordsTests"/> names the domain project's. The count is
 /// exact: one that rises fails, one that falls is stated anew, and a file
 /// that holds none leaves the list. A logger message's template is the log's,
-/// as a log call's arguments are.
+/// as a log call's arguments are, and the verbs' help, in a file of its own,
+/// is set aside as the agent's is.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -28,7 +29,11 @@ public sealed class RecoveryWordsTests
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
         ["RecoveryBundle.cs"] = 23,
-        ["RecoveryHost.cs"] = 14,
+    };
+
+    private static readonly Dictionary<string, string> SetAside = new(StringComparer.Ordinal)
+    {
+        ["RecoveryUsage.cs"] = "the verbs' help, which ADR-0031 leaves aside",
     };
 
     [TestMethod]
@@ -48,6 +53,11 @@ public sealed class RecoveryWordsTests
 
             var name = Path.GetFileName(relative);
             files.Add(name);
+            if (SetAside.ContainsKey(name))
+            {
+                continue;
+            }
+
             var (read, lines) = MessageSites.ReadWords(source);
             literals += read;
             if (Owed.TryGetValue(name, out var owed))
@@ -74,7 +84,7 @@ public sealed class RecoveryWordsTests
         Assert.IsGreaterThan(50, literals, "the scan read too few of the recovery project's literals to say anything");
 
         findings.AddRange(
-            Owed.Keys
+            Owed.Keys.Concat(SetAside.Keys)
                 .Where(name => !files.Contains(name, StringComparer.Ordinal))
                 .Select(name => $"{name} is named but is not one of the recovery project's files"));
         if (worded.Count > 0)

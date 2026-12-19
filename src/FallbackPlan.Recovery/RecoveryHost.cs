@@ -42,34 +42,7 @@ public static class RecoveryHost
 
         if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
         {
-            output.WriteLine("""
-                FallbackPlan standalone recovery tool
-
-                usage:
-                  fallbackplan-recover open      --repo <path> --passphrase-env <VAR>
-                  fallbackplan-recover snapshots --repo <path> --passphrase-env <VAR>
-                                                 (newest first)
-                  fallbackplan-recover restore   --repo <path> --passphrase-env <VAR>
-                                                 --snapshot <hex> --output <dir>
-
-                The passphrase is the whole credential: the archive's own descriptor
-                carries everything else the derivation needs, so one passphrase opens
-                every archive it wrote, wherever that archive is now — a destination
-                folder, a drive, or a replica copied back from a peer.
-
-                Every verb accepts --log-level <trace|debug|information|warning|
-                error|critical|none>, which also reads FALLBACKPLAN_LOG_LEVEL. Logs
-                go to standard error and nowhere else — this tool writes no file it
-                was not asked to write (ADR-0043 §6).
-
-                Every verb also accepts --diagnostic-bundle <file>, which writes one
-                zip describing the run, however it ended: what the archive said, how
-                far the run got and why it stopped, for whoever is helping. It holds
-                no passphrase, key or salt, shortens identifiers and turns paths into
-                short digests; add --include-paths to keep paths as they are, which
-                the tool says before it starts. It never writes over a file that is
-                already there.
-                """);
+            output.WriteLine(RecoveryUsage.Text);
             return 0;
         }
 
@@ -100,14 +73,14 @@ public static class RecoveryHost
         if (includePaths && bundle is null)
         {
             error.WriteLine(
-                "error: --include-paths changes only a diagnostic bundle — name one with --diagnostic-bundle <file>.");
+                Strings.RecoveryHost_IncludePathsWithoutBundle);
             return 1;
         }
 
         if (args.Contains("--diagnostic-bundle", StringComparer.Ordinal)
             && (bundle is null || bundle.StartsWith("--", StringComparison.Ordinal)))
         {
-            error.WriteLine("error: --diagnostic-bundle needs the file to write.");
+            error.WriteLine(Strings.RecoveryHost_BundleNeedsFile);
             return 1;
         }
 
@@ -116,7 +89,7 @@ public static class RecoveryHost
             if (File.Exists(bundle) || Directory.Exists(bundle))
             {
                 error.WriteLine(
-                    $"error: '{bundle}' already exists — a diagnostic bundle is never written over a file that is already there.");
+                    Strings.FormatRecoveryHost_BundleExists(bundle));
                 return 1;
             }
 
@@ -214,17 +187,15 @@ public static class RecoveryHost
                     // upgrade record has moved the two apart (11 §5.1).
                     var version = session.EffectiveFormatVersion == session.FormatVersion
                         ? string.Create(CultureInfo.InvariantCulture, $"{session.FormatVersion}")
-                        : string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"{session.EffectiveFormatVersion} (created at {session.FormatVersion})");
+                        : Strings.FormatRecoveryHost_FormatUpgraded(
+                            session.EffectiveFormatVersion.ToString(CultureInfo.InvariantCulture),
+                            session.FormatVersion.ToString(CultureInfo.InvariantCulture));
                     output.WriteLine($"format         {version}");
-                    output.WriteLine(
-                        "derivation     reproduced — this passphrase opens this archive, and every other "
-                        + "archive this installation wrote");
+                    output.WriteLine(Strings.RecoveryHost_DerivationReproduced);
                     run.Stage = RecoveryStage.Blobs;
                     var (blobs, notes) = await session.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
                     run.Loaded(blobs, notes);
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"blobs          {blobs} readable"));
+                    output.WriteLine(Strings.FormatRecoveryHost_BlobsReadable(blobs.ToString(CultureInfo.InvariantCulture)));
                     foreach (var note in notes)
                     {
                         output.WriteLine($"note           {note}");
@@ -278,7 +249,7 @@ public static class RecoveryHost
 
                     if (!snapshot.SignatureVerified)
                     {
-                        error.WriteLine("warning: this snapshot's signature does NOT verify — a security finding (06 §6.1); restoring anyway because recovery is the last line of defence.");
+                        error.WriteLine(Strings.RecoveryHost_SignatureNotVerified);
                     }
 
                     run.Stage = RecoveryStage.Restore;
@@ -301,8 +272,11 @@ public static class RecoveryHost
                     }
 
                     Log.RecoveryComplete(log, report.Restored, report.Failed, report.Skipped);
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"restored {report.Restored} file(s), {report.Failed} failed, {report.Skipped} skipped, to {destination}"));
+                    output.WriteLine(Strings.FormatRecoveryHost_Restored(
+                        report.Restored.ToString(CultureInfo.InvariantCulture),
+                        report.Failed.ToString(CultureInfo.InvariantCulture),
+                        report.Skipped.ToString(CultureInfo.InvariantCulture),
+                        destination));
                     return report.Failed == 0 ? 0 : 2;
                 }
 
@@ -321,9 +295,7 @@ public static class RecoveryHost
         {
             run.Fail(exception);
             Log.PassphraseRefused(log);
-            error.WriteLine(
-                "error: the passphrase does not reproduce this archive's keys — wrong passphrase, or an archive "
-                + "another installation wrote.");
+            error.WriteLine(Strings.RecoveryHost_PassphraseRefused);
             return 1;
         }
         catch (FormatException exception)
@@ -358,14 +330,15 @@ public static class RecoveryHost
                 file.Write(bytes);
             }
 
-            error.WriteLine(string.Create(
-                CultureInfo.InvariantCulture,
-                $"wrote diagnostic bundle {path} ({bytes.Length} bytes); paths {(run.IncludePaths ? "included" : "left out")}."));
+            var size = bytes.Length.ToString(CultureInfo.InvariantCulture);
+            error.WriteLine(run.IncludePaths
+                ? Strings.FormatRecoveryHost_BundleWrittenWithPaths(path, size)
+                : Strings.FormatRecoveryHost_BundleWrittenWithoutPaths(path, size));
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            error.WriteLine($"error: the diagnostic bundle was not written: {exception.Message}");
+            error.WriteLine(Strings.FormatRecoveryHost_BundleNotWritten(exception.Message));
             return false;
         }
     }

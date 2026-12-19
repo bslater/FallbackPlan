@@ -341,4 +341,106 @@ internal static class Strings
     /// </summary>
     internal static string FormatRecoverySession_SpoolStays(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RecoverySession_SpoolStays, arg0, arg1);
+
+    /// <summary>
+    /// error: --include-paths changes only a diagnostic bundle — name one with --diagnostic-bundle &lt;file&gt;.
+    /// </summary>
+    internal static string RecoveryHost_IncludePathsWithoutBundle => Get(nameof(RecoveryHost_IncludePathsWithoutBundle));
+
+    /// <summary>
+    /// error: --diagnostic-bundle needs the file to write.
+    /// </summary>
+    internal static string RecoveryHost_BundleNeedsFile => Get(nameof(RecoveryHost_BundleNeedsFile));
+
+    /// <summary>
+    /// error: '{0}' already exists — a diagnostic bundle is never written over a file that is already there.
+    /// </summary>
+    private static string RecoveryHost_BundleExists => Get(nameof(RecoveryHost_BundleExists));
+
+    /// <summary>
+    /// error: '{0}' already exists — a diagnostic bundle is never written over a file that is already there.
+    /// </summary>
+    internal static string FormatRecoveryHost_BundleExists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_BundleExists, arg0);
+
+    /// <summary>
+    /// {0} (created at {1})
+    /// </summary>
+    private static string RecoveryHost_FormatUpgraded => Get(nameof(RecoveryHost_FormatUpgraded));
+
+    /// <summary>
+    /// {0} (created at {1})
+    /// </summary>
+    internal static string FormatRecoveryHost_FormatUpgraded(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_FormatUpgraded, arg0, arg1);
+
+    /// <summary>
+    /// derivation reproduced — this passphrase opens this archive, and every other archive this installation wrote
+    /// </summary>
+    internal static string RecoveryHost_DerivationReproduced => Get(nameof(RecoveryHost_DerivationReproduced));
+
+    /// <summary>
+    /// blobs {0} readable
+    /// </summary>
+    private static string RecoveryHost_BlobsReadable => Get(nameof(RecoveryHost_BlobsReadable));
+
+    /// <summary>
+    /// blobs {0} readable
+    /// </summary>
+    internal static string FormatRecoveryHost_BlobsReadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_BlobsReadable, arg0);
+
+    /// <summary>
+    /// warning: this snapshot's signature does NOT verify — a security finding (06 §6.1); restoring anyway because recovery is the last line of defence.
+    /// </summary>
+    internal static string RecoveryHost_SignatureNotVerified => Get(nameof(RecoveryHost_SignatureNotVerified));
+
+    /// <summary>
+    /// restored {0} file(s), {1} failed, {2} skipped, to {3}
+    /// </summary>
+    private static string RecoveryHost_Restored => Get(nameof(RecoveryHost_Restored));
+
+    /// <summary>
+    /// restored {0} file(s), {1} failed, {2} skipped, to {3}
+    /// </summary>
+    internal static string FormatRecoveryHost_Restored(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_Restored, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// error: the passphrase does not reproduce this archive's keys — wrong passphrase, or an archive another installation wrote.
+    /// </summary>
+    internal static string RecoveryHost_PassphraseRefused => Get(nameof(RecoveryHost_PassphraseRefused));
+
+    /// <summary>
+    /// wrote diagnostic bundle {0} ({1} bytes); paths included.
+    /// </summary>
+    private static string RecoveryHost_BundleWrittenWithPaths => Get(nameof(RecoveryHost_BundleWrittenWithPaths));
+
+    /// <summary>
+    /// wrote diagnostic bundle {0} ({1} bytes); paths included.
+    /// </summary>
+    internal static string FormatRecoveryHost_BundleWrittenWithPaths(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_BundleWrittenWithPaths, arg0, arg1);
+
+    /// <summary>
+    /// wrote diagnostic bundle {0} ({1} bytes); paths left out.
+    /// </summary>
+    private static string RecoveryHost_BundleWrittenWithoutPaths => Get(nameof(RecoveryHost_BundleWrittenWithoutPaths));
+
+    /// <summary>
+    /// wrote diagnostic bundle {0} ({1} bytes); paths left out.
+    /// </summary>
+    internal static string FormatRecoveryHost_BundleWrittenWithoutPaths(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_BundleWrittenWithoutPaths, arg0, arg1);
+
+    /// <summary>
+    /// error: the diagnostic bundle was not written: {0}
+    /// </summary>
+    private static string RecoveryHost_BundleNotWritten => Get(nameof(RecoveryHost_BundleNotWritten));
+
+    /// <summary>
+    /// error: the diagnostic bundle was not written: {0}
+    /// </summary>
+    internal static string FormatRecoveryHost_BundleNotWritten(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryHost_BundleNotWritten, arg0);
 }
