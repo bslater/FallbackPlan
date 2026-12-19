@@ -25,7 +25,7 @@ public sealed class CliWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["CliApplication.cs"] = 149,
+        ["CliApplication.cs"] = 148,
         ["DirectRestorePartsReport.cs"] = 18,
         ["OperationGateway.cs"] = 45,
         ["RestorePlanReport.cs"] = 28,

@@ -23,7 +23,7 @@ internal static class GrantedSources
     /// </summary>
     /// <param name="client">The service.</param>
     /// <param name="passphraseEnvironmentVariable">The variable naming the passphrase; null when none was named.</param>
-    /// <param name="what">What was asked, as a sentence's subject, for the refusals.</param>
+    /// <param name="ask">What was asked, for the refusal when no passphrase is named.</param>
     /// <param name="wanted">Which sets may answer, in the service's order.</param>
     /// <param name="cancellationToken">Cancels the open.</param>
     /// <returns>The opened source.</returns>
@@ -31,13 +31,13 @@ internal static class GrantedSources
     public static async ValueTask<RestoreSourceOpenedResult> OpenAsync(
         IFallbackPlanClient client,
         string? passphraseEnvironmentVariable,
-        string what,
+        PassphraseAsk ask,
         Func<BackupSetDescriptor, bool> wanted,
         CancellationToken cancellationToken)
     {
         var opened = await OpenFirstAsync(
-            client, passphraseEnvironmentVariable, what, wanted, _ => true, cancellationToken).ConfigureAwait(false);
-        return opened ?? throw new CliFailureException(Strings.FormatGrantedSources_NoBackupSetAnswers(what));
+            client, passphraseEnvironmentVariable, ask, wanted, _ => true, cancellationToken).ConfigureAwait(false);
+        return opened ?? throw new CliFailureException(Strings.GrantedSources_NoBackupSetAnswers);
     }
 
     /// <summary>
@@ -48,7 +48,7 @@ internal static class GrantedSources
     /// </summary>
     /// <param name="client">The service.</param>
     /// <param name="passphraseEnvironmentVariable">The variable naming the passphrase; null when none was named.</param>
-    /// <param name="what">What was asked, as a sentence's subject, for the refusals.</param>
+    /// <param name="ask">What was asked, for the refusal when no passphrase is named.</param>
     /// <param name="snapshotId">The snapshot, hex.</param>
     /// <param name="destination">
     /// The destination whose copy to open, as the console's source step opens
@@ -63,13 +63,13 @@ internal static class GrantedSources
     public static async ValueTask<RestoreSourceOpenedResult> OpenHoldingAsync(
         IFallbackPlanClient client,
         string? passphraseEnvironmentVariable,
-        string what,
+        PassphraseAsk ask,
         string snapshotId,
         string? destination,
         CancellationToken cancellationToken)
     {
         var opened = await OpenFirstAsync(
-            client, passphraseEnvironmentVariable, what, _ => true,
+            client, passphraseEnvironmentVariable, ask, _ => true,
             source => source.Snapshots.Any(
                 candidate => string.Equals(candidate.SnapshotId, snapshotId, StringComparison.OrdinalIgnoreCase)),
             cancellationToken, destination).ConfigureAwait(false);
@@ -93,10 +93,33 @@ internal static class GrantedSources
         }
     }
 
+    /// <summary>What the command line says when <paramref name="ask"/> is made with no passphrase named.</summary>
+    /// <param name="ask">What was asked.</param>
+    /// <returns>A sentence saying what the ask names, then how to name the passphrase.</returns>
+    internal static string NeedsPassphrase(PassphraseAsk ask) => ask switch
+    {
+        PassphraseAsk.Restore => Strings.GrantedSources_RestoreNeedsPassphrase,
+        PassphraseAsk.RestorePlan => Strings.GrantedSources_RestorePlanNeedsPassphrase,
+        PassphraseAsk.NoticeFiles => Strings.GrantedSources_NoticeFilesNeedPassphrase,
+        PassphraseAsk.Comparison => Strings.GrantedSources_ComparisonNeedsPassphrase,
+        PassphraseAsk.RunChanges => Strings.GrantedSources_RunChangesNeedPassphrase,
+        PassphraseAsk.RunFailures => Strings.GrantedSources_RunFailuresNeedPassphrase,
+        PassphraseAsk.SnapshotListing => Strings.GrantedSources_SnapshotListingNeedsPassphrase,
+        PassphraseAsk.Receipt => Strings.GrantedSources_ReceiptNeedsPassphrase,
+        _ => throw new ArgumentOutOfRangeException(nameof(ask), ask, null),
+    };
+
+    /// <summary>What the command line says when the service will not open the copy at a destination named.</summary>
+    /// <param name="destination">The destination named.</param>
+    /// <param name="reason">The service's own words for why.</param>
+    /// <returns>A sentence naming the destination, ending in the service's reason.</returns>
+    internal static string RefusedAt(string destination, string reason) =>
+        Strings.FormatGrantedSources_RefusedAtDestination(destination, reason);
+
     private static async ValueTask<RestoreSourceOpenedResult?> OpenFirstAsync(
         IFallbackPlanClient client,
         string? passphraseEnvironmentVariable,
-        string what,
+        PassphraseAsk ask,
         Func<BackupSetDescriptor, bool> wanted,
         Func<RestoreSourceOpenedResult, bool> fits,
         CancellationToken cancellationToken,
@@ -104,8 +127,7 @@ internal static class GrantedSources
     {
         if (passphraseEnvironmentVariable is null)
         {
-            throw new CliFailureException(
-                Strings.FormatGrantedSources_NamesFilesBackupHolds(what));
+            throw new CliFailureException(NeedsPassphrase(ask));
         }
 
         var description = await AskAsync<ServiceDescriptionResult>(
@@ -163,7 +185,7 @@ internal static class GrantedSources
             if (destination is not null && answer is ServiceError refused)
             {
                 throw new CliFailureException(
-                    Strings.FormatGrantedSources_RefusedAtDestination(what, destination, refused.Message));
+                    RefusedAt(destination, refused.Message));
             }
 
             if (answer is not RestoreSourceOpenedResult opened)

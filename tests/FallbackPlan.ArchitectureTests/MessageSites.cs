@@ -177,7 +177,12 @@ internal static partial class MessageSites
     [GeneratedRegex(@"\b(?:string|String)\.(?:Format|Concat|Create)\s*$")]
     private static partial Regex Assembling();
 
-    [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
+    /// <summary>
+    /// Two adjacent words, each with a lowercase vowel. The first may end in
+    /// an apostrophe and letters, as "restore's" and "won't" do, and is still
+    /// one word: a possessive or a contraction does not part it from the next.
+    /// </summary>
+    [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*(?:'[a-z]+)?\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
     private static partial Regex Words();
 
     // A LoggerMessage attribute's template is the log's text, as a log call's

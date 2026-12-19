@@ -440,7 +440,7 @@
     <value>{0} The bundle is built by the running service, so there is nothing to export until one is up.</value>
   </data>
   <data name="GrantedSources_NoBackupSetAnswers" xml:space="preserve">
-    <value>{0}: no backup set here answers to that name.</value>
+    <value>No backup set here answers to that name.</value>
   </data>
   <data name="GrantedSources_NoConfiguredSetsArchive" xml:space="preserve">
     <value>no configured set's archive holds snapshot '{0}'.</value>
@@ -448,14 +448,11 @@
   <data name="GrantedSources_DestinationHoldsNoSnapshot" xml:space="preserve">
     <value>destination '{0}' holds no snapshot '{1}' of a set the passphrase opens.</value>
   </data>
-  <data name="GrantedSources_NamesFilesBackupHolds" xml:space="preserve">
-    <value>{0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
-  </data>
   <data name="GrantedSources_ServicePublishesNoGrant" xml:space="preserve">
     <value>the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).</value>
   </data>
   <data name="GrantedSources_RefusedAtDestination" xml:space="preserve">
-    <value>{0} from '{1}': {2}</value>
+    <value>The service would not open the copy at '{0}': {1}</value>
   </data>
   <data name="GrantedSources_PassphraseDoesNotReproduce" xml:space="preserve">
     <value>the passphrase does not reproduce this installation's credential — nothing was sent.</value>
@@ -591,5 +588,29 @@
   </data>
   <data name="ServiceGateway_RefusedDescription" xml:space="preserve">
     <value>The service refused to describe itself: {0}</value>
+  </data>
+  <data name="GrantedSources_RestoreNeedsPassphrase" xml:space="preserve">
+    <value>A restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RestorePlanNeedsPassphrase" xml:space="preserve">
+    <value>Planning a restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_NoticeFilesNeedPassphrase" xml:space="preserve">
+    <value>A notice's files are named only by the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_ComparisonNeedsPassphrase" xml:space="preserve">
+    <value>A comparison names deleted files only from the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RunChangesNeedPassphrase" xml:space="preserve">
+    <value>A run's changes name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RunFailuresNeedPassphrase" xml:space="preserve">
+    <value>A run's failures name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_SnapshotListingNeedsPassphrase" xml:space="preserve">
+    <value>Listing a snapshot names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_ReceiptNeedsPassphrase" xml:space="preserve">
+    <value>A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
   </data>
 </root>

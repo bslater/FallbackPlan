@@ -2443,6 +2443,35 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 269 literals.
+
+  > **Done for a passphrase's absence 2026-12** ([Amendment 75](#amendment-75-2026-12--a-verb-asked-without-a-passphrase-says-what-it-names-in-a-sentence-of-its-own)): each ask says what it names in a sentence of its own, and the reading takes a possessive for a word; 268 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 75 (2026-12) — a verb asked without a passphrase says what it names in a sentence of its own
+
+**What was found.** [Amendment 74](#amendment-74-2026-12--a-refusal-names-the-request-the-service-refused) made each request the service refuses a sentence of its own. The command line's half of the passphrase gate, `Cli/GrantedSources`, still built its refusals the old way. A verb handed it a phrase as a sentence's subject: "A restore", "A restore's plan", "A notice's files", "Listing a snapshot". The phrase went into three messages:
+
+- "{0} names the files a backup holds, so it needs the passphrase: …";
+- "{0}: no backup set here answers to that name.";
+- "{0} from '{1}': {2}".
+
+Eight verbs passed eight phrases, and "A notice's files names the files a backup holds" did not read in English. The reading counted only "Listing a snapshot". Its rule asks for two adjacent words, each with a lowercase vowel. A possessive such as "restore's" parted "restore" from the word after it. So "A restore's plan", "A notice's files", "A run's changes" and "A run's failures" held no two adjacent words, and five literals stood uncounted. A contraction parted its words the same way.
+
+**Decision.**
+
+- **The verb names what it asks, not a phrase.** The new `Cli/PassphraseAsk` names the eight asks: a restore, a restore's plan, a notice's files, a comparison, a run's changes, a run's failures, a snapshot's listing and a receipt.
+- **Each ask has a sentence of its own when no passphrase is named.** `GrantedSources.NeedsPassphrase` chooses it, and every one ends with how to name the passphrase. "A restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env <VAR>, …"
+- **The other two refusals no longer take a subject.** The person knows what they asked. "No backup set here answers to that name." "The service would not open the copy at '{0}': {1}"
+- **The reading takes a word that ends in a possessive or a contraction for one word.** "restore's" and "won't" are each followed by the next word, as "restore" is. Across the repository it newly counted only those five literals, which this amendment moves, so no other words test reads differently.
+
+**What moved.** The eight phrases are gone, and the one message they filled became eight. The command line's resx went from 179 to 186: 2 476 in all. Read the new way, six of the literals were owed: three in `Cli/OperationGateway` and three in `Cli/CliApplication`. `ArchitectureTests/CliWordsTests` owes 148 in `Cli/CliApplication` where it owed 149, and 45 in `Cli/OperationGateway` as before: 268 literals in five files in all.
+
+- **Each ask is read whole.** The new `Cli.Tests/PassphraseAskSentencesTests` reads the sentence for each of the eight asks. Through `GrantedSources` itself, it reads an open without a passphrase refused before the service is asked, and an open no set answers. It also reads a destination's refusal. Against the old code it did not compile, for want of `Cli/PassphraseAsk`, and the words test's red was "Listing a snapshot" counted where it should not be.
+- **The reading is read on a small source.** `ArchitectureTests/WordsReadingTests` reads two possessives and a contraction as words, and two quoted names as none. Against the old reading it found no words at all.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 268 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2525,3 +2554,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 72: `ArchitectureTests/CliWordsTests` counts the command line's words, 567 owed in five files; a job's state, a notice that names nothing and a kept plan's refusal, 6 literals in `Cli/OperationGateway` and `Cli/RestorePlanExport`, moved to the command line's resx, held by `Cli.Tests/JobStateAndPlanFileSentencesTests` and `Cli.Tests/NoticeNamesVerbTests` |
 | 2026-12 | Accepted | Amendment 73: the reading sets the command line's help aside where it stands, a command's construction or an initializer's `Description`, held by `ArchitectureTests/WordsReadingTests`; `ArchitectureTests/CliWordsTests` owes 149 in `Cli/CliApplication`, 292 in all |
 | 2026-12 | Accepted | Amendment 74: each request the service refuses is named in a sentence of its own, chosen by `Cli/OperationGateway`'s `ServiceGateway.Refused` and held by `Cli.Tests/ServiceRefusalSentencesTests`; 2 469 messages; `ArchitectureTests/CliWordsTests` owes 45 in `Cli/OperationGateway`, 269 in all |
+| 2026-12 | Accepted | Amendment 75: a verb asked without a passphrase says what it names in a sentence of its own, chosen by `Cli/GrantedSources` for the ask `Cli/PassphraseAsk` names and held by `Cli.Tests/PassphraseAskSentencesTests`; the reading takes a word that ends in a possessive or a contraction for one word, held by `ArchitectureTests/WordsReadingTests`; 2 476 messages; `ArchitectureTests/CliWordsTests` owes 148 in `Cli/CliApplication`, 268 in all |

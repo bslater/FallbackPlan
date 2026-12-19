@@ -736,7 +736,7 @@ internal sealed class ServiceGateway(
         // restore names the backup's files (FR-WOR-007): it reads through a
         // source opened under a grant derived here, where the passphrase is.
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore", request.SnapshotId, request.From, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.Restore, request.SnapshotId, request.From, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -783,7 +783,7 @@ internal sealed class ServiceGateway(
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore", named.SnapshotId, from, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.Restore, named.SnapshotId, from, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -811,7 +811,7 @@ internal sealed class ServiceGateway(
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore's plan", named.SnapshotId, from, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.RestorePlan, named.SnapshotId, from, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -974,7 +974,7 @@ internal sealed class ServiceGateway(
         // through a source the passphrase unlocked (FR-WOR-007), and asks for
         // the shape the restore above runs: where it writes, under quarantine.
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore's plan", request.SnapshotId, request.From, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.RestorePlan, request.SnapshotId, request.From, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -1032,7 +1032,7 @@ internal sealed class ServiceGateway(
         }
 
         var source = await GrantedSources.OpenAsync(
-            client, passphraseEnvironmentVariable, "A notice's files",
+            client, passphraseEnvironmentVariable, PassphraseAsk.NoticeFiles,
             set => string.Equals(set.Id, setId, StringComparison.OrdinalIgnoreCase), cancellationToken)
             .ConfigureAwait(false);
         try
@@ -1076,7 +1076,7 @@ internal sealed class ServiceGateway(
             }
 
             source = (await GrantedSources.OpenAsync(
-                client, passphraseEnvironmentVariable, "A comparison", set => set.Name == name, cancellationToken)
+                client, passphraseEnvironmentVariable, PassphraseAsk.Comparison, set => set.Name == name, cancellationToken)
                 .ConfigureAwait(false)).SourceId;
         }
 

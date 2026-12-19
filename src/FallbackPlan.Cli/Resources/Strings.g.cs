@@ -1083,15 +1083,9 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, CliApplication_BundleBuiltRunningService, arg0);
 
     /// <summary>
-    /// {0}: no backup set here answers to that name.
+    /// No backup set here answers to that name.
     /// </summary>
-    private static string GrantedSources_NoBackupSetAnswers => Get(nameof(GrantedSources_NoBackupSetAnswers));
-
-    /// <summary>
-    /// {0}: no backup set here answers to that name.
-    /// </summary>
-    internal static string FormatGrantedSources_NoBackupSetAnswers(object? arg0) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_NoBackupSetAnswers, arg0);
+    internal static string GrantedSources_NoBackupSetAnswers => Get(nameof(GrantedSources_NoBackupSetAnswers));
 
     /// <summary>
     /// no configured set's archive holds snapshot '{0}'.
@@ -1116,31 +1110,20 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, GrantedSources_DestinationHoldsNoSnapshot, arg0, arg1);
 
     /// <summary>
-    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
-    /// </summary>
-    private static string GrantedSources_NamesFilesBackupHolds => Get(nameof(GrantedSources_NamesFilesBackupHolds));
-
-    /// <summary>
-    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
-    /// </summary>
-    internal static string FormatGrantedSources_NamesFilesBackupHolds(object? arg0) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_NamesFilesBackupHolds, arg0);
-
-    /// <summary>
     /// the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).
     /// </summary>
     internal static string GrantedSources_ServicePublishesNoGrant => Get(nameof(GrantedSources_ServicePublishesNoGrant));
 
     /// <summary>
-    /// {0} from '{1}': {2}
+    /// The service would not open the copy at '{0}': {1}
     /// </summary>
     private static string GrantedSources_RefusedAtDestination => Get(nameof(GrantedSources_RefusedAtDestination));
 
     /// <summary>
-    /// {0} from '{1}': {2}
+    /// The service would not open the copy at '{0}': {1}
     /// </summary>
-    internal static string FormatGrantedSources_RefusedAtDestination(object? arg0, object? arg1, object? arg2) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_RefusedAtDestination, arg0, arg1, arg2);
+    internal static string FormatGrantedSources_RefusedAtDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_RefusedAtDestination, arg0, arg1);
 
     /// <summary>
     /// the passphrase does not reproduce this installation's credential — nothing was sent.
@@ -1546,4 +1529,44 @@ internal static class Strings
     /// </summary>
     internal static string FormatServiceGateway_RefusedDescription(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDescription, arg0);
+
+    /// <summary>
+    /// A restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RestoreNeedsPassphrase => Get(nameof(GrantedSources_RestoreNeedsPassphrase));
+
+    /// <summary>
+    /// Planning a restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RestorePlanNeedsPassphrase => Get(nameof(GrantedSources_RestorePlanNeedsPassphrase));
+
+    /// <summary>
+    /// A notice's files are named only by the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_NoticeFilesNeedPassphrase => Get(nameof(GrantedSources_NoticeFilesNeedPassphrase));
+
+    /// <summary>
+    /// A comparison names deleted files only from the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_ComparisonNeedsPassphrase => Get(nameof(GrantedSources_ComparisonNeedsPassphrase));
+
+    /// <summary>
+    /// A run's changes name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RunChangesNeedPassphrase => Get(nameof(GrantedSources_RunChangesNeedPassphrase));
+
+    /// <summary>
+    /// A run's failures name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RunFailuresNeedPassphrase => Get(nameof(GrantedSources_RunFailuresNeedPassphrase));
+
+    /// <summary>
+    /// Listing a snapshot names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_SnapshotListingNeedsPassphrase => Get(nameof(GrantedSources_SnapshotListingNeedsPassphrase));
+
+    /// <summary>
+    /// A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_ReceiptNeedsPassphrase => Get(nameof(GrantedSources_ReceiptNeedsPassphrase));
 }

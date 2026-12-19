@@ -1421,7 +1421,7 @@ public static class CliApplication
                     // A run's files are the backup's, so they are read through a
                     // source of the run's set the passphrase unlocked
                     // (FR-WOR-007), closed again once they are printed.
-                    async Task<TResult> AskUnlockedAsync<TResult>(string what, Func<string, ServiceCommand> detailCommand)
+                    async Task<TResult> AskUnlockedAsync<TResult>(PassphraseAsk ask, Func<string, ServiceCommand> detailCommand)
                         where TResult : ServiceResult =>
                         await WithServiceAsync(parse, async client =>
                         {
@@ -1430,7 +1430,7 @@ public static class CliApplication
                             var run = journal.Jobs.FirstOrDefault(row => row.Id == jobId)
                                 ?? throw new CliFailureException(Strings.FormatCliApplication_NoJobJournal(jobId));
                             var source = await GrantedSources.OpenAsync(
-                                client, parse.GetValue(passphraseEnvOption), what,
+                                client, parse.GetValue(passphraseEnvOption), ask,
                                 set => set.Id == run.BackupSetId, cancellationToken).ConfigureAwait(false);
                             try
                             {
@@ -1446,7 +1446,7 @@ public static class CliApplication
                     if (wantChanges)
                     {
                         var changes = await AskUnlockedAsync<JobChangesResult>(
-                            "A run's changes", source => new JobChangesCommand(jobId!, Source: source)).ConfigureAwait(false);
+                            PassphraseAsk.RunChanges, source => new JobChangesCommand(jobId!, Source: source)).ConfigureAwait(false);
                         output.WriteLine(changes.BaselineSnapshotId is null
                             ? "the set's first backup — everything is new"
                             : string.Create(CultureInfo.InvariantCulture,
@@ -1476,7 +1476,7 @@ public static class CliApplication
                     if (wantFailures)
                     {
                         var failures = await AskUnlockedAsync<JobFailuresResult>(
-                            "A run's failures", source => new JobFailuresCommand(jobId!, Source: source)).ConfigureAwait(false);
+                            PassphraseAsk.RunFailures, source => new JobFailuresCommand(jobId!, Source: source)).ConfigureAwait(false);
                         output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{failures.Failures} failure(s)"));
                         foreach (var failure in failures.Sample)
                         {
@@ -1614,7 +1614,7 @@ public static class CliApplication
                     var result = await WithServiceAsync(parse, async client =>
                     {
                         var source = await GrantedSources.OpenHoldingAsync(
-                            client, parse.GetValue(passphraseEnvOption), "Listing a snapshot", snapshot, destination: null,
+                            client, parse.GetValue(passphraseEnvOption), PassphraseAsk.SnapshotListing, snapshot, destination: null,
                             cancellationToken)
                             .ConfigureAwait(false);
                         try

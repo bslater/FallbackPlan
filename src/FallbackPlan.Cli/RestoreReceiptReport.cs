@@ -392,7 +392,7 @@ internal static class RestoreReceiptReport
         var source = (await GrantedSources.OpenAsync(
             client,
             passphraseEnvironmentVariable,
-            $"Run {run}'s receipt",
+            PassphraseAsk.Receipt,
             set => string.Equals(set.Id, setId, StringComparison.Ordinal),
             cancellationToken).ConfigureAwait(false)).SourceId;
         try
