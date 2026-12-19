@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using System.Globalization;
 using Bodu;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
@@ -605,7 +606,7 @@ public sealed class BlobReader : IDisposable
         {
             return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
-                $"The record header at offset {entry.PhysicalOffset} disagrees with the footer's table entry — a damage finding (specification 05 §3.1).");
+                Strings.FormatBlobReader_HeaderDisagreesWithFooter(entry.PhysicalOffset.ToString(CultureInfo.InvariantCulture)));
         }
 
         return framed with { LogicalLength = entry.LogicalLength };
@@ -626,14 +627,14 @@ public sealed class BlobReader : IDisposable
         {
             return FramedRecord.Refused(
                 RecordReadOutcome.UnsupportedProfile,
-                $"Encryption profile 0x{entry.EncryptionProfileValue:x4} is not supported by this reader; refused, not guessed (specification 00 §3).");
+                Strings.FormatBlobReader_UnsupportedEncryption(entry.EncryptionProfileValue.ToString("x4", CultureInfo.InvariantCulture)));
         }
 
         if (logicalLengthGuard > (ulong)FormatLimits.MaxRecordStoredLength)
         {
             return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
-                $"logical_length {logicalLengthGuard} exceeds the 64 MiB segment bound (specification 00 §8) — refused before allocation.");
+                Strings.FormatBlobReader_LengthPastSegmentBound(logicalLengthGuard.ToString(CultureInfo.InvariantCulture)));
         }
 
         long recordLength = RecordHeader.Length + _recordPrefixLength + entry.StoredLength + RecordCipher.TagLength;
@@ -668,7 +669,7 @@ public sealed class BlobReader : IDisposable
         {
             return FramedRecord.Refused(
                 RecordReadOutcome.FormatViolation,
-                $"The record header at offset {entry.PhysicalOffset} disagrees with the table entry that named it — a damage finding (specification 05 §3.1).");
+                Strings.FormatBlobReader_HeaderDisagreesWithEntry(entry.PhysicalOffset.ToString(CultureInfo.InvariantCulture)));
         }
 
         return new FramedRecord(
@@ -880,7 +881,7 @@ public sealed class BlobReader : IDisposable
             {
                 return RecordReadResult.Failure(
                     RecordReadOutcome.AuthenticationFailed,
-                    $"Record {header.ObjectId} in blob {Envelope.BlobId} failed authentication (specification 04 §7).");
+                    Strings.FormatBlobReader_NotAuthenticated(header.ObjectId, Envelope.BlobId));
             }
 
             // The length the plaintext must have: the footer's, or the header's
@@ -894,14 +895,14 @@ public sealed class BlobReader : IDisposable
             {
                 return RecordReadResult.Failure(
                     RecordReadOutcome.FormatViolation,
-                    $"Record {header.ObjectId}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).");
+                    Strings.FormatBlobReader_NoLengthStated(header.ObjectId));
             }
 
             if (expected is 0 or > FormatLimits.MaxRecordStoredLength)
             {
                 return RecordReadResult.Failure(
                     RecordReadOutcome.FormatViolation,
-                    $"Record {header.ObjectId} states a plaintext length of {expected}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.");
+                    Strings.FormatBlobReader_LengthOutsideRecordBound(header.ObjectId, expected.ToString(CultureInfo.InvariantCulture)));
             }
 
             // A padded record's frame follows its padding, which is held to what a
@@ -913,7 +914,7 @@ public sealed class BlobReader : IDisposable
                 !RecordPadding.TryFindFrame(payload, out frameOffset, out var paddingRefusal))
             {
                 return RecordReadResult.Failure(
-                    RecordReadOutcome.FormatViolation, $"Record {header.ObjectId}: {paddingRefusal}");
+                    RecordReadOutcome.FormatViolation, Strings.FormatBlobReader_PaddingRefused(header.ObjectId, paddingRefusal));
             }
 
             byte[] plaintext;
@@ -960,7 +961,7 @@ public sealed class BlobReader : IDisposable
             {
                 return RecordReadResult.Failure(
                     RecordReadOutcome.FormatViolation,
-                    $"Record {header.ObjectId} is stored uncompressed in {storedLength} bytes and its plaintext length is stated as {expected} (specification 04 §2.1).");
+                    Strings.FormatBlobReader_UncompressedLengthDiffers(header.ObjectId, storedLength.ToString(CultureInfo.InvariantCulture), expected.ToString(CultureInfo.InvariantCulture)));
             }
             else
             {
@@ -975,7 +976,7 @@ public sealed class BlobReader : IDisposable
             {
                 return RecordReadResult.Failure(
                     RecordReadOutcome.ContentMismatch,
-                    $"Record {header.ObjectId} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).");
+                    Strings.FormatBlobReader_ContentNotIdentifier(header.ObjectId));
             }
 
             return RecordReadResult.Success(plaintext);

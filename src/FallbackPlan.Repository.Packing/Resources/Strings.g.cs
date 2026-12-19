@@ -446,4 +446,114 @@ internal static class Strings
     /// Blob bytes violate the container rules of specification 05.
     /// </summary>
     internal static string BlobFormatException_Default => Get(nameof(BlobFormatException_Default));
+
+    /// <summary>
+    /// The record header at offset {0} disagrees with the footer's table entry — a damage finding (specification 05 §3.1).
+    /// </summary>
+    private static string BlobReader_HeaderDisagreesWithFooter => Get(nameof(BlobReader_HeaderDisagreesWithFooter));
+
+    /// <summary>
+    /// The record header at offset {0} disagrees with the footer's table entry — a damage finding (specification 05 §3.1).
+    /// </summary>
+    internal static string FormatBlobReader_HeaderDisagreesWithFooter(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_HeaderDisagreesWithFooter, arg0);
+
+    /// <summary>
+    /// Encryption profile 0x{0} is not supported by this reader; refused, not guessed (specification 00 §3).
+    /// </summary>
+    private static string BlobReader_UnsupportedEncryption => Get(nameof(BlobReader_UnsupportedEncryption));
+
+    /// <summary>
+    /// Encryption profile 0x{0} is not supported by this reader; refused, not guessed (specification 00 §3).
+    /// </summary>
+    internal static string FormatBlobReader_UnsupportedEncryption(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_UnsupportedEncryption, arg0);
+
+    /// <summary>
+    /// logical_length {0} exceeds the 64 MiB segment bound (specification 00 §8) — refused before allocation.
+    /// </summary>
+    private static string BlobReader_LengthPastSegmentBound => Get(nameof(BlobReader_LengthPastSegmentBound));
+
+    /// <summary>
+    /// logical_length {0} exceeds the 64 MiB segment bound (specification 00 §8) — refused before allocation.
+    /// </summary>
+    internal static string FormatBlobReader_LengthPastSegmentBound(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_LengthPastSegmentBound, arg0);
+
+    /// <summary>
+    /// The record header at offset {0} disagrees with the table entry that named it — a damage finding (specification 05 §3.1).
+    /// </summary>
+    private static string BlobReader_HeaderDisagreesWithEntry => Get(nameof(BlobReader_HeaderDisagreesWithEntry));
+
+    /// <summary>
+    /// The record header at offset {0} disagrees with the table entry that named it — a damage finding (specification 05 §3.1).
+    /// </summary>
+    internal static string FormatBlobReader_HeaderDisagreesWithEntry(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_HeaderDisagreesWithEntry, arg0);
+
+    /// <summary>
+    /// Record {0} in blob {1} failed authentication (specification 04 §7).
+    /// </summary>
+    private static string BlobReader_NotAuthenticated => Get(nameof(BlobReader_NotAuthenticated));
+
+    /// <summary>
+    /// Record {0} in blob {1} failed authentication (specification 04 §7).
+    /// </summary>
+    internal static string FormatBlobReader_NotAuthenticated(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_NotAuthenticated, arg0, arg1);
+
+    /// <summary>
+    /// Record {0}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).
+    /// </summary>
+    private static string BlobReader_NoLengthStated => Get(nameof(BlobReader_NoLengthStated));
+
+    /// <summary>
+    /// Record {0}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).
+    /// </summary>
+    internal static string FormatBlobReader_NoLengthStated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_NoLengthStated, arg0);
+
+    /// <summary>
+    /// Record {0} states a plaintext length of {1}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.
+    /// </summary>
+    private static string BlobReader_LengthOutsideRecordBound => Get(nameof(BlobReader_LengthOutsideRecordBound));
+
+    /// <summary>
+    /// Record {0} states a plaintext length of {1}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.
+    /// </summary>
+    internal static string FormatBlobReader_LengthOutsideRecordBound(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_LengthOutsideRecordBound, arg0, arg1);
+
+    /// <summary>
+    /// Record {0}: {1}
+    /// </summary>
+    private static string BlobReader_PaddingRefused => Get(nameof(BlobReader_PaddingRefused));
+
+    /// <summary>
+    /// Record {0}: {1}
+    /// </summary>
+    internal static string FormatBlobReader_PaddingRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_PaddingRefused, arg0, arg1);
+
+    /// <summary>
+    /// Record {0} is stored uncompressed in {1} bytes and its plaintext length is stated as {2} (specification 04 §2.1).
+    /// </summary>
+    private static string BlobReader_UncompressedLengthDiffers => Get(nameof(BlobReader_UncompressedLengthDiffers));
+
+    /// <summary>
+    /// Record {0} is stored uncompressed in {1} bytes and its plaintext length is stated as {2} (specification 04 §2.1).
+    /// </summary>
+    internal static string FormatBlobReader_UncompressedLengthDiffers(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_UncompressedLengthDiffers, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Record {0} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).
+    /// </summary>
+    private static string BlobReader_ContentNotIdentifier => Get(nameof(BlobReader_ContentNotIdentifier));
+
+    /// <summary>
+    /// Record {0} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).
+    /// </summary>
+    internal static string FormatBlobReader_ContentNotIdentifier(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, BlobReader_ContentNotIdentifier, arg0);
 }

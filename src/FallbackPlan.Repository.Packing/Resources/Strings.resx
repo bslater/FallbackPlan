@@ -202,4 +202,34 @@
   <data name="BlobFormatException_Default" xml:space="preserve">
     <value>Blob bytes violate the container rules of specification 05.</value>
   </data>
+  <data name="BlobReader_HeaderDisagreesWithFooter" xml:space="preserve">
+    <value>The record header at offset {0} disagrees with the footer's table entry — a damage finding (specification 05 §3.1).</value>
+  </data>
+  <data name="BlobReader_UnsupportedEncryption" xml:space="preserve">
+    <value>Encryption profile 0x{0} is not supported by this reader; refused, not guessed (specification 00 §3).</value>
+  </data>
+  <data name="BlobReader_LengthPastSegmentBound" xml:space="preserve">
+    <value>logical_length {0} exceeds the 64 MiB segment bound (specification 00 §8) — refused before allocation.</value>
+  </data>
+  <data name="BlobReader_HeaderDisagreesWithEntry" xml:space="preserve">
+    <value>The record header at offset {0} disagrees with the table entry that named it — a damage finding (specification 05 §3.1).</value>
+  </data>
+  <data name="BlobReader_NotAuthenticated" xml:space="preserve">
+    <value>Record {0} in blob {1} failed authentication (specification 04 §7).</value>
+  </data>
+  <data name="BlobReader_NoLengthStated" xml:space="preserve">
+    <value>Record {0}'s header states no plaintext length and its zstd frame states no content size, so nothing a reader can trust says how long it is (specification 10 §4.1).</value>
+  </data>
+  <data name="BlobReader_LengthOutsideRecordBound" xml:space="preserve">
+    <value>Record {0} states a plaintext length of {1}, outside the 1 byte to 64 MiB a record may hold (specification 00 §8) — refused before allocation.</value>
+  </data>
+  <data name="BlobReader_PaddingRefused" xml:space="preserve">
+    <value>Record {0}: {1}</value>
+  </data>
+  <data name="BlobReader_UncompressedLengthDiffers" xml:space="preserve">
+    <value>Record {0} is stored uncompressed in {1} bytes and its plaintext length is stated as {2} (specification 04 §2.1).</value>
+  </data>
+  <data name="BlobReader_ContentNotIdentifier" xml:space="preserve">
+    <value>Record {0} decrypted but its plaintext does not match its identifier (specification 04 §6 step 7).</value>
+  </data>
 </root>
