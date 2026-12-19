@@ -4364,33 +4364,41 @@ public static class CliApplication
         }
 
         var through = proof.ProvenSnapshotId is { } proven
-            ? $"proven through {BackupName(proven, proof.ProvenCapturedAt)}"
+            ? Strings.FormatCliApplication_ProofProvenThrough(BackupName(proven, proof.ProvenCapturedAt))
             : null;
         if (proof.ProvingSnapshotId is not { } proving)
         {
             return through;
         }
 
+        var standing = through ?? Strings.CliApplication_ProofNoneProvenHere;
+        var name = BackupName(proving, proof.ProvingCapturedAt);
+
         // A failed proof is said as a failure, never as a proof under way
         // (contract 1.92): which backup, at which blob, and what still stands.
         if (proof.FailedBlob is { } failed)
         {
-            var counted = proof is { BlobsProven: { } provenSoFar, BlobsLeft: { } remaining }
-                ? string.Create(CultureInfo.InvariantCulture, $": {provenSoFar} of {provenSoFar + remaining} blobs proven")
-                : string.Empty;
-            return $"{BackupName(proving, proof.ProvingCapturedAt)} failed its proof at {failed}{counted}; "
-                + (through ?? "no backup proven here yet");
+            return proof is { BlobsProven: { } provenSoFar, BlobsLeft: { } remaining }
+                ? Strings.FormatCliApplication_ProofFailedCounted(
+                    name, failed, OperationGateway.Count(provenSoFar), OperationGateway.Count(provenSoFar + remaining), standing)
+                : Strings.FormatCliApplication_ProofFailed(name, failed, standing);
+        }
+
+        if (proof is not { BlobsProven: { } done, BlobsLeft: { } left })
+        {
+            return Strings.FormatCliApplication_ProvingUnderWay(name, standing);
         }
 
         // At least so many more passes at the destination's share (contract
         // 1.95); nothing where none is left to count.
-        var passes = proof.PassesLeft is { } count and > 0
-            ? string.Create(CultureInfo.InvariantCulture, $", at least {count} more {(count == 1 ? "pass" : "passes")}")
-            : string.Empty;
-        var progress = proof is { BlobsProven: { } done, BlobsLeft: { } left }
-            ? string.Create(CultureInfo.InvariantCulture, $"{done} of {done + left} blobs{passes}")
-            : "under way";
-        return $"proving {BackupName(proving, proof.ProvingCapturedAt)}: {progress}; {through ?? "no backup proven here yet"}";
+        var proved = OperationGateway.Count(done);
+        var needed = OperationGateway.Count(done + left);
+        return proof.PassesLeft switch
+        {
+            1 => Strings.FormatCliApplication_ProvingCountedOnePass(name, proved, needed, standing),
+            { } count and > 0 => Strings.FormatCliApplication_ProvingCountedPasses(name, proved, needed, OperationGateway.Count(count), standing),
+            _ => Strings.FormatCliApplication_ProvingCounted(name, proved, needed, standing),
+        };
 
     }
 
@@ -4401,10 +4409,9 @@ public static class CliApplication
     /// <param name="id">The backup's identity, hex.</param>
     /// <param name="capturedAt">When it was taken, Unix milliseconds, where known.</param>
     internal static string BackupName(string id, ulong? capturedAt) => capturedAt is { } at
-        ? string.Create(
-            CultureInfo.InvariantCulture,
-            $"the backup of {DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(at, long.MaxValue)):yyyy-MM-dd HH:mm}")
-        : $"backup {id}";
+        ? Strings.FormatCliApplication_BackupDated(
+            DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(at, long.MaxValue)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+        : Strings.FormatCliApplication_BackupUndated(id);
 
     /// <summary>
     /// When the set was last walked in full (contract 1.82, FR-SNP-012), to

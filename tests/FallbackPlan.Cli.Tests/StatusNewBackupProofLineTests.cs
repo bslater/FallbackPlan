@@ -105,6 +105,14 @@ public sealed class StatusNewBackupProofLineTests
             CliApplication.DescribeNewBackupProof(Row(new NewBackupProofDescriptor(Earlier, ProvenCapturedAt: null))));
 
     [TestMethod]
+    public void AFailedFirstProofNotCounted_SaysWhereItFailed_AndThatNoBackupIsProvenHereYet() =>
+        Assert.AreEqual(
+            "the backup of 2026-11-21 09:00 failed its proof at blobs/data/ab/cd; no backup proven here yet",
+            CliApplication.DescribeNewBackupProof(Row(new NewBackupProofDescriptor(
+                ProvenSnapshotId: null, ProvenCapturedAt: null, ProvingSnapshotId: Newest, ProvingCapturedAt: NewestAt,
+                FailedBlob: "blobs/data/ab/cd"))));
+
+    [TestMethod]
     public void ADestinationWithNoProofToReport_PrintsNoLine() =>
         Assert.IsNull(CliApplication.DescribeNewBackupProof(Row(null)));
 

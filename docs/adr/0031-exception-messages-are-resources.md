@@ -2949,6 +2949,51 @@ The files' line chose "file" or "files" by the count and put the word into the l
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 75 literals.
+
+  > **Done for a destination's proof of new backups 2026-12** ([Amendment 90](#amendment-90-2026-12--where-a-destinations-proof-of-new-backups-stands-and-what-a-plan-says-of-a-backup-not-proven-are-resources)): where a destination's proof stands, and what a plan says of a backup not proven, are resources, 17 of the 75, and 58 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 90 (2026-12) — where a destination's proof of new backups stands, and what a plan says of a backup not proven, are resources
+
+**What was found.** Of the 75 literals [Amendment 89](#amendment-89-2026-12--what-a-store-was-asked-what-it-holds-only-in-an-archival-tier-and-why-a-set-read-live-are-resources) left owed, 16 are in `Cli/CliApplication` and 28 in `Cli/RestorePlanReport`. Seventeen of them say how far a destination has got in proving new backups:
+
+- **The line under a destination's row** names the backup it was last proven through. A proof under way says how many of its blobs are proven, and at least how many more passes it needs. A failed proof says which backup failed, at which blob and how far it got. Each ends with what still stands, or that no backup is proven there yet.
+- **A restore's plan**, where the backup it reads is not yet proven at the destination it reads from, says what that backup's check there has done. It names the newest backup proven there, and says the restore still checks each file as it writes it.
+
+Each was built from clauses chosen inside the line: counted or not, one more pass or several, a failure or progress, a backup proven or none. Both name a backup as "the backup of" when it was taken, or "backup" and its identity where the service could not date it, in a phrase `Cli/CliApplication` builds and both fill in.
+
+**Decision.** What still stands, and what a plan's check has done, are each a whole clause, one resource per choice. Each line and sentence that takes them is a resource with a hole for the clause, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let where a set's newest backup is held fill a sentence. Each choice the proof's line makes is a sentence of its own: failed and counted, failed, under way, counted with one more pass, with several, or with none to count. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+A backup's name stays the phrase it was: a resource for a dated backup and one for an undated backup, filling the holes the clauses leave for it. Amendment 17 made the agent's name hold no words, so each of the agent's sentences says "the backup" itself. The web console says the command line's phrase in its own words beside these lines. A sentence for each name in each clause would have doubled the clauses that name one backup, and quadrupled the two that name two.
+
+**What moved.** Seventeen literals became 17 entries in the command line's resx. The resx went from 396 to 413: 2 703 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 7 in `Cli/CliApplication` where it owed 16, and 20 in `Cli/RestorePlanReport` where it owed 28: 58 literals in five files in all.
+
+- **Each line is read whole.**
+  - `Cli.Tests/StatusNewBackupProofLineTests` already read every choice of the proof's line but one, and now reads a failed first proof not yet counted.
+  - The new `Cli.Tests/NotProvenLineTests` reads a plan's sentence for each state of the check: none finished, failed, counted and under way, each with a dated backup, an undated one or none proven there.
+  - `Cli.Tests/GatewayRestoreReportTests` reads parts of the same sentence through the gateway.
+  - Each passed against the old words.
+- **No line is read only by the words test.** The words test's red was the 17 literals counted where none should be.
+
+  Twelve mutants put back a fault each:
+  - a dated backup named by its identity;
+  - an undated backup named without the word;
+  - a backup proven through said to be none;
+  - a failed proof's blobs counted out of the wrong whole;
+  - a proof not yet counted with its words changed;
+  - one more pass said in the plural;
+  - the passes left counted as none;
+  - a check of another backup said to be this one's;
+  - the newest backup proven there said to be none;
+  - a backup not proven said without what the restore still checks;
+  - a counted check counted out of what is left;
+  - none proven there written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 58 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -3046,3 +3091,4 @@ The files' line chose "file" or "files" by the count and put the word into the l
 | 2026-12 | Accepted | Amendment 87: what the verbs that work in this process say of what they did is resources, and a rebuild's target is said satisfied in words, held by `Cli.Tests/DirectVerbSentencesTests` and `Cli.Tests/CommandTests`; 2 667 messages; `ArchitectureTests/CliWordsTests` owes 34 in `Cli/CliApplication`, 93 in all |
 | 2026-12 | Accepted | Amendment 88: a destination row's verification, drill and files lines are resources, held by `Cli.Tests/StatusVerificationClaimTests` and `Cli.Tests/StatusFilesNotBackedUpLineTests`; 2 681 messages; `ArchitectureTests/CliWordsTests` owes 23 in `Cli/CliApplication`, 82 in all |
 | 2026-12 | Accepted | Amendment 89: what a store was asked, what it holds only in an archival tier, and why a set read live are resources, held by `Cli.Tests/StatusRequestsLineTests`, `Cli.Tests/StatusArchivedMetadataLineTests` and `Hosts.Tests/CaptureThroughVolumeSnapshotTests`; 2 686 messages; `ArchitectureTests/CliWordsTests` owes 16 in `Cli/CliApplication`, 75 in all |
+| 2026-12 | Accepted | Amendment 90: where a destination's proof of new backups stands, and what a plan says of a backup not proven, are resources, held by `Cli.Tests/StatusNewBackupProofLineTests` and `Cli.Tests/NotProvenLineTests`; 2 703 messages; `ArchitectureTests/CliWordsTests` owes 7 in `Cli/CliApplication` and 20 in `Cli/RestorePlanReport`, 58 in all |

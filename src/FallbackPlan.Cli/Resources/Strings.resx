@@ -1243,4 +1243,55 @@
   <data name="CliApplication_StatusReadLive" xml:space="preserve">
     <value>read live: {0}</value>
   </data>
+  <data name="CliApplication_BackupDated" xml:space="preserve">
+    <value>the backup of {0}</value>
+  </data>
+  <data name="CliApplication_BackupUndated" xml:space="preserve">
+    <value>backup {0}</value>
+  </data>
+  <data name="CliApplication_ProofProvenThrough" xml:space="preserve">
+    <value>proven through {0}</value>
+  </data>
+  <data name="CliApplication_ProofNoneProvenHere" xml:space="preserve">
+    <value>no backup proven here yet</value>
+  </data>
+  <data name="CliApplication_ProofFailedCounted" xml:space="preserve">
+    <value>{0} failed its proof at {1}: {2} of {3} blobs proven; {4}</value>
+  </data>
+  <data name="CliApplication_ProofFailed" xml:space="preserve">
+    <value>{0} failed its proof at {1}; {2}</value>
+  </data>
+  <data name="CliApplication_ProvingUnderWay" xml:space="preserve">
+    <value>proving {0}: under way; {1}</value>
+  </data>
+  <data name="CliApplication_ProvingCounted" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs; {3}</value>
+  </data>
+  <data name="CliApplication_ProvingCountedOnePass" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs, at least 1 more pass; {3}</value>
+  </data>
+  <data name="CliApplication_ProvingCountedPasses" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs, at least {3} more passes; {4}</value>
+  </data>
+  <data name="RestorePlanReport_NoCheckFinished" xml:space="preserve">
+    <value>no check of it there has finished</value>
+  </data>
+  <data name="RestorePlanReport_CheckFailedAt" xml:space="preserve">
+    <value>its check there failed at {0}</value>
+  </data>
+  <data name="RestorePlanReport_CheckProven" xml:space="preserve">
+    <value>its check there has proven {0} of {1} blobs</value>
+  </data>
+  <data name="RestorePlanReport_CheckUnderWay" xml:space="preserve">
+    <value>its check there is under way</value>
+  </data>
+  <data name="RestorePlanReport_NewestProvenThere" xml:space="preserve">
+    <value>the newest backup proven there is {0}</value>
+  </data>
+  <data name="RestorePlanReport_NoneProvenThere" xml:space="preserve">
+    <value>no backup is proven there yet</value>
+  </data>
+  <data name="RestorePlanReport_NotProven" xml:space="preserve">
+    <value>not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it</value>
+  </data>
 </root>

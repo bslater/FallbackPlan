@@ -3585,4 +3585,167 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_StatusReadLive(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_StatusReadLive, arg0);
+
+    /// <summary>
+    /// the backup of {0}
+    /// </summary>
+    private static string CliApplication_BackupDated => Get(nameof(CliApplication_BackupDated));
+
+    /// <summary>
+    /// the backup of {0}
+    /// </summary>
+    internal static string FormatCliApplication_BackupDated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_BackupDated, arg0);
+
+    /// <summary>
+    /// backup {0}
+    /// </summary>
+    private static string CliApplication_BackupUndated => Get(nameof(CliApplication_BackupUndated));
+
+    /// <summary>
+    /// backup {0}
+    /// </summary>
+    internal static string FormatCliApplication_BackupUndated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_BackupUndated, arg0);
+
+    /// <summary>
+    /// proven through {0}
+    /// </summary>
+    private static string CliApplication_ProofProvenThrough => Get(nameof(CliApplication_ProofProvenThrough));
+
+    /// <summary>
+    /// proven through {0}
+    /// </summary>
+    internal static string FormatCliApplication_ProofProvenThrough(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofProvenThrough, arg0);
+
+    /// <summary>
+    /// no backup proven here yet
+    /// </summary>
+    internal static string CliApplication_ProofNoneProvenHere => Get(nameof(CliApplication_ProofNoneProvenHere));
+
+    /// <summary>
+    /// {0} failed its proof at {1}: {2} of {3} blobs proven; {4}
+    /// </summary>
+    private static string CliApplication_ProofFailedCounted => Get(nameof(CliApplication_ProofFailedCounted));
+
+    /// <summary>
+    /// {0} failed its proof at {1}: {2} of {3} blobs proven; {4}
+    /// </summary>
+    internal static string FormatCliApplication_ProofFailedCounted(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofFailedCounted, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} failed its proof at {1}; {2}
+    /// </summary>
+    private static string CliApplication_ProofFailed => Get(nameof(CliApplication_ProofFailed));
+
+    /// <summary>
+    /// {0} failed its proof at {1}; {2}
+    /// </summary>
+    internal static string FormatCliApplication_ProofFailed(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofFailed, arg0, arg1, arg2);
+
+    /// <summary>
+    /// proving {0}: under way; {1}
+    /// </summary>
+    private static string CliApplication_ProvingUnderWay => Get(nameof(CliApplication_ProvingUnderWay));
+
+    /// <summary>
+    /// proving {0}: under way; {1}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingUnderWay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingUnderWay, arg0, arg1);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs; {3}
+    /// </summary>
+    private static string CliApplication_ProvingCounted => Get(nameof(CliApplication_ProvingCounted));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs; {3}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCounted(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCounted, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least 1 more pass; {3}
+    /// </summary>
+    private static string CliApplication_ProvingCountedOnePass => Get(nameof(CliApplication_ProvingCountedOnePass));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least 1 more pass; {3}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCountedOnePass(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCountedOnePass, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least {3} more passes; {4}
+    /// </summary>
+    private static string CliApplication_ProvingCountedPasses => Get(nameof(CliApplication_ProvingCountedPasses));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least {3} more passes; {4}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCountedPasses(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCountedPasses, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// no check of it there has finished
+    /// </summary>
+    internal static string RestorePlanReport_NoCheckFinished => Get(nameof(RestorePlanReport_NoCheckFinished));
+
+    /// <summary>
+    /// its check there failed at {0}
+    /// </summary>
+    private static string RestorePlanReport_CheckFailedAt => Get(nameof(RestorePlanReport_CheckFailedAt));
+
+    /// <summary>
+    /// its check there failed at {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_CheckFailedAt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_CheckFailedAt, arg0);
+
+    /// <summary>
+    /// its check there has proven {0} of {1} blobs
+    /// </summary>
+    private static string RestorePlanReport_CheckProven => Get(nameof(RestorePlanReport_CheckProven));
+
+    /// <summary>
+    /// its check there has proven {0} of {1} blobs
+    /// </summary>
+    internal static string FormatRestorePlanReport_CheckProven(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_CheckProven, arg0, arg1);
+
+    /// <summary>
+    /// its check there is under way
+    /// </summary>
+    internal static string RestorePlanReport_CheckUnderWay => Get(nameof(RestorePlanReport_CheckUnderWay));
+
+    /// <summary>
+    /// the newest backup proven there is {0}
+    /// </summary>
+    private static string RestorePlanReport_NewestProvenThere => Get(nameof(RestorePlanReport_NewestProvenThere));
+
+    /// <summary>
+    /// the newest backup proven there is {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_NewestProvenThere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NewestProvenThere, arg0);
+
+    /// <summary>
+    /// no backup is proven there yet
+    /// </summary>
+    internal static string RestorePlanReport_NoneProvenThere => Get(nameof(RestorePlanReport_NoneProvenThere));
+
+    /// <summary>
+    /// not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it
+    /// </summary>
+    private static string RestorePlanReport_NotProven => Get(nameof(RestorePlanReport_NotProven));
+
+    /// <summary>
+    /// not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it
+    /// </summary>
+    internal static string FormatRestorePlanReport_NotProven(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NotProven, arg0, arg1, arg2);
 }
