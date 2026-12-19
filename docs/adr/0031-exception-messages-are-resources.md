@@ -2080,6 +2080,38 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The protocol project's other words**, in the six files `ArchitectureTests/ProtocolWordsTests` names as owed: 9 literals.
+
+  > **Done 2026-12** ([Amendment 63](#amendment-63-2026-12--why-a-filed-receipt-cannot-be-read-is-resources-and-the-protocol-project-owes-nothing)): the protocol project owes nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 63 (2026-12) — why a filed receipt cannot be read is resources, and the protocol project owes nothing
+
+**What was found.** The 9 literals [Amendment 62](#amendment-62-2026-12--why-a-pairing-is-refused-and-why-an-invite-code-is-not-one-are-resources) left owed in the protocol project are these:
+
+- **Why a filed receipt cannot be read,** the problem a receipt report prints for its file:
+  - `Protocol/PeerReceiptFiles` (4): the file is not an envelope, lacks the signed bytes, the signature or the signer, holds hex that does not decode, or names a signer's key of the wrong length;
+  - `Protocol/DeletionReceipt` (1) and `Protocol/ReplicationReceipt` (1): the bytes are not a receipt of that kind;
+  - `Protocol/DeletionReceiptStore` (1) and `Protocol/ReplicationReceiptStore` (1): a receipt of one kind filed among the other's.
+- **The features a session agreed, when none were,** in `Protocol/PeerAuthenticator` (1): a log's label, made in a variable before the log took it.
+
+**Decision.** Each problem is one whole sentence of the project's own. A fault's own words stay a hole after a colon. The kind a misfiled receipt names itself is the file's own word for it, so it stays a hole. The empty answer for the features is made inline in its log label, where the words test reads it as a log's. The protocol project owes nothing.
+
+**What moved.** The 8 literals of the problems became 8 entries in the protocol project's resx, which went from 147 to 155: 2 371 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each problem is read from a file the store reads.** `Protocol.Tests/FiledReceiptProblemSentencesTests` writes each broken envelope where the deletion store reads, files a receipt of each kind among the other's, and reads each problem whole. It reads each receipt's refusal of bytes that are not one. It passed against the old words.
+
+  The red was `ArchitectureTests/ProtocolWordsTests` naming the 9 literals. Ten mutants put back a fault each:
+  - one problem or refusal said as another (four times);
+  - a kind or a fault's words left out (twice);
+  - a section lost or words changed (twice);
+  - the features' empty answer taken out of its log label;
+  - a problem written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2151,3 +2183,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 60: what a sweep says of damage it found, 3 literals in `Retention/StagingSweep`, moved to the retention project's resx as whole resources, held by `Retention.Tests/SweepFailureTests` and `Retention.Tests/SnapshotDeletionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 61: `ArchitectureTests/ProtocolWordsTests` counts the protocol project's words, 23 owed in eight files; what a receipt report says, 10 literals in `Protocol/ReceiptReport` and `Protocol/DeletionReceiptReport`, moved to the protocol project's resx as 9 whole resources, held by `Protocol.Tests/ReceiptReportSentencesTests` |
 | 2026-12 | Accepted | Amendment 62: why a pairing is refused and why an invite code is not one, 14 literals in `Protocol/PairingCeremony` and `Protocol/PairingInvite`, moved to the protocol project's resx as 10 whole resources, held by `Protocol.Tests/PairingRefusalSentencesTests` and `Protocol.Tests/InvitePairingTests`; `ArchitectureTests/ProtocolWordsTests` owes 9 in six files |
+| 2026-12 | Accepted | Amendment 63: why a filed receipt cannot be read, 8 literals in `Protocol/PeerReceiptFiles`, `Protocol/DeletionReceipt`, `Protocol/ReplicationReceipt`, `Protocol/DeletionReceiptStore` and `Protocol/ReplicationReceiptStore`, moved to the protocol project's resx as whole resources, held by `Protocol.Tests/FiledReceiptProblemSentencesTests`; a log's label in `Protocol/PeerAuthenticator` made inline; `ArchitectureTests/ProtocolWordsTests` owes nothing |

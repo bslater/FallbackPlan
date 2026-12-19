@@ -1248,4 +1248,68 @@ internal static class Strings
     /// That invite code names no storage role — it was issued by an incompatible build.
     /// </summary>
     internal static string PairingInvite_NoStorageRole => Get(nameof(PairingInvite_NoStorageRole));
+
+    /// <summary>
+    /// These bytes are not a deletion receipt (06 §4.2).
+    /// </summary>
+    internal static string DeletionReceipt_NotADeletionReceipt => Get(nameof(DeletionReceipt_NotADeletionReceipt));
+
+    /// <summary>
+    /// These bytes are not a replication receipt (03 §3.5).
+    /// </summary>
+    internal static string ReplicationReceipt_NotAReplicationReceipt => Get(nameof(ReplicationReceipt_NotAReplicationReceipt));
+
+    /// <summary>
+    /// a {0} receipt filed among the deletion receipts
+    /// </summary>
+    private static string DeletionReceiptStore_FiledAmongDeletions => Get(nameof(DeletionReceiptStore_FiledAmongDeletions));
+
+    /// <summary>
+    /// a {0} receipt filed among the deletion receipts
+    /// </summary>
+    internal static string FormatDeletionReceiptStore_FiledAmongDeletions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DeletionReceiptStore_FiledAmongDeletions, arg0);
+
+    /// <summary>
+    /// a {0} receipt filed among the replication receipts
+    /// </summary>
+    private static string ReplicationReceiptStore_FiledAmongReplications => Get(nameof(ReplicationReceiptStore_FiledAmongReplications));
+
+    /// <summary>
+    /// a {0} receipt filed among the replication receipts
+    /// </summary>
+    internal static string FormatReplicationReceiptStore_FiledAmongReplications(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReplicationReceiptStore_FiledAmongReplications, arg0);
+
+    /// <summary>
+    /// not a receipt envelope: {0}
+    /// </summary>
+    private static string PeerReceiptFiles_NotAnEnvelope => Get(nameof(PeerReceiptFiles_NotAnEnvelope));
+
+    /// <summary>
+    /// not a receipt envelope: {0}
+    /// </summary>
+    internal static string FormatPeerReceiptFiles_NotAnEnvelope(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerReceiptFiles_NotAnEnvelope, arg0);
+
+    /// <summary>
+    /// the envelope is missing the signed bytes, the signature or the signer
+    /// </summary>
+    internal static string PeerReceiptFiles_EnvelopeIncomplete => Get(nameof(PeerReceiptFiles_EnvelopeIncomplete));
+
+    /// <summary>
+    /// the envelope's hex does not decode: {0}
+    /// </summary>
+    private static string PeerReceiptFiles_HexUndecodable => Get(nameof(PeerReceiptFiles_HexUndecodable));
+
+    /// <summary>
+    /// the envelope's hex does not decode: {0}
+    /// </summary>
+    internal static string FormatPeerReceiptFiles_HexUndecodable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PeerReceiptFiles_HexUndecodable, arg0);
+
+    /// <summary>
+    /// the signer's key is not 32 bytes
+    /// </summary>
+    internal static string PeerReceiptFiles_SignerKeyLength => Get(nameof(PeerReceiptFiles_SignerKeyLength));
 }

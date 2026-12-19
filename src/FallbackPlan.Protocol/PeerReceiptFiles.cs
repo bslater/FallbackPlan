@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FallbackPlan.Domain;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -270,12 +271,12 @@ internal static class PeerReceiptFiles
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
-            return Unreadable(path, $"not a receipt envelope: {exception.Message}");
+            return Unreadable(path, Strings.FormatPeerReceiptFiles_NotAnEnvelope(exception.Message));
         }
 
         if (envelope is null || envelope.SignedBytes is null || envelope.Signature is null || envelope.SignerPublicKey is null)
         {
-            return Unreadable(path, "the envelope is missing the signed bytes, the signature or the signer");
+            return Unreadable(path, Strings.PeerReceiptFiles_EnvelopeIncomplete);
         }
 
         var role = envelope.Role == "commander" ? DeletionReceiptRole.Commander : DeletionReceiptRole.Destination;
@@ -290,12 +291,12 @@ internal static class PeerReceiptFiles
         }
         catch (FormatException exception)
         {
-            return Unreadable(path, $"the envelope's hex does not decode: {exception.Message}");
+            return Unreadable(path, Strings.FormatPeerReceiptFiles_HexUndecodable(exception.Message));
         }
 
         if (signerKey.Length != PeerIdentity.KeyLength)
         {
-            return Unreadable(path, "the signer's key is not 32 bytes");
+            return Unreadable(path, Strings.PeerReceiptFiles_SignerKeyLength);
         }
 
         var signer = PeerIdentity.FromPublicKey(signerKey);
