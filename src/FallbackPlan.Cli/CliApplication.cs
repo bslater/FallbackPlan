@@ -663,17 +663,7 @@ public static class CliApplication
                         cancellationToken).ConfigureAwait(false);
                 }
 
-                output.WriteLine($"snapshot id       {Convert.ToHexString(snapshotId).ToLowerInvariant()}");
-                output.WriteLine($"snapshot object   {Hex(published.SnapshotObjectId.ToArray())}");
-                output.WriteLine($"file version      {Hex(published.FileVersionObjectId.ToArray())}");
-                output.WriteLine($"root tree         {Hex(published.RootTreeObjectId.ToArray())}");
-                foreach (var deltaId in published.DeltaIds)
-                {
-                    output.WriteLine($"index delta       {deltaId.ToBase32()}");
-                }
-
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"segments          {published.Archive.SegmentReferences.Count} ({published.Archive.LogicalLength} bytes) in {published.Archive.Blobs.Count} data blob(s)"));
+                RecordDumps.WriteArchived(output, snapshotId, published);
                 return 0;
             }));
         }
@@ -701,19 +691,7 @@ public static class CliApplication
                     session.Store, key, metadata.Metadata!.Length, session.Repository.RepositoryId,
                     session.Repository.Keys.DeriveClassKey, deriver, cancellationToken).ConfigureAwait(false);
 
-                var envelope = reader.Envelope;
-                output.WriteLine($"blob id        {Convert.ToHexString(envelope.BlobId.ToArray()).ToLowerInvariant()}");
-                output.WriteLine($"class          {envelope.BlobClass}");
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"key generation {envelope.KeyGeneration.Value}"));
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"counter        {envelope.BlobCounter}"));
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"records        {reader.RecordTable.Count} in {metadata.Metadata.Length} bytes"));
-
-                foreach (var entry in reader.RecordTable)
-                {
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"  [{entry.Ordinal}] {entry.ObjectType,-18} offset {entry.PhysicalOffset,10} stored {entry.StoredLength,9} logical {entry.LogicalLength,10}  {Hex(entry.ObjectId.ToArray())}"));
-                }
+                RecordDumps.WriteBlob(output, reader, metadata.Metadata.Length);
 
                 return 0;
             }));
@@ -745,92 +723,7 @@ public static class CliApplication
                     throw new CliFailureException(Strings.FormatCliApplication_RecordFailedRead(read.Outcome));
                 }
 
-                output.WriteLine($"object type    {entry.ObjectType}");
-                switch (entry.ObjectType)
-                {
-                    case ObjectType.FileVersionManifest:
-                        var fileVersion = FileVersionManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine($"name           {System.Text.Encoding.UTF8.GetString(fileVersion.Name.Span)}");
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"length         {fileVersion.LogicalLength}"));
-                        // A large file's references and holes are in the runs
-                        // its manifest lists, not in the manifest (ADR-0202).
-                        if (fileVersion.ReferenceRuns.Count > 0)
-                        {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"reference runs {fileVersion.ReferenceRuns.Count}"));
-                            foreach (var listed in fileVersion.ReferenceRuns)
-                            {
-                                output.WriteLine($"run            {listed}");
-                            }
-                        }
-                        else
-                        {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"segments       {fileVersion.SegmentReferences.Count} (+{fileVersion.SparseExtents.Count} sparse extents)"));
-                        }
-
-                        output.WriteLine($"whole-file     sha256:{Hex(fileVersion.WholeFileHash)}");
-                        foreach (var diagnostic in fileVersion.CaptureDiagnostics)
-                        {
-                            output.WriteLine($"diagnostic     {diagnostic}");
-                        }
-
-                        WriteFileFlags(output, fileVersion.Metadata.FileFlags);
-                        if (fileVersion.LinkForm == LinkForm.MountPoint)
-                        {
-                            output.WriteLine("link form      mount point");
-                        }
-
-                        break;
-
-                    case ObjectType.TreeManifest:
-                        var tree = TreeManifestCodec.Decode(read.Plaintext!);
-                        WriteFileFlags(output, tree.Metadata?.FileFlags ?? FileFlagBits.None);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"entries        {tree.Entries.Count}"));
-                        foreach (var treeEntry in tree.Entries)
-                        {
-                            output.WriteLine(
-                                $"  {treeEntry.EntryKind,-10} {System.Text.Encoding.UTF8.GetString(treeEntry.Name.Span)}  {Hex(treeEntry.ObjectId.ToArray())}");
-                        }
-
-                        break;
-
-                    case ObjectType.SnapshotManifest:
-                        var snapshot = SnapshotManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine($"snapshot id    {Hex(snapshot.Manifest.SnapshotId)}");
-                        output.WriteLine($"root tree      {Hex(snapshot.Manifest.RootTree.ToArray())}");
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"generation     {snapshot.Manifest.PublicationGeneration}"));
-                        output.WriteLine($"client         {snapshot.Manifest.ClientVersion}");
-                        output.WriteLine($"consistency    {ConsistencyName(snapshot.Manifest.ConsistencyMethod)}");
-                        break;
-
-                    case ObjectType.PolicyManifest:
-                        var policy = PolicyManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"segmentation   0x{policy.SegmentationProfile:x4} (size/target {policy.SegmentSizeOrTarget})"));
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"blob targets   {policy.BlobTargetSize}/{policy.BlobMaxSize} (max {policy.BlobMaxRecordCount} records)"));
-                        break;
-
-                    case ObjectType.ReferenceRun:
-                        var run = ReferenceRunCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"stretch        {run.Start} to {run.Start + run.Length}"));
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"segments       {run.SegmentReferences.Count} (+{run.SparseExtents.Count} sparse extents)"));
-                        break;
-
-                    case ObjectType.ErrorManifest:
-                        var errors = ErrorManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"failures       {errors.Failures.Count}"));
-                        break;
-
-                    default:
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"length         {read.Plaintext!.Length} bytes (not a manifest type — no decoder applied)"));
-                        break;
-                }
+                RecordDumps.WriteManifest(output, entry, read);
 
                 return 0;
             }));
@@ -4210,7 +4103,7 @@ public static class CliApplication
     // person ends up trusting a database restore they should not.
     // An unassigned value is printed rather than guessed at — a future
     // writer may use one this build has never heard of.
-    private static string ConsistencyName(byte method) => method switch
+    internal static string ConsistencyName(byte method) => method switch
     {
         1 => "live",
         2 => "vss",
@@ -4218,19 +4111,6 @@ public static class CliApplication
         4 => "application-quiesced",
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
     };
-
-    /// <summary>
-    /// The flags a manifest's metadata key 11 keeps, a file's or a folder's,
-    /// on a line of their own (ADR-0180 Amendment 3). One that names them in
-    /// a diagnostic shows them there.
-    /// </summary>
-    private static void WriteFileFlags(TextWriter output, FileFlagBits flags)
-    {
-        if (flags != FileFlagBits.None)
-        {
-            output.WriteLine($"file flags     {string.Join(", ", MetadataRules.FileFlagNamesOf(flags))}");
-        }
-    }
 
     /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)

@@ -2621,6 +2621,46 @@ Each was a whole sentence already, built by interpolation in the code.
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 191 literals.
+
+  > **Done for an engineering verb's dump 2026-12** ([Amendment 82](#amendment-82-2026-12--an-engineering-verbs-dump-of-a-record-is-set-aside-as-a-diagnostic-record)): the dumps of a repository's records are set aside as diagnostic records, 21 of the 191, and 170 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 82 (2026-12) — an engineering verb's dump of a record is set aside as a diagnostic record
+
+**What was found.** Of the 191 literals [Amendment 81](#amendment-81-2026-12--the-command-lines-notes-of-where-a-verb-ran-its-session-lines-and-its-empty-lists-are-resources) left owed, 132 are in `Cli/CliApplication`. Twenty-one of them are lines three engineering verbs print of a repository's records:
+
+- `archive` names each object it published: the snapshot, its file version and root tree, each index delta, and its segments.
+- `inspect-blob` opens a blob to its envelope and record table.
+- `inspect-manifest` decodes a manifest field by field, a file version's, a tree's, a snapshot's, a policy's, a reference run's or an error manifest's.
+
+Each line names a field as the repository format's specification names it, and its value is an identity, a count or an offset. It is read beside the specification, as a finding or a log is. The Consequences of this record leave findings and logs aside as diagnostic records, and these lines are diagnostic records too. A translated field name would no longer match the specification it is read against.
+
+**Decision.** The three dumps move to a file of their own, `Cli/RecordDumps`, with the line of a manifest's file flags they share. `ArchitectureTests/CliWordsTests` sets that file aside with the count it holds and why, as [Amendment 44](#amendment-44-2026-12--the-recovery-tools-own-lines-are-resources-and-its-help-is-set-aside) set the recovery tool's help aside. A literal added there is a decision made, not one passed over. The verbs read and open the records as before and hand each record to the file to print. A verb's refusal, that no object exists or that a record will not read, was a resource already and stays one.
+
+**What moved.** No literal became a resource, and the resx count stands at 2 566. A person reads no change. `ArchitectureTests/CliWordsTests` owes 111 in `Cli/CliApplication` where it owed 132: 170 literals in five files in all. It sets aside the 21 in `Cli/RecordDumps`.
+
+- **Each dump is read by its shape.** The new `Cli.Tests/RecordDumpLinesTests` reads three dumps:
+  - an archive's lines, one by one;
+  - a file version's decoded manifest, field by field;
+  - a blob's envelope, and a record table of as many rows as its envelope's line counts.
+
+  Each line is read by a pattern, since its identities differ from run to run. Each passed against the code before the move. The words test's red was the set-aside file named before it existed, with the verbs' file holding the lines it would no longer owe.
+
+  Eight mutants put back a fault each:
+  - an archive's index deltas left unsaid;
+  - its segments named by no blob count;
+  - a file version's length left unsaid;
+  - a file version named by its name's length;
+  - a blob's record table left unwritten;
+  - a blob's class named by its number;
+  - a dump's line written back into the verbs;
+  - a worded line added to the dumps undecided.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 170 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2710,3 +2750,4 @@ Each was a whole sentence already, built by interpolation in the code.
 | 2026-12 | Accepted | Amendment 79: what a change preview says is resources, each kind of change a line of its own, held by `Cli.Tests/ChangePreviewSentencesTests`; 2 528 messages; `ArchitectureTests/CliWordsTests` owes 10 in `Cli/OperationGateway`, 233 in all |
 | 2026-12 | Accepted | Amendment 80: what is said of the receipts and runs a letting-go leaves is resources, a count choosing between two sentences, held by `Cli.Tests/ReceiptKeepingSentencesTests` and `Cli.Tests/RestoreResumeVerbTests`; 2 554 messages; `ArchitectureTests/CliWordsTests` owes 6 in `Cli/RestoreReceiptReport` and 7 in `Cli/OperationGateway`, 207 in all |
 | 2026-12 | Accepted | Amendment 81: the command line's notes of where a verb ran, its session lines and its empty lists are resources, held by `Cli.Tests/CommandLineNotesSentencesTests` and `Hosts.Tests/ClientModeTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 132 in `Cli/CliApplication`, 191 in all |
+| 2026-12 | Accepted | Amendment 82: an engineering verb's dump of a record is set aside as a diagnostic record, in `Cli/RecordDumps`, held by `Cli.Tests/RecordDumpLinesTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 111 in `Cli/CliApplication`, 170 in all, and sets aside 21 |
