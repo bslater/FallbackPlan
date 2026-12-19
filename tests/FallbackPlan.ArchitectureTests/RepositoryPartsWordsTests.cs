@@ -34,7 +34,6 @@ public sealed class RepositoryPartsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["BlobReader.cs"] = 9,
         ["Catalogue.cs"] = 1,
         ["CatalogueSchema.cs"] = 1,
         ["ForensicRebuilder.cs"] = 8,

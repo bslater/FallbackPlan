@@ -239,6 +239,7 @@ public sealed class PaddedRecordTests : IDisposable
         RecordPadding.WritePadding(payload.AsSpan(0, payload.Length - frame.Length));
         frame.CopyTo(payload.AsSpan(payload.Length - frame.Length));
         payload[9] = 0xAA;
+        Assert.IsFalse(RecordPadding.TryFindFrame(payload, out _, out var refusal));
 
         var store = CreateStore();
         var written = await WriteAsync(
@@ -247,6 +248,7 @@ public sealed class PaddedRecordTests : IDisposable
         using var reader = await OpenAsync(store, written);
         var byFooter = await reader.ReadRecordAsync(written.Table[0], CancellationToken.None);
         Assert.AreEqual(RecordReadOutcome.FormatViolation, byFooter.Outcome, byFooter.Detail);
+        Assert.AreEqual($"Record {written.Table[0].ObjectId}: {refusal}", byFooter.Detail);
 
         using var framing = await OpenFramingAsync(store, written);
         var bySpan = await framing.ReadRecordAsync(RecordSpan.From(written.Table[0]), CancellationToken.None);

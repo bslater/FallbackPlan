@@ -1620,6 +1620,54 @@ Each is a damage finding a check reports, naming the object's key. A ninth, for 
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the six files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 40 literals.
+
+  > **Done for one 2026-12** ([Amendment 51](#amendment-51-2026-12--why-a-blobs-reader-refuses-a-record-is-resources)): why a blob's reader refuses a record is resources, and five files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 51 (2026-12) — why a blob's reader refuses a record is resources
+
+**What was found.** `BlobReader` (9 worded literals) says why it refuses a record. A check or a restore reports the reason with the record's identifier. The cases are:
+
+- an entry naming an encryption profile this reader does not know;
+- an entry stating a length past the 64 MiB segment bound;
+- a record header that disagrees with the entry that named it, or with the footer's;
+- a record that fails authentication;
+- a record whose length nothing it can trust states, or whose stated length is outside what a record may hold;
+- an uncompressed record whose stored and stated lengths differ;
+- a record whose plaintext does not match its identifier.
+
+A tenth, for a padded record whose padding a conforming writer would not leave, opens with one word and the identifier, so the scanner did not count it. A person reads it all the same. Six set a number into the sentence in the current culture.
+
+**Decision.** Each is one whole sentence of the packing project's own, with the identifier, the blob, the offset, the profile, the lengths and any reason from elsewhere in holes. A reason from elsewhere stays after a colon. The numbers are written invariantly, and the profile as four lower-case hexadecimal digits, as before. `BlobReader` owes nothing.
+
+**What moved.** The 10 refusals became 10 entries in the packing project's resx, which went from 49 to 59: 2 277 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/Packing/BlobReadSentencesTests` writes a blob of one record and reads it with each fault. The faults are:
+    - a byte changed after sealing;
+    - the record written under another identifier;
+    - an entry with an unknown profile, a length past the bound, another identifier or another ordinal;
+    - a format-9 record read with a longer length than its own.
+  - `Repository.Tests/Packing/UnstatedRecordLengthTests` named part of the refusal for a length nothing states, and for one past the bound. It now reads both whole.
+  - `Repository.Tests/Packing/PaddedRecordTests` now reads whole the refusal for padding that is not zero.
+
+  Each held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 9 literals once the file left its list. Eleven mutants put back a fault each:
+  - one disagreement said as the other, both ways;
+  - the profile written in capitals;
+  - a length named short, twice;
+  - the record and the blob the other way round;
+  - the section a refusal cites lost;
+  - a padding refusal's reason replaced;
+  - the two lengths the other way round;
+  - the wrong offset named;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the five files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 31 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1679,3 +1727,4 @@ Each is a damage finding a check reports, naming the object's key. A ninth, for 
 | 2026-12 | Accepted | Amendment 48: `ArchitectureTests/RepositoryPartsWordsTests` counts the repository's format, index, packing and catalogue projects' words, 52 owed in eight files; four format refusals' default messages and the finding for a winning entry in a deleted blob, 6 literals, moved to their projects' resx as whole resources, held by `Repository.Tests/Format/FormatRefusalSentencesTests`, `Repository.Tests/Index/IndexPrecedenceTests` and `Repository.Tests/Catalogue/CatalogueReachTests` |
 | 2026-12 | Accepted | Amendment 49: why a load of the index passes over an object or reports a gap, 9 findings, moved to the index project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Index/IndexLoadSentencesTests` and `Repository.Tests/Index/RetiredDeltaLoadTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 44 in seven files |
 | 2026-12 | Accepted | Amendment 50: why a read of the journal counts a record as live, 4 findings, moved to the index project's resx as whole resources with the generation written invariantly, held by `Repository.Tests/Index/JournalReadSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 40 in six files |
+| 2026-12 | Accepted | Amendment 51: why a blob's reader refuses a record, 10 refusals, moved to the packing project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Packing/BlobReadSentencesTests`, `Repository.Tests/Packing/UnstatedRecordLengthTests` and `Repository.Tests/Packing/PaddedRecordTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 31 in five files |

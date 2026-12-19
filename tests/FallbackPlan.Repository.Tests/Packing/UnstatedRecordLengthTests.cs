@@ -154,7 +154,10 @@ public sealed class UnstatedRecordLengthTests : IDisposable
         using var framing = await OpenFramingAsync(store, written);
         var bySpan = await framing.ReadRecordAsync(RecordSpan.From(written.Table[0]), CancellationToken.None);
         Assert.AreEqual(RecordReadOutcome.FormatViolation, bySpan.Outcome, bySpan.Detail);
-        Assert.Contains("content size", bySpan.Detail!, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Record {written.Table[0].ObjectId}'s header states no plaintext length and its zstd frame states no content size, "
+            + "so nothing a reader can trust says how long it is (specification 10 §4.1).",
+            bySpan.Detail);
     }
 
     [TestMethod]
@@ -173,7 +176,10 @@ public sealed class UnstatedRecordLengthTests : IDisposable
         using var framing = await OpenFramingAsync(store, written);
         var bySpan = await framing.ReadRecordAsync(RecordSpan.From(written.Table[0]), CancellationToken.None);
         Assert.AreEqual(RecordReadOutcome.FormatViolation, bySpan.Outcome, bySpan.Detail);
-        Assert.Contains("64 MiB", bySpan.Detail!, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"Record {written.Table[0].ObjectId} states a plaintext length of 1099511627776, outside the 1 byte to 64 MiB a record "
+            + "may hold (specification 00 §8) — refused before allocation.",
+            bySpan.Detail);
     }
 
     [TestMethod]
