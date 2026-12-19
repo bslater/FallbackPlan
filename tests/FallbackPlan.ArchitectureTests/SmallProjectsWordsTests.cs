@@ -35,8 +35,6 @@ public sealed class SmallProjectsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Diagnostics/FallbackPlanLoggerProvider.cs"] = 2,
-        ["Diagnostics/LoggingOptions.cs"] = 1,
     };
 
     private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
