@@ -440,7 +440,7 @@
     <value>{0} The bundle is built by the running service, so there is nothing to export until one is up.</value>
   </data>
   <data name="GrantedSources_NoBackupSetAnswers" xml:space="preserve">
-    <value>{0}: no backup set here answers to that name.</value>
+    <value>No backup set here answers to that name.</value>
   </data>
   <data name="GrantedSources_NoConfiguredSetsArchive" xml:space="preserve">
     <value>no configured set's archive holds snapshot '{0}'.</value>
@@ -448,14 +448,11 @@
   <data name="GrantedSources_DestinationHoldsNoSnapshot" xml:space="preserve">
     <value>destination '{0}' holds no snapshot '{1}' of a set the passphrase opens.</value>
   </data>
-  <data name="GrantedSources_NamesFilesBackupHolds" xml:space="preserve">
-    <value>{0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
-  </data>
   <data name="GrantedSources_ServicePublishesNoGrant" xml:space="preserve">
     <value>the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).</value>
   </data>
   <data name="GrantedSources_RefusedAtDestination" xml:space="preserve">
-    <value>{0} from '{1}': {2}</value>
+    <value>The service would not open the copy at '{0}': {1}</value>
   </data>
   <data name="GrantedSources_PassphraseDoesNotReproduce" xml:space="preserve">
     <value>the passphrase does not reproduce this installation's credential — nothing was sent.</value>
@@ -519,5 +516,218 @@
   </data>
   <data name="CliApplication_SecretUnsetFromAccount" xml:space="preserve">
     <value>the environment variable '{0}' holds no {1}; set it to the one the storage account issued.</value>
+  </data>
+  <data name="OperationGateway_StateComplete" xml:space="preserve">
+    <value>complete</value>
+  </data>
+  <data name="OperationGateway_StatePartial" xml:space="preserve">
+    <value>PARTIAL — the snapshot is committed, but not everything could be read</value>
+  </data>
+  <data name="OperationGateway_StateCancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="OperationGateway_StatePaused" xml:space="preserve">
+    <value>PAUSED — suspended with its state held; it resumes unattended</value>
+  </data>
+  <data name="OperationGateway_StateFailedRecoverable" xml:space="preserve">
+    <value>FAILED (recoverable) — the service retries on its next pass</value>
+  </data>
+  <data name="OperationGateway_StateFailedPermanent" xml:space="preserve">
+    <value>FAILED — needs intervention; it will not be retried</value>
+  </data>
+  <data name="OperationGateway_NoticeNamesNoFiles" xml:space="preserve">
+    <value>This notice names no files.</value>
+  </data>
+  <data name="RestorePlanExport_FileExists" xml:space="preserve">
+    <value>'{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.</value>
+  </data>
+  <data name="ServiceGateway_RefusedVerification" xml:space="preserve">
+    <value>The service refused the verification: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedCheck" xml:space="preserve">
+    <value>The service refused the check: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestore" xml:space="preserve">
+    <value>The service refused the restore: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestorePlan" xml:space="preserve">
+    <value>The service refused the restore's plan: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestoreRuns" xml:space="preserve">
+    <value>The service refused to list the restore runs left unfinished: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedLettingRunGo" xml:space="preserve">
+    <value>The service refused to let the restore run go: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDestinationVerification" xml:space="preserve">
+    <value>The service refused the destination's verification: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDrill" xml:space="preserve">
+    <value>The service refused the restore drill: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedNotices" xml:space="preserve">
+    <value>The service refused to list the notices: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedNoticeNames" xml:space="preserve">
+    <value>The service refused to name the notice's files: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedSync" xml:space="preserve">
+    <value>The service refused the sync: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedBackupSets" xml:space="preserve">
+    <value>The service refused to list the backup sets: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedChangePreview" xml:space="preserve">
+    <value>The service refused the change preview: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRetention" xml:space="preserve">
+    <value>The service refused the retention pass: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedSnapshotDeletion" xml:space="preserve">
+    <value>The service refused the snapshot deletion: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDescription" xml:space="preserve">
+    <value>The service refused to describe itself: {0}</value>
+  </data>
+  <data name="GrantedSources_RestoreNeedsPassphrase" xml:space="preserve">
+    <value>A restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RestorePlanNeedsPassphrase" xml:space="preserve">
+    <value>Planning a restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_NoticeFilesNeedPassphrase" xml:space="preserve">
+    <value>A notice's files are named only by the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_ComparisonNeedsPassphrase" xml:space="preserve">
+    <value>A comparison names deleted files only from the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RunChangesNeedPassphrase" xml:space="preserve">
+    <value>A run's changes name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_RunFailuresNeedPassphrase" xml:space="preserve">
+    <value>A run's failures name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_SnapshotListingNeedsPassphrase" xml:space="preserve">
+    <value>Listing a snapshot names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="GrantedSources_ReceiptNeedsPassphrase" xml:space="preserve">
+    <value>A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
+  </data>
+  <data name="OperationGateway_ModeService" xml:space="preserve">
+    <value>mode: service — the service holding the writer role for '{0}' will run this.</value>
+  </data>
+  <data name="OperationGateway_ModeRemote" xml:space="preserve">
+    <value>mode: service (remote) — the paired service at {0}:{1} will run this.</value>
+  </data>
+  <data name="DirectGateway_ModeDirect" xml:space="preserve">
+    <value>mode: direct — this command holds the writer role for '{0}'.</value>
+  </data>
+  <data name="OperationGateway_FoundInPlace" xml:space="preserve">
+    <value>{0} file(s) already in place, holding the snapshot's content, were left as they stood</value>
+  </data>
+  <data name="OperationGateway_EarlierVersions" xml:space="preserve">
+    <value>{0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:</value>
+  </data>
+  <data name="OperationGateway_ResumedWithin" xml:space="preserve">
+    <value>{0} file(s) were resumed from what the run had assembled of them</value>
+  </data>
+  <data name="ServiceGateway_Restored" xml:space="preserve">
+    <value>restored {0} file(s) to {1}; {2} failure(s)</value>
+  </data>
+  <data name="ServiceGateway_ReadAround" xml:space="preserve">
+    <value>{0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:</value>
+  </data>
+  <data name="ServiceGateway_ResumeWithFlag" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume {0}</value>
+  </data>
+  <data name="ServiceGateway_ResumeRun" xml:space="preserve">
+    <value>to restore what is left, run restore-resume {0}</value>
+  </data>
+  <data name="DirectGateway_ResumeHolding" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go</value>
+  </data>
+  <data name="DirectGateway_Resume" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume</value>
+  </data>
+  <data name="OperationGateway_Verified" xml:space="preserve">
+    <value>verified {0} blob(s) at level {1}; {2} failure(s)</value>
+  </data>
+  <data name="OperationGateway_VerifiedSealed" xml:space="preserve">
+    <value>sealed   {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.</value>
+  </data>
+  <data name="OperationGateway_CheckOk" xml:space="preserve">
+    <value>check: OK</value>
+  </data>
+  <data name="OperationGateway_CheckProblems" xml:space="preserve">
+    <value>check: {0} problem(s)</value>
+  </data>
+  <data name="ServiceGateway_CheckFinding" xml:space="preserve">
+    <value>finding: {0}</value>
+  </data>
+  <data name="DirectGateway_VerifyFailed" xml:space="preserve">
+    <value>FAILED {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckBlobFailed" xml:space="preserve">
+    <value>blob FAILED  {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckBlobs" xml:space="preserve">
+    <value>blobs      {0} verified at {1}</value>
+  </data>
+  <data name="DirectGateway_CheckSealed" xml:space="preserve">
+    <value>sealed     {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.</value>
+  </data>
+  <data name="DirectGateway_CheckJournal" xml:space="preserve">
+    <value>journal    {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h</value>
+  </data>
+  <data name="DirectGateway_CheckJournalFinding" xml:space="preserve">
+    <value>journal    {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogue" xml:space="preserve">
+    <value>catalogue  {0} damage finding(s)</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogueFinding" xml:space="preserve">
+    <value>catalogue  {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogueAbsent" xml:space="preserve">
+    <value>catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)</value>
+  </data>
+  <data name="ServiceGateway_ReportJob" xml:space="preserve">
+    <value>job            {0}</value>
+  </data>
+  <data name="OperationGateway_ReportSnapshot" xml:space="preserve">
+    <value>snapshot id    {0}</value>
+  </data>
+  <data name="ServiceGateway_ReportNoSnapshot" xml:space="preserve">
+    <value>snapshot id    (none committed)</value>
+  </data>
+  <data name="ServiceGateway_ReportStatus" xml:space="preserve">
+    <value>status         {0}</value>
+  </data>
+  <data name="ServiceGateway_ReportDetail" xml:space="preserve">
+    <value>detail         {0}</value>
+  </data>
+  <data name="DirectGateway_ReportFiles" xml:space="preserve">
+    <value>files          {0} ({1} unchanged, {2} failed)</value>
+  </data>
+  <data name="DirectGateway_ReportDataBlobs" xml:space="preserve">
+    <value>data blobs     {0} new</value>
+  </data>
+  <data name="DirectGateway_ReportIncremental" xml:space="preserve">
+    <value>incremental    against {0}</value>
+  </data>
+  <data name="DirectGateway_ReportLeftOnline" xml:space="preserve">
+    <value>left           {0} online-only file(s) to their cloud provider, as the set asks</value>
+  </data>
+  <data name="DirectGateway_ReportConsistencyLive" xml:space="preserve">
+    <value>consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do</value>
+  </data>
+  <data name="DirectGateway_ReportComplete" xml:space="preserve">
+    <value>status         complete</value>
+  </data>
+  <data name="DirectGateway_ReportBehind" xml:space="preserve">
+    <value>status         behind — {0}</value>
+  </data>
+  <data name="DirectGateway_ReportPartial" xml:space="preserve">
+    <value>status         PARTIAL — see the error manifest</value>
   </data>
 </root>

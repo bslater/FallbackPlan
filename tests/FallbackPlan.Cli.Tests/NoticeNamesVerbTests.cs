@@ -42,7 +42,7 @@ public sealed class NoticeNamesVerbTests
         var report = await NoticeNamesAsync(client, "n1", passphrase: null);
 
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
-        Assert.Contains("names no files", Assert.ContainsSingle(report.Lines), StringComparison.Ordinal);
+        Assert.AreEqual("This notice names no files.", Assert.ContainsSingle(report.Lines));
         Assert.IsEmpty(client.Received.OfType<OpenRestoreSourceCommand>());
     }
 

@@ -30,7 +30,8 @@ namespace FallbackPlan.Cli.Tests;
 /// copy, as the console's source step lets one, and a destination the
 /// service does not declare is refused in its words before anything is
 /// resumed; beside no run, or a letting go, it is refused (FR-RST-008,
-/// ADR-0199 Amendment 10).
+/// ADR-0199 Amendment 10). How to resume a run again is said in a line read
+/// whole (NFR-UX-002, ADR-0031 Amendment 76).
 /// </summary>
 [TestClass]
 public sealed class RestoreResumeVerbTests : IDisposable
@@ -144,7 +145,7 @@ public sealed class RestoreResumeVerbTests : IDisposable
         var report = await ThroughAsync(client, (gateway, token) => gateway.ResumeRestoreAsync(Run, ignoreFreeSpace: false, acknowledgeWiderAccess: false, from: null, token));
 
         Assert.IsFalse(report.Ok);
-        Assert.IsTrue(report.Lines.Any(printed => printed.Contains($"restore-resume {Run}", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
+        CollectionAssert.Contains(report.Lines.ToList(), $"to restore what is left, run restore-resume {Run}", string.Join(" | ", report.Lines));
     }
 
     [TestMethod]

@@ -34,7 +34,8 @@ namespace FallbackPlan.Cli.Tests;
 /// the plan of a run left unfinished, read from a destination's copy by its
 /// name alone, saying when the run's backup is not proven there and offering
 /// no other backup, since a resume continues the one its run restores
-/// (FR-RST-008, ADR-0199 Amendment 10).
+/// (FR-RST-008, ADR-0199 Amendment 10). Each line a run's report says of
+/// itself is read whole (NFR-UX-002, ADR-0031 Amendment 76).
 /// </summary>
 [TestClass]
 public sealed class GatewayRestoreReportTests
@@ -59,9 +60,9 @@ public sealed class GatewayRestoreReportTests
         var report = await RestoreAsync(client, timeout.Token);
 
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
-        Assert.IsTrue(
-            report.Lines.Any(printed => printed.Contains("1 file(s)", StringComparison.Ordinal)
-                && printed.Contains("another copy", StringComparison.Ordinal)),
+        CollectionAssert.Contains(
+            report.Lines.ToList(),
+            "1 file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:",
             string.Join(" | ", report.Lines));
         Assert.IsTrue(report.Lines.Any(printed => printed.Contains(line, StringComparison.Ordinal)), string.Join(" | ", report.Lines));
     }
@@ -122,6 +123,7 @@ public sealed class GatewayRestoreReportTests
         var report = await RestoreAsync(client, timeout.Token);
 
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        Assert.AreEqual("restored 2 file(s) to /out/.fbp-quarantine/run; 0 failure(s)", report.Lines[0]);
         Assert.IsFalse(report.Lines.Any(printed => printed.Contains("another copy", StringComparison.Ordinal)));
         Assert.IsFalse(report.Lines.Any(printed => printed.StartsWith("read from:", StringComparison.Ordinal)), "nor of a copy it did not read");
         var asked = Assert.ContainsSingle(client.Received.OfType<RunRestoreCommand>());
@@ -152,7 +154,7 @@ public sealed class GatewayRestoreReportTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await using var client = new ScriptedClient(new RestoreResult(
-            2, 0, "/out/.fbp-quarantine/0123456789abcdef", "complete", FoundInPlace: 1));
+            2, 0, "/out/.fbp-quarantine/0123456789abcdef", "complete", FoundInPlace: 1, ResumedWithin: 3));
 
         var report = await ThroughAsync(
             client,
@@ -162,9 +164,12 @@ public sealed class GatewayRestoreReportTests
 
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
         Assert.AreEqual("0123456789abcdef", Assert.ContainsSingle(client.Received.OfType<RunRestoreCommand>()).Resume);
-        Assert.IsTrue(
-            report.Lines.Any(printed => printed.Contains("1 file(s) already in place", StringComparison.Ordinal)),
+        CollectionAssert.Contains(
+            report.Lines.ToList(),
+            "1 file(s) already in place, holding the snapshot's content, were left as they stood",
             string.Join(" | ", report.Lines));
+        CollectionAssert.Contains(
+            report.Lines.ToList(), "3 file(s) were resumed from what the run had assembled of them", string.Join(" | ", report.Lines));
     }
 
     [TestMethod]
@@ -179,6 +184,9 @@ public sealed class GatewayRestoreReportTests
         Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
         var said = report.Lines.SkipWhile(line => !line.Contains("1 file(s) were restored as the version backed up before", StringComparison.Ordinal)).ToList();
         Assert.IsGreaterThanOrEqualTo(2, said.Count, string.Join(" | ", report.Lines));
+        Assert.AreEqual(
+            "1 file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:",
+            said[0]);
         Assert.AreEqual("  docs/a.docx — timed out", said[1]);
 
         await using var none = new ScriptedClient(new RestoreResult(2, 0, "/out", "complete"));
@@ -200,9 +208,8 @@ public sealed class GatewayRestoreReportTests
 
         var report = await RestoreAsync(client, timeout.Token);
 
-        Assert.IsTrue(
-            report.Lines.Any(printed => printed.Contains("--resume 0123456789abcdef", StringComparison.Ordinal)),
-            string.Join(" | ", report.Lines));
+        CollectionAssert.Contains(
+            report.Lines.ToList(), "to restore what is left, run it again with --resume 0123456789abcdef", string.Join(" | ", report.Lines));
     }
 
     [TestMethod]

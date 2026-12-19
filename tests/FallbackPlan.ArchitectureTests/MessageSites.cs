@@ -102,7 +102,11 @@ internal static partial class MessageSites
     /// A log's text is the operator's record, which ADR-0031 sets aside: a
     /// literal is a log's when an enclosing call is <c>Log.…(</c>,
     /// <c>Log…(</c> on a logger, or <c>new LogLabel(</c>. A debug assertion's
-    /// message is set aside with it: no build a person runs holds one.
+    /// message is set aside with it: no build a person runs holds one. So is
+    /// the command line's help, which ADR-0031 leaves aside: a literal is
+    /// help when an enclosing call is <c>new Command(</c> or
+    /// <c>new RootCommand(</c>, or when it is what an object initializer
+    /// assigns to <c>Description</c>.
     /// </remarks>
     public static (int Literals, List<int> WordedLines) ReadWords(string source)
     {
@@ -110,7 +114,7 @@ internal static partial class MessageSites
         var lines = new List<int>();
         foreach (var (start, end) in literals)
         {
-            if (HoldsWords(source, start, end) && !AmongLogArguments(masked, start))
+            if (HoldsWords(source, start, end) && !AmongLogArguments(masked, start) && !Help(masked, start))
             {
                 lines.Add(LineOf(source, start));
             }
@@ -173,7 +177,12 @@ internal static partial class MessageSites
     [GeneratedRegex(@"\b(?:string|String)\.(?:Format|Concat|Create)\s*$")]
     private static partial Regex Assembling();
 
-    [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
+    /// <summary>
+    /// Two adjacent words, each with a lowercase vowel. The first may end in
+    /// an apostrophe and letters, as "restore's" and "won't" do, and is still
+    /// one word: a possessive or a contraction does not part it from the next.
+    /// </summary>
+    [GeneratedRegex(@"\b[A-Za-z]*[aeiou][A-Za-z]*(?:'[a-z]+)?\s+[A-Za-z]*[aeiou][A-Za-z]*\b")]
     private static partial Regex Words();
 
     // A LoggerMessage attribute's template is the log's text, as a log call's
@@ -186,6 +195,16 @@ internal static partial class MessageSites
     // they are.
     [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage|\bDebug\.Assert|\bEnvironment\.FailFast|\bMeter\.Create\w+<\w+>)\s*$")]
     private static partial Regex LogCallee();
+
+    // A command's construction takes its name and its help; the name is a
+    // token, and the help is the command line's, which ADR-0031 leaves aside.
+    [GeneratedRegex(@"\bnew\s+(?:Root)?Command\s*$")]
+    private static partial Regex HelpCallee();
+
+    // What an object initializer assigns to Description is a verb's, an
+    // argument's or an option's help.
+    [GeneratedRegex(@"[{,]\s*Description\s*$")]
+    private static partial Regex HelpProperty();
 
     // A lane's job description, its first argument, is read only by the log:
     // the scheduler names the job in JobFaulted and QueuedJobUntracked.
@@ -333,6 +352,39 @@ internal static partial class MessageSites
                 case ',' when depth == 0:
                     first = false;
                     break;
+                case ';' when depth == 0:
+                    return false;
+            }
+        }
+
+        return false;
+
+        ReadOnlySpan<char> Before(int open) => masked.AsSpan(Math.Max(0, open - 64), Math.Min(open, 64));
+    }
+
+    /// <summary>
+    /// Whether the literal at <paramref name="at"/> is the command line's help:
+    /// within the arguments of a command's construction, or within what an
+    /// object initializer assigns to <c>Description</c>.
+    /// </summary>
+    private static bool Help(string masked, int at)
+    {
+        var depth = 0;
+        for (var back = at - 1; back >= 0; back--)
+        {
+            switch (masked[back])
+            {
+                case ')' or ']' or '}':
+                    depth++;
+                    break;
+                case '(' or '[' or '{' when depth > 0:
+                    depth--;
+                    break;
+                case '(' when HelpCallee().IsMatch(Before(back)):
+                    return true;
+                case '=' when depth == 0 && At(masked, back + 1) is not ('=' or '>')
+                    && (back == 0 || masked[back - 1] is not ('=' or '!' or '<' or '>')):
+                    return HelpProperty().IsMatch(Before(back));
                 case ';' when depth == 0:
                     return false;
             }

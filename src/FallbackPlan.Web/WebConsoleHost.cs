@@ -1139,18 +1139,17 @@ public static class WebConsoleHost
         var secret = kind == "access-key" ? request?.SecretAccessKey ?? request?.Secret : request?.Secret;
         var missing = (kind, request) switch
         {
-            (_, null) => "a destination and a credential are required",
-            (not ("access-key" or "shared-key" or "sas"), _) => $"'{kind}' is not a credential kind (access-key, shared-key, sas)",
-            (_, { DestinationName: not { Length: > 0 } }) => "a destination is required",
-            ("access-key", { AccessKeyId: not { Length: > 0 } }) => "an access key needs its access key id",
-            ("shared-key" or "sas", { AccessKeyId: not null }) => "an access key id goes with an access key only",
-            _ when secret is not { Length: > 0 } => "the secret to store is required",
+            (_, null) => Strings.WebConsoleHost_CredentialMissing,
+            (not ("access-key" or "shared-key" or "sas"), _) => Strings.FormatWebConsoleHost_CredentialKindUnknown(kind),
+            (_, { DestinationName: not { Length: > 0 } }) => Strings.WebConsoleHost_CredentialNeedsDestination,
+            ("access-key", { AccessKeyId: not { Length: > 0 } }) => Strings.WebConsoleHost_CredentialNeedsAccessKeyId,
+            ("shared-key" or "sas", { AccessKeyId: not null }) => Strings.WebConsoleHost_CredentialAccessKeyIdMisplaced,
+            _ when secret is not { Length: > 0 } => Strings.WebConsoleHost_CredentialNeedsSecret,
             _ => null,
         };
         if (missing is not null)
         {
-            await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command",
-                Strings.FormatWebConsoleHost_MalformedCommand(missing)).ConfigureAwait(false);
+            await RefuseAsync(context, StatusCodes.Status400BadRequest, "malformed_command", missing).ConfigureAwait(false);
             return;
         }
 
@@ -1466,11 +1465,10 @@ public static class WebConsoleHost
     private static string Describe(PasswordFinding finding) => finding switch
     {
         PasswordFinding.TooShort =>
-            $"At least {PasswordPolicy.MinimumLength} characters.",
-        PasswordFinding.NoUppercase => "At least one uppercase letter.",
-        PasswordFinding.FewerThanTwoDigits => "At least two digits.",
-        PasswordFinding.NoSpecialCharacter =>
-            "At least one special character — anything that is not a letter or digit.",
+            Strings.FormatWebConsoleHost_PasswordTooShort(PasswordPolicy.MinimumLength.ToString(CultureInfo.InvariantCulture)),
+        PasswordFinding.NoUppercase => Strings.WebConsoleHost_PasswordNoUppercase,
+        PasswordFinding.FewerThanTwoDigits => Strings.WebConsoleHost_PasswordFewerThanTwoDigits,
+        PasswordFinding.NoSpecialCharacter => Strings.WebConsoleHost_PasswordNoSpecialCharacter,
         _ => finding.ToString(),
     };
 
@@ -1632,24 +1630,17 @@ public static class WebConsoleHost
     private static string Describe(PassphraseFinding finding) => finding switch
     {
         PassphraseFinding.TooShort =>
-            $"Too short — use at least {PassphraseStrength.MinimumLength} characters.",
-        PassphraseFinding.SingleRepeatedCharacter =>
-            "This is one character repeated, which is one character's worth of secret however long it is. "
-            + "Use several different words instead.",
-        PassphraseFinding.ShortRepeatedCycle =>
-            "This repeats a short run over and over, so its length is not doing the work it looks like it is. "
-            + "Use words that do not repeat.",
-        PassphraseFinding.OneCharacterClassOnly =>
-            "Only one kind of character. Either make it longer, or mix in capitals, digits or punctuation.",
-        PassphraseFinding.FewDistinctCharacters =>
-            "Long, but built from very few different characters. Use more different letters, digits or punctuation.",
-        PassphraseFinding.LengthCarriesIt =>
-            "Good length — ordinary words carry it, once the required characters are in.",
-        PassphraseFinding.NoUppercase => "Add at least one uppercase letter.",
-        PassphraseFinding.FewerThanTwoDigits => "Add at least two digits.",
-        PassphraseFinding.NoSpecialCharacter =>
-            "Add at least one special character — anything that is not a letter or digit.",
-        _ => "Several kinds of character, which is what you want.",
+            Strings.FormatWebConsoleHost_PassphraseTooShort(
+                PassphraseStrength.MinimumLength.ToString(CultureInfo.InvariantCulture)),
+        PassphraseFinding.SingleRepeatedCharacter => Strings.WebConsoleHost_PassphraseSingleRepeatedCharacter,
+        PassphraseFinding.ShortRepeatedCycle => Strings.WebConsoleHost_PassphraseShortRepeatedCycle,
+        PassphraseFinding.OneCharacterClassOnly => Strings.WebConsoleHost_PassphraseOneCharacterClassOnly,
+        PassphraseFinding.FewDistinctCharacters => Strings.WebConsoleHost_PassphraseFewDistinctCharacters,
+        PassphraseFinding.LengthCarriesIt => Strings.WebConsoleHost_PassphraseLengthCarriesIt,
+        PassphraseFinding.NoUppercase => Strings.WebConsoleHost_PassphraseNoUppercase,
+        PassphraseFinding.FewerThanTwoDigits => Strings.WebConsoleHost_PassphraseFewerThanTwoDigits,
+        PassphraseFinding.NoSpecialCharacter => Strings.WebConsoleHost_PassphraseNoSpecialCharacter,
+        _ => Strings.WebConsoleHost_PassphraseVariedCharacterClasses,
     };
 
     /// <summary>

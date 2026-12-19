@@ -36,7 +36,8 @@ namespace FallbackPlan.Cli.Tests;
 /// whose run began longer ago than that are let go, how many stay is said,
 /// and one whose run said nothing of when it began stays and is named;
 /// without <c>--forget-all</c>, or below one day, it is refused and nothing is
-/// let go (ADR-0165).
+/// let go (ADR-0165). How to resume a run is said in a line read whole
+/// (NFR-UX-002, ADR-0031 Amendment 76).
 /// </summary>
 [TestClass]
 public sealed class RestoreWithinAFileDirectTests : IDisposable
@@ -105,8 +106,11 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
         var failed = await WithContentUnreadableAsync(() => _cli.RunAsync("restore", snapshot, "--output", Destination));
 
         Assert.AreNotEqual(0, failed.ExitCode, failed.All);
-        Assert.Contains("to restore what is left, run it again with --resume", failed.All, StringComparison.Ordinal);
-        Assert.Contains($"16 bytes of its files assembled so far are kept under '{Parts}'", failed.All, StringComparison.Ordinal);
+        CollectionAssert.Contains(
+            failed.Output.ReplaceLineEndings("\n").Split('\n'),
+            $"to restore what is left, run it again with --resume; 16 bytes of its files assembled so far are kept under '{Parts}' "
+                + $"until a run there finishes, or restore-parts --state '{_cli.StatePath}' --forget {Name} lets them go",
+            failed.All);
     }
 
     [TestMethod]
@@ -117,7 +121,8 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
         var failed = await WithContentUnreadableAsync(() => _cli.RunAsync("restore", snapshot, "--output", Destination));
 
         Assert.AreNotEqual(0, failed.ExitCode, failed.All);
-        Assert.Contains("to restore what is left, run it again with --resume", failed.All, StringComparison.Ordinal);
+        CollectionAssert.Contains(
+            failed.Output.ReplaceLineEndings("\n").Split('\n'), "to restore what is left, run it again with --resume", failed.All);
         Assert.DoesNotContain(Parts, failed.All, StringComparison.Ordinal);
     }
 

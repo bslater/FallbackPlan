@@ -568,17 +568,21 @@ public static class OperationGateway
         return new ServiceGateway(connection.Client, RemoteMode(host, port), connection, passphraseEnvironmentVariable);
     }
 
-    private static string LocalMode(string stateDirectory) =>
-        $"mode: service — the service holding the writer role for '{stateDirectory}' will run this.";
+    /// <summary>The line saying a service holding the writer role over this state will run the verb.</summary>
+    /// <param name="stateDirectory">The state the service holds.</param>
+    /// <returns>The line.</returns>
+    internal static string LocalMode(string stateDirectory) => Strings.FormatOperationGateway_ModeService(stateDirectory);
 
-    private static string RemoteMode(string host, int port) =>
-        $"mode: service (remote) — the paired service at {host}:{port} will run this.";
+    /// <summary>The line saying the paired service at an address will run the verb.</summary>
+    /// <param name="host">The service's host.</param>
+    /// <param name="port">The service's port.</param>
+    /// <returns>The line.</returns>
+    internal static string RemoteMode(string host, int port) =>
+        Strings.FormatOperationGateway_ModeRemote(host, port.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>What a resumed restore found already landed, said alike by either gateway (ADR-0109).</summary>
     /// <param name="count">The files left as they stood.</param>
-    internal static string FoundInPlace(long count) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{count} file(s) already in place, holding the snapshot's content, were left as they stood");
+    internal static string FoundInPlace(long count) => Strings.FormatOperationGateway_FoundInPlace(Count(count));
 
     /// <summary>
     /// The lines saying how many files a run restored as the version backed
@@ -596,17 +600,40 @@ public static class OperationGateway
 
         return
         [
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"{count} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:"),
+            Strings.FormatOperationGateway_EarlierVersions(Count(count)),
             .. sample.Select(line => "  " + line),
         ];
     }
 
     /// <summary>The line saying how many files a resume took up from the parts its run had assembled (ADR-0130).</summary>
-    internal static string ResumedWithin(long count) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{count} file(s) were resumed from what the run had assembled of them");
+    internal static string ResumedWithin(long count) => Strings.FormatOperationGateway_ResumedWithin(Count(count));
+
+    /// <summary>The line saying how many blobs a verification read at a level and how many failed, said alike by either gateway.</summary>
+    /// <param name="blobs">The blobs read.</param>
+    /// <param name="level">The level they were read at.</param>
+    /// <param name="failures">The blobs that failed.</param>
+    /// <returns>The line.</returns>
+    internal static string Verified(long blobs, string level, long failures) =>
+        Strings.FormatOperationGateway_Verified(Count(blobs), level, Count(failures));
+
+    /// <summary>
+    /// The line saying how many sealed records a verification could check
+    /// only in structure, said alike by either gateway (ADR-0042).
+    /// </summary>
+    /// <param name="records">The sealed records.</param>
+    /// <returns>The line.</returns>
+    internal static string VerifiedSealed(long records) => Strings.FormatOperationGateway_VerifiedSealed(Count(records));
+
+    /// <summary>The line a check ends with, said alike by either gateway.</summary>
+    /// <param name="problems">The problems it found.</param>
+    /// <returns>The line.</returns>
+    internal static string CheckSummary(long problems) =>
+        problems == 0 ? Strings.OperationGateway_CheckOk : Strings.FormatOperationGateway_CheckProblems(Count(problems));
+
+    /// <summary>A count as a line says it, the same in every culture.</summary>
+    /// <param name="count">The count.</param>
+    /// <returns>Its digits.</returns>
+    internal static string Count(long count) => count.ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>The gateway that sends work to a running service.</summary>
@@ -667,14 +694,16 @@ internal sealed class ServiceGateway(
 
         List<string> report =
         [
-            $"job            {finished.Id}",
-            $"snapshot id    {finished.SnapshotId ?? "(none committed)"}",
-            $"status         {Describe(finished.State)}",
+            Strings.FormatServiceGateway_ReportJob(finished.Id),
+            finished.SnapshotId is { } committed
+                ? Strings.FormatOperationGateway_ReportSnapshot(committed)
+                : Strings.ServiceGateway_ReportNoSnapshot,
+            Strings.FormatServiceGateway_ReportStatus(Describe(finished.State)),
         ];
 
         if (!string.IsNullOrWhiteSpace(finished.Detail))
         {
-            report.Add($"detail         {finished.Detail}");
+            report.Add(Strings.FormatServiceGateway_ReportDetail(finished.Detail));
         }
 
         // Only a clean run is a success, and that follows from the comparison
@@ -690,17 +719,15 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> VerifyAsync(string level, CancellationToken cancellationToken)
     {
         var result = await SendAsync<VerificationResult>(
-            new VerifyCommand(level), "a verification", cancellationToken).ConfigureAwait(false);
+            new VerifyCommand(level), cancellationToken).ConfigureAwait(false);
 
         List<string> lines =
         [
-            string.Create(CultureInfo.InvariantCulture,
-                $"verified {result.ObjectsChecked} blob(s) at level {result.Level}; {result.Failures} failure(s)"),
+            OperationGateway.Verified(result.ObjectsChecked, result.Level, result.Failures),
         ];
         if (result.SealedRecords > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"sealed   {result.SealedRecords} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage."));
+            lines.Add(OperationGateway.VerifiedSealed(result.SealedRecords));
         }
 
         return new OperationReport(result.Failures == 0, lines);
@@ -710,12 +737,10 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> CheckAsync(string level, CancellationToken cancellationToken)
     {
         var result = await SendAsync<CheckResult>(
-            new CheckCommand(level), "a check", cancellationToken).ConfigureAwait(false);
+            new CheckCommand(level), cancellationToken).ConfigureAwait(false);
 
-        List<string> lines = [.. result.Findings.Select(finding => $"finding: {finding}")];
-        lines.Add(result.Findings.Count == 0
-            ? "check: OK"
-            : string.Create(CultureInfo.InvariantCulture, $"check: {result.Findings.Count} problem(s)"));
+        List<string> lines = [.. result.Findings.Select(Strings.FormatServiceGateway_CheckFinding)];
+        lines.Add(OperationGateway.CheckSummary(result.Findings.Count));
 
         return new OperationReport(result.Findings.Count == 0, lines);
     }
@@ -736,7 +761,7 @@ internal sealed class ServiceGateway(
         // restore names the backup's files (FR-WOR-007): it reads through a
         // source opened under a grant derived here, where the passphrase is.
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore", request.SnapshotId, request.From, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.Restore, request.SnapshotId, request.From, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -746,10 +771,9 @@ internal sealed class ServiceGateway(
                     Target: request.Target, Existing: request.Existing, InPlace: request.InPlace,
                     IgnoreFreeSpace: request.IgnoreFreeSpace, Resume: request.Resume ? request.ResumedRun : null,
                     AcknowledgeWiderAccess: request.AcknowledgeWiderAccess),
-                "a restore",
                 cancellationToken).ConfigureAwait(false);
 
-            return Restored(result, run => $"to restore what is left, run it again with --resume {run}");
+            return Restored(result, Strings.FormatServiceGateway_ResumeWithFlag);
         }
         finally
         {
@@ -761,7 +785,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> RestoreRunsAsync(CancellationToken cancellationToken)
     {
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         if (listed.Runs.Count == 0)
         {
             return new OperationReport(true, [Strings.ServiceGateway_NoRestoreRunUnfinished]);
@@ -779,19 +803,19 @@ internal sealed class ServiceGateway(
         // Which snapshot the run restores is the service's to say, and a run
         // it does not name is refused before the passphrase is asked.
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         var named = listed.Runs.FirstOrDefault(candidate => string.Equals(candidate.Run, run, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore", named.SnapshotId, from, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.Restore, named.SnapshotId, from, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
             var result = await SendAsync<RestoreResult>(
-                new ResumeRestoreCommand(run, source, ignoreFreeSpace, acknowledgeWiderAccess), "a restore", cancellationToken)
+                new ResumeRestoreCommand(run, source, ignoreFreeSpace, acknowledgeWiderAccess), cancellationToken)
                 .ConfigureAwait(false);
-            return Restored(result, again => $"to restore what is left, run restore-resume {again}");
+            return Restored(result, Strings.FormatServiceGateway_ResumeRun);
         }
         finally
         {
@@ -807,17 +831,17 @@ internal sealed class ServiceGateway(
         // As the resume asks it: the snapshot is the service's to say, and a
         // run it does not name is refused before the passphrase is asked.
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         var named = listed.Runs.FirstOrDefault(candidate => string.Equals(candidate.Run, run, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore's plan", named.SnapshotId, from, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.RestorePlan, named.SnapshotId, from, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
             var plan = await SendAsync<RestorePlanResult>(
-                new PlanResumeRestoreCommand(run, source), "a restore's plan", cancellationToken).ConfigureAwait(false);
+                new PlanResumeRestoreCommand(run, source), cancellationToken).ConfigureAwait(false);
             return RestorePlanReport.Describe(
                 plan,
                 new RestoreRequest(
@@ -836,7 +860,7 @@ internal sealed class ServiceGateway(
         ThrowHelper.ThrowIfNullOrWhiteSpace(run);
 
         await SendAsync<AcknowledgedResult>(
-            new ForgetRestoreRunCommand(run), "letting a restore run go", cancellationToken).ConfigureAwait(false);
+            new ForgetRestoreRunCommand(run), cancellationToken).ConfigureAwait(false);
         return new OperationReport(true, [Strings.FormatServiceGateway_RestoreRunLetGo(run)]);
     }
 
@@ -844,7 +868,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> ForgetRestoreRunsAsync(int? olderThanDays, CancellationToken cancellationToken)
     {
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         if (listed.Runs.Count == 0)
         {
             return new OperationReport(true, [Strings.ServiceGateway_NoRestoreRunUnfinished]);
@@ -861,7 +885,7 @@ internal sealed class ServiceGateway(
             try
             {
                 await SendAsync<AcknowledgedResult>(
-                    new ForgetRestoreRunCommand(run.Run), "letting a restore run go", cancellationToken).ConfigureAwait(false);
+                    new ForgetRestoreRunCommand(run.Run), cancellationToken).ConfigureAwait(false);
                 lines.Add(Strings.FormatServiceGateway_RestoreRunLetGo(run.Run));
                 letGo++;
             }
@@ -902,8 +926,8 @@ internal sealed class ServiceGateway(
     {
         List<string> lines =
         [
-            string.Create(CultureInfo.InvariantCulture,
-                $"restored {result.Restored} file(s) to {result.OutputDirectory}; {result.Failed} failure(s)"),
+            Strings.FormatServiceGateway_Restored(
+                OperationGateway.Count(result.Restored), result.OutputDirectory, OperationGateway.Count(result.Failed)),
         ];
 
         if (result.FoundInPlace > 0)
@@ -930,8 +954,7 @@ internal sealed class ServiceGateway(
         // from the restore that met it (FR-RST-007), and which copy.
         if (result.ReadAround > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{result.ReadAround} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:"));
+            lines.Add(Strings.FormatServiceGateway_ReadAround(OperationGateway.Count(result.ReadAround)));
             lines.AddRange(result.ReadAroundSample ?? []);
         }
 
@@ -975,7 +998,7 @@ internal sealed class ServiceGateway(
         // through a source the passphrase unlocked (FR-WOR-007), and asks for
         // the shape the restore above runs: where it writes, under quarantine.
         var source = (await GrantedSources.OpenHoldingAsync(
-            client, passphraseEnvironmentVariable, "A restore's plan", request.SnapshotId, request.From, cancellationToken)
+            client, passphraseEnvironmentVariable, PassphraseAsk.RestorePlan, request.SnapshotId, request.From, cancellationToken)
             .ConfigureAwait(false)).SourceId;
         try
         {
@@ -984,7 +1007,6 @@ internal sealed class ServiceGateway(
                     request.SnapshotId, request.Path, Source: source, Paths: request.Paths,
                     OutputDirectory: request.OutputDirectory, Target: request.Target, Existing: request.Existing,
                     InPlace: request.InPlace, Resume: request.Resume ? request.ResumedRun : null),
-                "a restore's plan",
                 cancellationToken).ConfigureAwait(false);
             return RestorePlanReport.Describe(plan, request);
         }
@@ -999,7 +1021,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, bool full, bool probe, CancellationToken cancellationToken)
     {
         var result = await SendAsync<VerifyDestinationResult>(
-            new VerifyDestinationCommand(setName, destinationName, full, probe), "a destination verification",
+            new VerifyDestinationCommand(setName, destinationName, full, probe),
             cancellationToken).ConfigureAwait(false);
 
         // Unlike a sync, this one CAN fail: damaged objects are a finding, and
@@ -1012,7 +1034,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, CancellationToken cancellationToken)
     {
         var result = await SendAsync<DrillResult>(
-            new RunDrillCommand(setName, destinationName), "a restore drill", cancellationToken).ConfigureAwait(false);
+            new RunDrillCommand(setName, destinationName), cancellationToken).ConfigureAwait(false);
 
         // A pair nothing was drilled at has proved nothing, so it is not a
         // success either; the counts say so without anyone parsing the prose.
@@ -1023,24 +1045,24 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> NoticeNamesAsync(string noticeId, CancellationToken cancellationToken)
     {
         var listed = await SendAsync<NoticesResult>(
-            new ListNoticesCommand(IncludeAcknowledged: true), "the notices", cancellationToken).ConfigureAwait(false);
+            new ListNoticesCommand(IncludeAcknowledged: true), cancellationToken).ConfigureAwait(false);
         var notice = listed.Notices.FirstOrDefault(candidate => string.Equals(candidate.Id, noticeId, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoNoticeRecord(noticeId));
 
         // A notice that left nothing out needs no passphrase to say so.
         if (notice is not { NamesWithheld: > 0, SetId: { } setId })
         {
-            return new OperationReport(true, ["This notice names no files."]);
+            return new OperationReport(true, [Strings.OperationGateway_NoticeNamesNoFiles]);
         }
 
         var source = await GrantedSources.OpenAsync(
-            client, passphraseEnvironmentVariable, "A notice's files",
+            client, passphraseEnvironmentVariable, PassphraseAsk.NoticeFiles,
             set => string.Equals(set.Id, setId, StringComparison.OrdinalIgnoreCase), cancellationToken)
             .ConfigureAwait(false);
         try
         {
             var named = await SendAsync<NoticeNamesResult>(
-                new NoticeNamesCommand(noticeId, source.SourceId), "a notice's files", cancellationToken)
+                new NoticeNamesCommand(noticeId, source.SourceId), cancellationToken)
                 .ConfigureAwait(false);
             return new OperationReport(true, named.Names);
         }
@@ -1054,7 +1076,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, CancellationToken cancellationToken)
     {
         var result = await SendAsync<SyncResult>(
-            new SyncCommand(setName, destinationName), "a sync", cancellationToken).ConfigureAwait(false);
+            new SyncCommand(setName, destinationName), cancellationToken).ConfigureAwait(false);
 
         return new OperationReport(true, result.Lines);
     }
@@ -1073,12 +1095,12 @@ internal sealed class ServiceGateway(
             if (name is null)
             {
                 var sets = await SendAsync<BackupSetsResult>(
-                    new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+                    new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
                 name = sets.Sets.Count > 0 ? sets.Sets[0].Name : null;
             }
 
             source = (await GrantedSources.OpenAsync(
-                client, passphraseEnvironmentVariable, "A comparison", set => set.Name == name, cancellationToken)
+                client, passphraseEnvironmentVariable, PassphraseAsk.Comparison, set => set.Name == name, cancellationToken)
                 .ConfigureAwait(false)).SourceId;
         }
 
@@ -1086,7 +1108,7 @@ internal sealed class ServiceGateway(
         try
         {
             result = await SendAsync<SetChangePreviewResult>(
-                new PreviewSetChangesCommand(setName, SampleLimit: sampleLimit, Source: source), "a change preview",
+                new PreviewSetChangesCommand(setName, SampleLimit: sampleLimit, Source: source),
                 cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -1152,7 +1174,7 @@ internal sealed class ServiceGateway(
     {
         var grants = apply ? await ReclaimGrantsAsync(cancellationToken).ConfigureAwait(false) : null;
         var result = await SendAsync<RetentionResult>(
-            new RetentionCommand(apply, ReclaimGrants: grants), "a retention pass", cancellationToken)
+            new RetentionCommand(apply, ReclaimGrants: grants), cancellationToken)
             .ConfigureAwait(false);
 
         return new OperationReport(true, result.Lines);
@@ -1163,7 +1185,7 @@ internal sealed class ServiceGateway(
         string setName, IReadOnlyList<string> snapshotIds, bool apply, CancellationToken cancellationToken)
     {
         var sets = await SendAsync<BackupSetsResult>(
-            new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+            new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
         var set = sets.Sets.FirstOrDefault(candidate =>
                 string.Equals(candidate.Name, setName, StringComparison.Ordinal)
                 || string.Equals(candidate.Id, setName, StringComparison.OrdinalIgnoreCase))
@@ -1180,7 +1202,7 @@ internal sealed class ServiceGateway(
         }
 
         var result = await SendAsync<DeleteSnapshotsResult>(
-            new DeleteSnapshotsCommand(set.Id, snapshotIds, apply, grant), "a snapshot deletion", cancellationToken)
+            new DeleteSnapshotsCommand(set.Id, snapshotIds, apply, grant), cancellationToken)
             .ConfigureAwait(false);
 
         List<string> lines = [.. result.Snapshots.Select(outcome => outcome.Describe()), .. result.Lines];
@@ -1205,9 +1227,9 @@ internal sealed class ServiceGateway(
         CancellationToken cancellationToken)
     {
         var description = await SendAsync<ServiceDescriptionResult>(
-            new DescribeServiceCommand(), "a description of the service", cancellationToken).ConfigureAwait(false);
+            new DescribeServiceCommand(), cancellationToken).ConfigureAwait(false);
         var sets = await SendAsync<BackupSetsResult>(
-            new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+            new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
 
         (string Salt, Argon2Parameters Parameters, string SealingPublicKey)? installation = description is
             {
@@ -1286,7 +1308,7 @@ internal sealed class ServiceGateway(
     public ValueTask DisposeAsync() => owned.DisposeAsync();
 
     /// <summary>Sends one command and insists on the result type it should answer with.</summary>
-    private async ValueTask<T> SendAsync<T>(ServiceCommand command, string what, CancellationToken cancellationToken)
+    private async ValueTask<T> SendAsync<T>(ServiceCommand command, CancellationToken cancellationToken)
         where T : ServiceResult
     {
         var result = await client.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
@@ -1294,24 +1316,56 @@ internal sealed class ServiceGateway(
         return result switch
         {
             T expected => expected,
-            ServiceError error => throw new CliFailureException(Strings.FormatServiceGateway_ServiceRefused(what, error.Message)),
-            _ => throw new CliFailureException(Strings.FormatServiceGateway_ServiceAnsweredWith(what, result.GetType().Name)),
+            ServiceError error => throw new CliFailureException(Refused(command, error.Message)),
+            _ => throw new CliFailureException(
+                Strings.FormatServiceGateway_ServiceAnsweredWith(command.GetType().Name, result.GetType().Name)),
         };
     }
 
-    private static string Describe(JobState state) => state switch
+    /// <summary>What the command line says when the service refuses one of its requests.</summary>
+    /// <param name="command">The request the service refused.</param>
+    /// <param name="reason">The service's own words for why.</param>
+    /// <returns>A sentence naming what was refused, ending in the service's reason.</returns>
+    /// <remarks>
+    /// A request not named here is named by its type: a refusal is never
+    /// lost for want of words, and the type is what a report of it needs.
+    /// </remarks>
+    internal static string Refused(ServiceCommand command, string reason) => command switch
     {
-        JobState.Complete => "complete",
-        JobState.CompletedWithFailures =>
-            "PARTIAL — the snapshot is committed, but not everything could be read",
-        JobState.Cancelled => "cancelled",
+        VerifyCommand => Strings.FormatServiceGateway_RefusedVerification(reason),
+        CheckCommand => Strings.FormatServiceGateway_RefusedCheck(reason),
+        RunRestoreCommand or ResumeRestoreCommand => Strings.FormatServiceGateway_RefusedRestore(reason),
+        PlanRestoreCommand or PlanResumeRestoreCommand => Strings.FormatServiceGateway_RefusedRestorePlan(reason),
+        ListRestoreRunsCommand => Strings.FormatServiceGateway_RefusedRestoreRuns(reason),
+        ForgetRestoreRunCommand => Strings.FormatServiceGateway_RefusedLettingRunGo(reason),
+        VerifyDestinationCommand => Strings.FormatServiceGateway_RefusedDestinationVerification(reason),
+        RunDrillCommand => Strings.FormatServiceGateway_RefusedDrill(reason),
+        ListNoticesCommand => Strings.FormatServiceGateway_RefusedNotices(reason),
+        NoticeNamesCommand => Strings.FormatServiceGateway_RefusedNoticeNames(reason),
+        SyncCommand => Strings.FormatServiceGateway_RefusedSync(reason),
+        ListBackupSetsCommand => Strings.FormatServiceGateway_RefusedBackupSets(reason),
+        PreviewSetChangesCommand => Strings.FormatServiceGateway_RefusedChangePreview(reason),
+        RetentionCommand => Strings.FormatServiceGateway_RefusedRetention(reason),
+        DeleteSnapshotsCommand => Strings.FormatServiceGateway_RefusedSnapshotDeletion(reason),
+        DescribeServiceCommand => Strings.FormatServiceGateway_RefusedDescription(reason),
+        _ => Strings.FormatServiceGateway_ServiceRefused(command.GetType().Name, reason),
+    };
+
+    /// <summary>A finished job's state, as the status line of its report says it.</summary>
+    /// <param name="state">The state the job ended in.</param>
+    /// <returns>The words for it.</returns>
+    internal static string Describe(JobState state) => state switch
+    {
+        JobState.Complete => Strings.OperationGateway_StateComplete,
+        JobState.CompletedWithFailures => Strings.OperationGateway_StatePartial,
+        JobState.Cancelled => Strings.OperationGateway_StateCancelled,
         // The cause belongs on the detail line beside this one, which carries
         // the run's own park reason: since ADR-0069 the pool has two askers —
         // a higher-priority arrival and a background window that has shut —
         // and naming one of them here would be wrong half the time.
-        JobState.Paused => "PAUSED — suspended with its state held; it resumes unattended",
-        JobState.FailedRecoverable => "FAILED (recoverable) — the service retries on its next pass",
-        JobState.FailedPermanent => "FAILED — needs intervention; it will not be retried",
+        JobState.Paused => Strings.OperationGateway_StatePaused,
+        JobState.FailedRecoverable => Strings.OperationGateway_StateFailedRecoverable,
+        JobState.FailedPermanent => Strings.OperationGateway_StateFailedPermanent,
         _ => state.ToString().ToLowerInvariant(),
     };
 
@@ -1445,8 +1499,13 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
     /// <summary>The session this gateway works through — the verbs a service cannot serve still need it.</summary>
     public CliSession Session => session;
 
+    /// <summary>The line saying this command, holding the writer role over a state, runs the verb itself.</summary>
+    /// <param name="stateDirectory">The state it holds.</param>
+    /// <returns>The line.</returns>
+    internal static string ModeOf(string stateDirectory) => Strings.FormatDirectGateway_ModeDirect(stateDirectory);
+
     /// <inheritdoc/>
-    public string Mode => $"mode: direct — this command holds the writer role for '{session.StateDirectory}'.";
+    public string Mode => ModeOf(session.StateDirectory);
 
     /// <inheritdoc/>
     public async ValueTask<OperationReport> RunBackupAsync(BackupRequest request, CancellationToken cancellationToken)
@@ -1546,24 +1605,24 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
 
         List<string> report =
         [
-            $"snapshot id    {Hex(snapshotId)}",
-            string.Create(CultureInfo.InvariantCulture,
-                $"files          {published.FileCount} ({published.FilesReused} unchanged, {published.Failures.Count} failed)"),
-            string.Create(CultureInfo.InvariantCulture, $"data blobs     {published.ContentBlobs.Count} new"),
+            Strings.FormatOperationGateway_ReportSnapshot(Hex(snapshotId)),
+            Strings.FormatDirectGateway_ReportFiles(
+                OperationGateway.Count(published.FileCount),
+                OperationGateway.Count(published.FilesReused),
+                OperationGateway.Count(published.Failures.Count)),
+            Strings.FormatDirectGateway_ReportDataBlobs(OperationGateway.Count(published.ContentBlobs.Count)),
         ];
 
         if (prior is not null)
         {
-            report.Add($"incremental    against {Hex(prior.SnapshotId)}");
+            report.Add(Strings.FormatDirectGateway_ReportIncremental(Hex(prior.SnapshotId)));
         }
 
         // A set that leaves its online-only files to their provider is told
         // how many its backup left (ADR-0195); none of them is a failure.
         if (published.LeftOnlineOnly > 0)
         {
-            report.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"left           {published.LeftOnlineOnly} online-only file(s) to their cloud provider, as the set asks"));
+            report.Add(Strings.FormatDirectGateway_ReportLeftOnline(OperationGateway.Count(published.LeftOnlineOnly)));
         }
 
         // Direct mode reads every root live, whatever the set asks (ADR-0072
@@ -1572,17 +1631,17 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // does not load.
         if (asksForVolumeSnapshot)
         {
-            report.Add("consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do");
+            report.Add(Strings.DirectGateway_ReportConsistencyLive);
         }
 
         // A backup whose every failure kept the version backed up before is
         // behind, not partial (ADR-0193 Amendment 1), and exits as one that
         // completed.
         report.Add(published.ErrorManifestObjectId is null
-            ? "status         complete"
+            ? Strings.DirectGateway_ReportComplete
             : published.Behind
-                ? $"status         behind — {published.NotFetched!.KeptInWords}"
-                : "status         PARTIAL — see the error manifest");
+                ? Strings.FormatDirectGateway_ReportBehind(published.NotFetched!.KeptInWords)
+                : Strings.DirectGateway_ReportPartial);
 
         return new OperationReport(published.ErrorManifestObjectId is null || published.Behind, report);
     }
@@ -1607,7 +1666,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             if (!result.Ok)
             {
                 failures++;
-                lines.Add($"FAILED {entry.Key.Value}: {result.Detail}");
+                lines.Add(Strings.FormatDirectGateway_VerifyFailed(entry.Key.Value, result.Detail));
             }
 
             sealedRecords += result.RecordsSealed;
@@ -1616,12 +1675,10 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // Direct mode names the blob that failed. The contract carries only a
         // count, so this is one of the places the two paths legitimately differ
         // in what they can say.
-        lines.Add(string.Create(CultureInfo.InvariantCulture,
-            $"verified {blobs} blob(s) at level {parsed}; {failures} failure(s)"));
+        lines.Add(OperationGateway.Verified(blobs, parsed.ToString(), failures));
         if (sealedRecords > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"sealed   {sealedRecords} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage."));
+            lines.Add(OperationGateway.VerifiedSealed(sealedRecords));
         }
 
         return new OperationReport(failures == 0, lines);
@@ -1647,17 +1704,16 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 if (!result.Ok)
                 {
                     problems++;
-                    lines.Add($"blob FAILED  {entry.Key.Value}: {result.Detail}");
+                    lines.Add(Strings.FormatDirectGateway_CheckBlobFailed(entry.Key.Value, result.Detail));
                 }
 
                 sealedRecords += result.RecordsSealed;
             }
 
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"blobs      {blobs} verified at {parsed}"));
+            lines.Add(Strings.FormatDirectGateway_CheckBlobs(OperationGateway.Count(blobs), parsed.ToString()));
             if (sealedRecords > 0)
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"sealed     {sealedRecords} record(s) — content verification needs a restore grant (ADR-0042). Not damage."));
+                lines.Add(Strings.FormatDirectGateway_CheckSealed(OperationGateway.Count(sealedRecords)));
             }
         }
 
@@ -1676,9 +1732,12 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 records, unparseable, session.CurrentGeneration.Value,
                 (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (ulong)margin.TotalMilliseconds);
 
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"journal    {records.Count} record(s), {unparseable} unparseable, {survey.LiveIntents.Count} live intent(s); skew margin {margin.TotalHours} h"));
-            lines.AddRange(journalFindings.Select(finding => $"journal    {finding.Kind}: {finding.Detail}"));
+            lines.Add(Strings.FormatDirectGateway_CheckJournal(
+                OperationGateway.Count(records.Count),
+                OperationGateway.Count(unparseable),
+                OperationGateway.Count(survey.LiveIntents.Count),
+                margin.TotalHours.ToString(CultureInfo.InvariantCulture)));
+            lines.AddRange(journalFindings.Select(finding => Strings.FormatDirectGateway_CheckJournalFinding(finding.Kind, finding.Detail)));
         }
 
         if (File.Exists(session.CataloguePath))
@@ -1686,17 +1745,15 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             using var catalogue = Catalogue.Open(session.CataloguePath, session.Repository.RepositoryId, logger);
             var findings = catalogue.Findings();
             problems += findings.Count;
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"catalogue  {findings.Count} damage finding(s)"));
-            lines.AddRange(findings.Select(finding => $"catalogue  {finding.Kind}: {finding.Detail}"));
+            lines.Add(Strings.FormatDirectGateway_CheckCatalogue(OperationGateway.Count(findings.Count)));
+            lines.AddRange(findings.Select(finding => Strings.FormatDirectGateway_CheckCatalogueFinding(finding.Kind, finding.Detail)));
         }
         else
         {
-            lines.Add("catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)");
+            lines.Add(Strings.DirectGateway_CheckCatalogueAbsent);
         }
 
-        lines.Add(problems == 0
-            ? "check: OK"
-            : string.Create(CultureInfo.InvariantCulture, $"check: {problems} problem(s)"));
+        lines.Add(OperationGateway.CheckSummary(problems));
 
         return new OperationReport(problems == 0, lines);
     }
@@ -1932,8 +1989,9 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         {
             var held = DirectRestoreParts.Held(parts);
             lines.Add(held > 0
-                ? $"to restore what is left, run it again with --resume; {RestoreSpace.Bytes((ulong)held)} of its files assembled so far are kept under '{parts}' until a run there finishes, or restore-parts --state '{session.StateDirectory}' --forget {Path.GetFileName(parts)} lets them go"
-                : "to restore what is left, run it again with --resume");
+                ? Strings.FormatDirectGateway_ResumeHolding(
+                    RestoreSpace.Bytes((ulong)held), parts, session.StateDirectory, Path.GetFileName(parts))
+                : Strings.DirectGateway_Resume);
         }
 
         lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));

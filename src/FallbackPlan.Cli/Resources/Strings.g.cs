@@ -1083,15 +1083,9 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, CliApplication_BundleBuiltRunningService, arg0);
 
     /// <summary>
-    /// {0}: no backup set here answers to that name.
+    /// No backup set here answers to that name.
     /// </summary>
-    private static string GrantedSources_NoBackupSetAnswers => Get(nameof(GrantedSources_NoBackupSetAnswers));
-
-    /// <summary>
-    /// {0}: no backup set here answers to that name.
-    /// </summary>
-    internal static string FormatGrantedSources_NoBackupSetAnswers(object? arg0) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_NoBackupSetAnswers, arg0);
+    internal static string GrantedSources_NoBackupSetAnswers => Get(nameof(GrantedSources_NoBackupSetAnswers));
 
     /// <summary>
     /// no configured set's archive holds snapshot '{0}'.
@@ -1116,31 +1110,20 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, GrantedSources_DestinationHoldsNoSnapshot, arg0, arg1);
 
     /// <summary>
-    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
-    /// </summary>
-    private static string GrantedSources_NamesFilesBackupHolds => Get(nameof(GrantedSources_NamesFilesBackupHolds));
-
-    /// <summary>
-    /// {0} names the files a backup holds, so it needs the passphrase: name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
-    /// </summary>
-    internal static string FormatGrantedSources_NamesFilesBackupHolds(object? arg0) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_NamesFilesBackupHolds, arg0);
-
-    /// <summary>
     /// the service publishes no grant-recipient key to seal a restore grant to — finish its setup first (ADR-0044).
     /// </summary>
     internal static string GrantedSources_ServicePublishesNoGrant => Get(nameof(GrantedSources_ServicePublishesNoGrant));
 
     /// <summary>
-    /// {0} from '{1}': {2}
+    /// The service would not open the copy at '{0}': {1}
     /// </summary>
     private static string GrantedSources_RefusedAtDestination => Get(nameof(GrantedSources_RefusedAtDestination));
 
     /// <summary>
-    /// {0} from '{1}': {2}
+    /// The service would not open the copy at '{0}': {1}
     /// </summary>
-    internal static string FormatGrantedSources_RefusedAtDestination(object? arg0, object? arg1, object? arg2) =>
-        string.Format(CultureInfo.CurrentCulture, GrantedSources_RefusedAtDestination, arg0, arg1, arg2);
+    internal static string FormatGrantedSources_RefusedAtDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, GrantedSources_RefusedAtDestination, arg0, arg1);
 
     /// <summary>
     /// the passphrase does not reproduce this installation's credential — nothing was sent.
@@ -1324,4 +1307,653 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_SecretUnsetFromAccount(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromAccount, arg0, arg1);
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string OperationGateway_StateComplete => Get(nameof(OperationGateway_StateComplete));
+
+    /// <summary>
+    /// PARTIAL — the snapshot is committed, but not everything could be read
+    /// </summary>
+    internal static string OperationGateway_StatePartial => Get(nameof(OperationGateway_StatePartial));
+
+    /// <summary>
+    /// cancelled
+    /// </summary>
+    internal static string OperationGateway_StateCancelled => Get(nameof(OperationGateway_StateCancelled));
+
+    /// <summary>
+    /// PAUSED — suspended with its state held; it resumes unattended
+    /// </summary>
+    internal static string OperationGateway_StatePaused => Get(nameof(OperationGateway_StatePaused));
+
+    /// <summary>
+    /// FAILED (recoverable) — the service retries on its next pass
+    /// </summary>
+    internal static string OperationGateway_StateFailedRecoverable => Get(nameof(OperationGateway_StateFailedRecoverable));
+
+    /// <summary>
+    /// FAILED — needs intervention; it will not be retried
+    /// </summary>
+    internal static string OperationGateway_StateFailedPermanent => Get(nameof(OperationGateway_StateFailedPermanent));
+
+    /// <summary>
+    /// This notice names no files.
+    /// </summary>
+    internal static string OperationGateway_NoticeNamesNoFiles => Get(nameof(OperationGateway_NoticeNamesNoFiles));
+
+    /// <summary>
+    /// '{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.
+    /// </summary>
+    private static string RestorePlanExport_FileExists => Get(nameof(RestorePlanExport_FileExists));
+
+    /// <summary>
+    /// '{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.
+    /// </summary>
+    internal static string FormatRestorePlanExport_FileExists(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanExport_FileExists, arg0);
+
+    /// <summary>
+    /// The service refused the verification: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedVerification => Get(nameof(ServiceGateway_RefusedVerification));
+
+    /// <summary>
+    /// The service refused the verification: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedVerification(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedVerification, arg0);
+
+    /// <summary>
+    /// The service refused the check: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedCheck => Get(nameof(ServiceGateway_RefusedCheck));
+
+    /// <summary>
+    /// The service refused the check: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedCheck(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedCheck, arg0);
+
+    /// <summary>
+    /// The service refused the restore: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestore => Get(nameof(ServiceGateway_RefusedRestore));
+
+    /// <summary>
+    /// The service refused the restore: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestore, arg0);
+
+    /// <summary>
+    /// The service refused the restore's plan: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestorePlan => Get(nameof(ServiceGateway_RefusedRestorePlan));
+
+    /// <summary>
+    /// The service refused the restore's plan: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestorePlan(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestorePlan, arg0);
+
+    /// <summary>
+    /// The service refused to list the restore runs left unfinished: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestoreRuns => Get(nameof(ServiceGateway_RefusedRestoreRuns));
+
+    /// <summary>
+    /// The service refused to list the restore runs left unfinished: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestoreRuns(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestoreRuns, arg0);
+
+    /// <summary>
+    /// The service refused to let the restore run go: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedLettingRunGo => Get(nameof(ServiceGateway_RefusedLettingRunGo));
+
+    /// <summary>
+    /// The service refused to let the restore run go: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedLettingRunGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedLettingRunGo, arg0);
+
+    /// <summary>
+    /// The service refused the destination's verification: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDestinationVerification => Get(nameof(ServiceGateway_RefusedDestinationVerification));
+
+    /// <summary>
+    /// The service refused the destination's verification: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDestinationVerification(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDestinationVerification, arg0);
+
+    /// <summary>
+    /// The service refused the restore drill: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDrill => Get(nameof(ServiceGateway_RefusedDrill));
+
+    /// <summary>
+    /// The service refused the restore drill: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDrill(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDrill, arg0);
+
+    /// <summary>
+    /// The service refused to list the notices: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedNotices => Get(nameof(ServiceGateway_RefusedNotices));
+
+    /// <summary>
+    /// The service refused to list the notices: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedNotices(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedNotices, arg0);
+
+    /// <summary>
+    /// The service refused to name the notice's files: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedNoticeNames => Get(nameof(ServiceGateway_RefusedNoticeNames));
+
+    /// <summary>
+    /// The service refused to name the notice's files: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedNoticeNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedNoticeNames, arg0);
+
+    /// <summary>
+    /// The service refused the sync: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedSync => Get(nameof(ServiceGateway_RefusedSync));
+
+    /// <summary>
+    /// The service refused the sync: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedSync(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedSync, arg0);
+
+    /// <summary>
+    /// The service refused to list the backup sets: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedBackupSets => Get(nameof(ServiceGateway_RefusedBackupSets));
+
+    /// <summary>
+    /// The service refused to list the backup sets: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedBackupSets(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedBackupSets, arg0);
+
+    /// <summary>
+    /// The service refused the change preview: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedChangePreview => Get(nameof(ServiceGateway_RefusedChangePreview));
+
+    /// <summary>
+    /// The service refused the change preview: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedChangePreview(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedChangePreview, arg0);
+
+    /// <summary>
+    /// The service refused the retention pass: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRetention => Get(nameof(ServiceGateway_RefusedRetention));
+
+    /// <summary>
+    /// The service refused the retention pass: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRetention(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRetention, arg0);
+
+    /// <summary>
+    /// The service refused the snapshot deletion: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedSnapshotDeletion => Get(nameof(ServiceGateway_RefusedSnapshotDeletion));
+
+    /// <summary>
+    /// The service refused the snapshot deletion: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedSnapshotDeletion(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedSnapshotDeletion, arg0);
+
+    /// <summary>
+    /// The service refused to describe itself: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDescription => Get(nameof(ServiceGateway_RefusedDescription));
+
+    /// <summary>
+    /// The service refused to describe itself: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDescription(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDescription, arg0);
+
+    /// <summary>
+    /// A restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RestoreNeedsPassphrase => Get(nameof(GrantedSources_RestoreNeedsPassphrase));
+
+    /// <summary>
+    /// Planning a restore names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RestorePlanNeedsPassphrase => Get(nameof(GrantedSources_RestorePlanNeedsPassphrase));
+
+    /// <summary>
+    /// A notice's files are named only by the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_NoticeFilesNeedPassphrase => Get(nameof(GrantedSources_NoticeFilesNeedPassphrase));
+
+    /// <summary>
+    /// A comparison names deleted files only from the backup, so naming them needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_ComparisonNeedsPassphrase => Get(nameof(GrantedSources_ComparisonNeedsPassphrase));
+
+    /// <summary>
+    /// A run's changes name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RunChangesNeedPassphrase => Get(nameof(GrantedSources_RunChangesNeedPassphrase));
+
+    /// <summary>
+    /// A run's failures name the files a backup holds, so they need the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_RunFailuresNeedPassphrase => Get(nameof(GrantedSources_RunFailuresNeedPassphrase));
+
+    /// <summary>
+    /// Listing a snapshot names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_SnapshotListingNeedsPassphrase => Get(nameof(GrantedSources_SnapshotListingNeedsPassphrase));
+
+    /// <summary>
+    /// A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
+    /// </summary>
+    internal static string GrantedSources_ReceiptNeedsPassphrase => Get(nameof(GrantedSources_ReceiptNeedsPassphrase));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' will run this.
+    /// </summary>
+    private static string OperationGateway_ModeService => Get(nameof(OperationGateway_ModeService));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' will run this.
+    /// </summary>
+    internal static string FormatOperationGateway_ModeService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ModeService, arg0);
+
+    /// <summary>
+    /// mode: service (remote) — the paired service at {0}:{1} will run this.
+    /// </summary>
+    private static string OperationGateway_ModeRemote => Get(nameof(OperationGateway_ModeRemote));
+
+    /// <summary>
+    /// mode: service (remote) — the paired service at {0}:{1} will run this.
+    /// </summary>
+    internal static string FormatOperationGateway_ModeRemote(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ModeRemote, arg0, arg1);
+
+    /// <summary>
+    /// mode: direct — this command holds the writer role for '{0}'.
+    /// </summary>
+    private static string DirectGateway_ModeDirect => Get(nameof(DirectGateway_ModeDirect));
+
+    /// <summary>
+    /// mode: direct — this command holds the writer role for '{0}'.
+    /// </summary>
+    internal static string FormatDirectGateway_ModeDirect(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ModeDirect, arg0);
+
+    /// <summary>
+    /// {0} file(s) already in place, holding the snapshot's content, were left as they stood
+    /// </summary>
+    private static string OperationGateway_FoundInPlace => Get(nameof(OperationGateway_FoundInPlace));
+
+    /// <summary>
+    /// {0} file(s) already in place, holding the snapshot's content, were left as they stood
+    /// </summary>
+    internal static string FormatOperationGateway_FoundInPlace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_FoundInPlace, arg0);
+
+    /// <summary>
+    /// {0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:
+    /// </summary>
+    private static string OperationGateway_EarlierVersions => Get(nameof(OperationGateway_EarlierVersions));
+
+    /// <summary>
+    /// {0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:
+    /// </summary>
+    internal static string FormatOperationGateway_EarlierVersions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_EarlierVersions, arg0);
+
+    /// <summary>
+    /// {0} file(s) were resumed from what the run had assembled of them
+    /// </summary>
+    private static string OperationGateway_ResumedWithin => Get(nameof(OperationGateway_ResumedWithin));
+
+    /// <summary>
+    /// {0} file(s) were resumed from what the run had assembled of them
+    /// </summary>
+    internal static string FormatOperationGateway_ResumedWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ResumedWithin, arg0);
+
+    /// <summary>
+    /// restored {0} file(s) to {1}; {2} failure(s)
+    /// </summary>
+    private static string ServiceGateway_Restored => Get(nameof(ServiceGateway_Restored));
+
+    /// <summary>
+    /// restored {0} file(s) to {1}; {2} failure(s)
+    /// </summary>
+    internal static string FormatServiceGateway_Restored(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_Restored, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:
+    /// </summary>
+    private static string ServiceGateway_ReadAround => Get(nameof(ServiceGateway_ReadAround));
+
+    /// <summary>
+    /// {0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:
+    /// </summary>
+    internal static string FormatServiceGateway_ReadAround(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadAround, arg0);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume {0}
+    /// </summary>
+    private static string ServiceGateway_ResumeWithFlag => Get(nameof(ServiceGateway_ResumeWithFlag));
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ResumeWithFlag(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ResumeWithFlag, arg0);
+
+    /// <summary>
+    /// to restore what is left, run restore-resume {0}
+    /// </summary>
+    private static string ServiceGateway_ResumeRun => Get(nameof(ServiceGateway_ResumeRun));
+
+    /// <summary>
+    /// to restore what is left, run restore-resume {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ResumeRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ResumeRun, arg0);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go
+    /// </summary>
+    private static string DirectGateway_ResumeHolding => Get(nameof(DirectGateway_ResumeHolding));
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go
+    /// </summary>
+    internal static string FormatDirectGateway_ResumeHolding(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ResumeHolding, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume
+    /// </summary>
+    internal static string DirectGateway_Resume => Get(nameof(DirectGateway_Resume));
+
+    /// <summary>
+    /// verified {0} blob(s) at level {1}; {2} failure(s)
+    /// </summary>
+    private static string OperationGateway_Verified => Get(nameof(OperationGateway_Verified));
+
+    /// <summary>
+    /// verified {0} blob(s) at level {1}; {2} failure(s)
+    /// </summary>
+    internal static string FormatOperationGateway_Verified(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_Verified, arg0, arg1, arg2);
+
+    /// <summary>
+    /// sealed {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    private static string OperationGateway_VerifiedSealed => Get(nameof(OperationGateway_VerifiedSealed));
+
+    /// <summary>
+    /// sealed {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    internal static string FormatOperationGateway_VerifiedSealed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_VerifiedSealed, arg0);
+
+    /// <summary>
+    /// check: OK
+    /// </summary>
+    internal static string OperationGateway_CheckOk => Get(nameof(OperationGateway_CheckOk));
+
+    /// <summary>
+    /// check: {0} problem(s)
+    /// </summary>
+    private static string OperationGateway_CheckProblems => Get(nameof(OperationGateway_CheckProblems));
+
+    /// <summary>
+    /// check: {0} problem(s)
+    /// </summary>
+    internal static string FormatOperationGateway_CheckProblems(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_CheckProblems, arg0);
+
+    /// <summary>
+    /// finding: {0}
+    /// </summary>
+    private static string ServiceGateway_CheckFinding => Get(nameof(ServiceGateway_CheckFinding));
+
+    /// <summary>
+    /// finding: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_CheckFinding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_CheckFinding, arg0);
+
+    /// <summary>
+    /// FAILED {0}: {1}
+    /// </summary>
+    private static string DirectGateway_VerifyFailed => Get(nameof(DirectGateway_VerifyFailed));
+
+    /// <summary>
+    /// FAILED {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_VerifyFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_VerifyFailed, arg0, arg1);
+
+    /// <summary>
+    /// blob FAILED {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckBlobFailed => Get(nameof(DirectGateway_CheckBlobFailed));
+
+    /// <summary>
+    /// blob FAILED {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckBlobFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckBlobFailed, arg0, arg1);
+
+    /// <summary>
+    /// blobs {0} verified at {1}
+    /// </summary>
+    private static string DirectGateway_CheckBlobs => Get(nameof(DirectGateway_CheckBlobs));
+
+    /// <summary>
+    /// blobs {0} verified at {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckBlobs(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckBlobs, arg0, arg1);
+
+    /// <summary>
+    /// sealed {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    private static string DirectGateway_CheckSealed => Get(nameof(DirectGateway_CheckSealed));
+
+    /// <summary>
+    /// sealed {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    internal static string FormatDirectGateway_CheckSealed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckSealed, arg0);
+
+    /// <summary>
+    /// journal {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h
+    /// </summary>
+    private static string DirectGateway_CheckJournal => Get(nameof(DirectGateway_CheckJournal));
+
+    /// <summary>
+    /// journal {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h
+    /// </summary>
+    internal static string FormatDirectGateway_CheckJournal(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckJournal, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// journal {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckJournalFinding => Get(nameof(DirectGateway_CheckJournalFinding));
+
+    /// <summary>
+    /// journal {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckJournalFinding(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckJournalFinding, arg0, arg1);
+
+    /// <summary>
+    /// catalogue {0} damage finding(s)
+    /// </summary>
+    private static string DirectGateway_CheckCatalogue => Get(nameof(DirectGateway_CheckCatalogue));
+
+    /// <summary>
+    /// catalogue {0} damage finding(s)
+    /// </summary>
+    internal static string FormatDirectGateway_CheckCatalogue(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckCatalogue, arg0);
+
+    /// <summary>
+    /// catalogue {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckCatalogueFinding => Get(nameof(DirectGateway_CheckCatalogueFinding));
+
+    /// <summary>
+    /// catalogue {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckCatalogueFinding(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckCatalogueFinding, arg0, arg1);
+
+    /// <summary>
+    /// catalogue absent (rebuildable cache — run `rebuild-index` to materialise it)
+    /// </summary>
+    internal static string DirectGateway_CheckCatalogueAbsent => Get(nameof(DirectGateway_CheckCatalogueAbsent));
+
+    /// <summary>
+    /// job {0}
+    /// </summary>
+    private static string ServiceGateway_ReportJob => Get(nameof(ServiceGateway_ReportJob));
+
+    /// <summary>
+    /// job {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportJob(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportJob, arg0);
+
+    /// <summary>
+    /// snapshot id {0}
+    /// </summary>
+    private static string OperationGateway_ReportSnapshot => Get(nameof(OperationGateway_ReportSnapshot));
+
+    /// <summary>
+    /// snapshot id {0}
+    /// </summary>
+    internal static string FormatOperationGateway_ReportSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ReportSnapshot, arg0);
+
+    /// <summary>
+    /// snapshot id (none committed)
+    /// </summary>
+    internal static string ServiceGateway_ReportNoSnapshot => Get(nameof(ServiceGateway_ReportNoSnapshot));
+
+    /// <summary>
+    /// status {0}
+    /// </summary>
+    private static string ServiceGateway_ReportStatus => Get(nameof(ServiceGateway_ReportStatus));
+
+    /// <summary>
+    /// status {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportStatus(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportStatus, arg0);
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    private static string ServiceGateway_ReportDetail => Get(nameof(ServiceGateway_ReportDetail));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportDetail(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportDetail, arg0);
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    private static string DirectGateway_ReportFiles => Get(nameof(DirectGateway_ReportFiles));
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    internal static string FormatDirectGateway_ReportFiles(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportFiles, arg0, arg1, arg2);
+
+    /// <summary>
+    /// data blobs {0} new
+    /// </summary>
+    private static string DirectGateway_ReportDataBlobs => Get(nameof(DirectGateway_ReportDataBlobs));
+
+    /// <summary>
+    /// data blobs {0} new
+    /// </summary>
+    internal static string FormatDirectGateway_ReportDataBlobs(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportDataBlobs, arg0);
+
+    /// <summary>
+    /// incremental against {0}
+    /// </summary>
+    private static string DirectGateway_ReportIncremental => Get(nameof(DirectGateway_ReportIncremental));
+
+    /// <summary>
+    /// incremental against {0}
+    /// </summary>
+    internal static string FormatDirectGateway_ReportIncremental(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportIncremental, arg0);
+
+    /// <summary>
+    /// left {0} online-only file(s) to their cloud provider, as the set asks
+    /// </summary>
+    private static string DirectGateway_ReportLeftOnline => Get(nameof(DirectGateway_ReportLeftOnline));
+
+    /// <summary>
+    /// left {0} online-only file(s) to their cloud provider, as the set asks
+    /// </summary>
+    internal static string FormatDirectGateway_ReportLeftOnline(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportLeftOnline, arg0);
+
+    /// <summary>
+    /// consistency live — direct mode does not ask the snapshot helper; the service's backups of this set do
+    /// </summary>
+    internal static string DirectGateway_ReportConsistencyLive => Get(nameof(DirectGateway_ReportConsistencyLive));
+
+    /// <summary>
+    /// status complete
+    /// </summary>
+    internal static string DirectGateway_ReportComplete => Get(nameof(DirectGateway_ReportComplete));
+
+    /// <summary>
+    /// status behind — {0}
+    /// </summary>
+    private static string DirectGateway_ReportBehind => Get(nameof(DirectGateway_ReportBehind));
+
+    /// <summary>
+    /// status behind — {0}
+    /// </summary>
+    internal static string FormatDirectGateway_ReportBehind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportBehind, arg0);
+
+    /// <summary>
+    /// status PARTIAL — see the error manifest
+    /// </summary>
+    internal static string DirectGateway_ReportPartial => Get(nameof(DirectGateway_ReportPartial));
 }

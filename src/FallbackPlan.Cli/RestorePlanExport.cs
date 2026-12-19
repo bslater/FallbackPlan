@@ -1,4 +1,5 @@
 using FallbackPlan.Api;
+using FallbackPlan.Cli.Resources;
 
 namespace FallbackPlan.Cli;
 
@@ -45,6 +46,5 @@ internal static class RestorePlanExport
 
     /// <summary>What a person is told when something is already where they asked the plan kept.</summary>
     /// <param name="file">The path asked for.</param>
-    public static string Refusal(string file) =>
-        $"'{file}' already exists. A plan is kept in a new file and leaves that one alone; name another.";
+    public static string Refusal(string file) => Strings.FormatRestorePlanExport_FileExists(file);
 }
