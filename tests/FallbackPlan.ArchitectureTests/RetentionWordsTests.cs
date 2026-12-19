@@ -26,8 +26,7 @@ public sealed class RetentionWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["StagingMark.cs"] = 1,
-        ["StagingSweep.cs"] = 8,
+        ["StagingSweep.cs"] = 3,
     };
 
     [TestMethod]
@@ -70,7 +69,7 @@ public sealed class RetentionWordsTests
 
         // A scan that found none of the project, or nothing in it, proves nothing.
         Assert.IsGreaterThan(5, files.Count, "the scan found too few of the retention project's files to say anything");
-        Assert.IsGreaterThan(50, literals, "the scan read too few of the retention project's literals to say anything");
+        Assert.IsGreaterThan(25, literals, "the scan read too few of the retention project's literals to say anything");
 
         findings.AddRange(
             Owed.Keys

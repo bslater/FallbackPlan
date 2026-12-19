@@ -450,9 +450,10 @@ public sealed class ArchivingObjectStore(IObjectStore inner, Func<string, bool> 
 }
 
 /// <summary>
-/// Deletes normally until armed, then refuses matching keys — either by
-/// throwing an <see cref="IOException"/> or by reporting
-/// <see cref="DeleteOutcome.NotFound"/> without removing anything.
+/// Deletes normally until armed, then refuses matching keys — by throwing
+/// an <see cref="IOException"/>, by reporting
+/// <see cref="DeleteOutcome.NotFound"/> without removing anything, or by
+/// reporting <see cref="DeleteOutcome.PreconditionFailed"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -472,6 +473,7 @@ public sealed class DeleteFaultingObjectStore(IObjectStore inner) : IObjectStore
 {
     private volatile Func<string, bool>? _throwing;
     private volatile Func<string, bool>? _lying;
+    private volatile Func<string, bool>? _refusing;
     private volatile Func<string, Exception>? _exceptionFactory;
 
     /// <summary>Starts throwing on deletes of keys matching <paramref name="keyFilter"/> (all when null).</summary>
@@ -496,11 +498,19 @@ public sealed class DeleteFaultingObjectStore(IObjectStore inner) : IObjectStore
     /// </summary>
     public void ArmNotFound(Func<string, bool>? keyFilter = null) => _lying = keyFilter ?? (_ => true);
 
-    /// <summary>Stops both faults — the outage clears.</summary>
+    /// <summary>
+    /// Starts reporting <see cref="DeleteOutcome.PreconditionFailed"/> for
+    /// matching keys while leaving the object in place — the store that
+    /// answers a delete and declines it.
+    /// </summary>
+    public void ArmRefuse(Func<string, bool>? keyFilter = null) => _refusing = keyFilter ?? (_ => true);
+
+    /// <summary>Stops every fault — the outage clears.</summary>
     public void Heal()
     {
         _throwing = null;
         _lying = null;
+        _refusing = null;
         _exceptionFactory = null;
     }
 
@@ -534,6 +544,11 @@ public sealed class DeleteFaultingObjectStore(IObjectStore inner) : IObjectStore
         {
             throw _exceptionFactory?.Invoke(key.ToString())
                 ?? new IOException($"Injected fault: the delete of '{key}' failed.");
+        }
+
+        if (_refusing is { } refusing && refusing(key.ToString()))
+        {
+            return ValueTask.FromResult(new DeleteResult(DeleteOutcome.PreconditionFailed));
         }
 
         return _lying is { } lying && lying(key.ToString())

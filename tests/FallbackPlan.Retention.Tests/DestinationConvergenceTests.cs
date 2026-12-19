@@ -436,6 +436,34 @@ public sealed class DestinationConvergenceTests : IDisposable
         Assert.AreEqual(ConvergenceRefusal.UndecodableSnapshots, convergence.Refusal);
     }
 
+    /// <summary>
+    /// A snapshot object whose framing reads but whose seal does not hold is
+    /// undecodable, and the survey says so of it in one finding (NFR-UX-002,
+    /// ADR-0031 Amendment 59).
+    /// </summary>
+    [TestMethod]
+    public async Task Survey_ASnapshotWhoseSealDoesNotHold_IsUndecodable_InOneFinding()
+    {
+        var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
+        await BackUpAsync(day1);
+
+        // The last byte is the seal's: the framing still parses, and the
+        // record no longer opens.
+        var snapshot = Directory
+            .EnumerateFiles(Path.Combine(RepoPath, "snapshots"), "*", SearchOption.AllDirectories)
+            .First();
+        var bytes = await File.ReadAllBytesAsync(snapshot);
+        bytes[^1] ^= 0xFF;
+        await File.WriteAllBytesAsync(snapshot, bytes);
+        var key = Path.GetRelativePath(RepoPath, snapshot).Replace(Path.DirectorySeparatorChar, '/');
+
+        var store = new LocalFileSystemObjectStore(RepoPath);
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        var survey = await StagingMark.SurveyAsync(store, opened.Repository, CancellationToken.None);
+
+        Assert.AreEqual($"{key}: failed authentication", Assert.ContainsSingle(survey.Undecodable));
+    }
+
     [TestMethod]
     public async Task ComputeKeeps_GivenEveryLocation_KeepsEachBlobAReachedObjectIsPlacedIn_BesideWhatIsListed()
     {

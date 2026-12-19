@@ -163,4 +163,31 @@
   <data name="RetentionRunner_HeldBesideRestore" xml:space="preserve">
     <value>held beside a restore: {0} blob(s) not tombstoned, {1} not deleted while a restore of the set is under way; the next pass takes them up</value>
   </data>
+  <data name="StagingSweep_TombstoneUnverified" xml:space="preserve">
+    <value>security: tombstone {0} would not open or verify — nothing deleted for it</value>
+  </data>
+  <data name="StagingSweep_HeldForStanding" xml:space="preserve">
+    <value>deferred: {0} blob(s) ({1} byte(s)) wait for {2} snapshot(s) still listed after a delete that did not happen; they go once those snapshots do</value>
+  </data>
+  <data name="StagingSweep_TombstoneNotDeleted" xml:space="preserve">
+    <value>deferred: tombstone {0} could not be deleted — {1}; the tombstone stands for the next pass</value>
+  </data>
+  <data name="StagingSweep_SnapshotNotDeleted" xml:space="preserve">
+    <value>deferred: snapshot {0}… could not be deleted — {1}; the tombstone stands for the next pass</value>
+  </data>
+  <data name="StagingSweep_BlobNotDeleted" xml:space="preserve">
+    <value>deferred: blob {0} could not be deleted — {1}; the tombstone stands for the next pass</value>
+  </data>
+  <data name="StagingSweep_TombstoneRefused" xml:space="preserve">
+    <value>deferred: tombstone {0} was refused by the store ({1}); not deleted</value>
+  </data>
+  <data name="StagingSweep_SnapshotRefused" xml:space="preserve">
+    <value>deferred: snapshot {0}… was refused by the store ({1}); not deleted</value>
+  </data>
+  <data name="StagingSweep_BlobRefused" xml:space="preserve">
+    <value>deferred: blob {0} was refused by the store ({1}); not deleted</value>
+  </data>
+  <data name="StagingMark_FailedAuthentication" xml:space="preserve">
+    <value>{0}: failed authentication</value>
+  </data>
 </root>

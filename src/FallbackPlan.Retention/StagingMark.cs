@@ -5,6 +5,7 @@ using FallbackPlan.Repository;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Format.Records;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Retention.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Retention;
@@ -88,7 +89,7 @@ public static class StagingMark
                 {
                     if (!StandaloneRecordCipher.TryOpen(record, repository.RepositoryId, metadataKey, out var plaintext))
                     {
-                        undecodable.Add($"{entry.Key}: failed authentication");
+                        undecodable.Add(Strings.FormatStagingMark_FailedAuthentication(entry.Key));
                         continue;
                     }
 

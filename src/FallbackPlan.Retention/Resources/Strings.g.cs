@@ -375,4 +375,103 @@ internal static class Strings
     /// </summary>
     internal static string FormatRetentionRunner_HeldBesideRestore(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RetentionRunner_HeldBesideRestore, arg0, arg1);
+
+    /// <summary>
+    /// security: tombstone {0} would not open or verify — nothing deleted for it
+    /// </summary>
+    private static string StagingSweep_TombstoneUnverified => Get(nameof(StagingSweep_TombstoneUnverified));
+
+    /// <summary>
+    /// security: tombstone {0} would not open or verify — nothing deleted for it
+    /// </summary>
+    internal static string FormatStagingSweep_TombstoneUnverified(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_TombstoneUnverified, arg0);
+
+    /// <summary>
+    /// deferred: {0} blob(s) ({1} byte(s)) wait for {2} snapshot(s) still listed after a delete that did not happen; they go once those snapshots do
+    /// </summary>
+    private static string StagingSweep_HeldForStanding => Get(nameof(StagingSweep_HeldForStanding));
+
+    /// <summary>
+    /// deferred: {0} blob(s) ({1} byte(s)) wait for {2} snapshot(s) still listed after a delete that did not happen; they go once those snapshots do
+    /// </summary>
+    internal static string FormatStagingSweep_HeldForStanding(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_HeldForStanding, arg0, arg1, arg2);
+
+    /// <summary>
+    /// deferred: tombstone {0} could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    private static string StagingSweep_TombstoneNotDeleted => Get(nameof(StagingSweep_TombstoneNotDeleted));
+
+    /// <summary>
+    /// deferred: tombstone {0} could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    internal static string FormatStagingSweep_TombstoneNotDeleted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_TombstoneNotDeleted, arg0, arg1);
+
+    /// <summary>
+    /// deferred: snapshot {0}… could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    private static string StagingSweep_SnapshotNotDeleted => Get(nameof(StagingSweep_SnapshotNotDeleted));
+
+    /// <summary>
+    /// deferred: snapshot {0}… could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    internal static string FormatStagingSweep_SnapshotNotDeleted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_SnapshotNotDeleted, arg0, arg1);
+
+    /// <summary>
+    /// deferred: blob {0} could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    private static string StagingSweep_BlobNotDeleted => Get(nameof(StagingSweep_BlobNotDeleted));
+
+    /// <summary>
+    /// deferred: blob {0} could not be deleted — {1}; the tombstone stands for the next pass
+    /// </summary>
+    internal static string FormatStagingSweep_BlobNotDeleted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_BlobNotDeleted, arg0, arg1);
+
+    /// <summary>
+    /// deferred: tombstone {0} was refused by the store ({1}); not deleted
+    /// </summary>
+    private static string StagingSweep_TombstoneRefused => Get(nameof(StagingSweep_TombstoneRefused));
+
+    /// <summary>
+    /// deferred: tombstone {0} was refused by the store ({1}); not deleted
+    /// </summary>
+    internal static string FormatStagingSweep_TombstoneRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_TombstoneRefused, arg0, arg1);
+
+    /// <summary>
+    /// deferred: snapshot {0}… was refused by the store ({1}); not deleted
+    /// </summary>
+    private static string StagingSweep_SnapshotRefused => Get(nameof(StagingSweep_SnapshotRefused));
+
+    /// <summary>
+    /// deferred: snapshot {0}… was refused by the store ({1}); not deleted
+    /// </summary>
+    internal static string FormatStagingSweep_SnapshotRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_SnapshotRefused, arg0, arg1);
+
+    /// <summary>
+    /// deferred: blob {0} was refused by the store ({1}); not deleted
+    /// </summary>
+    private static string StagingSweep_BlobRefused => Get(nameof(StagingSweep_BlobRefused));
+
+    /// <summary>
+    /// deferred: blob {0} was refused by the store ({1}); not deleted
+    /// </summary>
+    internal static string FormatStagingSweep_BlobRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_BlobRefused, arg0, arg1);
+
+    /// <summary>
+    /// {0}: failed authentication
+    /// </summary>
+    private static string StagingMark_FailedAuthentication => Get(nameof(StagingMark_FailedAuthentication));
+
+    /// <summary>
+    /// {0}: failed authentication
+    /// </summary>
+    internal static string FormatStagingMark_FailedAuthentication(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingMark_FailedAuthentication, arg0);
 }

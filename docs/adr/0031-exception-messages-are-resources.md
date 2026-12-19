@@ -1927,6 +1927,44 @@ The sweep's line was its first clause with up to two more joined on as the count
 **What remains, and why this record stays Partly built.**
 
 - **The retention project's other words**, in the two files `ArchitectureTests/RetentionWordsTests` names as owed: 9 literals.
+
+  > **Done for the sweep's deferrals 2026-12** ([Amendment 59](#amendment-59-2026-12--why-a-sweep-defers-a-delete-is-resources)): 6 of the 9, and 3 remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 59 (2026-12) — why a sweep defers a delete is resources
+
+**What was found.** Of the 9 literals [Amendment 58](#amendment-58-2026-12--what-a-retention-pass-says-of-its-sweep-and-of-what-it-held-is-resources) left owed, `Retention/StagingSweep` wrote 8 and `Retention/StagingMark` 1. Six of them are moved here:
+
+- **What the sweep says of an object it could not delete:** a tombstone whose object is gone, a snapshot or a blob, whose delete threw or which the store refused.
+- **What it says of the blobs it held** behind a snapshot still listed after a delete that did not happen.
+- **What it says of a tombstone** that would not open or verify.
+- **What the survey says of a snapshot object** whose seal does not hold.
+
+The finding for an object the sweep could not delete was a fragment naming the object, "tombstone …", "snapshot …" or "blob …", put into one of two sentences.
+
+**Decision.** Each finding is one whole sentence of the project's own. What a failed delete was for is now a kind the sweep names, not a fragment, so each kind has one sentence for a delete that threw and one for a delete the store refused: six sentences. The store's own words for a fault, and its name for a refusal, stay holes. The word that opens each finding, "deferred" or "security", is part of its sentence. `Retention/StagingMark` owes nothing.
+
+The floor on literals `ArchitectureTests/RetentionWordsTests` must read goes from 50 to 25. [Amendment 55](#amendment-55-2026-12--why-a-dry-run-keeps-a-backup-is-resources-and-the-retention-projects-words-are-counted) set it while more of the project's words were literals, and each word moved out leaves one fewer to read. The scan now reads 46.
+
+**What moved.** The 6 literals became 9 entries in the retention project's resx, which went from 36 to 45: 2 341 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each kind is read whole for each way its delete fails.** `Retention.Tests/SweepFailureTests` drives a pass whose store throws on, or refuses, the delete of a snapshot, a blob or a tombstone. It reads each finding whole, in the sweep's findings and in the pass's report, and reads the blobs held behind a refused snapshot whole. The test support's faulting store gains a way to refuse a delete.
+- **The other two are read whole where they are reached.** `Retention.Tests/SnapshotDeletionCycleTests` reads the finding for a tombstone that would not verify. `Retention.Tests/DestinationConvergenceTests` reads the survey's finding for a snapshot whose seal does not hold.
+
+  The red was `ArchitectureTests/RetentionWordsTests` naming the 6 literals. Eleven mutants put back a fault each:
+  - one kind of object said as another (three times);
+  - the store's answer or its words left out (twice);
+  - a snapshot named in full;
+  - the snapshots still listed miscounted;
+  - a clause lost, or words changed (twice);
+  - a finding written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The retention project's other words**, in the one file `ArchitectureTests/RetentionWordsTests` names as owed: 3 literals, what a sweep says of damage it found.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1994,3 +2032,4 @@ The sweep's line was its first clause with up to two more joined on as the count
 | 2026-12 | Accepted | Amendment 56: what a retention pass says of compaction, 11 literals in `Retention/CompactionPolicy`, moved to the retention project's resx as 5 whole resources with invariant numbers, held by `Retention.Tests/CompactionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 31 in four files |
 | 2026-12 | Accepted | Amendment 57: what a retention pass says of collection, and the vetoes that make it delete nothing, 11 literals in `Retention/CollectionPlanner`, moved to the retention project's resx as 13 whole resources, held by `Retention.Tests/CollectionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 20 in three files |
 | 2026-12 | Accepted | Amendment 58: what a retention pass says of its sweep and of what it held beside a backup or a restore, 11 literals in `Retention/RetentionRunner`, moved to the retention project's resx as 8 whole resources and a log's label, held by `Retention.Tests/RunnerLineSentencesTests` and `Retention.Tests/RetentionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes 9 in two files |
+| 2026-12 | Accepted | Amendment 59: why a sweep defers a delete or will not trust a tombstone, and why the survey cannot decode a snapshot, 6 literals in `Retention/StagingSweep` and `Retention/StagingMark`, moved to the retention project's resx as 9 whole resources, held by `Retention.Tests/SweepFailureTests`, `Retention.Tests/SnapshotDeletionCycleTests` and `Retention.Tests/DestinationConvergenceTests`; `ArchitectureTests/RetentionWordsTests` owes 3 in one file |
