@@ -126,15 +126,16 @@ public sealed class PairingCeremonyProcessTests : IDisposable
         await service.WaitForExitAsync(timeout.Token);
 
         // The refusal is the declining side's own sentence, quoted as it
-        // came, by the console that declined and by the service told of it.
+        // came. The service approved, and sends its confirmation as the
+        // console closes, so it hears the decline or the connection closing
+        // first; either is a pairing that did not complete, quoted as the
+        // protocol words it.
+        const string Answered = "do the strings match, and do you approve? [y/N] pairing did not complete: ";
         Assert.AreEqual(1, console.ExitCode, await consoleOutput);
         var said = Lines(await consoleOutput);
-        Assert.AreEqual(
-            "do the strings match, and do you approve? [y/N] pairing did not complete: The operator declined the pairing.",
-            said[^1],
-            string.Join(" | ", said));
-        Assert.AreEqual(
-            "do the strings match, and do you approve? [y/N] pairing did not complete: The operator declined the pairing.",
+        Assert.AreEqual(Answered + "The operator declined the pairing.", said[^1], string.Join(" | ", said));
+        CollectionAssert.Contains(
+            new[] { Answered + "The operator declined the pairing.", Answered + "The peer closed before completing the ceremony." },
             Lines(await serviceRest)[^1],
             await serviceRest);
         AssertCeremony(said, Fingerprint(consoleState), boundPort, Fingerprint(serviceState));
@@ -145,7 +146,10 @@ public sealed class PairingCeremonyProcessTests : IDisposable
     {
         Assert.HasCount(6, said, string.Join(" | ", said));
         Assert.AreEqual($"this console is peer {console}", said[0]);
-        Assert.AreEqual($"dialling 127.0.0.1:{port} …", said[1]);
+
+        // A pipe on Windows carries the console's code page, which has no
+        // ellipsis: the step ends in the one character it becomes there.
+        Assert.AreEqual($"dialling 127.0.0.1:{port} ", said[1][..^1], said[1]);
         Assert.AreEqual($"pairing with service (peer {service})", said[2]);
         Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(said[4], "^compare this string on both devices: .+$"), said[4]);
 
