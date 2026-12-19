@@ -373,9 +373,6 @@
   <data name="CliApplication_SecretEnvNeedsAccess" xml:space="preserve">
     <value>--secret-env needs --access-key-id: the key id the store knows the key by.</value>
   </data>
-  <data name="CliApplication_AccessKeyIdGoes" xml:space="preserve">
-    <value>--access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.</value>
-  </data>
   <data name="CliApplication_ServiceDoesNotPublish" xml:space="preserve">
     <value>the service does not publish a recipient key to seal to; run first-run setup first.</value>
   </data>
@@ -510,12 +507,6 @@
   </data>
   <data name="CliApplication_OneSecretPerCall" xml:space="preserve">
     <value>name one secret per call; {0} were given together.</value>
-  </data>
-  <data name="CliApplication_SecretUnsetFromProvider" xml:space="preserve">
-    <value>the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.</value>
-  </data>
-  <data name="CliApplication_SecretUnsetFromAccount" xml:space="preserve">
-    <value>the environment variable '{0}' holds no {1}; set it to the one the storage account issued.</value>
   </data>
   <data name="OperationGateway_StateComplete" xml:space="preserve">
     <value>complete</value>
@@ -1293,5 +1284,38 @@
   </data>
   <data name="RestorePlanReport_NotProven" xml:space="preserve">
     <value>not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it</value>
+  </data>
+  <data name="CliApplication_AccessKeyIdBesideAccountKey" xml:space="preserve">
+    <value>--access-key-id goes with --secret-env only; an account key (--account-key-env) is stored without one.</value>
+  </data>
+  <data name="CliApplication_AccessKeyIdBesideSignature" xml:space="preserve">
+    <value>--access-key-id goes with --secret-env only; a shared access signature (--sas-env) is stored without one.</value>
+  </data>
+  <data name="CliApplication_SecretAccessKeyUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.</value>
+  </data>
+  <data name="CliApplication_AccountKeyUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no account key; set it to the one the storage account issued.</value>
+  </data>
+  <data name="CliApplication_SignatureUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.</value>
+  </data>
+  <data name="CliApplication_AsPlannedAllOfIt" xml:space="preserve">
+    <value>all of it</value>
+  </data>
+  <data name="CliApplication_AsPlannedPath" xml:space="preserve">
+    <value>path {0}</value>
+  </data>
+  <data name="CliApplication_AsPlannedPaths" xml:space="preserve">
+    <value>paths {0}</value>
+  </data>
+  <data name="CliApplication_AsPlannedWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="CliApplication_AsPlannedNowhereNamed" xml:space="preserve">
+    <value>nowhere named</value>
+  </data>
+  <data name="CliApplication_AsPlannedInPlace" xml:space="preserve">
+    <value>in place</value>
   </data>
 </root>

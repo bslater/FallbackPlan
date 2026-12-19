@@ -901,17 +901,6 @@ internal static class Strings
     internal static string CliApplication_SecretEnvNeedsAccess => Get(nameof(CliApplication_SecretEnvNeedsAccess));
 
     /// <summary>
-    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
-    /// </summary>
-    private static string CliApplication_AccessKeyIdGoes => Get(nameof(CliApplication_AccessKeyIdGoes));
-
-    /// <summary>
-    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
-    /// </summary>
-    internal static string FormatCliApplication_AccessKeyIdGoes(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_AccessKeyIdGoes, arg0, arg1);
-
-    /// <summary>
     /// the service does not publish a recipient key to seal to; run first-run setup first.
     /// </summary>
     internal static string CliApplication_ServiceDoesNotPublish => Get(nameof(CliApplication_ServiceDoesNotPublish));
@@ -1285,28 +1274,6 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_OneSecretPerCall(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_OneSecretPerCall, arg0);
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
-    /// </summary>
-    private static string CliApplication_SecretUnsetFromProvider => Get(nameof(CliApplication_SecretUnsetFromProvider));
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
-    /// </summary>
-    internal static string FormatCliApplication_SecretUnsetFromProvider(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromProvider, arg0, arg1);
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
-    /// </summary>
-    private static string CliApplication_SecretUnsetFromAccount => Get(nameof(CliApplication_SecretUnsetFromAccount));
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
-    /// </summary>
-    internal static string FormatCliApplication_SecretUnsetFromAccount(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromAccount, arg0, arg1);
 
     /// <summary>
     /// complete
@@ -3748,4 +3715,89 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestorePlanReport_NotProven(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NotProven, arg0, arg1, arg2);
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; an account key (--account-key-env) is stored without one.
+    /// </summary>
+    internal static string CliApplication_AccessKeyIdBesideAccountKey => Get(nameof(CliApplication_AccessKeyIdBesideAccountKey));
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; a shared access signature (--sas-env) is stored without one.
+    /// </summary>
+    internal static string CliApplication_AccessKeyIdBesideSignature => Get(nameof(CliApplication_AccessKeyIdBesideSignature));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.
+    /// </summary>
+    private static string CliApplication_SecretAccessKeyUnset => Get(nameof(CliApplication_SecretAccessKeyUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.
+    /// </summary>
+    internal static string FormatCliApplication_SecretAccessKeyUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretAccessKeyUnset, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no account key; set it to the one the storage account issued.
+    /// </summary>
+    private static string CliApplication_AccountKeyUnset => Get(nameof(CliApplication_AccountKeyUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no account key; set it to the one the storage account issued.
+    /// </summary>
+    internal static string FormatCliApplication_AccountKeyUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AccountKeyUnset, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.
+    /// </summary>
+    private static string CliApplication_SignatureUnset => Get(nameof(CliApplication_SignatureUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.
+    /// </summary>
+    internal static string FormatCliApplication_SignatureUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignatureUnset, arg0);
+
+    /// <summary>
+    /// all of it
+    /// </summary>
+    internal static string CliApplication_AsPlannedAllOfIt => Get(nameof(CliApplication_AsPlannedAllOfIt));
+
+    /// <summary>
+    /// path {0}
+    /// </summary>
+    private static string CliApplication_AsPlannedPath => Get(nameof(CliApplication_AsPlannedPath));
+
+    /// <summary>
+    /// path {0}
+    /// </summary>
+    internal static string FormatCliApplication_AsPlannedPath(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AsPlannedPath, arg0);
+
+    /// <summary>
+    /// paths {0}
+    /// </summary>
+    private static string CliApplication_AsPlannedPaths => Get(nameof(CliApplication_AsPlannedPaths));
+
+    /// <summary>
+    /// paths {0}
+    /// </summary>
+    internal static string FormatCliApplication_AsPlannedPaths(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AsPlannedPaths, arg0);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string CliApplication_AsPlannedWhereItsFilesCameFrom => Get(nameof(CliApplication_AsPlannedWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// nowhere named
+    /// </summary>
+    internal static string CliApplication_AsPlannedNowhereNamed => Get(nameof(CliApplication_AsPlannedNowhereNamed));
+
+    /// <summary>
+    /// in place
+    /// </summary>
+    internal static string CliApplication_AsPlannedInPlace => Get(nameof(CliApplication_AsPlannedInPlace));
 }

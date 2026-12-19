@@ -2994,6 +2994,61 @@ A backup's name stays the phrase it was: a resource for a dated backup and one f
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 58 literals.
+
+  > **Done for the command line's own verbs 2026-12** ([Amendment 91](#amendment-91-2026-12--the-run-a-kept-plan-names-and-a-destination-credentials-refusals-are-resources)): the run a kept plan names, and a destination credential's refusals, are resources, 7 of the 58, and 51 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 91 (2026-12) — the run a kept plan names and a destination credential's refusals are resources
+
+**What was found.** Of the 58 literals [Amendment 90](#amendment-90-2026-12--where-a-destinations-proof-of-new-backups-stands-and-what-a-plan-says-of-a-backup-not-proven-are-resources) left owed, the last 7 in `Cli/CliApplication` are in two refusals:
+
+- **A kept plan asked for another run** names the run it was kept for: the snapshot, what of it — all of it, one path or several — and where to, with the policy and the landing in place where it was kept with them. What of it, and where to, were each built of words chosen in the code.
+- **A destination credential refused before anything is sent** named the secret with a noun the code chose: a secret access key, an account key or a shared access signature. The refusal of an access key id beside an account key or a signature wrote one article before the noun. The signature's refusal therefore said "an shared access signature".
+
+**Decision.** What of the snapshot a plan restores, and where to, are clauses, one resource per choice. They fill the holes the refusal leaves for them, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let. The policy is said as the option the command line takes it by. The clauses of where to are parted by commas.
+
+Each credential refusal is a sentence written for its secret:
+
+- an access key id beside an account key;
+- an access key id beside a signature;
+- a variable that holds no secret access key;
+- a variable that holds no account key;
+- a variable that holds no signature.
+
+A noun filled into a sentence carries its own article and agreement into a language that has them. The article the sentence wrote was already wrong for one of the three. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Seven literals and three resources became 11 entries in the command line's resx. The resx went from 413 to 421: 2 711 in all.
+- A person reads one change: an access key id beside a shared access signature is refused with "a shared access signature".
+- `ArchitectureTests/CliWordsTests` no longer names `Cli/CliApplication`. It owes 51 literals in four files.
+
+- **Each refusal is read whole.**
+  - The new `Cli.Tests/KeptPlanAndCredentialSentencesTests` reads a plan kept for all of it, for one path, and for several with a policy and in place. It also reads plans kept for where their files came from and for no folder. Each credential refusal is read too.
+  - Its red was the signature's article; every other test passed against the old words.
+  - `Cli.Tests/RestoreAsPlannedCommandTests` reads parts of the same refusal.
+- **No refusal is read only by the words test.** The words test's red was the 7 literals counted where none should be.
+
+  Thirteen mutants put back a fault each:
+  - an account key's refusal and a signature's swapped;
+  - a shared access signature given the wrong article;
+  - a secret access key's absence said of an account key;
+  - a signature's absence said of an account key;
+  - an account key said to come from the provider;
+  - all of it written back inline;
+  - one path said as paths;
+  - a kept policy left unsaid;
+  - a landing in place left unsaid;
+  - a plan that named no folder said to name an empty one;
+  - the original location said as the plan's folder;
+  - the clauses run together;
+  - an account key's absence written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the four files `ArchitectureTests/CliWordsTests` names as owed: 51 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -3092,3 +3147,4 @@ A backup's name stays the phrase it was: a resource for a dated backup and one f
 | 2026-12 | Accepted | Amendment 88: a destination row's verification, drill and files lines are resources, held by `Cli.Tests/StatusVerificationClaimTests` and `Cli.Tests/StatusFilesNotBackedUpLineTests`; 2 681 messages; `ArchitectureTests/CliWordsTests` owes 23 in `Cli/CliApplication`, 82 in all |
 | 2026-12 | Accepted | Amendment 89: what a store was asked, what it holds only in an archival tier, and why a set read live are resources, held by `Cli.Tests/StatusRequestsLineTests`, `Cli.Tests/StatusArchivedMetadataLineTests` and `Hosts.Tests/CaptureThroughVolumeSnapshotTests`; 2 686 messages; `ArchitectureTests/CliWordsTests` owes 16 in `Cli/CliApplication`, 75 in all |
 | 2026-12 | Accepted | Amendment 90: where a destination's proof of new backups stands, and what a plan says of a backup not proven, are resources, held by `Cli.Tests/StatusNewBackupProofLineTests` and `Cli.Tests/NotProvenLineTests`; 2 703 messages; `ArchitectureTests/CliWordsTests` owes 7 in `Cli/CliApplication` and 20 in `Cli/RestorePlanReport`, 58 in all |
+| 2026-12 | Accepted | Amendment 91: the run a kept plan names and a destination credential's refusals are resources, held by `Cli.Tests/KeptPlanAndCredentialSentencesTests`; 2 711 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/CliApplication`, and owes 51 in four files |
