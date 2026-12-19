@@ -1965,6 +1965,38 @@ The floor on literals `ArchitectureTests/RetentionWordsTests` must read goes fro
 **What remains, and why this record stays Partly built.**
 
 - **The retention project's other words**, in the one file `ArchitectureTests/RetentionWordsTests` names as owed: 3 literals, what a sweep says of damage it found.
+
+  > **Done 2026-12** ([Amendment 60](#amendment-60-2026-12--what-a-sweep-says-of-damage-it-found-is-resources-and-the-retention-project-owes-nothing)): the retention project owes nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 60 (2026-12) — what a sweep says of damage it found is resources, and the retention project owes nothing
+
+**What was found.** `Retention/StagingSweep` wrote the 3 literals [Amendment 59](#amendment-59-2026-12--why-a-sweep-defers-a-delete-is-resources) left owed. They are what a sweep says of damage it found and did not act on:
+
+- a tombstoned snapshot that a later plan protects again;
+- a tombstoned blob that a snapshot still reaches;
+- a tombstone that opens and verifies but names an object type no sweep collects.
+
+None of the three was reached by a test.
+
+**Decision.** Each finding is one whole sentence of the project's own, with the snapshot, the blob or the tombstone's key in a hole. `Retention/StagingSweep` owes nothing, and with it the retention project owes nothing.
+
+**What moved.** The 3 literals became 3 entries in the retention project's resx, which went from 45 to 48: 2 344 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The first two are reached by a policy that keeps more.** `Retention.Tests/SweepFailureTests` tombstones under one policy, then sweeps under one whose generations floor keeps every snapshot. It reads both findings whole, and finds every snapshot still listed.
+- **The third is reached by a tombstone of another type.** `Retention.Tests/SnapshotDeletionCycleTests` writes a tombstone for a tombstone, sealed and signed as a pass holding the reclaim grant writes one. It reads the finding whole, and finds nothing deleted for it.
+
+  Each test passed against the old words. The red was `ArchitectureTests/RetentionWordsTests` naming the 3 literals. Eight mutants put back a fault each:
+  - a snapshot named in full;
+  - a clause or a word lost, or words changed (three times);
+  - a finding left unsaid (twice);
+  - a finding written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2033,3 +2065,4 @@ The floor on literals `ArchitectureTests/RetentionWordsTests` must read goes fro
 | 2026-12 | Accepted | Amendment 57: what a retention pass says of collection, and the vetoes that make it delete nothing, 11 literals in `Retention/CollectionPlanner`, moved to the retention project's resx as 13 whole resources, held by `Retention.Tests/CollectionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 20 in three files |
 | 2026-12 | Accepted | Amendment 58: what a retention pass says of its sweep and of what it held beside a backup or a restore, 11 literals in `Retention/RetentionRunner`, moved to the retention project's resx as 8 whole resources and a log's label, held by `Retention.Tests/RunnerLineSentencesTests` and `Retention.Tests/RetentionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes 9 in two files |
 | 2026-12 | Accepted | Amendment 59: why a sweep defers a delete or will not trust a tombstone, and why the survey cannot decode a snapshot, 6 literals in `Retention/StagingSweep` and `Retention/StagingMark`, moved to the retention project's resx as 9 whole resources, held by `Retention.Tests/SweepFailureTests`, `Retention.Tests/SnapshotDeletionCycleTests` and `Retention.Tests/DestinationConvergenceTests`; `ArchitectureTests/RetentionWordsTests` owes 3 in one file |
+| 2026-12 | Accepted | Amendment 60: what a sweep says of damage it found, 3 literals in `Retention/StagingSweep`, moved to the retention project's resx as whole resources, held by `Retention.Tests/SweepFailureTests` and `Retention.Tests/SnapshotDeletionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes nothing |

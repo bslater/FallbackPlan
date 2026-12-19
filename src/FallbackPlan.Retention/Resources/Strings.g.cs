@@ -474,4 +474,37 @@ internal static class Strings
     /// </summary>
     internal static string FormatStagingMark_FailedAuthentication(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, StagingMark_FailedAuthentication, arg0);
+
+    /// <summary>
+    /// damage: tombstoned snapshot {0}… is protected again — not deleted
+    /// </summary>
+    private static string StagingSweep_SnapshotProtectedAgain => Get(nameof(StagingSweep_SnapshotProtectedAgain));
+
+    /// <summary>
+    /// damage: tombstoned snapshot {0}… is protected again — not deleted
+    /// </summary>
+    internal static string FormatStagingSweep_SnapshotProtectedAgain(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_SnapshotProtectedAgain, arg0);
+
+    /// <summary>
+    /// damage: tombstone {0} names an object type this pass does not collect
+    /// </summary>
+    private static string StagingSweep_TombstoneOfAnotherType => Get(nameof(StagingSweep_TombstoneOfAnotherType));
+
+    /// <summary>
+    /// damage: tombstone {0} names an object type this pass does not collect
+    /// </summary>
+    internal static string FormatStagingSweep_TombstoneOfAnotherType(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_TombstoneOfAnotherType, arg0);
+
+    /// <summary>
+    /// damage: tombstoned blob {0} is still reachable — not deleted
+    /// </summary>
+    private static string StagingSweep_BlobStillReachable => Get(nameof(StagingSweep_BlobStillReachable));
+
+    /// <summary>
+    /// damage: tombstoned blob {0} is still reachable — not deleted
+    /// </summary>
+    internal static string FormatStagingSweep_BlobStillReachable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, StagingSweep_BlobStillReachable, arg0);
 }

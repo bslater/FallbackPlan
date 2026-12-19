@@ -327,8 +327,7 @@ public static class StagingSweep
                         continue;
                     }
 
-                    findings.Add(
-                        $"damage: tombstoned snapshot {snapshot.Fact.SnapshotId[..12]}… is protected again — not deleted");
+                    findings.Add(Strings.FormatStagingSweep_SnapshotProtectedAgain(snapshot.Fact.SnapshotId[..12]));
                     continue;
                 }
 
@@ -350,7 +349,7 @@ public static class StagingSweep
                 continue;
             }
 
-            findings.Add($"damage: tombstone {entry.Key} names an object type this pass does not collect");
+            findings.Add(Strings.FormatStagingSweep_TombstoneOfAnotherType(entry.Key));
         }
 
         var held = 0;
@@ -406,7 +405,7 @@ public static class StagingSweep
                 // published since the decision reaches this blob, or the
                 // fresh world is vetoed. Damage finding; never delete
                 // (11 §3.2 step 3).
-                findings.Add($"damage: tombstoned blob {blobId} is still reachable — not deleted");
+                findings.Add(Strings.FormatStagingSweep_BlobStillReachable(blobId));
                 continue;
             }
 
