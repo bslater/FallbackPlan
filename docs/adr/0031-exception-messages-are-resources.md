@@ -2311,6 +2311,37 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The web console's host's own words**, in `Web/WebConsoleHost`, which `ArchitectureTests/WebWordsTests` names as owed: 53 literals.
+
+  > **Done for the ceremonies' refusals 2026-12** ([Amendment 70](#amendment-70-2026-12--the-console-hosts-ceremony-refusals-and-an-unexpected-answer-are-resources)): 30 of the 53, and 23 remain.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 70 (2026-12) — the console host's ceremony refusals and an unexpected answer are resources
+
+**What was found.** Of the 53 literals [Amendment 69](#amendment-69-2026-12--the-passphrase-gates-refusals-are-resources-and-the-web-consoles-words-are-counted) left owed in `Web/WebConsoleHost`, 30 are what the host answers a ceremony it will not carry out:
+
+- **A loss acknowledgement not given** for an adoption, a provisioning or the installation's setup.
+- **A service that does not describe itself, list its sets, or publish a key** to seal a grant or a credential to.
+- **A set or an archive the service does not have.**
+- **Two passphrases that differ, or one too weak** to be an installation's master key.
+- **An answer of a kind the console does not expect**, said in seven places.
+
+**Decision.** Each refusal is one whole sentence of the web project's own. A set's name or id, a destination and an archive, and the kind of the unexpected answer stay holes. The minimum length is written invariantly. A refusal said in several places is one resource.
+
+**What moved.** The 30 literals became 14 entries in the web project's resx, which went from 31 to 45: 2 425 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read as the page receives it.** The new `Web.Tests/ConsoleCeremonyRefusalSentencesTests` posts to each ceremony's endpoint against a service that answers short, and reads each refusal whole. It passed against the old words.
+
+  The red was `ArchitectureTests/WebWordsTests` finding 53 worded literals where 23 are owed. Twelve mutants put back a fault each:
+  - one refusal said as another (four times);
+  - holes swapped, or the length left out (twice);
+  - words changed (four times);
+  - a refusal written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The web console's host's own words**, in `Web/WebConsoleHost`, which `ArchitectureTests/WebWordsTests` names as owed: 23 literals.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2388,3 +2419,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 67: what changed since a restore plan was kept, 2 literals in `Api/RestorePlanFile`, now 8 whole resources held by `Api.Tests/RestorePlanFileTests`; a log's name for a local caller in `Api/ServiceInterfaces` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 3 in two files |
 | 2026-12 | Accepted | Amendment 68: the diagnostics' refusal and a log level's defect, 3 literals in `Diagnostics/FallbackPlanLoggerProvider` and `Diagnostics/LoggingOptions`, moved to the diagnostics project's new resx, held by `Diagnostics.Tests/DurableSinkRefusalTests` and `Diagnostics.Tests/LevelResolutionTests`; `ArchitectureTests/SmallProjectsWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 69: `ArchitectureTests/WebWordsTests` counts the web console's words, 53 owed in `Web/WebConsoleHost`; the passphrase gate's refusals and a refused log level, 19 literals in `Web/ConsoleRestoreGate` and `Web/ConsoleLogging`, moved to the web project's resx, held by `Web.Tests/RestoreGateRefusalSentencesTests` and `Web.Tests/WriteOnlyCeremonyTests` |
+| 2026-12 | Accepted | Amendment 70: the console host's ceremony refusals and an unexpected answer, 30 literals in `Web/WebConsoleHost`, moved to the web project's resx as 14 whole resources, held by `Web.Tests/ConsoleCeremonyRefusalSentencesTests`; `ArchitectureTests/WebWordsTests` owes 23 |

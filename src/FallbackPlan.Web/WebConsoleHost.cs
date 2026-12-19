@@ -626,7 +626,7 @@ public static class WebConsoleHost
         {
             answer = new ConsoleRestoreGate.GrantsAnswer(
                 ConsoleRestoreGate.GateOutcome.Unavailable,
-                "The service did not say what to check the passphrase against.");
+                Strings.WebConsoleHost_NothingToCheckAgainst);
         }
         else
         {
@@ -766,8 +766,7 @@ public static class WebConsoleHost
         {
             await AnswerAsync(new AdoptResponse(
                 "refused",
-                "Adoption needs the loss acknowledgement: the passphrase can never change, and if it is "
-                + "lost the backup is unrecoverable.")).ConfigureAwait(false);
+                Strings.WebConsoleHost_AdoptionNeedsAcknowledgement)).ConfigureAwait(false);
             return;
         }
 
@@ -779,7 +778,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult { RestoreGrantRecipient.Length: > 0 } description)
             {
                 await AnswerAsync(new AdoptResponse(
-                    "unavailable", "The service does not publish a grant-recipient key.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_NoGrantRecipient)).ConfigureAwait(false);
                 return;
             }
 
@@ -800,8 +799,8 @@ public static class WebConsoleHost
             {
                 await AnswerAsync(new AdoptResponse(
                     "unavailable",
-                    $"Destination '{request.DestinationName}' does not list an archive '{request.RepositoryId}' — "
-                    + "discover again and pick one it shows.")).ConfigureAwait(false);
+                    Strings.FormatWebConsoleHost_ArchiveNotListed(request.DestinationName, request.RepositoryId)))
+                    .ConfigureAwait(false);
                 return;
             }
 
@@ -823,7 +822,7 @@ public static class WebConsoleHost
                 {
                     AdoptionPreviewResult preview => new AdoptResponse("preview", Preview: preview),
                     ServiceError refusal => new AdoptResponse("refused", refusal.Message),
-                    _ => new AdoptResponse("refused", $"Unexpected result '{previewed.GetType().Name}'."),
+                    _ => new AdoptResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(previewed.GetType().Name)),
                 }).ConfigureAwait(false);
                 return;
             }
@@ -839,7 +838,7 @@ public static class WebConsoleHost
             {
                 ArchiveAdoptedResult adopted => new AdoptResponse("adopted", Lines: adopted.Lines, Set: adopted),
                 ServiceError refusal => new AdoptResponse("refused", refusal.Message),
-                _ => new AdoptResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new AdoptResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
@@ -903,8 +902,7 @@ public static class WebConsoleHost
             // derivation, enforced where the derivation runs.
             await AnswerAsync(new ProvisionResponse(
                 "refused",
-                "Provisioning needs the loss acknowledgement: the passphrase can never change, and if it is "
-                + "lost the backup is unrecoverable.")).ConfigureAwait(false);
+                Strings.WebConsoleHost_ProvisioningNeedsAcknowledgement)).ConfigureAwait(false);
             return;
         }
 
@@ -916,7 +914,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult { RestoreGrantRecipient.Length: > 0 } description)
             {
                 await AnswerAsync(new ProvisionResponse(
-                    "unavailable", "The service does not publish a grant-recipient key.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_NoGrantRecipient)).ConfigureAwait(false);
                 return;
             }
 
@@ -926,7 +924,7 @@ public static class WebConsoleHost
                     string.Equals(set.Name, request.SetName, StringComparison.Ordinal)) is not { } target)
             {
                 await AnswerAsync(new ProvisionResponse(
-                    "unavailable", $"No backup set named '{request.SetName}' is configured.")).ConfigureAwait(false);
+                    "unavailable", Strings.FormatWebConsoleHost_NoSetNamed(request.SetName))).ConfigureAwait(false);
                 return;
             }
 
@@ -948,7 +946,7 @@ public static class WebConsoleHost
             {
                 ConfigurationChangeResult change => new ProvisionResponse("provisioned", Lines: change.Lines),
                 ServiceError refusal => new ProvisionResponse("refused", refusal.Message),
-                _ => new ProvisionResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new ProvisionResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
@@ -1037,7 +1035,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult description)
             {
                 await AnswerAsync(new RetentionApplyResponse(
-                    "unavailable", "The service did not describe itself.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_ServiceDidNotDescribe)).ConfigureAwait(false);
                 return;
             }
 
@@ -1045,7 +1043,7 @@ public static class WebConsoleHost
                 is not BackupSetsResult sets)
             {
                 await AnswerAsync(new RetentionApplyResponse(
-                    "unavailable", "The service did not list its backup sets.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_ServiceDidNotListSets)).ConfigureAwait(false);
                 return;
             }
 
@@ -1065,7 +1063,7 @@ public static class WebConsoleHost
             {
                 RetentionResult report => new RetentionApplyResponse("applied", Lines: report.Lines),
                 ServiceError refusal => new RetentionApplyResponse("refused", refusal.Message),
-                _ => new RetentionApplyResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new RetentionApplyResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
@@ -1181,7 +1179,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult { RestoreGrantRecipient.Length: > 0 } description)
             {
                 await AnswerAsync(new DestinationCredentialsResponse(
-                    "unavailable", "The service does not publish a recipient key to seal to.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_NoRecipientToSealTo)).ConfigureAwait(false);
                 return;
             }
 
@@ -1205,7 +1203,7 @@ public static class WebConsoleHost
             {
                 ConfigurationChangeResult change => new DestinationCredentialsResponse("stored", Lines: change.Lines),
                 ServiceError refusal => new DestinationCredentialsResponse("refused", refusal.Message),
-                _ => new DestinationCredentialsResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new DestinationCredentialsResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
@@ -1301,7 +1299,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult description)
             {
                 await AnswerAsync(new DeleteSnapshotsResponse(
-                    "unavailable", "The service did not describe itself.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_ServiceDidNotDescribe)).ConfigureAwait(false);
                 return;
             }
 
@@ -1309,7 +1307,7 @@ public static class WebConsoleHost
                 is not BackupSetsResult sets)
             {
                 await AnswerAsync(new DeleteSnapshotsResponse(
-                    "unavailable", "The service did not list its backup sets.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_ServiceDidNotListSets)).ConfigureAwait(false);
                 return;
             }
 
@@ -1317,7 +1315,7 @@ public static class WebConsoleHost
                     string.Equals(set.Id, request.SetId, StringComparison.OrdinalIgnoreCase)) is not { } target)
             {
                 await AnswerAsync(new DeleteSnapshotsResponse(
-                    "unavailable", $"No backup set '{request.SetId}' is configured.")).ConfigureAwait(false);
+                    "unavailable", Strings.FormatWebConsoleHost_NoSetWithId(request.SetId))).ConfigureAwait(false);
                 return;
             }
 
@@ -1341,7 +1339,7 @@ public static class WebConsoleHost
                 DeleteSnapshotsResult report => new DeleteSnapshotsResponse(
                     "applied", Snapshots: report.Snapshots, Lines: report.Lines),
                 ServiceError refusal => new DeleteSnapshotsResponse("refused", refusal.Message),
-                _ => new DeleteSnapshotsResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new DeleteSnapshotsResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
@@ -1554,8 +1552,7 @@ public static class WebConsoleHost
         {
             await AnswerAsync(new SetupResponse(
                 "refused",
-                "Setup needs the acknowledgement: this passphrase is the master key for the installation, it "
-                + "can never be changed, and if it is lost every backup is permanently unrecoverable."))
+                Strings.WebConsoleHost_SetupNeedsAcknowledgement))
                 .ConfigureAwait(false);
             return;
         }
@@ -1566,7 +1563,7 @@ public static class WebConsoleHost
             // entries exist to catch a typing mistake, and two strings that
             // differ only after NFC folding were still typed differently.
             await AnswerAsync(new SetupResponse(
-                "refused", "The two passphrases do not match.")).ConfigureAwait(false);
+                "refused", Strings.WebConsoleHost_PassphrasesDiffer)).ConfigureAwait(false);
             return;
         }
 
@@ -1575,9 +1572,8 @@ public static class WebConsoleHost
         {
             await AnswerAsync(new SetupResponse(
                 "weak",
-                $"This passphrase is too weak to be an installation's master key (it needs at least "
-                + $"{PassphraseStrength.MinimumLength} characters including an uppercase letter, two "
-                + "digits and a special character, and more than one repeated unit).",
+                Strings.FormatWebConsoleHost_PassphraseTooWeak(
+                    PassphraseStrength.MinimumLength.ToString(CultureInfo.InvariantCulture)),
                 Findings: [.. assessment.Findings.Select(Describe)])).ConfigureAwait(false);
             return;
         }
@@ -1590,7 +1586,7 @@ public static class WebConsoleHost
                 is not ServiceDescriptionResult { RestoreGrantRecipient.Length: > 0 } description)
             {
                 await AnswerAsync(new SetupResponse(
-                    "unavailable", "The service does not publish a grant-recipient key.")).ConfigureAwait(false);
+                    "unavailable", Strings.WebConsoleHost_NoGrantRecipient)).ConfigureAwait(false);
                 return;
             }
 
@@ -1609,7 +1605,7 @@ public static class WebConsoleHost
             {
                 ConfigurationChangeResult change => new SetupResponse("provisioned", Lines: change.Lines),
                 ServiceError refusal => new SetupResponse("refused", refusal.Message),
-                _ => new SetupResponse("refused", $"Unexpected result '{result.GetType().Name}'."),
+                _ => new SetupResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
         }
         catch (ServiceConnectionException exception)
