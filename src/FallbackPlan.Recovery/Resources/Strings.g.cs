@@ -443,4 +443,9 @@ internal static class Strings
     /// </summary>
     internal static string FormatRecoveryHost_BundleNotWritten(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RecoveryHost_BundleNotWritten, arg0);
+
+    /// <summary>
+    /// This bundle will include plaintext paths: the archive's location, the output folder, the names of the files that could not be restored, and the text of errors, which often repeats a path. Paths can say more about a person than their files do. Identifiers are still shortened.
+    /// </summary>
+    internal static string RecoveryBundle_PathsConsequence => Get(nameof(RecoveryBundle_PathsConsequence));
 }

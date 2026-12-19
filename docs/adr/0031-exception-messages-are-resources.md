@@ -1421,6 +1421,34 @@ The bundle's line chose between "included" and "left out" inside the sentence.
 **What remains, and why this record stays Partly built.**
 
 - **The recovery project's other words**, in the one file `ArchitectureTests/RecoveryWordsTests` names as owed: 23 literals.
+
+  > **Done 2026-12** ([Amendment 45](#amendment-45-2026-12--the-recovery-tools-warning-on-paths-is-a-resource-and-the-recovery-project-owes-nothing)): the recovery tool's warning on paths is a resource, its bundle's README is set aside, and the recovery project owes nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 45 (2026-12) — the recovery tool's warning on paths is a resource, and the recovery project owes nothing
+
+**What was found.** `Recovery/RecoveryBundle` (23 worded literals) holds two things.
+
+- **The warning on paths (3 literals).** A person who asks for a diagnostic bundle with its paths is told what that releases, before the run starts.
+- **The bundle's README (20).** It is written into the bundle, and says what each of the bundle's entries holds, what the bundle never holds, and whether its paths are included.
+
+**Decision.** The warning is one whole resource of the recovery project's own, and the constant the host reads is a property over it.
+
+The README moves to a file of its own, `Recovery/RecoveryBundleReadme`, which `ArchitectureTests/RecoveryWordsTests` sets aside. A diagnostic bundle is a diagnostic record: its entries are named and keyed for whoever is helping, to read beside the specification, as a log's are. This record's Consequences leave such records aside, and the README describes one, so it is set aside with it, as [Amendment 44](#amendment-44-2026-12--the-recovery-tools-own-lines-are-resources-and-its-help-is-set-aside) set the tool's help aside. `Recovery/RecoveryBundle` owes nothing, so `ArchitectureTests/RecoveryWordsTests` owes nothing.
+
+**What moved.** The warning's 3 literals became 1 entry in the recovery project's resx, which went from 46 to 47: 2 244 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Hosts.Tests/RecoveryBundleTests` named only part of the warning, and now reads it whole. It held the same words against the code before the change. The red was `RecoveryWordsTests` naming the 23 literals once the file left its list. Four mutants put back a fault each:
+  - a sentence of the warning lost;
+  - a word of it lost;
+  - words written back inline;
+  - the README counted again.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1474,3 +1502,4 @@ The bundle's line chose between "included" and "left out" inside the sentence.
 | 2026-12 | Accepted | Amendment 42: the recovery project's words counted by the new `ArchitectureTests/RecoveryWordsTests`, which owes 47 in three files; the recovery tool's notes and a log level's refusal, 11 literals, moved to the recovery project's resx as 13 whole sentences and the root tree's stand-in, held by `Hosts.Tests/RecoveryNoteSentencesTests` |
 | 2026-12 | Accepted | Amendment 43: why the recovery tool refused or did not link an item, and what a restore did not apply, 10 literals with a clause added for how many more, moved to the recovery project's resx as 10 whole clauses, sentences and list items, held by `Hosts.Tests/RecoveryNoteSentencesTests` and the recovery end-to-end tests; `ArchitectureTests/RecoveryWordsTests` owes 37 in two files |
 | 2026-12 | Accepted | Amendment 44: the recovery tool's own lines, 13 literals with the bundle's choice of words inside its sentence, moved to the recovery project's resx as 12 whole sentences, held by `Hosts.Tests/RecoveryHostTests` and `Hosts.Tests/RecoveryBundleTests`; its help moved to `Recovery/RecoveryUsage` and set aside; `ArchitectureTests/RecoveryWordsTests` owes 23 in one file |
+| 2026-12 | Accepted | Amendment 45: the recovery tool's warning on paths, 3 literals, moved to the recovery project's resx as one whole resource, held by `Hosts.Tests/RecoveryBundleTests`; the diagnostic bundle's README moved to `Recovery/RecoveryBundleReadme` and set aside with the record it describes; `ArchitectureTests/RecoveryWordsTests` owes nothing |

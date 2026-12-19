@@ -19,8 +19,9 @@ namespace FallbackPlan.ArchitectureTests;
 /// <see cref="DomainWordsTests"/> names the domain project's. The count is
 /// exact: one that rises fails, one that falls is stated anew, and a file
 /// that holds none leaves the list. A logger message's template is the log's,
-/// as a log call's arguments are, and the verbs' help, in a file of its own,
-/// is set aside as the agent's is.
+/// as a log call's arguments are. The verbs' help, in a file of its own, is
+/// set aside as the agent's is, and so is the README a diagnostic bundle
+/// carries: it describes a diagnostic record, as a log's text does.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -28,11 +29,11 @@ public sealed class RecoveryWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["RecoveryBundle.cs"] = 23,
     };
 
     private static readonly Dictionary<string, string> SetAside = new(StringComparer.Ordinal)
     {
+        ["RecoveryBundleReadme.cs"] = "the diagnostic bundle's description of its own entries, a diagnostic record's as a log is",
         ["RecoveryUsage.cs"] = "the verbs' help, which ADR-0031 leaves aside",
     };
 
