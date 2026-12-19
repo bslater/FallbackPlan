@@ -613,4 +613,40 @@
   <data name="GrantedSources_ReceiptNeedsPassphrase" xml:space="preserve">
     <value>A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).</value>
   </data>
+  <data name="OperationGateway_ModeService" xml:space="preserve">
+    <value>mode: service — the service holding the writer role for '{0}' will run this.</value>
+  </data>
+  <data name="OperationGateway_ModeRemote" xml:space="preserve">
+    <value>mode: service (remote) — the paired service at {0}:{1} will run this.</value>
+  </data>
+  <data name="DirectGateway_ModeDirect" xml:space="preserve">
+    <value>mode: direct — this command holds the writer role for '{0}'.</value>
+  </data>
+  <data name="OperationGateway_FoundInPlace" xml:space="preserve">
+    <value>{0} file(s) already in place, holding the snapshot's content, were left as they stood</value>
+  </data>
+  <data name="OperationGateway_EarlierVersions" xml:space="preserve">
+    <value>{0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:</value>
+  </data>
+  <data name="OperationGateway_ResumedWithin" xml:space="preserve">
+    <value>{0} file(s) were resumed from what the run had assembled of them</value>
+  </data>
+  <data name="ServiceGateway_Restored" xml:space="preserve">
+    <value>restored {0} file(s) to {1}; {2} failure(s)</value>
+  </data>
+  <data name="ServiceGateway_ReadAround" xml:space="preserve">
+    <value>{0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:</value>
+  </data>
+  <data name="ServiceGateway_ResumeWithFlag" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume {0}</value>
+  </data>
+  <data name="ServiceGateway_ResumeRun" xml:space="preserve">
+    <value>to restore what is left, run restore-resume {0}</value>
+  </data>
+  <data name="DirectGateway_ResumeHolding" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go</value>
+  </data>
+  <data name="DirectGateway_Resume" xml:space="preserve">
+    <value>to restore what is left, run it again with --resume</value>
+  </data>
 </root>

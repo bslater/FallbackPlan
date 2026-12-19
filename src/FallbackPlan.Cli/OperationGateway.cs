@@ -568,17 +568,21 @@ public static class OperationGateway
         return new ServiceGateway(connection.Client, RemoteMode(host, port), connection, passphraseEnvironmentVariable);
     }
 
-    private static string LocalMode(string stateDirectory) =>
-        $"mode: service — the service holding the writer role for '{stateDirectory}' will run this.";
+    /// <summary>The line saying a service holding the writer role over this state will run the verb.</summary>
+    /// <param name="stateDirectory">The state the service holds.</param>
+    /// <returns>The line.</returns>
+    internal static string LocalMode(string stateDirectory) => Strings.FormatOperationGateway_ModeService(stateDirectory);
 
-    private static string RemoteMode(string host, int port) =>
-        $"mode: service (remote) — the paired service at {host}:{port} will run this.";
+    /// <summary>The line saying the paired service at an address will run the verb.</summary>
+    /// <param name="host">The service's host.</param>
+    /// <param name="port">The service's port.</param>
+    /// <returns>The line.</returns>
+    internal static string RemoteMode(string host, int port) =>
+        Strings.FormatOperationGateway_ModeRemote(host, port.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>What a resumed restore found already landed, said alike by either gateway (ADR-0109).</summary>
     /// <param name="count">The files left as they stood.</param>
-    internal static string FoundInPlace(long count) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{count} file(s) already in place, holding the snapshot's content, were left as they stood");
+    internal static string FoundInPlace(long count) => Strings.FormatOperationGateway_FoundInPlace(Count(count));
 
     /// <summary>
     /// The lines saying how many files a run restored as the version backed
@@ -596,17 +600,18 @@ public static class OperationGateway
 
         return
         [
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"{count} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:"),
+            Strings.FormatOperationGateway_EarlierVersions(Count(count)),
             .. sample.Select(line => "  " + line),
         ];
     }
 
     /// <summary>The line saying how many files a resume took up from the parts its run had assembled (ADR-0130).</summary>
-    internal static string ResumedWithin(long count) => string.Create(
-        CultureInfo.InvariantCulture,
-        $"{count} file(s) were resumed from what the run had assembled of them");
+    internal static string ResumedWithin(long count) => Strings.FormatOperationGateway_ResumedWithin(Count(count));
+
+    /// <summary>A count as a line says it, the same in every culture.</summary>
+    /// <param name="count">The count.</param>
+    /// <returns>Its digits.</returns>
+    internal static string Count(long count) => count.ToString(CultureInfo.InvariantCulture);
 }
 
 /// <summary>The gateway that sends work to a running service.</summary>
@@ -748,7 +753,7 @@ internal sealed class ServiceGateway(
                     AcknowledgeWiderAccess: request.AcknowledgeWiderAccess),
                 cancellationToken).ConfigureAwait(false);
 
-            return Restored(result, run => $"to restore what is left, run it again with --resume {run}");
+            return Restored(result, Strings.FormatServiceGateway_ResumeWithFlag);
         }
         finally
         {
@@ -790,7 +795,7 @@ internal sealed class ServiceGateway(
             var result = await SendAsync<RestoreResult>(
                 new ResumeRestoreCommand(run, source, ignoreFreeSpace, acknowledgeWiderAccess), cancellationToken)
                 .ConfigureAwait(false);
-            return Restored(result, again => $"to restore what is left, run restore-resume {again}");
+            return Restored(result, Strings.FormatServiceGateway_ResumeRun);
         }
         finally
         {
@@ -901,8 +906,8 @@ internal sealed class ServiceGateway(
     {
         List<string> lines =
         [
-            string.Create(CultureInfo.InvariantCulture,
-                $"restored {result.Restored} file(s) to {result.OutputDirectory}; {result.Failed} failure(s)"),
+            Strings.FormatServiceGateway_Restored(
+                OperationGateway.Count(result.Restored), result.OutputDirectory, OperationGateway.Count(result.Failed)),
         ];
 
         if (result.FoundInPlace > 0)
@@ -929,8 +934,7 @@ internal sealed class ServiceGateway(
         // from the restore that met it (FR-RST-007), and which copy.
         if (result.ReadAround > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"{result.ReadAround} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:"));
+            lines.Add(Strings.FormatServiceGateway_ReadAround(OperationGateway.Count(result.ReadAround)));
             lines.AddRange(result.ReadAroundSample ?? []);
         }
 
@@ -1475,8 +1479,13 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
     /// <summary>The session this gateway works through — the verbs a service cannot serve still need it.</summary>
     public CliSession Session => session;
 
+    /// <summary>The line saying this command, holding the writer role over a state, runs the verb itself.</summary>
+    /// <param name="stateDirectory">The state it holds.</param>
+    /// <returns>The line.</returns>
+    internal static string ModeOf(string stateDirectory) => Strings.FormatDirectGateway_ModeDirect(stateDirectory);
+
     /// <inheritdoc/>
-    public string Mode => $"mode: direct — this command holds the writer role for '{session.StateDirectory}'.";
+    public string Mode => ModeOf(session.StateDirectory);
 
     /// <inheritdoc/>
     public async ValueTask<OperationReport> RunBackupAsync(BackupRequest request, CancellationToken cancellationToken)
@@ -1962,8 +1971,9 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         {
             var held = DirectRestoreParts.Held(parts);
             lines.Add(held > 0
-                ? $"to restore what is left, run it again with --resume; {RestoreSpace.Bytes((ulong)held)} of its files assembled so far are kept under '{parts}' until a run there finishes, or restore-parts --state '{session.StateDirectory}' --forget {Path.GetFileName(parts)} lets them go"
-                : "to restore what is left, run it again with --resume");
+                ? Strings.FormatDirectGateway_ResumeHolding(
+                    RestoreSpace.Bytes((ulong)held), parts, session.StateDirectory, Path.GetFileName(parts))
+                : Strings.DirectGateway_Resume);
         }
 
         lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));

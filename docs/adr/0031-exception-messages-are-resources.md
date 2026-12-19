@@ -2472,6 +2472,30 @@ Eight verbs passed eight phrases, and "A notice's files names the files a backup
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 268 literals.
+
+  > **Done for a restore's report 2026-12** ([Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources)): a restore's report lines and the mode line are resources, 12 of the 268, and 256 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 76 (2026-12) — a restore's report lines and the mode line are resources
+
+**What was found.** Of the 268 literals [Amendment 75](#amendment-75-2026-12--a-verb-asked-without-a-passphrase-says-what-it-names-in-a-sentence-of-its-own) left owed, 45 are in `Cli/OperationGateway`. Among them are the lines a restore's report says of itself, through either gateway:
+
+- what it restored and failed;
+- what a resumed run found already in place, and what it took up from the parts it had assembled;
+- how many files came as the version backed up before, or from another copy around damage;
+- how to resume a run cut short, by `--resume` or by `restore-resume`, and, in direct mode, what its parts keep and how to let them go.
+
+The line each verb's report opens with, saying whether a service, the paired service or the command itself runs it, was three literals more. Each was a whole sentence already, built by interpolation in the code.
+
+**Decision.** Each becomes a resource as it stands, with the count, the folder, the run or the address as a placeholder. A count is written in invariant digits, as it was. The mode line keeps its "mode:" opening, which `Hosts.Tests/ClientModeTests` reads. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Twelve sentences became twelve entries in the command line's resx, which went from 186 to 198: 2 488 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 33 in `Cli/OperationGateway` where it owed 45: 256 literals in five files in all.
+
+- **Each line is read whole.** `Cli.Tests/GatewayRestoreReportTests` reads whole lines where it read parts of them: a restore's first line, what was found in place and taken up, the version backed up before, the read-around line and how to resume. `Cli.Tests/RestoreResumeVerbTests` and `Cli.Tests/RestoreWithinAFileDirectTests` read how to resume a run the same way. Each passed against the old words. The new `Cli.Tests/GatewayModeLineTests` reads each gateway's mode line; against the old code it did not compile, for want of the members it reads.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 256 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2555,3 +2579,4 @@ Eight verbs passed eight phrases, and "A notice's files names the files a backup
 | 2026-12 | Accepted | Amendment 73: the reading sets the command line's help aside where it stands, a command's construction or an initializer's `Description`, held by `ArchitectureTests/WordsReadingTests`; `ArchitectureTests/CliWordsTests` owes 149 in `Cli/CliApplication`, 292 in all |
 | 2026-12 | Accepted | Amendment 74: each request the service refuses is named in a sentence of its own, chosen by `Cli/OperationGateway`'s `ServiceGateway.Refused` and held by `Cli.Tests/ServiceRefusalSentencesTests`; 2 469 messages; `ArchitectureTests/CliWordsTests` owes 45 in `Cli/OperationGateway`, 269 in all |
 | 2026-12 | Accepted | Amendment 75: a verb asked without a passphrase says what it names in a sentence of its own, chosen by `Cli/GrantedSources` for the ask `Cli/PassphraseAsk` names and held by `Cli.Tests/PassphraseAskSentencesTests`; the reading takes a word that ends in a possessive or a contraction for one word, held by `ArchitectureTests/WordsReadingTests`; 2 476 messages; `ArchitectureTests/CliWordsTests` owes 148 in `Cli/CliApplication`, 268 in all |
+| 2026-12 | Accepted | Amendment 76: a restore's report lines through either gateway and the mode line are resources, held by `Cli.Tests/GatewayRestoreReportTests` and `Cli.Tests/GatewayModeLineTests`; 2 488 messages; `ArchitectureTests/CliWordsTests` owes 33 in `Cli/OperationGateway`, 256 in all |

@@ -1569,4 +1569,130 @@ internal static class Strings
     /// A restore receipt names the files a backup holds, so it needs the passphrase. Name --passphrase-env &lt;VAR&gt;, the environment variable holding it, so a restore grant can be derived here (FR-WOR-007).
     /// </summary>
     internal static string GrantedSources_ReceiptNeedsPassphrase => Get(nameof(GrantedSources_ReceiptNeedsPassphrase));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' will run this.
+    /// </summary>
+    private static string OperationGateway_ModeService => Get(nameof(OperationGateway_ModeService));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' will run this.
+    /// </summary>
+    internal static string FormatOperationGateway_ModeService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ModeService, arg0);
+
+    /// <summary>
+    /// mode: service (remote) — the paired service at {0}:{1} will run this.
+    /// </summary>
+    private static string OperationGateway_ModeRemote => Get(nameof(OperationGateway_ModeRemote));
+
+    /// <summary>
+    /// mode: service (remote) — the paired service at {0}:{1} will run this.
+    /// </summary>
+    internal static string FormatOperationGateway_ModeRemote(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ModeRemote, arg0, arg1);
+
+    /// <summary>
+    /// mode: direct — this command holds the writer role for '{0}'.
+    /// </summary>
+    private static string DirectGateway_ModeDirect => Get(nameof(DirectGateway_ModeDirect));
+
+    /// <summary>
+    /// mode: direct — this command holds the writer role for '{0}'.
+    /// </summary>
+    internal static string FormatDirectGateway_ModeDirect(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ModeDirect, arg0);
+
+    /// <summary>
+    /// {0} file(s) already in place, holding the snapshot's content, were left as they stood
+    /// </summary>
+    private static string OperationGateway_FoundInPlace => Get(nameof(OperationGateway_FoundInPlace));
+
+    /// <summary>
+    /// {0} file(s) already in place, holding the snapshot's content, were left as they stood
+    /// </summary>
+    internal static string FormatOperationGateway_FoundInPlace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_FoundInPlace, arg0);
+
+    /// <summary>
+    /// {0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:
+    /// </summary>
+    private static string OperationGateway_EarlierVersions => Get(nameof(OperationGateway_EarlierVersions));
+
+    /// <summary>
+    /// {0} file(s) were restored as the version backed up before, since their backup could not fetch the one on the device; the receipt names each:
+    /// </summary>
+    internal static string FormatOperationGateway_EarlierVersions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_EarlierVersions, arg0);
+
+    /// <summary>
+    /// {0} file(s) were resumed from what the run had assembled of them
+    /// </summary>
+    private static string OperationGateway_ResumedWithin => Get(nameof(OperationGateway_ResumedWithin));
+
+    /// <summary>
+    /// {0} file(s) were resumed from what the run had assembled of them
+    /// </summary>
+    internal static string FormatOperationGateway_ResumedWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ResumedWithin, arg0);
+
+    /// <summary>
+    /// restored {0} file(s) to {1}; {2} failure(s)
+    /// </summary>
+    private static string ServiceGateway_Restored => Get(nameof(ServiceGateway_Restored));
+
+    /// <summary>
+    /// restored {0} file(s) to {1}; {2} failure(s)
+    /// </summary>
+    internal static string FormatServiceGateway_Restored(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_Restored, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:
+    /// </summary>
+    private static string ServiceGateway_ReadAround => Get(nameof(ServiceGateway_ReadAround));
+
+    /// <summary>
+    /// {0} file(s) came from another copy, because a copy they were first read from was damaged or would not read; each was verified like any other:
+    /// </summary>
+    internal static string FormatServiceGateway_ReadAround(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadAround, arg0);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume {0}
+    /// </summary>
+    private static string ServiceGateway_ResumeWithFlag => Get(nameof(ServiceGateway_ResumeWithFlag));
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ResumeWithFlag(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ResumeWithFlag, arg0);
+
+    /// <summary>
+    /// to restore what is left, run restore-resume {0}
+    /// </summary>
+    private static string ServiceGateway_ResumeRun => Get(nameof(ServiceGateway_ResumeRun));
+
+    /// <summary>
+    /// to restore what is left, run restore-resume {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ResumeRun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ResumeRun, arg0);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go
+    /// </summary>
+    private static string DirectGateway_ResumeHolding => Get(nameof(DirectGateway_ResumeHolding));
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume; {0} of its files assembled so far are kept under '{1}' until a run there finishes, or restore-parts --state '{2}' --forget {3} lets them go
+    /// </summary>
+    internal static string FormatDirectGateway_ResumeHolding(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ResumeHolding, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// to restore what is left, run it again with --resume
+    /// </summary>
+    internal static string DirectGateway_Resume => Get(nameof(DirectGateway_Resume));
 }
