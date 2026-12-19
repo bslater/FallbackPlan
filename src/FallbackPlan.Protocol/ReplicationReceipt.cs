@@ -180,7 +180,7 @@ public sealed record ReplicationReceipt(
     }
 
     private static PeerProtocolException Malformed() =>
-        new(PeerRefusalReason.Malformed, "These bytes are not a replication receipt (03 §3.5).");
+        new(PeerRefusalReason.Malformed, Strings.ReplicationReceipt_NotAReplicationReceipt);
 
     /// <inheritdoc/>
     public bool Equals(ReplicationReceipt? other) =>

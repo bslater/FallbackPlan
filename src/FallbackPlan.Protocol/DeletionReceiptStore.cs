@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -164,7 +165,7 @@ public sealed class DeletionReceiptStore
             // deletion by where it sits.
             if (reading.Kind is not null && reading.Kind != Kind)
             {
-                problem = $"a {reading.Kind} receipt filed among the deletion receipts";
+                problem = Strings.FormatDeletionReceiptStore_FiledAmongDeletions(reading.Kind);
             }
             else
             {

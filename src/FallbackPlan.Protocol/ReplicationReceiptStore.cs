@@ -1,4 +1,5 @@
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -142,7 +143,7 @@ public sealed class ReplicationReceiptStore
             // without a kind: an envelope naming none is somebody else's.
             if (reading.Kind != Kind)
             {
-                problem = $"a {reading.Kind ?? DeletionReceiptStore.Kind} receipt filed among the replication receipts";
+                problem = Strings.FormatReplicationReceiptStore_FiledAmongReplications(reading.Kind ?? DeletionReceiptStore.Kind);
             }
             else
             {

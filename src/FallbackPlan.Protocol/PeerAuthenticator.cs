@@ -205,9 +205,11 @@ public sealed class PeerAuthenticator
 
         if (_log.IsEnabled(LogLevel.Debug))
         {
-            var agreed = features is { Count: > 0 } ? string.Join(", ", features) : "(none negotiated)";
             var fingerprint = LogId.Fingerprint(Peer?.Identity.Fingerprint);
-            Log.SessionEstablished(_log, fingerprint, new LogLabel(agreed));
+            Log.SessionEstablished(
+                _log,
+                fingerprint,
+                new LogLabel(features is { Count: > 0 } ? string.Join(", ", features) : "(none negotiated)"));
         }
     }
 

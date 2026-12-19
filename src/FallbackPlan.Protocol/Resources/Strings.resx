@@ -496,4 +496,28 @@
   <data name="PairingInvite_NoStorageRole" xml:space="preserve">
     <value>That invite code names no storage role — it was issued by an incompatible build.</value>
   </data>
+  <data name="DeletionReceipt_NotADeletionReceipt" xml:space="preserve">
+    <value>These bytes are not a deletion receipt (06 §4.2).</value>
+  </data>
+  <data name="ReplicationReceipt_NotAReplicationReceipt" xml:space="preserve">
+    <value>These bytes are not a replication receipt (03 §3.5).</value>
+  </data>
+  <data name="DeletionReceiptStore_FiledAmongDeletions" xml:space="preserve">
+    <value>a {0} receipt filed among the deletion receipts</value>
+  </data>
+  <data name="ReplicationReceiptStore_FiledAmongReplications" xml:space="preserve">
+    <value>a {0} receipt filed among the replication receipts</value>
+  </data>
+  <data name="PeerReceiptFiles_NotAnEnvelope" xml:space="preserve">
+    <value>not a receipt envelope: {0}</value>
+  </data>
+  <data name="PeerReceiptFiles_EnvelopeIncomplete" xml:space="preserve">
+    <value>the envelope is missing the signed bytes, the signature or the signer</value>
+  </data>
+  <data name="PeerReceiptFiles_HexUndecodable" xml:space="preserve">
+    <value>the envelope's hex does not decode: {0}</value>
+  </data>
+  <data name="PeerReceiptFiles_SignerKeyLength" xml:space="preserve">
+    <value>the signer's key is not 32 bytes</value>
+  </data>
 </root>

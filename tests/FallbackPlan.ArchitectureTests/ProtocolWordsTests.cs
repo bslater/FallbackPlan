@@ -26,12 +26,6 @@ public sealed class ProtocolWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["DeletionReceipt.cs"] = 1,
-        ["DeletionReceiptStore.cs"] = 1,
-        ["PeerAuthenticator.cs"] = 1,
-        ["PeerReceiptFiles.cs"] = 4,
-        ["ReplicationReceipt.cs"] = 1,
-        ["ReplicationReceiptStore.cs"] = 1,
     };
 
     [TestMethod]

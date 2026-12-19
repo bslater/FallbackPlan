@@ -225,7 +225,7 @@ public sealed record DeletionReceipt(
     }
 
     private static PeerProtocolException Malformed() =>
-        new(PeerRefusalReason.Malformed, "These bytes are not a deletion receipt (06 §4.2).");
+        new(PeerRefusalReason.Malformed, Strings.DeletionReceipt_NotADeletionReceipt);
 
     /// <inheritdoc/>
     public bool Equals(DeletionReceipt? other) =>
