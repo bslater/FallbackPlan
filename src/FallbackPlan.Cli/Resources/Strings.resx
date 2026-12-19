@@ -1546,4 +1546,34 @@
   <data name="RestorePlanReport_PlanChanged" xml:space="preserve">
     <value>nothing was restored: the plan has changed since it was kept; plan the restore again</value>
   </data>
+  <data name="RestoreReceiptReport_OutcomeComplete" xml:space="preserve">
+    <value>complete</value>
+  </data>
+  <data name="RestoreReceiptReport_OutcomePartial" xml:space="preserve">
+    <value>partial</value>
+  </data>
+  <data name="RestoreReceiptReport_OutcomeFailed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="RestoreReceiptReport_OutcomeCancelled" xml:space="preserve">
+    <value>cancelled</value>
+  </data>
+  <data name="RestoreReceiptReport_ItemRestored" xml:space="preserve">
+    <value>restored</value>
+  </data>
+  <data name="RestoreReceiptReport_ItemSkipped" xml:space="preserve">
+    <value>skipped</value>
+  </data>
+  <data name="RestoreReceiptReport_ItemFailed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="RestoreReceiptReport_ItemDegraded" xml:space="preserve">
+    <value>degraded</value>
+  </data>
+  <data name="DirectGateway_Restored" xml:space="preserve">
+    <value>restore {0}: {1} file(s) to {2}; {3} failure(s), {4} skipped, {5} degraded</value>
+  </data>
+  <data name="DirectGateway_Receipt" xml:space="preserve">
+    <value>receipt: {0}</value>
+  </data>
 </root>

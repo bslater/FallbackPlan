@@ -3351,7 +3351,57 @@ The clauses of the first line and of a volume's room were chosen inside the line
 **What remains, and why this record stays Partly built.**
 
 - **The outcome words a run and its receipt record**, as [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) names them.
+
+  > **Done 2026-12** ([Amendment 97](#amendment-97-2026-12--a-restores-outcome-and-its-items-outcomes-are-said-in-words-of-their-own-alike-wherever-a-receipt-was-kept)): a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 97 (2026-12) — a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept
+
+**What was found.** [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) left the outcome words a run and its receipt record as they were recorded. They are said in three places:
+
+- **A kept receipt's head** names its run's outcome.
+- **A receipt's item lines** name each item's outcome.
+- **A direct restore's summary** names its outcome, and its item lines name each item's.
+
+None was a resource. The words test did not count them, since each is one word filled into a line. They also disagreed. A receipt kept here was listed in its record's spelling ("Partial"), and so was a direct restore's summary ("restore Partial"). The service describes the same receipt in lowercase ("partial"), and that is how a receipt it keeps was listed.
+
+**Decision.**
+
+- **Each outcome is a word, a resource of its own**: complete, partial, failed and cancelled for a run; restored, skipped, failed and degraded for an item.
+- **The word fills the hole the line leaves for it**, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let.
+- **An outcome is matched to its word whatever its case.** A receipt kept here and one the service describes are therefore said alike.
+- **An outcome no word is known for is said as it was recorded**, as a service newer than the command line may record one.
+- **A direct restore's summary and the line naming its receipt are resources.** The summary has a hole for the outcome's word.
+- **The record keeps its spelling.** A receipt's file says the outcome as `RestoreOutcome` names it, as before.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Ten entries joined the command line's resx: the eight words, the summary and the receipt's line. The resx went from 497 to 507: 2 797 in all.
+- **A person reads one change.** A receipt kept here, and a direct restore's summary, say the outcome as the service's listing does: "partial", not "Partial".
+- `ArchitectureTests/CliWordsTests` still holds the command line to owing none.
+
+- **Each word is read.**
+  - The new `Cli.Tests/RestoreOutcomeWordsTests` reads each run outcome's word, from a receipt kept here and as the service describes it. It also reads each item outcome's word, an outcome no word is known for, and a direct restore's whole summary.
+  - Its red was the words' functions, not yet written.
+  - Four tests had held the old spelling: `Cli.Tests/RestoreReceiptsVerbTests` twice, `Cli.Tests/RestoreWithinAFileDirectTests` and `Hosts.Tests/RestoreReceiptsServiceTests`. Each now holds the one spelling, and failed against the old.
+  - `Cli.Tests/ReceiptHeadSentencesTests` and `Hosts.Tests/RestoreReceiptsRemoteTests` passed unchanged.
+
+  Ten mutants put back a fault each:
+  - a receipt kept here headed in its record's spelling;
+  - a partial run said to be complete;
+  - a cancelled run's word misspelt;
+  - an outcome no word is known for left unsaid;
+  - a failed item said to be skipped;
+  - an item's outcome no word is known for left unsaid;
+  - a direct restore's outcome said in its record's spelling;
+  - a direct restore's summary said without what was degraded;
+  - the receipt's line said without its colon;
+  - a cancelled run's word written back inline.
+
+  Each failed a test. Two faults were not run, because English cannot tell them from the code as it stands. One matches an outcome to its word in one case only: the service's lowercase name then passes through as recorded, which reads the same in English. The other writes an item's word back inline: one word, which the words reading does not count. The pseudo-localised run is what tells them apart.
+
+**What remains, and why this record stays Partly built.** The pseudo-localised run, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
 
@@ -3455,3 +3505,4 @@ The clauses of the first line and of a volume's room were chosen inside the line
 | 2026-12 | Accepted | Amendment 94: how a kept restore receipt is headed is resources, held by `Cli.Tests/ReceiptHeadSentencesTests`; 2 758 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/RestoreReceiptReport`, and owes 20 in one file |
 | 2026-12 | Accepted | Amendment 95: what a restore's plan says of what it writes, reads and needs is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 775 messages; `ArchitectureTests/CliWordsTests` owes 9 in `Cli/RestorePlanReport` |
 | 2026-12 | Accepted | Amendment 96: what a restore's plan holds back, keeps and is held to is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 787 messages; `ArchitectureTests/CliWordsTests` holds the command line to owing none |
+| 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |

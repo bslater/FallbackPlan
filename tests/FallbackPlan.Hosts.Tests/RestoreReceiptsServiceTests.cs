@@ -57,7 +57,7 @@ public sealed class RestoreReceiptsServiceTests : IDisposable
         var shown = await CliAsync("restore-receipts", "--state", _harness.StateDirectory, "--run", restored.Run);
 
         Assert.AreEqual(0, listed.ExitCode, listed.Error);
-        Assert.Contains($"{restored.Run}  Complete", listed.Output, StringComparison.Ordinal);
+        Assert.Contains($"{restored.Run}  complete  ended ", listed.Output, StringComparison.Ordinal);
         Assert.Contains($"snapshot {snapshotId} of docs", listed.Output, StringComparison.Ordinal);
         Assert.Contains("1 restore receipt kept under", listed.Output, StringComparison.Ordinal);
         Assert.AreEqual(0, shown.ExitCode, shown.Error);

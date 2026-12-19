@@ -4570,4 +4570,66 @@ internal static class Strings
     /// nothing was restored: the plan has changed since it was kept; plan the restore again
     /// </summary>
     internal static string RestorePlanReport_PlanChanged => Get(nameof(RestorePlanReport_PlanChanged));
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeComplete => Get(nameof(RestoreReceiptReport_OutcomeComplete));
+
+    /// <summary>
+    /// partial
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomePartial => Get(nameof(RestoreReceiptReport_OutcomePartial));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeFailed => Get(nameof(RestoreReceiptReport_OutcomeFailed));
+
+    /// <summary>
+    /// cancelled
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeCancelled => Get(nameof(RestoreReceiptReport_OutcomeCancelled));
+
+    /// <summary>
+    /// restored
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemRestored => Get(nameof(RestoreReceiptReport_ItemRestored));
+
+    /// <summary>
+    /// skipped
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemSkipped => Get(nameof(RestoreReceiptReport_ItemSkipped));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemFailed => Get(nameof(RestoreReceiptReport_ItemFailed));
+
+    /// <summary>
+    /// degraded
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemDegraded => Get(nameof(RestoreReceiptReport_ItemDegraded));
+
+    /// <summary>
+    /// restore {0}: {1} file(s) to {2}; {3} failure(s), {4} skipped, {5} degraded
+    /// </summary>
+    private static string DirectGateway_Restored => Get(nameof(DirectGateway_Restored));
+
+    /// <summary>
+    /// restore {0}: {1} file(s) to {2}; {3} failure(s), {4} skipped, {5} degraded
+    /// </summary>
+    internal static string FormatDirectGateway_Restored(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_Restored, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// receipt: {0}
+    /// </summary>
+    private static string DirectGateway_Receipt => Get(nameof(DirectGateway_Receipt));
+
+    /// <summary>
+    /// receipt: {0}
+    /// </summary>
+    internal static string FormatDirectGateway_Receipt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_Receipt, arg0);
 }
