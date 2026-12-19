@@ -1557,6 +1557,44 @@ That is 2 254 in all, and a person reads no change. [Amendment 6](#amendment-6-2
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the eight files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 52 literals.
+
+  > **Done for one 2026-12** ([Amendment 49](#amendment-49-2026-12--why-a-load-of-the-index-passes-over-an-object-or-reports-a-gap-is-resources)): why a load of the index passes over an object or reports a gap is resources, and seven files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 49 (2026-12) — why a load of the index passes over an object or reports a gap is resources
+
+**What was found.** `IndexLoader` (8 worded literals) says why a load of the index passes over an object, or reports a gap in a writer's sequence. The cases are:
+
+- an object that will not parse, or is of another type;
+- one that fails authentication, or does not match its identifier;
+- one that declares a generation past the 32-bit key space, or fails its signature;
+- one gone between its listing and its read;
+- a sequence number unaccounted for past its patience.
+
+Each is a damage finding a check reports, naming the object's key. A ninth, for a delta that will not decode, opens with one word and the key, so the scanner did not count it; a person reads it all the same. Three set a number into the sentence in the current culture.
+
+**Decision.** Each is one whole sentence of the index project's own, with the key, the writer, the types and any reason from elsewhere in holes. A reason from elsewhere stays after a colon. The generations, the sequence number and the age are written invariantly. `IndexLoader` owes nothing.
+
+**What moved.** The 9 findings became 9 entries in the index project's resx, which went from 52 to 61: 2 263 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/Index/IndexLoadSentencesTests` publishes a delta, then changes what the store holds and reads each finding whole. The changes are: bytes that are no record; a record of another type; bytes changed after sealing; content sealed under another identifier; a delta that will not decode; and a delta forged under its old signature, with a generation past the key space or with other entries. It also leaves a gap in a writer's sequence past its patience.
+  - `Repository.Tests/Index/RetiredDeltaLoadTests` named only the key of an object gone, and now reads its sentence whole.
+
+  Each held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 8 literals once the file left its list. Ten mutants put back a fault each:
+  - two holes the other way round, twice;
+  - one finding said as another, twice;
+  - a sentence cut short, or the section it cites lost;
+  - a reason from elsewhere replaced by its type's name;
+  - the wrong generation named;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the seven files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 44 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1614,3 +1652,4 @@ That is 2 254 in all, and a person reads no change. [Amendment 6](#amendment-6-2
 | 2026-12 | Accepted | Amendment 46: `ArchitectureTests/FilesystemLocalWordsTests` counts the local file system's words, 49 owed in six files; the scanner's four reasons why an entry could not be captured, 5 literals, moved to the project's resx as whole resources, held by `Filesystem.Tests/ScanFailureSentencesTests` and `Filesystem.Tests/LocalScanTests`, and a fallback no entry reaches removed |
 | 2026-12 | Accepted | Amendment 47: `ArchitectureTests/FilesystemLocalWordsTests` sets aside, each by its exact count, the five files that say why a change journal cannot answer, which the journal's interface drops, and the disk tool's value `Filesystem.Local/PhysicalDisk` compares; the local file system owes nothing |
 | 2026-12 | Accepted | Amendment 48: `ArchitectureTests/RepositoryPartsWordsTests` counts the repository's format, index, packing and catalogue projects' words, 52 owed in eight files; four format refusals' default messages and the finding for a winning entry in a deleted blob, 6 literals, moved to their projects' resx as whole resources, held by `Repository.Tests/Format/FormatRefusalSentencesTests`, `Repository.Tests/Index/IndexPrecedenceTests` and `Repository.Tests/Catalogue/CatalogueReachTests` |
+| 2026-12 | Accepted | Amendment 49: why a load of the index passes over an object or reports a gap, 9 findings, moved to the index project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Index/IndexLoadSentencesTests` and `Repository.Tests/Index/RetiredDeltaLoadTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 44 in seven files |

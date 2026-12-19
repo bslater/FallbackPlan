@@ -211,4 +211,31 @@
   <data name="IndexPrecedence_DeletedWinner" xml:space="preserve">
     <value>The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).</value>
   </data>
+  <data name="IndexLoader_GapUnaccounted" xml:space="preserve">
+    <value>Writer {0} sequence {1} is unaccounted for after {2} generations — neither delta, void, nor accounting object (specification 07 §4).</value>
+  </data>
+  <data name="IndexLoader_DeltaUndecoded" xml:space="preserve">
+    <value>Delta '{0}': {1}</value>
+  </data>
+  <data name="IndexLoader_Vanished" xml:space="preserve">
+    <value>Index object '{0}' vanished between listing and read.</value>
+  </data>
+  <data name="IndexLoader_GenerationBeyondKeySpace" xml:space="preserve">
+    <value>Index object '{0}' declares generation {1}, beyond the u32 key space.</value>
+  </data>
+  <data name="IndexLoader_SignatureFailed" xml:space="preserve">
+    <value>Index object '{0}' failed signature verification for generation {1}.</value>
+  </data>
+  <data name="IndexLoader_Unparsed" xml:space="preserve">
+    <value>Index object '{0}': {1}</value>
+  </data>
+  <data name="IndexLoader_OtherType" xml:space="preserve">
+    <value>Index object '{0}' carries object type {1}, not {2}.</value>
+  </data>
+  <data name="IndexLoader_NotAuthenticated" xml:space="preserve">
+    <value>Index object '{0}' failed authentication (specification 04 §7).</value>
+  </data>
+  <data name="IndexLoader_ContentNotIdentifier" xml:space="preserve">
+    <value>Index object '{0}' decrypted but its content does not match its identifier (04 §6 step 7).</value>
+  </data>
 </root>

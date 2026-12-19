@@ -1,9 +1,11 @@
 using Bodu;
+using System.Globalization;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Format.Records;
+using FallbackPlan.Repository.Index.Resources;
 using FallbackPlan.Repository.Packing;
 using FallbackPlan.Storage.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -346,7 +348,8 @@ public sealed class IndexLoader : IDisposable
                 {
                     findings.Add(new DamageFinding(
                         DamageKind.MissingIndexObject,
-                        $"Writer {writer} sequence {sequence} is unaccounted for after {age} generations — neither delta, void, nor accounting object (specification 07 §4)."));
+                        Strings.FormatIndexLoader_GapUnaccounted(
+                            writer, sequence.ToString(CultureInfo.InvariantCulture), age.ToString(CultureInfo.InvariantCulture))));
                 }
                 else
                 {
@@ -429,7 +432,7 @@ public sealed class IndexLoader : IDisposable
         }
         catch (IndexFormatException exception)
         {
-            findings.Add(new DamageFinding(DamageKind.MissingIndexObject, $"Delta '{label}': {exception.Message}"));
+            findings.Add(new DamageFinding(DamageKind.MissingIndexObject, Strings.FormatIndexLoader_DeltaUndecoded(label, exception.Message)));
             return null;
         }
 
@@ -465,7 +468,7 @@ public sealed class IndexLoader : IDisposable
     }
 
     private static DamageFinding VanishedFinding(ObjectKey key) =>
-        new(DamageKind.MissingIndexObject, $"Index object '{key}' vanished between listing and read.");
+        new(DamageKind.MissingIndexObject, Strings.FormatIndexLoader_Vanished(key));
 
     // Lists the checkpoints and opens each one not opened before, so a second
     // listing pays only for what appeared since the first.
@@ -521,7 +524,9 @@ public sealed class IndexLoader : IDisposable
     {
         if (generation > uint.MaxValue)
         {
-            findings.Add(new DamageFinding(DamageKind.MissingIndexObject, $"Index object '{label}' declares generation {generation}, beyond the u32 key space."));
+            findings.Add(new DamageFinding(
+                DamageKind.MissingIndexObject,
+                Strings.FormatIndexLoader_GenerationBeyondKeySpace(label, generation.ToString(CultureInfo.InvariantCulture))));
             return false;
         }
 
@@ -533,7 +538,7 @@ public sealed class IndexLoader : IDisposable
             // (06 §6.1) — reported as security, and the object is excluded.
             findings.Add(new DamageFinding(
                 DamageKind.SecurityFinding,
-                $"Index object '{label}' failed signature verification for generation {generation}."));
+                Strings.FormatIndexLoader_SignatureFailed(label, generation.ToString(CultureInfo.InvariantCulture))));
             return false;
         }
 
@@ -553,7 +558,7 @@ public sealed class IndexLoader : IDisposable
         }
         catch (RecordFormatException exception)
         {
-            findings.Add(new DamageFinding(DamageKind.MissingIndexObject, $"Index object '{label}': {exception.Message}"));
+            findings.Add(new DamageFinding(DamageKind.MissingIndexObject, Strings.FormatIndexLoader_Unparsed(label, exception.Message)));
             return null;
         }
 
@@ -561,7 +566,7 @@ public sealed class IndexLoader : IDisposable
         {
             findings.Add(new DamageFinding(
                 DamageKind.MissingIndexObject,
-                $"Index object '{label}' carries object type {record.Header.ObjectType}, not {expectedType}."));
+                Strings.FormatIndexLoader_OtherType(label, record.Header.ObjectType, expectedType)));
             return null;
         }
 
@@ -572,7 +577,7 @@ public sealed class IndexLoader : IDisposable
             {
                 findings.Add(new DamageFinding(
                     DamageKind.CorruptRecord,
-                    $"Index object '{label}' failed authentication (specification 04 §7)."));
+                    Strings.FormatIndexLoader_NotAuthenticated(label)));
                 return null;
             }
 
@@ -583,7 +588,7 @@ public sealed class IndexLoader : IDisposable
             {
                 findings.Add(new DamageFinding(
                     DamageKind.CorruptRecord,
-                    $"Index object '{label}' decrypted but its content does not match its identifier (04 §6 step 7)."));
+                    Strings.FormatIndexLoader_ContentNotIdentifier(label)));
                 return null;
             }
 
