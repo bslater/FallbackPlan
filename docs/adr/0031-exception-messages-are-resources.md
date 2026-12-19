@@ -1779,6 +1779,40 @@ The catalogue's label is made where it is chosen, as a log's label is, so it is 
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+
+  > **Done for retention 2026-12** ([Amendment 55](#amendment-55-2026-12--why-a-dry-run-keeps-a-backup-is-resources-and-the-retention-projects-words-are-counted)): its words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 55 (2026-12) — why a dry run keeps a backup is resources, and the retention project's words are counted
+
+**What was found.** Retention was one of the projects whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, it writes 47 worded literals in six files:
+
+- `Retention/RetentionPlanner` (5): why a dry run keeps a backup. The cases are no rule configured, a capture time dated before earlier publications or after later ones, and a deleted file's history until a day.
+- `Retention/CollectionPlanner` (11), `Retention/CompactionPolicy` (11), `Retention/RetentionRunner` (11), `Retention/StagingSweep` (8) and `Retention/StagingMark` (1): what a collection or compaction pass found damaged, what it put off for the next pass, and why it refused.
+
+The reason for the first backup without a deleted file was built from the other reason and a clause after it.
+
+**Decision.** `ArchitectureTests/RetentionWordsTests` holds the retention project to the same reading as the repository's parts, and names the five files still owed with their counts. Each of the planner's reasons is one whole phrase of the project's own, with the day in a hole, written as a bucket's label is. The reason for the first backup without a deleted file is a phrase of its own. Its two reasons for a capture time were constants, and are now properties over the resources. `Retention/RetentionPlanner` owes nothing.
+
+**What moved.** The 5 literals became 5 entries in the retention project's resx, which went from 5 to 10: 2 306 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** The tests that hold the planner's choices already read each reason whole:
+  - `Retention.Tests/ImplausibleCaptureTimeTests` reads both capture-time reasons;
+  - `Retention.Tests/SnapshotDeletionPlanTests` reads the reason when no rule is configured;
+  - `Retention.Tests/DeletedFileHistoryTests` reads the two deleted-file reasons, under a culture whose calendar is not the Gregorian.
+
+  The red was `ArchitectureTests/RetentionWordsTests` naming the planner's 5 literals. Six mutants put back a fault each:
+  - one reason said as another, twice;
+  - a word lost or changed;
+  - a day written in the process's culture;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The retention project's other words**, in the five files `ArchitectureTests/RetentionWordsTests` names as owed: 42 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1841,3 +1875,4 @@ The catalogue's label is made where it is chosen, as a log's label is, so it is 
 | 2026-12 | Accepted | Amendment 52: why a padded record's padding is refused, 5 refusals, moved to the format project's resx as whole resources with their lengths written invariantly, held by `Repository.Tests/Format/PaddingRefusalSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 26 in four files |
 | 2026-12 | Accepted | Amendment 53: why a repository's descriptor is refused, 16 literals, moved to the format project's resx as 12 whole resources with their numbers written invariantly, the format not read as two whole sentences, held by `Repository.Tests/Format/DescriptorRefusalSentencesTests` and `Repository.Tests/Format/RepositoryDescriptorCodecTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 10 in three files |
 | 2026-12 | Accepted | Amendment 54: why a forensic rebuild reports damage, 8 findings, moved to the catalogue's resx as 7 whole resources, held by `Repository.Tests/EndToEnd/ForensicRebuildTests`, `Repository.Tests/EndToEnd/ReferenceRunReachTests` and `Repository.Tests/EndToEnd/ForensicResumeTests`; the catalogue's log label made where it is chosen, and `Repository.Catalogue/CatalogueSchema` set aside by count; `ArchitectureTests/RepositoryPartsWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 55: `ArchitectureTests/RetentionWordsTests` counts the retention project's words, 42 owed in five files; why a dry run keeps a backup, 5 literals, moved to the retention project's resx as whole resources, held by `Retention.Tests/ImplausibleCaptureTimeTests`, `Retention.Tests/SnapshotDeletionPlanTests` and `Retention.Tests/DeletedFileHistoryTests` |
