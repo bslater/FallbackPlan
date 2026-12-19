@@ -1228,4 +1228,19 @@
   <data name="CliApplication_DrillFailed" xml:space="preserve">
     <value>drill failed: {0}</value>
   </data>
+  <data name="CliApplication_StatusRequests" xml:space="preserve">
+    <value>requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received</value>
+  </data>
+  <data name="CliApplication_StatusRequestsSince" xml:space="preserve">
+    <value>requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received</value>
+  </data>
+  <data name="CliApplication_StatusArchived" xml:space="preserve">
+    <value>nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule</value>
+  </data>
+  <data name="CliApplication_StatusArchivedSince" xml:space="preserve">
+    <value>nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule</value>
+  </data>
+  <data name="CliApplication_StatusReadLive" xml:space="preserve">
+    <value>read live: {0}</value>
+  </data>
 </root>

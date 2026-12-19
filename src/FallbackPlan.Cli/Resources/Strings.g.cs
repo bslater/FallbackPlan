@@ -3530,4 +3530,59 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_DrillFailed(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_DrillFailed, arg0);
+
+    /// <summary>
+    /// requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received
+    /// </summary>
+    private static string CliApplication_StatusRequests => Get(nameof(CliApplication_StatusRequests));
+
+    /// <summary>
+    /// requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received
+    /// </summary>
+    internal static string FormatCliApplication_StatusRequests(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusRequests, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received
+    /// </summary>
+    private static string CliApplication_StatusRequestsSince => Get(nameof(CliApplication_StatusRequestsSince));
+
+    /// <summary>
+    /// requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received
+    /// </summary>
+    internal static string FormatCliApplication_StatusRequestsSince(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7, object? arg8) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusRequestsSince, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
+
+    /// <summary>
+    /// nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    private static string CliApplication_StatusArchived => Get(nameof(CliApplication_StatusArchived));
+
+    /// <summary>
+    /// nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    internal static string FormatCliApplication_StatusArchived(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusArchived, arg0);
+
+    /// <summary>
+    /// nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    private static string CliApplication_StatusArchivedSince => Get(nameof(CliApplication_StatusArchivedSince));
+
+    /// <summary>
+    /// nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    internal static string FormatCliApplication_StatusArchivedSince(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusArchivedSince, arg0, arg1);
+
+    /// <summary>
+    /// read live: {0}
+    /// </summary>
+    private static string CliApplication_StatusReadLive => Get(nameof(CliApplication_StatusReadLive));
+
+    /// <summary>
+    /// read live: {0}
+    /// </summary>
+    internal static string FormatCliApplication_StatusReadLive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusReadLive, arg0);
 }

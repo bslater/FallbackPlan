@@ -30,6 +30,13 @@ public sealed class StatusArchivedMetadataLineTests
     }
 
     [TestMethod]
+    public void AStoreThatArchivedItSinceAnUnknownTime_SaysItHoldsItThere() =>
+        Assert.AreEqual(
+            "nothing restores from here: the store holds repository-format only in an archival tier; "
+            + "rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule",
+            CliApplication.DescribeArchivedMetadata(Row("repository-format", null)));
+
+    [TestMethod]
     public void ADestinationThatNamesNoArchivedMetadata_PrintsNoLine() =>
         Assert.IsNull(CliApplication.DescribeArchivedMetadata(Row(null, null)));
 

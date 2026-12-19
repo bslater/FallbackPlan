@@ -4226,13 +4226,19 @@ public static class CliApplication
             return null;
         }
 
-        var since = asked.Since is { } began
-            ? string.Create(CultureInfo.InvariantCulture, $", counted since {DateTimeOffset.FromUnixTimeMilliseconds((long)began):yyyy-MM-dd}")
-            : string.Empty;
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"requests ({asked.Days} days{since}): {asked.Puts} put, {asked.Gets} get, {asked.Heads} head, {asked.Lists} list, "
-            + $"{asked.Deletes} delete; {asked.BytesSent} bytes sent, {asked.BytesReceived} bytes received");
+        var days = OperationGateway.Count(asked.Days);
+        var puts = OperationGateway.Count(asked.Puts);
+        var gets = OperationGateway.Count(asked.Gets);
+        var heads = OperationGateway.Count(asked.Heads);
+        var lists = OperationGateway.Count(asked.Lists);
+        var deletes = OperationGateway.Count(asked.Deletes);
+        var sent = OperationGateway.Count(asked.BytesSent);
+        var received = OperationGateway.Count(asked.BytesReceived);
+        return asked.Since is { } began
+            ? Strings.FormatCliApplication_StatusRequestsSince(
+                days, DateTimeOffset.FromUnixTimeMilliseconds((long)began).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                puts, gets, heads, lists, deletes, sent, received)
+            : Strings.FormatCliApplication_StatusRequests(days, puts, gets, heads, lists, deletes, sent, received);
     }
 
     /// <summary>
@@ -4331,13 +4337,10 @@ public static class CliApplication
             return null;
         }
 
-        var held = row.ArchivedMetadataSince is { } since
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"since {DateTimeOffset.FromUnixTimeMilliseconds((long)since):yyyy-MM-dd} the store has held {key}")
-            : $"the store holds {key}";
-        return $"nothing restores from here: {held} only in an archival tier; rehydrate it there, and keep "
-            + "everything but blobs/data/ out of the store's lifecycle rule";
+        return row.ArchivedMetadataSince is { } since
+            ? Strings.FormatCliApplication_StatusArchivedSince(
+                DateTimeOffset.FromUnixTimeMilliseconds((long)since).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key)
+            : Strings.FormatCliApplication_StatusArchived(key);
     }
 
     /// <summary>
@@ -4500,7 +4503,7 @@ public static class CliApplication
     /// beneath the set's own, in the service's words and order.
     /// </summary>
     internal static IReadOnlyList<string> ReadLiveLines(BackupSetStatusDescriptor set) =>
-        [.. (set.ReadLiveBecause ?? []).Select(reason => $"read live: {reason}")];
+        [.. (set.ReadLiveBecause ?? []).Select(Strings.FormatCliApplication_StatusReadLive)];
 
     private static string SweepToken(DeepSweepDescriptor? sweep) => sweep switch
     {

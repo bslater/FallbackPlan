@@ -2912,6 +2912,43 @@ The files' line chose "file" or "files" by the count and put the word into the l
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 82 literals.
+
+  > **Done for three more lines under a row 2026-12** ([Amendment 89](#amendment-89-2026-12--what-a-store-was-asked-what-it-holds-only-in-an-archival-tier-and-why-a-set-read-live-are-resources)): what a store was asked, what it holds only in an archival tier and why a set read live are resources, 7 of the 82, and 75 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 89 (2026-12) — what a store was asked, what it holds only in an archival tier, and why a set read live are resources
+
+**What was found.** Of the 82 literals [Amendment 88](#amendment-88-2026-12--a-destination-rows-verification-drill-and-files-lines-are-resources) left owed, 23 are in `Cli/CliApplication`. Seven of them are three more lines the status matrix prints under a row:
+
+- **What a cloud destination's store was asked over the window**, by operation and in bytes both ways. A count begun inside the window said when it began, in a clause put into the line by a condition.
+- **That nothing restores from a destination whose store holds an object only in an archival tier**, and what a lifecycle rule must keep served. Whether the store said when it began holding it chose a clause inside the sentence.
+- **Each reason a set's last backup read a root live**, after its own label.
+
+**Decision.** Each line becomes a resource, with the counts, the date, the object's name and the reason as placeholders. A count begun inside the window, and an archival the store dated, are each a sentence of its own, by [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules. A count fills its hole in the invariant culture.
+
+**What moved.** Seven literals became 5 entries in the command line's resx. The resx went from 391 to 396: 2 686 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 16 in `Cli/CliApplication` where it owed 23: 75 literals in five files in all.
+
+- **Each line is read whole.**
+  - `Cli.Tests/StatusRequestsLineTests` already read both counts whole.
+  - `Cli.Tests/StatusArchivedMetadataLineTests` read the dated archival and now reads the undated one too.
+  - `Hosts.Tests/CaptureThroughVolumeSnapshotTests` reads a reason read live under the set's line.
+  - Each passed against the old words.
+- **No line is read only by the words test.** The words test's red was the 7 literals counted where none should be.
+
+  Eight mutants put back a fault each:
+  - a count begun inside the window said without when;
+  - the puts counted as the gets;
+  - the bytes sent and received each said as the other;
+  - a dated archival said without its date;
+  - an archived object named by nothing;
+  - an archival warning or a reason read live with its words changed;
+  - an archival warning written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 75 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -3008,3 +3045,4 @@ The files' line chose "file" or "files" by the count and put the word into the l
 | 2026-12 | Accepted | Amendment 86: what a job's report, its changes and its failures say is resources, held by `Hosts.Tests/JobsVerbServiceTests`; 2 651 messages; `ArchitectureTests/CliWordsTests` owes 46 in `Cli/CliApplication`, 105 in all |
 | 2026-12 | Accepted | Amendment 87: what the verbs that work in this process say of what they did is resources, and a rebuild's target is said satisfied in words, held by `Cli.Tests/DirectVerbSentencesTests` and `Cli.Tests/CommandTests`; 2 667 messages; `ArchitectureTests/CliWordsTests` owes 34 in `Cli/CliApplication`, 93 in all |
 | 2026-12 | Accepted | Amendment 88: a destination row's verification, drill and files lines are resources, held by `Cli.Tests/StatusVerificationClaimTests` and `Cli.Tests/StatusFilesNotBackedUpLineTests`; 2 681 messages; `ArchitectureTests/CliWordsTests` owes 23 in `Cli/CliApplication`, 82 in all |
+| 2026-12 | Accepted | Amendment 89: what a store was asked, what it holds only in an archival tier, and why a set read live are resources, held by `Cli.Tests/StatusRequestsLineTests`, `Cli.Tests/StatusArchivedMetadataLineTests` and `Hosts.Tests/CaptureThroughVolumeSnapshotTests`; 2 686 messages; `ArchitectureTests/CliWordsTests` owes 16 in `Cli/CliApplication`, 75 in all |
