@@ -2342,6 +2342,34 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The web console's host's own words**, in `Web/WebConsoleHost`, which `ArchitectureTests/WebWordsTests` names as owed: 23 literals.
+
+  > **Done 2026-12** ([Amendment 71](#amendment-71-2026-12--a-credential-requests-defects-and-a-passphrases-advice-are-resources-the-consoles-help-is-set-aside-and-the-web-console-owes-nothing)): the web console owes nothing, and its help is set aside.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 71 (2026-12) — a credential request's defects and a passphrase's advice are resources, the console's help is set aside, and the web console owes nothing
+
+**What was found.** The 23 literals [Amendment 70](#amendment-70-2026-12--the-console-hosts-ceremony-refusals-and-an-unexpected-answer-are-resources) left owed in `Web/WebConsoleHost` are what the host says of what a person typed, and its help:
+
+- **A credential request's defects** (6): a part missing, a kind the console does not know, or a key id where none belongs. Each was a phrase filled into the hole of the malformed-request refusal, which [Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test) refuses.
+- **The account form's checklist** for a password (4), and **the setup meter's advice** on a passphrase (12).
+- **The console's help** (1), printed for `--help`.
+
+**Decision.** Each defect is one whole sentence of the web project's own, the malformed-request opening included, so no phrase fills a hole. Each finding of the checklist and the meter is one sentence, its minimum length written invariantly. The help is set aside by count, with why, as [Amendment 44](#amendment-44-2026-12--the-recovery-tools-own-lines-are-resources-and-its-help-is-set-aside) set aside the recovery tool's. The web console owes nothing.
+
+**What moved.** The 22 literals became 20 entries in the web project's resx, which went from 45 to 65: 2 445 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read as the page receives it.** The new `Web.Tests/ConsoleAdviceSentencesTests` posts each defective credential request and reads its refusal whole. It reads the meter's findings for a passphrase of each kind, and the checklist's for a password that meets no rule. It passed against the old words.
+
+  The red was `ArchitectureTests/WebWordsTests` finding 23 worded literals where the help's 1 is set aside. Eleven mutants put back a fault each:
+  - one defect or finding said as another (five times);
+  - a minimum length left out (twice);
+  - words changed (twice);
+  - a worded literal added beside the help, or a defect written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2420,3 +2448,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 68: the diagnostics' refusal and a log level's defect, 3 literals in `Diagnostics/FallbackPlanLoggerProvider` and `Diagnostics/LoggingOptions`, moved to the diagnostics project's new resx, held by `Diagnostics.Tests/DurableSinkRefusalTests` and `Diagnostics.Tests/LevelResolutionTests`; `ArchitectureTests/SmallProjectsWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 69: `ArchitectureTests/WebWordsTests` counts the web console's words, 53 owed in `Web/WebConsoleHost`; the passphrase gate's refusals and a refused log level, 19 literals in `Web/ConsoleRestoreGate` and `Web/ConsoleLogging`, moved to the web project's resx, held by `Web.Tests/RestoreGateRefusalSentencesTests` and `Web.Tests/WriteOnlyCeremonyTests` |
 | 2026-12 | Accepted | Amendment 70: the console host's ceremony refusals and an unexpected answer, 30 literals in `Web/WebConsoleHost`, moved to the web project's resx as 14 whole resources, held by `Web.Tests/ConsoleCeremonyRefusalSentencesTests`; `ArchitectureTests/WebWordsTests` owes 23 |
+| 2026-12 | Accepted | Amendment 71: a credential request's defects, a password's checklist and a passphrase's advice, 22 literals in `Web/WebConsoleHost`, moved to the web project's resx as 20 whole resources, held by `Web.Tests/ConsoleAdviceSentencesTests`; the console's help set aside by count; `ArchitectureTests/WebWordsTests` owes nothing |

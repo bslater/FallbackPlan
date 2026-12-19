@@ -372,4 +372,122 @@ internal static class Strings
     /// </summary>
     internal static string FormatWebConsoleHost_UnexpectedResult(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, WebConsoleHost_UnexpectedResult, arg0);
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a destination and a credential are required
+    /// </summary>
+    internal static string WebConsoleHost_CredentialMissing => Get(nameof(WebConsoleHost_CredentialMissing));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: '{0}' is not a credential kind (access-key, shared-key, sas)
+    /// </summary>
+    private static string WebConsoleHost_CredentialKindUnknown => Get(nameof(WebConsoleHost_CredentialKindUnknown));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: '{0}' is not a credential kind (access-key, shared-key, sas)
+    /// </summary>
+    internal static string FormatWebConsoleHost_CredentialKindUnknown(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_CredentialKindUnknown, arg0);
+
+    /// <summary>
+    /// The request body was not a command this contract knows: a destination is required
+    /// </summary>
+    internal static string WebConsoleHost_CredentialNeedsDestination => Get(nameof(WebConsoleHost_CredentialNeedsDestination));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: an access key needs its access key id
+    /// </summary>
+    internal static string WebConsoleHost_CredentialNeedsAccessKeyId => Get(nameof(WebConsoleHost_CredentialNeedsAccessKeyId));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: an access key id goes with an access key only
+    /// </summary>
+    internal static string WebConsoleHost_CredentialAccessKeyIdMisplaced => Get(nameof(WebConsoleHost_CredentialAccessKeyIdMisplaced));
+
+    /// <summary>
+    /// The request body was not a command this contract knows: the secret to store is required
+    /// </summary>
+    internal static string WebConsoleHost_CredentialNeedsSecret => Get(nameof(WebConsoleHost_CredentialNeedsSecret));
+
+    /// <summary>
+    /// At least {0} characters.
+    /// </summary>
+    private static string WebConsoleHost_PasswordTooShort => Get(nameof(WebConsoleHost_PasswordTooShort));
+
+    /// <summary>
+    /// At least {0} characters.
+    /// </summary>
+    internal static string FormatWebConsoleHost_PasswordTooShort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_PasswordTooShort, arg0);
+
+    /// <summary>
+    /// At least one uppercase letter.
+    /// </summary>
+    internal static string WebConsoleHost_PasswordNoUppercase => Get(nameof(WebConsoleHost_PasswordNoUppercase));
+
+    /// <summary>
+    /// At least two digits.
+    /// </summary>
+    internal static string WebConsoleHost_PasswordFewerThanTwoDigits => Get(nameof(WebConsoleHost_PasswordFewerThanTwoDigits));
+
+    /// <summary>
+    /// At least one special character — anything that is not a letter or digit.
+    /// </summary>
+    internal static string WebConsoleHost_PasswordNoSpecialCharacter => Get(nameof(WebConsoleHost_PasswordNoSpecialCharacter));
+
+    /// <summary>
+    /// Too short — use at least {0} characters.
+    /// </summary>
+    private static string WebConsoleHost_PassphraseTooShort => Get(nameof(WebConsoleHost_PassphraseTooShort));
+
+    /// <summary>
+    /// Too short — use at least {0} characters.
+    /// </summary>
+    internal static string FormatWebConsoleHost_PassphraseTooShort(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WebConsoleHost_PassphraseTooShort, arg0);
+
+    /// <summary>
+    /// This is one character repeated, which is one character's worth of secret however long it is. Use several different words instead.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseSingleRepeatedCharacter => Get(nameof(WebConsoleHost_PassphraseSingleRepeatedCharacter));
+
+    /// <summary>
+    /// This repeats a short run over and over, so its length is not doing the work it looks like it is. Use words that do not repeat.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseShortRepeatedCycle => Get(nameof(WebConsoleHost_PassphraseShortRepeatedCycle));
+
+    /// <summary>
+    /// Only one kind of character. Either make it longer, or mix in capitals, digits or punctuation.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseOneCharacterClassOnly => Get(nameof(WebConsoleHost_PassphraseOneCharacterClassOnly));
+
+    /// <summary>
+    /// Long, but built from very few different characters. Use more different letters, digits or punctuation.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseFewDistinctCharacters => Get(nameof(WebConsoleHost_PassphraseFewDistinctCharacters));
+
+    /// <summary>
+    /// Good length — ordinary words carry it, once the required characters are in.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseLengthCarriesIt => Get(nameof(WebConsoleHost_PassphraseLengthCarriesIt));
+
+    /// <summary>
+    /// Add at least one uppercase letter.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseNoUppercase => Get(nameof(WebConsoleHost_PassphraseNoUppercase));
+
+    /// <summary>
+    /// Add at least two digits.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseFewerThanTwoDigits => Get(nameof(WebConsoleHost_PassphraseFewerThanTwoDigits));
+
+    /// <summary>
+    /// Add at least one special character — anything that is not a letter or digit.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseNoSpecialCharacter => Get(nameof(WebConsoleHost_PassphraseNoSpecialCharacter));
+
+    /// <summary>
+    /// Several kinds of character, which is what you want.
+    /// </summary>
+    internal static string WebConsoleHost_PassphraseVariedCharacterClasses => Get(nameof(WebConsoleHost_PassphraseVariedCharacterClasses));
 }

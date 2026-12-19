@@ -18,7 +18,9 @@ namespace FallbackPlan.ArchitectureTests;
 /// <see cref="ProtocolWordsTests"/> named the protocol project's. The count is
 /// exact: one that rises fails, one that falls is stated anew, and a file that
 /// holds none leaves the list. A log's label is the log's, as a log call's
-/// arguments are.
+/// arguments are. A file whose words are not a person's to read in the
+/// console is set aside with the count it holds and why, so a literal added
+/// there is decided rather than passed over.
 /// </para>
 /// </remarks>
 [TestClass]
@@ -26,7 +28,11 @@ public sealed class WebWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["WebConsoleHost.cs"] = 23,
+    };
+
+    private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
+    {
+        ["WebConsoleHost.cs"] = (1, "the console's help, which ADR-0031 leaves aside"),
     };
 
     [TestMethod]
@@ -64,6 +70,20 @@ public sealed class WebWordsTests
                 continue;
             }
 
+            if (SetAside.TryGetValue(name, out var aside))
+            {
+                if (lines.Count != aside.Count)
+                {
+                    findings.Add(
+                        $"{name} holds {lines.Count} worded literal(s) where {aside.Count} are set aside as {aside.Why}: "
+                        + (lines.Count > aside.Count
+                            ? "move the ones added to the web project's Resources/Strings.resx, or set them aside by count"
+                            : $"set aside {lines.Count} now that the others are gone"));
+                }
+
+                continue;
+            }
+
             worded.AddRange(lines.Select(line => $"{relative}:{line}"));
         }
 
@@ -72,7 +92,7 @@ public sealed class WebWordsTests
         Assert.IsGreaterThan(200, literals, "the scan read too few of the web project's literals to say anything");
 
         findings.AddRange(
-            Owed.Keys
+            Owed.Keys.Concat(SetAside.Keys)
                 .Where(name => !files.Contains(name, StringComparer.Ordinal))
                 .Select(name => $"{name} is named but is not one of the web project's files"));
         if (worded.Count > 0)

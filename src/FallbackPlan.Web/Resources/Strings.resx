@@ -190,4 +190,64 @@
   <data name="WebConsoleHost_UnexpectedResult" xml:space="preserve">
     <value>Unexpected result '{0}'.</value>
   </data>
+  <data name="WebConsoleHost_CredentialMissing" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a destination and a credential are required</value>
+  </data>
+  <data name="WebConsoleHost_CredentialKindUnknown" xml:space="preserve">
+    <value>The request body was not a command this contract knows: '{0}' is not a credential kind (access-key, shared-key, sas)</value>
+  </data>
+  <data name="WebConsoleHost_CredentialNeedsDestination" xml:space="preserve">
+    <value>The request body was not a command this contract knows: a destination is required</value>
+  </data>
+  <data name="WebConsoleHost_CredentialNeedsAccessKeyId" xml:space="preserve">
+    <value>The request body was not a command this contract knows: an access key needs its access key id</value>
+  </data>
+  <data name="WebConsoleHost_CredentialAccessKeyIdMisplaced" xml:space="preserve">
+    <value>The request body was not a command this contract knows: an access key id goes with an access key only</value>
+  </data>
+  <data name="WebConsoleHost_CredentialNeedsSecret" xml:space="preserve">
+    <value>The request body was not a command this contract knows: the secret to store is required</value>
+  </data>
+  <data name="WebConsoleHost_PasswordTooShort" xml:space="preserve">
+    <value>At least {0} characters.</value>
+  </data>
+  <data name="WebConsoleHost_PasswordNoUppercase" xml:space="preserve">
+    <value>At least one uppercase letter.</value>
+  </data>
+  <data name="WebConsoleHost_PasswordFewerThanTwoDigits" xml:space="preserve">
+    <value>At least two digits.</value>
+  </data>
+  <data name="WebConsoleHost_PasswordNoSpecialCharacter" xml:space="preserve">
+    <value>At least one special character — anything that is not a letter or digit.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseTooShort" xml:space="preserve">
+    <value>Too short — use at least {0} characters.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseSingleRepeatedCharacter" xml:space="preserve">
+    <value>This is one character repeated, which is one character's worth of secret however long it is. Use several different words instead.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseShortRepeatedCycle" xml:space="preserve">
+    <value>This repeats a short run over and over, so its length is not doing the work it looks like it is. Use words that do not repeat.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseOneCharacterClassOnly" xml:space="preserve">
+    <value>Only one kind of character. Either make it longer, or mix in capitals, digits or punctuation.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseFewDistinctCharacters" xml:space="preserve">
+    <value>Long, but built from very few different characters. Use more different letters, digits or punctuation.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseLengthCarriesIt" xml:space="preserve">
+    <value>Good length — ordinary words carry it, once the required characters are in.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseNoUppercase" xml:space="preserve">
+    <value>Add at least one uppercase letter.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseFewerThanTwoDigits" xml:space="preserve">
+    <value>Add at least two digits.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseNoSpecialCharacter" xml:space="preserve">
+    <value>Add at least one special character — anything that is not a letter or digit.</value>
+  </data>
+  <data name="WebConsoleHost_PassphraseVariedCharacterClasses" xml:space="preserve">
+    <value>Several kinds of character, which is what you want.</value>
+  </data>
 </root>
