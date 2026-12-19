@@ -146,7 +146,20 @@ public sealed class PeerClaimTests : IDisposable
             new System.CommandLine.InvocationConfiguration { Output = output, Error = output });
 
         Assert.AreEqual(0, exit, output.ToString());
-        Assert.Contains(Convert.ToHexStringLower(repositoryId), output.ToString(), StringComparison.Ordinal);
+        string fingerprint;
+        using (var keypair = PeerKeypairStore.Open(_rebuiltState))
+        {
+            fingerprint = keypair.Identity.Fingerprint;
+        }
+
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                $"claimed 1 replica(s) at {_endpoint.Address}:{_endpoint.Port} as peer {fingerprint}:",
+                $"  {Convert.ToHexStringLower(repositoryId)}",
+            },
+            output.ToString().ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries),
+            output.ToString());
 
         var owner = ReplicaOwnerStore.Open(_destinationState).Find(Convert.ToHexStringLower(repositoryId));
         Assert.AreEqual(

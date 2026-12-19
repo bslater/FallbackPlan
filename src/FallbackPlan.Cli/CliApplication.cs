@@ -2675,8 +2675,8 @@ public static class CliApplication
                 using var keypair = PeerKeypairStore.Open(state);
                 var grants = PeerGrantStore.Open(state);
 
-                output.WriteLine($"this console is peer {keypair.Identity.Fingerprint}");
-                output.WriteLine($"dialling {host}:{port} …");
+                output.WriteLine(Strings.FormatCliApplication_ThisConsoleIsPeer(keypair.Identity.Fingerprint));
+                output.WriteLine(Strings.FormatCliApplication_Dialling(host, OperationGateway.Count(port)));
 
                 await using var connection = await PeerTlsConnection.DialAsync(
                     host, port, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
@@ -2685,10 +2685,10 @@ public static class CliApplication
                     connection.Stream, keypair, grants, label ?? Environment.MachineName, role,
                     (prospect, _) =>
                     {
-                        output.WriteLine($"pairing with {prospect.PeerLabel} (peer {prospect.PeerIdentity.Fingerprint})");
-                        output.WriteLine($"they will record this console as: {prospect.TheirRoleForUs}");
-                        output.WriteLine($"compare this string on both devices: {prospect.ShortAuthenticationString}");
-                        output.Write("do the strings match, and do you approve? [y/N] ");
+                        output.WriteLine(Strings.FormatCliApplication_PairingWith(prospect.PeerLabel, prospect.PeerIdentity.Fingerprint));
+                        output.WriteLine(Strings.FormatCliApplication_TheyWillRecord(DescribeRole(prospect.TheirRoleForUs)));
+                        output.WriteLine(Strings.FormatCliApplication_PairingCompareString(prospect.ShortAuthenticationString));
+                        output.Write(Strings.CliApplication_PairingApprovePrompt);
                         output.Flush();
                         var answer = Console.In.ReadLine();
                         return ValueTask.FromResult(answer is not null && answer.Trim().StartsWith('y'));
@@ -2697,11 +2697,15 @@ public static class CliApplication
 
                 if (result.Approved)
                 {
-                    output.WriteLine($"paired with {result.Grant!.Label} ({result.Grant.Identity.Fingerprint}).");
+                    output.WriteLine(Strings.FormatCliApplication_PairedWith(result.Grant!.Label, result.Grant.Identity.Fingerprint));
                     return 0;
                 }
 
-                output.WriteLine($"pairing did not complete: {result.Refusal?.Text ?? "the peer went away"}.");
+                // The refusal is the declining side's own sentence, quoted
+                // as it came rather than punctuated again.
+                output.WriteLine(result.Refusal is { } refusal
+                    ? Strings.FormatCliApplication_PairingDidNotComplete(refusal.Text)
+                    : Strings.CliApplication_PairingPeerWentAway);
                 return 1;
             }));
         }
@@ -2816,13 +2820,12 @@ public static class CliApplication
 
                 if (accepted.RepositoryIds.Count == 0)
                 {
-                    output.WriteLine("the peer accepted the claim but named no replica.");
+                    output.WriteLine(Strings.CliApplication_ClaimNamedNoReplica);
                     return 1;
                 }
 
-                output.WriteLine(
-                    $"claimed {accepted.RepositoryIds.Count} replica(s) at {host}:{port} as peer "
-                    + $"{keypair.Identity.Fingerprint}:");
+                output.WriteLine(Strings.FormatCliApplication_ClaimedReplicas(
+                    OperationGateway.Count(accepted.RepositoryIds.Count), host, OperationGateway.Count(port), keypair.Identity.Fingerprint));
                 foreach (var id in accepted.RepositoryIds)
                 {
                     output.WriteLine($"  {Convert.ToHexStringLower(id.Span)}");
@@ -3271,7 +3274,7 @@ public static class CliApplication
 
                 if (listing.Archives.Count == 0)
                 {
-                    output.WriteLine($"destination '{destination}' holds no archives.");
+                    output.WriteLine(Strings.FormatCliApplication_DestinationHoldsNoArchives(destination));
                 }
 
                 foreach (var archive in listing.Archives)
@@ -3279,10 +3282,10 @@ public static class CliApplication
                     var created = DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(archive.CreatedAt, long.MaxValue))
                         .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     var owner = archive.OwnedBySet is { } set
-                        ? $"set '{set}'"
-                        : archive.SameInstallation ? "this installation, unconfigured" : "nobody yet";
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"{archive.RepositoryId}  {created}  {archive.SnapshotObjects,3} snapshot(s)  {archive.CreatedBy}  {owner}"));
+                        ? Strings.FormatCliApplication_ArchiveOwnedBySet(set)
+                        : archive.SameInstallation ? Strings.CliApplication_ArchiveThisInstallation : Strings.CliApplication_ArchiveNobodyYet;
+                    output.WriteLine(Strings.FormatCliApplication_ArchiveRow(
+                        archive.RepositoryId, created, OperationGateway.Count(archive.SnapshotObjects).PadLeft(3), archive.CreatedBy, owner));
                 }
 
                 foreach (var warning in listing.Warnings)
@@ -3412,14 +3415,15 @@ public static class CliApplication
                     var preview = await AskAsync<AdoptionPreviewResult>(
                         client, new PreviewAdoptionCommand(destination, archive.RepositoryId, envelope), cancellationToken)
                         .ConfigureAwait(false);
-                    output.WriteLine(
-                        $"archive {preview.RepositoryId} at '{destination}' records "
-                        + (preview.SetName is { } recordedName ? $"set '{recordedName}' ({preview.SetId})" : "no set name"));
+                    output.WriteLine(preview.SetName is { } recordedName
+                        ? Strings.FormatCliApplication_AdoptionRecordsSet(preview.RepositoryId, destination, recordedName, preview.SetId)
+                        : Strings.FormatCliApplication_AdoptionRecordsNoSet(preview.RepositoryId, destination));
                     foreach (var recorded in preview.Roots)
                     {
-                        output.WriteLine(
-                            $"  root      {recorded.RecordedPath}{(recorded.Label is { } label ? $"  [{label}]" : string.Empty)}"
-                            + (recorded.Resolves ? "  (on this machine)" : "  (NOT on this machine)"));
+                        var shownLabel = recorded.Label is { } label ? $"  [{label}]" : string.Empty;
+                        output.WriteLine(recorded.Resolves
+                            ? Strings.FormatCliApplication_AdoptionRootHere(recorded.RecordedPath, shownLabel)
+                            : Strings.FormatCliApplication_AdoptionRootNotHere(recorded.RecordedPath, shownLabel));
                     }
 
                     output.WriteLine($"  schedule  {preview.Schedule ?? "(manual)"}");
@@ -3433,7 +3437,7 @@ public static class CliApplication
                         output.WriteLine($"  exclude   {rule}");
                     }
 
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  history   {preview.SnapshotCount} snapshot(s)"));
+                    output.WriteLine(Strings.FormatCliApplication_AdoptionHistory(OperationGateway.Count(preview.SnapshotCount)));
                     foreach (var line in preview.Lines)
                     {
                         output.WriteLine($"  {line}");
@@ -3441,9 +3445,7 @@ public static class CliApplication
 
                     if (!parse.GetValue(confirmOption))
                     {
-                        output.WriteLine(
-                            "Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and "
-                            + "--schedule change what is adopted).");
+                        output.WriteLine(Strings.CliApplication_NothingAdopted);
                         return 2;
                     }
 
@@ -3458,17 +3460,18 @@ public static class CliApplication
                             Confirmation: preview.Confirmation),
                         cancellationToken).ConfigureAwait(false);
 
-                    output.WriteLine(
-                        $"set '{adopted.SetName}' ({adopted.SetId}) {(adopted.AlreadyAdopted ? "was already configured against" : "adopted")} "
-                        + $"archive {adopted.RepositoryId} at '{destination}'");
+                    output.WriteLine(adopted.AlreadyAdopted
+                        ? Strings.FormatCliApplication_AdoptionAlreadyConfigured(adopted.SetName, adopted.SetId, adopted.RepositoryId, destination)
+                        : Strings.FormatCliApplication_Adopted(adopted.SetName, adopted.SetId, adopted.RepositoryId, destination));
                     foreach (var root in adopted.Roots)
                     {
                         output.WriteLine($"  root      {root.Path}{(root.Label is { } label ? $"  [{label}]" : string.Empty)}");
                     }
 
                     output.WriteLine($"  schedule  {adopted.Schedule ?? "(manual)"}");
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"  history   {adopted.SnapshotCount} snapshot(s); writer identity resumed: {(adopted.WriterIdentityResumed ? "yes" : "no")}"));
+                    output.WriteLine(adopted.WriterIdentityResumed
+                        ? Strings.FormatCliApplication_AdoptedHistoryResumed(OperationGateway.Count(adopted.SnapshotCount))
+                        : Strings.FormatCliApplication_AdoptedHistoryNotResumed(OperationGateway.Count(adopted.SnapshotCount)));
                     foreach (var line in adopted.Lines)
                     {
                         output.WriteLine($"  {line}");
@@ -4103,6 +4106,14 @@ public static class CliApplication
     // person ends up trusting a database restore they should not.
     // An unassigned value is printed rather than guessed at — a future
     // writer may use one this build has never heard of.
+    /// <summary>The role a peer records this console as, named with what it means, as the agent names it.</summary>
+    private static string DescribeRole(PeerRole role) => role switch
+    {
+        PeerRole.StoresHere => Strings.CliApplication_RoleStoresHere,
+        PeerRole.StoresForUs => Strings.CliApplication_RoleStoresForUs,
+        _ => "both",
+    };
+
     internal static string ConsistencyName(byte method) => method switch
     {
         1 => "live",

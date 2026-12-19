@@ -883,4 +883,88 @@
   <data name="CliApplication_RestartCommanded" xml:space="preserve">
     <value>restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.</value>
   </data>
+  <data name="CliApplication_ThisConsoleIsPeer" xml:space="preserve">
+    <value>this console is peer {0}</value>
+  </data>
+  <data name="CliApplication_Dialling" xml:space="preserve">
+    <value>dialling {0}:{1} …</value>
+  </data>
+  <data name="CliApplication_PairingWith" xml:space="preserve">
+    <value>pairing with {0} (peer {1})</value>
+  </data>
+  <data name="CliApplication_TheyWillRecord" xml:space="preserve">
+    <value>they will record this console as: {0}</value>
+  </data>
+  <data name="CliApplication_RoleStoresHere" xml:space="preserve">
+    <value>stores-here (this console may store objects there)</value>
+  </data>
+  <data name="CliApplication_RoleStoresForUs" xml:space="preserve">
+    <value>stores-for-us (this console is a client or a source they store for)</value>
+  </data>
+  <data name="CliApplication_PairingCompareString" xml:space="preserve">
+    <value>compare this string on both devices: {0}</value>
+  </data>
+  <data name="CliApplication_PairingApprovePrompt" xml:space="preserve">
+    <value>do the strings match, and do you approve? [y/N] </value>
+  </data>
+  <data name="CliApplication_PairedWith" xml:space="preserve">
+    <value>paired with {0} ({1}).</value>
+  </data>
+  <data name="CliApplication_PairingDidNotComplete" xml:space="preserve">
+    <value>pairing did not complete: {0}</value>
+  </data>
+  <data name="CliApplication_PairingPeerWentAway" xml:space="preserve">
+    <value>pairing did not complete: the peer went away.</value>
+  </data>
+  <data name="CliApplication_ClaimNamedNoReplica" xml:space="preserve">
+    <value>the peer accepted the claim but named no replica.</value>
+  </data>
+  <data name="CliApplication_ClaimedReplicas" xml:space="preserve">
+    <value>claimed {0} replica(s) at {1}:{2} as peer {3}:</value>
+  </data>
+  <data name="CliApplication_DestinationHoldsNoArchives" xml:space="preserve">
+    <value>destination '{0}' holds no archives.</value>
+  </data>
+  <data name="CliApplication_ArchiveRow" xml:space="preserve">
+    <value>{0}  {1}  {2} snapshot(s)  {3}  {4}</value>
+  </data>
+  <data name="CliApplication_ArchiveOwnedBySet" xml:space="preserve">
+    <value>set '{0}'</value>
+  </data>
+  <data name="CliApplication_ArchiveThisInstallation" xml:space="preserve">
+    <value>this installation, unconfigured</value>
+  </data>
+  <data name="CliApplication_ArchiveNobodyYet" xml:space="preserve">
+    <value>nobody yet</value>
+  </data>
+  <data name="CliApplication_AdoptionRecordsSet" xml:space="preserve">
+    <value>archive {0} at '{1}' records set '{2}' ({3})</value>
+  </data>
+  <data name="CliApplication_AdoptionRecordsNoSet" xml:space="preserve">
+    <value>archive {0} at '{1}' records no set name</value>
+  </data>
+  <data name="CliApplication_AdoptionRootHere" xml:space="preserve">
+    <value>  root      {0}{1}  (on this machine)</value>
+  </data>
+  <data name="CliApplication_AdoptionRootNotHere" xml:space="preserve">
+    <value>  root      {0}{1}  (NOT on this machine)</value>
+  </data>
+  <data name="CliApplication_AdoptionHistory" xml:space="preserve">
+    <value>  history   {0} snapshot(s)</value>
+  </data>
+  <data name="CliApplication_NothingAdopted" xml:space="preserve">
+    <value>Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and --schedule change what is adopted).</value>
+  </data>
+  <data name="CliApplication_Adopted" xml:space="preserve">
+    <value>set '{0}' ({1}) adopted archive {2} at '{3}'</value>
+  </data>
+  <data name="CliApplication_AdoptionAlreadyConfigured" xml:space="preserve">
+    <value>set '{0}' ({1}) was already configured against archive {2} at '{3}'</value>
+  </data>
+  <data name="CliApplication_AdoptedHistoryResumed" xml:space="preserve">
+    <value>  history   {0} snapshot(s); writer identity resumed: yes</value>
+  </data>
+  <data name="CliApplication_AdoptedHistoryNotResumed" xml:space="preserve">
+    <value>  history   {0} snapshot(s); writer identity resumed: no</value>
+  </data>
 </root>

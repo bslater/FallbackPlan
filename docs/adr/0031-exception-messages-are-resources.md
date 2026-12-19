@@ -2661,6 +2661,50 @@ Each line names a field as the repository format's specification names it, and i
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 170 literals.
+
+  > **Done for a pairing, a claim, a discovery and an adoption 2026-12** ([Amendment 83](#amendment-83-2026-12--what-a-pairing-a-claim-a-discovery-and-an-adoption-say-is-resources-and-a-refusal-is-quoted-as-it-came)): what those four verbs say is resources, 22 of the 170, and 148 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 83 (2026-12) — what a pairing, a claim, a discovery and an adoption say is resources, and a refusal is quoted as it came
+
+**What was found.** Of the 170 literals [Amendment 82](#amendment-82-2026-12--an-engineering-verbs-dump-of-a-record-is-set-aside-as-a-diagnostic-record) left owed, 111 are in `Cli/CliApplication`. Twenty-two of them are what four verbs say to a person who is pairing a console or recovering an installation:
+
+- **`pair`**: this console's identity, the peer it is pairing with, the role the peer will record it as, the string to compare, the question it asks, and whether the pairing completed.
+- **`claim`**: the replicas a peer handed back, or that it named none.
+- **`discover`**: each archive a destination holds and who owns it, or that it holds none.
+- **`adopt`**: what an archive recorded, shown before anything takes effect; that nothing was adopted without `--confirm`; and what was adopted.
+
+Read whole, two of the lines were wrong:
+
+- **The console named a role by the protocol's name for it**, as "StoresForUs". The agent names the same role with what it means.
+- **A pairing refusal was punctuated twice.** The refusal is the declining side's own sentence, and it ends in a period. The console and the agent each added another, as in "pairing did not complete: The operator declined the pairing..". The agent's test passed because it gave a reason no peer sends.
+
+**Decision.** Each line becomes a resource, with the identities, names and counts as placeholders. Where a line chose between words, each choice becomes a sentence of its own, by [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules:
+
+- a set's recorded name, or none;
+- a root on this machine, or not;
+- a set adopted, or configured already;
+- a writer identity resumed, or not;
+- a refusal, or a peer gone away.
+
+The role is named as the agent names it, with "this console" where the agent says "this device". A refusal is quoted as the sentence it is, with no period added, by the console and by the agent. A discovered archive's count is padded in the code before it fills its hole.
+
+**What moved.** Twenty-two literals became 28 entries in the command line's resx. Each choice above is a sentence of its own. The dialling line, a discovered archive's row and its owning set moved with the lines around them; each held a single word, which the reading does not count. The resx went from 276 to 304: 2 594 in all. The agent's refusal entry loses its period. A person reads two changes: the role in words, and one period after a refusal. `ArchitectureTests/CliWordsTests` owes 89 in `Cli/CliApplication` where it owed 111: 148 literals in five files in all.
+
+- **The ceremony is read in two real processes.**
+  - `Hosts.Tests/PairingCeremonyProcessTests` reads the console's six lines whole.
+  - A new case has the console decline. The console and the service each say the pairing did not complete, in the declining side's own sentence, and the console pins nobody.
+  - Against the old words, the approving case failed on the role, and the declining case failed on the second period on both sides.
+  - `Hosts.Tests/AgentHostWordsTests` gives the agent's refusal a sentence a peer sends, and it failed on the second period.
+- **The recovery verbs are read line by line.**
+  - `Hosts.Tests/PeerClaimTests` reads a claim's two lines whole, where it read the replica's id.
+  - `Hosts.Tests/DestinationAdoptionTests` reads each of these whole, where it read parts: a discovered archive's row; a preview's recorded set, its root on this machine, its history and its last line; and an adoption's line and its history.
+  - Each passed against the old words.
+- **Six lines are read only by the words test**, since no test reaches them: an empty destination, a claim that names no replica, a preview of a set with no recorded name, a root not on this machine, a set configured already, and a writer identity not resumed. The words test's red was the 22 literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 148 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2751,3 +2795,4 @@ Each line names a field as the repository format's specification names it, and i
 | 2026-12 | Accepted | Amendment 80: what is said of the receipts and runs a letting-go leaves is resources, a count choosing between two sentences, held by `Cli.Tests/ReceiptKeepingSentencesTests` and `Cli.Tests/RestoreResumeVerbTests`; 2 554 messages; `ArchitectureTests/CliWordsTests` owes 6 in `Cli/RestoreReceiptReport` and 7 in `Cli/OperationGateway`, 207 in all |
 | 2026-12 | Accepted | Amendment 81: the command line's notes of where a verb ran, its session lines and its empty lists are resources, held by `Cli.Tests/CommandLineNotesSentencesTests` and `Hosts.Tests/ClientModeTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 132 in `Cli/CliApplication`, 191 in all |
 | 2026-12 | Accepted | Amendment 82: an engineering verb's dump of a record is set aside as a diagnostic record, in `Cli/RecordDumps`, held by `Cli.Tests/RecordDumpLinesTests`; 2 566 messages; `ArchitectureTests/CliWordsTests` owes 111 in `Cli/CliApplication`, 170 in all, and sets aside 21 |
+| 2026-12 | Accepted | Amendment 83: what a pairing, a claim, a discovery and an adoption say is resources, and a refusal is quoted as it came, held by `Hosts.Tests/PairingCeremonyProcessTests`, `Hosts.Tests/PeerClaimTests`, `Hosts.Tests/DestinationAdoptionTests` and `Hosts.Tests/AgentHostWordsTests`; 2 594 messages; `ArchitectureTests/CliWordsTests` owes 89 in `Cli/CliApplication`, 148 in all |

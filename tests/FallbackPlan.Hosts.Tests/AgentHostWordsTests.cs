@@ -58,8 +58,8 @@ public sealed class AgentHostWordsTests
     public void APairingThatDidNotComplete_SaysWhy_OrThatThePeerWentAway()
     {
         Assert.AreEqual(
-            "pairing did not complete: the strings did not match.",
-            AgentHost.PairingFailed("the strings did not match"));
+            "pairing did not complete: The operator declined the pairing.",
+            AgentHost.PairingFailed("The operator declined the pairing."));
         Assert.AreEqual("pairing did not complete: the peer went away.", AgentHost.PairingFailed(null));
     }
 

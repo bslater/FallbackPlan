@@ -2439,4 +2439,264 @@ internal static class Strings
     /// restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.
     /// </summary>
     internal static string CliApplication_RestartCommanded => Get(nameof(CliApplication_RestartCommanded));
+
+    /// <summary>
+    /// this console is peer {0}
+    /// </summary>
+    private static string CliApplication_ThisConsoleIsPeer => Get(nameof(CliApplication_ThisConsoleIsPeer));
+
+    /// <summary>
+    /// this console is peer {0}
+    /// </summary>
+    internal static string FormatCliApplication_ThisConsoleIsPeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ThisConsoleIsPeer, arg0);
+
+    /// <summary>
+    /// dialling {0}:{1} …
+    /// </summary>
+    private static string CliApplication_Dialling => Get(nameof(CliApplication_Dialling));
+
+    /// <summary>
+    /// dialling {0}:{1} …
+    /// </summary>
+    internal static string FormatCliApplication_Dialling(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_Dialling, arg0, arg1);
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    private static string CliApplication_PairingWith => Get(nameof(CliApplication_PairingWith));
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    internal static string FormatCliApplication_PairingWith(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingWith, arg0, arg1);
+
+    /// <summary>
+    /// they will record this console as: {0}
+    /// </summary>
+    private static string CliApplication_TheyWillRecord => Get(nameof(CliApplication_TheyWillRecord));
+
+    /// <summary>
+    /// they will record this console as: {0}
+    /// </summary>
+    internal static string FormatCliApplication_TheyWillRecord(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TheyWillRecord, arg0);
+
+    /// <summary>
+    /// stores-here (this console may store objects there)
+    /// </summary>
+    internal static string CliApplication_RoleStoresHere => Get(nameof(CliApplication_RoleStoresHere));
+
+    /// <summary>
+    /// stores-for-us (this console is a client or a source they store for)
+    /// </summary>
+    internal static string CliApplication_RoleStoresForUs => Get(nameof(CliApplication_RoleStoresForUs));
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    private static string CliApplication_PairingCompareString => Get(nameof(CliApplication_PairingCompareString));
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    internal static string FormatCliApplication_PairingCompareString(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingCompareString, arg0);
+
+    /// <summary>
+    /// do the strings match, and do you approve? [y/N]
+    /// </summary>
+    internal static string CliApplication_PairingApprovePrompt => Get(nameof(CliApplication_PairingApprovePrompt));
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    private static string CliApplication_PairedWith => Get(nameof(CliApplication_PairedWith));
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    internal static string FormatCliApplication_PairedWith(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairedWith, arg0, arg1);
+
+    /// <summary>
+    /// pairing did not complete: {0}
+    /// </summary>
+    private static string CliApplication_PairingDidNotComplete => Get(nameof(CliApplication_PairingDidNotComplete));
+
+    /// <summary>
+    /// pairing did not complete: {0}
+    /// </summary>
+    internal static string FormatCliApplication_PairingDidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingDidNotComplete, arg0);
+
+    /// <summary>
+    /// pairing did not complete: the peer went away.
+    /// </summary>
+    internal static string CliApplication_PairingPeerWentAway => Get(nameof(CliApplication_PairingPeerWentAway));
+
+    /// <summary>
+    /// the peer accepted the claim but named no replica.
+    /// </summary>
+    internal static string CliApplication_ClaimNamedNoReplica => Get(nameof(CliApplication_ClaimNamedNoReplica));
+
+    /// <summary>
+    /// claimed {0} replica(s) at {1}:{2} as peer {3}:
+    /// </summary>
+    private static string CliApplication_ClaimedReplicas => Get(nameof(CliApplication_ClaimedReplicas));
+
+    /// <summary>
+    /// claimed {0} replica(s) at {1}:{2} as peer {3}:
+    /// </summary>
+    internal static string FormatCliApplication_ClaimedReplicas(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ClaimedReplicas, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// destination '{0}' holds no archives.
+    /// </summary>
+    private static string CliApplication_DestinationHoldsNoArchives => Get(nameof(CliApplication_DestinationHoldsNoArchives));
+
+    /// <summary>
+    /// destination '{0}' holds no archives.
+    /// </summary>
+    internal static string FormatCliApplication_DestinationHoldsNoArchives(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DestinationHoldsNoArchives, arg0);
+
+    /// <summary>
+    /// {0} {1} {2} snapshot(s) {3} {4}
+    /// </summary>
+    private static string CliApplication_ArchiveRow => Get(nameof(CliApplication_ArchiveRow));
+
+    /// <summary>
+    /// {0} {1} {2} snapshot(s) {3} {4}
+    /// </summary>
+    internal static string FormatCliApplication_ArchiveRow(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ArchiveRow, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// set '{0}'
+    /// </summary>
+    private static string CliApplication_ArchiveOwnedBySet => Get(nameof(CliApplication_ArchiveOwnedBySet));
+
+    /// <summary>
+    /// set '{0}'
+    /// </summary>
+    internal static string FormatCliApplication_ArchiveOwnedBySet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ArchiveOwnedBySet, arg0);
+
+    /// <summary>
+    /// this installation, unconfigured
+    /// </summary>
+    internal static string CliApplication_ArchiveThisInstallation => Get(nameof(CliApplication_ArchiveThisInstallation));
+
+    /// <summary>
+    /// nobody yet
+    /// </summary>
+    internal static string CliApplication_ArchiveNobodyYet => Get(nameof(CliApplication_ArchiveNobodyYet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records set '{2}' ({3})
+    /// </summary>
+    private static string CliApplication_AdoptionRecordsSet => Get(nameof(CliApplication_AdoptionRecordsSet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records set '{2}' ({3})
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRecordsSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRecordsSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// archive {0} at '{1}' records no set name
+    /// </summary>
+    private static string CliApplication_AdoptionRecordsNoSet => Get(nameof(CliApplication_AdoptionRecordsNoSet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records no set name
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRecordsNoSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRecordsNoSet, arg0, arg1);
+
+    /// <summary>
+    /// root {0}{1} (on this machine)
+    /// </summary>
+    private static string CliApplication_AdoptionRootHere => Get(nameof(CliApplication_AdoptionRootHere));
+
+    /// <summary>
+    /// root {0}{1} (on this machine)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRootHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRootHere, arg0, arg1);
+
+    /// <summary>
+    /// root {0}{1} (NOT on this machine)
+    /// </summary>
+    private static string CliApplication_AdoptionRootNotHere => Get(nameof(CliApplication_AdoptionRootNotHere));
+
+    /// <summary>
+    /// root {0}{1} (NOT on this machine)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRootNotHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRootNotHere, arg0, arg1);
+
+    /// <summary>
+    /// history {0} snapshot(s)
+    /// </summary>
+    private static string CliApplication_AdoptionHistory => Get(nameof(CliApplication_AdoptionHistory));
+
+    /// <summary>
+    /// history {0} snapshot(s)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionHistory(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionHistory, arg0);
+
+    /// <summary>
+    /// Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and --schedule change what is adopted).
+    /// </summary>
+    internal static string CliApplication_NothingAdopted => Get(nameof(CliApplication_NothingAdopted));
+
+    /// <summary>
+    /// set '{0}' ({1}) adopted archive {2} at '{3}'
+    /// </summary>
+    private static string CliApplication_Adopted => Get(nameof(CliApplication_Adopted));
+
+    /// <summary>
+    /// set '{0}' ({1}) adopted archive {2} at '{3}'
+    /// </summary>
+    internal static string FormatCliApplication_Adopted(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_Adopted, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// set '{0}' ({1}) was already configured against archive {2} at '{3}'
+    /// </summary>
+    private static string CliApplication_AdoptionAlreadyConfigured => Get(nameof(CliApplication_AdoptionAlreadyConfigured));
+
+    /// <summary>
+    /// set '{0}' ({1}) was already configured against archive {2} at '{3}'
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionAlreadyConfigured(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionAlreadyConfigured, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: yes
+    /// </summary>
+    private static string CliApplication_AdoptedHistoryResumed => Get(nameof(CliApplication_AdoptedHistoryResumed));
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: yes
+    /// </summary>
+    internal static string FormatCliApplication_AdoptedHistoryResumed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptedHistoryResumed, arg0);
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: no
+    /// </summary>
+    private static string CliApplication_AdoptedHistoryNotResumed => Get(nameof(CliApplication_AdoptedHistoryNotResumed));
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: no
+    /// </summary>
+    internal static string FormatCliApplication_AdoptedHistoryNotResumed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptedHistoryNotResumed, arg0);
 }

@@ -1892,7 +1892,7 @@
     <value>stores-for-us (this device is a client or a source they store for)</value>
   </data>
   <data name="AgentHost_PairingDidNotComplete" xml:space="preserve">
-    <value>pairing did not complete: {0}.</value>
+    <value>pairing did not complete: {0}</value>
   </data>
   <data name="AgentHost_PairingPeerWentAway" xml:space="preserve">
     <value>pairing did not complete: the peer went away.</value>

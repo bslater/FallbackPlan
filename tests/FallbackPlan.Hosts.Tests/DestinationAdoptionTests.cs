@@ -839,8 +839,10 @@ public sealed class DestinationAdoptionTests : IDisposable
 
         var discovered = await RunCliAsync("discover", "--destination", Vault, "--state", _harness.StateDirectory);
         Assert.AreEqual(0, discovered.ExitCode, discovered.All);
-        Assert.Contains(Path.GetFileName(replica), discovered.Output, StringComparison.Ordinal);
-        Assert.Contains("nobody yet", discovered.Output, StringComparison.Ordinal);
+        var repository = Path.GetFileName(replica);
+        Assert.ContainsSingle(
+            Matching(discovered.Output, $"^{repository}  [0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}} [0-9]{{2}}:[0-9]{{2}}  +[0-9]+ snapshot\\(s\\)  .+  nobody yet$"),
+            discovered.Output);
 
         var wrong = "FBP_WRONG_" + Guid.NewGuid().ToString("N");
         Environment.SetEnvironmentVariable(wrong, "not the passphrase this archive was born from");
@@ -867,16 +869,25 @@ public sealed class DestinationAdoptionTests : IDisposable
         Assert.AreEqual(2, previewed.ExitCode, previewed.All);
         Assert.Contains(_harness.SourceRoot, previewed.Output, StringComparison.Ordinal);
         Assert.Contains("every 1h", previewed.Output, StringComparison.Ordinal);
-        Assert.Contains("--confirm", previewed.Output, StringComparison.Ordinal);
-        Assert.Contains("Nothing was adopted", previewed.Output, StringComparison.Ordinal);
+        var shown = Lines(previewed.Output);
+        Assert.ContainsSingle(
+            shown.Where(line => line == $"archive {repository} at '{Vault}' records set 'docs' ({_harness.DocsSetId})"), previewed.Output);
+        Assert.ContainsSingle(shown.Where(line => line == $"  root      {_harness.SourceRoot}  (on this machine)"), previewed.Output);
+        Assert.ContainsSingle(Matching(previewed.Output, "^  history   [1-9][0-9]* snapshot\\(s\\)$"), previewed.Output);
+        Assert.AreEqual(
+            "Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and --schedule change what is adopted).",
+            shown[^1]);
         Assert.IsEmpty(runtime.Configuration.BackupSets, "a preview must not adopt");
 
         var adopted = await RunCliAsync(
             "adopt", "--destination", Vault, "--repository", Path.GetFileName(replica),
             "--state", _harness.StateDirectory, "--passphrase-env", _harness.PassphraseVariable, "--confirm");
         Assert.AreEqual(0, adopted.ExitCode, adopted.All);
-        Assert.Contains($"set 'docs' ({_harness.DocsSetId}) adopted", adopted.Output, StringComparison.Ordinal);
-        Assert.Contains("writer identity resumed: yes", adopted.Output, StringComparison.Ordinal);
+        Assert.ContainsSingle(
+            Lines(adopted.Output).Where(line => line == $"set 'docs' ({_harness.DocsSetId}) adopted archive {repository} at '{Vault}'"),
+            adopted.Output);
+        Assert.ContainsSingle(
+            Matching(adopted.Output, "^  history   [1-9][0-9]* snapshot\\(s\\); writer identity resumed: yes$"), adopted.Output);
         Assert.AreEqual(_harness.DocsSetId, Assert.ContainsSingle(runtime.Configuration.BackupSets).Id);
 
         // The set descriptor now carries the archive's own derivation facts,
@@ -908,6 +919,12 @@ public sealed class DestinationAdoptionTests : IDisposable
         var recovered = Assert.ContainsSingle(Directory.GetFiles(output, "notes.txt", SearchOption.AllDirectories));
         Assert.AreEqual("the second words", await File.ReadAllTextAsync(recovered, Timeout));
     }
+
+    private static string[] Lines(string text) =>
+        text.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    private static IEnumerable<string> Matching(string text, string pattern) =>
+        Lines(text).Where(line => System.Text.RegularExpressions.Regex.IsMatch(line, pattern));
 
     private static Task<HostHarness.Invocation> RunCliAsync(params string[] args) =>
         HostHarness.RunAsync(
