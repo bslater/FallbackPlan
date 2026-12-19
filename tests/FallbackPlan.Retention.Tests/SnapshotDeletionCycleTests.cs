@@ -187,7 +187,14 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
 
         var pass = await RunAsync(store, opened, apply: true, Day1.AddDays(2).AddHours(1), convergedSince: ulong.MaxValue);
         Assert.HasCount(3, await ListAsync(store, "snapshots/"));
-        Assert.Contains(finding => finding.StartsWith("security:", StringComparison.Ordinal), pass.Swept!.Findings);
+        Assert.Contains(
+            finding => System.Text.RegularExpressions.Regex.IsMatch(
+                finding,
+                @"^security: tombstone tombstones/\S+ would not open or verify — nothing deleted for it$",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+                TimeSpan.FromSeconds(1)),
+            pass.Swept!.Findings,
+            string.Join(" | ", pass.Swept.Findings));
     }
 
     [TestMethod]

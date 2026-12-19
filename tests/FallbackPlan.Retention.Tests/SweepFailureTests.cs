@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using FallbackPlan.Agent;
 using ApiRestoreResult = FallbackPlan.Api.RestoreResult;
 using FallbackPlan.Api;
@@ -392,13 +393,75 @@ public sealed class SweepFailureTests : IDisposable
                     StringComparison.Ordinal),
             report.Lines,
             string.Join(" | ", report.Lines));
+        var reclaimable = bytes.ToString("N0", CultureInfo.InvariantCulture);
         Assert.Contains(
-            line => line.StartsWith("deferred: ", StringComparison.Ordinal)
-                && line.Contains(
-                    string.Create(CultureInfo.InvariantCulture, $"{swept.HeldForStanding} blob(s) ({bytes:N0} byte(s)) wait for"),
-                    StringComparison.Ordinal),
+            $"deferred: {swept.HeldForStanding} blob(s) ({reclaimable} byte(s)) wait for 1 snapshot(s) still listed "
+                + "after a delete that did not happen; they go once those snapshots do",
             report.Lines,
             string.Join(" | ", report.Lines));
+    }
+
+    /// <summary>
+    /// What a sweep says of an object it could not delete is one whole
+    /// sentence for each kind of object and each way its delete failed
+    /// (NFR-UX-002, ADR-0031 Amendment 59). The store's own words for a
+    /// fault, and its name for a refusal, are holes.
+    /// </summary>
+    [TestMethod]
+    [DataRow("snapshots/", false, @"deferred: snapshot [0-9a-f]{12}… could not be deleted — Injected fault: the delete of 'snapshots/[^']+' failed\.; the tombstone stands for the next pass")]
+    [DataRow("snapshots/", true, @"deferred: snapshot [0-9a-f]{12}… was refused by the store \(PreconditionFailed\); not deleted")]
+    [DataRow("blobs/", false, @"deferred: blob [0-9a-f]+ could not be deleted — Injected fault: the delete of 'blobs/[^']+' failed\.; the tombstone stands for the next pass")]
+    [DataRow("blobs/", true, @"deferred: blob [0-9a-f]+ was refused by the store \(PreconditionFailed\); not deleted")]
+    public async Task ADeleteThatFails_IsOneSentence_ForWhatItWasAndHowItFailed(string prefix, bool refused, string sentence)
+    {
+        var faulting = await ArmedAtSweepAsync();
+        Arm(faulting.Store, prefix, refused);
+
+        var report = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1));
+
+        AssertSaid(sentence, report);
+    }
+
+    /// <summary>
+    /// A tombstone the sweep cannot clear is said the same way, once the
+    /// object it named is gone and its generation has passed.
+    /// </summary>
+    [TestMethod]
+    [DataRow(false, @"deferred: tombstone tombstones/\S+ could not be deleted — Injected fault: the delete of 'tombstones/[^']+' failed\.; the tombstone stands for the next pass")]
+    [DataRow(true, @"deferred: tombstone tombstones/\S+ was refused by the store \(PreconditionFailed\); not deleted")]
+    public async Task ATombstoneThatWillNotClear_IsOneSentence_ForHowItsDeleteFailed(bool refused, string sentence)
+    {
+        var faulting = await ArmedAtSweepAsync();
+        var swept = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1));
+        Assert.IsGreaterThan(0, swept.Swept!.Deleted, "the premise: the objects the tombstones name are gone");
+
+        // The publication after which a tombstone whose object is gone clears.
+        File.WriteAllText(Path.Combine(SourceRoot, "a.txt"), "day five content");
+        await BackUpAsync(Day1.AddDays(4));
+        Arm(faulting.Store, "tombstones/", refused);
+
+        var report = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(4).AddHours(1));
+
+        AssertSaid(sentence, report);
+    }
+
+    private static void Arm(DeleteFaultingObjectStore store, string prefix, bool refused)
+    {
+        if (refused)
+        {
+            store.ArmRefuse(key => key.StartsWith(prefix, StringComparison.Ordinal));
+        }
+        else
+        {
+            store.ArmThrow(key => key.StartsWith(prefix, StringComparison.Ordinal));
+        }
+    }
+
+    private static void AssertSaid(string sentence, RetentionReport report)
+    {
+        var whole = new Regex("^" + sentence + "$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        Assert.Contains(finding => whole.IsMatch(finding), report.Swept!.Findings, string.Join(" | ", report.Swept.Findings));
+        Assert.Contains(line => whole.IsMatch(line), report.Lines, "the report carries the sweep's findings");
     }
 
     /// <summary>

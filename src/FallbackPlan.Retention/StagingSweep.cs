@@ -278,7 +278,7 @@ public static class StagingSweep
             var opened = await OpenTombstoneAsync(store, repository, entry.Key, cancellationToken, reclaim).ConfigureAwait(false);
             if (opened is not { } tombstone)
             {
-                findings.Add($"security: tombstone {entry.Key} would not open or verify — nothing deleted for it");
+                findings.Add(Strings.FormatStagingSweep_TombstoneUnverified(entry.Key));
                 continue;
             }
 
@@ -301,7 +301,7 @@ public static class StagingSweep
                 {
                     if (currentPublicationSequence >= tombstone.Value.EligibleGeneration + 1
                         && await TryDeleteAsync(
-                            store, entry.Key, $"tombstone {entry.Key}", findings, cancellationToken)
+                            store, entry.Key, Condemned.Tombstone, entry.Key.ToString(), findings, cancellationToken)
                             .ConfigureAwait(false) == Removal.Deleted)
                     {
                         cleared++;
@@ -333,7 +333,7 @@ public static class StagingSweep
                 }
 
                 switch (await TryDeleteAsync(
-                    store, snapshot.StoreKey, $"snapshot {snapshot.Fact.SnapshotId[..12]}…", findings, cancellationToken,
+                    store, snapshot.StoreKey, Condemned.Snapshot, snapshot.Fact.SnapshotId[..12], findings, cancellationToken,
                     deferrals)
                     .ConfigureAwait(false))
                 {
@@ -384,7 +384,7 @@ public static class StagingSweep
                 // because nothing records when the delete happened, and is
                 // never cleared by the pass that deleted the object (11 §3.2).
                 if (currentPublicationSequence >= tombstone.Value.EligibleGeneration + 1
-                    && await TryDeleteAsync(store, key, $"tombstone {key}", findings, cancellationToken)
+                    && await TryDeleteAsync(store, key, Condemned.Tombstone, key.ToString(), findings, cancellationToken)
                         .ConfigureAwait(false) == Removal.Deleted)
                 {
                     cleared++;
@@ -423,7 +423,7 @@ public static class StagingSweep
                 continue;
             }
 
-            if (await TryDeleteAsync(store, present.Value, $"blob {blobId}", findings, cancellationToken, deferrals)
+            if (await TryDeleteAsync(store, present.Value, Condemned.Blob, blobId.ToString(), findings, cancellationToken, deferrals)
                 .ConfigureAwait(false) == Removal.Deleted)
             {
                 deleted++;
@@ -434,9 +434,10 @@ public static class StagingSweep
         if (heldForStanding > 0)
         {
             var bytes = heldForStandingBytes.ToString("N0", CultureInfo.InvariantCulture);
-            findings.Add(
-                $"deferred: {heldForStanding} blob(s) ({bytes} byte(s)) wait for {standing.Count} snapshot(s) still "
-                + "listed after a delete that did not happen; they go once those snapshots do");
+            findings.Add(Strings.FormatStagingSweep_HeldForStanding(
+                heldForStanding.ToString(CultureInfo.InvariantCulture),
+                bytes,
+                standing.Count.ToString(CultureInfo.InvariantCulture)));
         }
 
         return new SweepOutcome(deleted, notYet, cleared, findings)
@@ -520,6 +521,19 @@ public static class StagingSweep
         Stands,
     }
 
+    /// <summary>What a delete was for, which the finding for one that fails names.</summary>
+    private enum Condemned
+    {
+        /// <summary>A tombstone whose object is gone.</summary>
+        Tombstone,
+
+        /// <summary>A snapshot object.</summary>
+        Snapshot,
+
+        /// <summary>A blob.</summary>
+        Blob,
+    }
+
     /// <summary>
     /// Deletes one object, reporting rather than propagating whatever stops
     /// it, and saying whether the object went, was already gone, or stands.
@@ -546,12 +560,13 @@ public static class StagingSweep
     private static async ValueTask<Removal> TryDeleteAsync(
         IObjectStore store,
         ObjectKey key,
-        string what,
+        Condemned condemned,
+        string name,
         List<string> findings,
         CancellationToken cancellationToken,
         Deferrals? deferrals = null)
     {
-        var removal = await DeleteAsync(store, key, what, findings, cancellationToken).ConfigureAwait(false);
+        var removal = await DeleteAsync(store, key, condemned, name, findings, cancellationToken).ConfigureAwait(false);
         if (removal == Removal.Stands && deferrals is not null)
         {
             await deferrals.CountAsync(store, key, cancellationToken).ConfigureAwait(false);
@@ -563,7 +578,8 @@ public static class StagingSweep
     private static async ValueTask<Removal> DeleteAsync(
         IObjectStore store,
         ObjectKey key,
-        string what,
+        Condemned condemned,
+        string name,
         List<string> findings,
         CancellationToken cancellationToken)
     {
@@ -580,8 +596,12 @@ public static class StagingSweep
             // escape the loop and abort the pass. A refusal is always
             // deferrable — the tombstone stands — so deferring is safe for
             // every fault, while cancellation must keep escaping.
-            findings.Add(
-                $"deferred: {what} could not be deleted — {exception.Message}; the tombstone stands for the next pass");
+            findings.Add(condemned switch
+            {
+                Condemned.Tombstone => Strings.FormatStagingSweep_TombstoneNotDeleted(name, exception.Message),
+                Condemned.Snapshot => Strings.FormatStagingSweep_SnapshotNotDeleted(name, exception.Message),
+                _ => Strings.FormatStagingSweep_BlobNotDeleted(name, exception.Message),
+            });
             return Removal.Stands;
         }
 
@@ -597,7 +617,13 @@ public static class StagingSweep
                 return Removal.AlreadyGone;
 
             default:
-                findings.Add($"deferred: {what} was refused by the store ({result.Outcome}); not deleted");
+                var outcome = result.Outcome.ToString();
+                findings.Add(condemned switch
+                {
+                    Condemned.Tombstone => Strings.FormatStagingSweep_TombstoneRefused(name, outcome),
+                    Condemned.Snapshot => Strings.FormatStagingSweep_SnapshotRefused(name, outcome),
+                    _ => Strings.FormatStagingSweep_BlobRefused(name, outcome),
+                });
                 return Removal.Stands;
         }
     }
