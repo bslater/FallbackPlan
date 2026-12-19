@@ -3800,4 +3800,113 @@ internal static class Strings
     /// in place
     /// </summary>
     internal static string CliApplication_AsPlannedInPlace => Get(nameof(CliApplication_AsPlannedInPlace));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    private static string ServiceGateway_Run => Get(nameof(ServiceGateway_Run));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    internal static string FormatServiceGateway_Run(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_Run, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    private static string ServiceGateway_RunOfSet => Get(nameof(ServiceGateway_RunOfSet));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    internal static string FormatServiceGateway_RunOfSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunOfSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string ServiceGateway_RunToWhereItsFilesCameFrom => Get(nameof(ServiceGateway_RunToWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// in place
+    /// </summary>
+    internal static string ServiceGateway_RunInPlace => Get(nameof(ServiceGateway_RunInPlace));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    private static string ServiceGateway_RunExisting => Get(nameof(ServiceGateway_RunExisting));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    internal static string FormatServiceGateway_RunExisting(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunExisting, arg0);
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    private static string ServiceGateway_RunBegun => Get(nameof(ServiceGateway_RunBegun));
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    internal static string FormatServiceGateway_RunBegun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunBegun, arg0);
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    private static string ServiceGateway_RunHolding => Get(nameof(ServiceGateway_RunHolding));
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    internal static string FormatServiceGateway_RunHolding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunHolding, arg0);
+
+    /// <summary>
+    /// read from: {0}
+    /// </summary>
+    private static string ServiceGateway_ReadFrom => Get(nameof(ServiceGateway_ReadFrom));
+
+    /// <summary>
+    /// read from: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFrom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFrom, arg0);
+
+    /// <summary>
+    /// {0} blob(s) ({1} byte(s)) from {2}
+    /// </summary>
+    private static string ServiceGateway_ReadFromCopyBytes => Get(nameof(ServiceGateway_ReadFromCopyBytes));
+
+    /// <summary>
+    /// {0} blob(s) ({1} byte(s)) from {2}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFromCopyBytes(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFromCopyBytes, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    private static string ServiceGateway_ReadFromCopy => Get(nameof(ServiceGateway_ReadFromCopy));
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFromCopy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFromCopy, arg0, arg1);
+
+    /// <summary>
+    /// read: {0} byte(s)
+    /// </summary>
+    private static string OperationGateway_ReadBytes => Get(nameof(OperationGateway_ReadBytes));
+
+    /// <summary>
+    /// read: {0} byte(s)
+    /// </summary>
+    internal static string FormatOperationGateway_ReadBytes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ReadBytes, arg0);
 }

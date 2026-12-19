@@ -584,6 +584,9 @@ public static class OperationGateway
     /// <param name="count">The files left as they stood.</param>
     internal static string FoundInPlace(long count) => Strings.FormatOperationGateway_FoundInPlace(Count(count));
 
+    /// <summary>How many bytes a restore's stores gave it, through either gateway (ADR-0075 Amendment 5).</summary>
+    internal static string ReadBytes(long read) => Strings.FormatOperationGateway_ReadBytes(Count(read));
+
     /// <summary>
     /// The lines saying how many files a run restored as the version backed
     /// up before, and which and why (ADR-0194 Amendment 1), said alike by
@@ -912,13 +915,22 @@ internal sealed class ServiceGateway(
     /// <summary>A run left unfinished, as a person chooses whether to resume it.</summary>
     private static string Describe(RestoreRunDescriptor run)
     {
-        var began = DateTimeOffset.FromUnixTimeMilliseconds((long)run.BeganAt).UtcDateTime;
-        var of = run.Set is { } set ? $" of set '{set}'" : string.Empty;
-        var to = string.IsNullOrEmpty(run.OutputDirectory) ? "where its files came from" : run.OutputDirectory;
-        var how = (run.InPlace ? ", in place" : string.Empty) + (run.Existing is { } existing ? $", {existing} where a file is in the way" : string.Empty);
-        var holding = run.Held > 0 ? $", holding {RestoreSpace.Bytes((ulong)run.Held)} it had assembled" : string.Empty;
-        return string.Create(
-            CultureInfo.InvariantCulture, $"{run.Run}  snapshot {run.SnapshotId}{of} to {to}{how}, begun {began:yyyy-MM-dd HH:mm} UTC{holding}");
+        var began = DateTimeOffset.FromUnixTimeMilliseconds((long)run.BeganAt).UtcDateTime
+            .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        var to = string.IsNullOrEmpty(run.OutputDirectory)
+            ? Strings.ServiceGateway_RunToWhereItsFilesCameFrom
+            : run.OutputDirectory;
+        string?[] clauses =
+        [
+            run.Set is { } set
+                ? Strings.FormatServiceGateway_RunOfSet(run.Run, run.SnapshotId, set, to)
+                : Strings.FormatServiceGateway_Run(run.Run, run.SnapshotId, to),
+            run.InPlace ? Strings.ServiceGateway_RunInPlace : null,
+            run.Existing is { } existing ? Strings.FormatServiceGateway_RunExisting(existing) : null,
+            Strings.FormatServiceGateway_RunBegun(began),
+            run.Held > 0 ? Strings.FormatServiceGateway_RunHolding(RestoreSpace.Bytes((ulong)run.Held)) : null,
+        ];
+        return string.Join(", ", clauses.OfType<string>());
     }
 
     /// <summary>What a restore through the service says, with how to resume it where it did not finish.</summary>
@@ -963,16 +975,17 @@ internal sealed class ServiceGateway(
         // says nothing, which is not nothing read.
         if (result.ReadBytes is { } read)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));
+            lines.Add(OperationGateway.ReadBytes(read));
         }
 
         // What the run read from each of the set's other copies, beside what
         // its plan said it would (ADR-0075 Amendment 4).
         if (result.ReadFrom is { Count: > 0 } copies)
         {
-            lines.Add("read from: " + string.Join(", ", copies.Select(copy => copy.ReadBytes is { } bytes
-                ? string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} blob(s) ({bytes} byte(s)) from {copy.Name}")
-                : string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} blob(s) from {copy.Name}"))));
+            lines.Add(Strings.FormatServiceGateway_ReadFrom(string.Join(", ", copies.Select(copy => copy.ReadBytes is { } bytes
+                ? Strings.FormatServiceGateway_ReadFromCopyBytes(
+                    OperationGateway.Count(copy.Blobs), OperationGateway.Count(bytes), copy.Name)
+                : Strings.FormatServiceGateway_ReadFromCopy(OperationGateway.Count(copy.Blobs), copy.Name)))));
         }
 
         // What the files came back without, which the receipt names file
@@ -2004,7 +2017,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 : Strings.DirectGateway_Resume);
         }
 
-        lines.Add(string.Create(CultureInfo.InvariantCulture, $"read: {read} byte(s)"));
+        lines.Add(OperationGateway.ReadBytes(read));
 
         // What the files came back without, which the receipt names file by
         // file (FR-RST-004).

@@ -1318,4 +1318,37 @@
   <data name="CliApplication_AsPlannedInPlace" xml:space="preserve">
     <value>in place</value>
   </data>
+  <data name="ServiceGateway_Run" xml:space="preserve">
+    <value>{0}  snapshot {1} to {2}</value>
+  </data>
+  <data name="ServiceGateway_RunOfSet" xml:space="preserve">
+    <value>{0}  snapshot {1} of set '{2}' to {3}</value>
+  </data>
+  <data name="ServiceGateway_RunToWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="ServiceGateway_RunInPlace" xml:space="preserve">
+    <value>in place</value>
+  </data>
+  <data name="ServiceGateway_RunExisting" xml:space="preserve">
+    <value>{0} where a file is in the way</value>
+  </data>
+  <data name="ServiceGateway_RunBegun" xml:space="preserve">
+    <value>begun {0} UTC</value>
+  </data>
+  <data name="ServiceGateway_RunHolding" xml:space="preserve">
+    <value>holding {0} it had assembled</value>
+  </data>
+  <data name="ServiceGateway_ReadFrom" xml:space="preserve">
+    <value>read from: {0}</value>
+  </data>
+  <data name="ServiceGateway_ReadFromCopyBytes" xml:space="preserve">
+    <value>{0} blob(s) ({1} byte(s)) from {2}</value>
+  </data>
+  <data name="ServiceGateway_ReadFromCopy" xml:space="preserve">
+    <value>{0} blob(s) from {1}</value>
+  </data>
+  <data name="OperationGateway_ReadBytes" xml:space="preserve">
+    <value>read: {0} byte(s)</value>
+  </data>
 </root>
