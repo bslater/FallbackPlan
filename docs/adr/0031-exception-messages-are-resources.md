@@ -2400,6 +2400,32 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 567 literals.
+
+  > **Done for the help 2026-12** ([Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading)): the reading sets the command line's help aside, 275 of the 567, and 292 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 73 (2026-12) — the command line's help is set aside by the reading
+
+**What was found.** Of the 424 literals [Amendment 72](#amendment-72-2026-12--a-jobs-state-a-notice-that-names-nothing-and-a-kept-plans-refusal-are-resources-and-the-command-lines-words-are-counted) left owed in `Cli/CliApplication`, 275 are the command line's help: what each verb, argument and option says of itself under `--help`. This record's decision sets CLI help aside from the start ("log and telemetry text, and CLI help"). The reading counted it anyway, because it stands in no log call. The help lies where the verbs are built, in initializers and constructor arguments scattered among the lines the verbs print, so it cannot be set aside by count, file by file, as [Amendment 44](#amendment-44-2026-12--the-recovery-tools-own-lines-are-resources-and-its-help-is-set-aside) set aside the recovery tool's.
+
+**Decision.** The reading sets the command line's help aside where it stands, as it sets aside a log's label. A literal is help when an enclosing call is a command's construction, `new Command(` or `new RootCommand(`, or when it is what an object initializer assigns to `Description`. A constant merely named so is not help, and words outside those places are counted as before. No other project builds a command or assigns a `Description` in an initializer, so no other words test reads differently.
+
+**What moved.** No literal moved, and the resx count stands at 2 453. `ArchitectureTests/CliWordsTests` owes 149 in `Cli/CliApplication` where it owed 424: 292 literals in five files in all.
+
+- **The reading is read on small sources.** The new `ArchitectureTests/WordsReadingTests` reads a verb's and the root's description, and an option's spanning lines, as set aside. It reads words in an ordinary literal, in a constant named `Description`, and beside a command's construction as counted. The two cases of help failed against the old reading; the counted case passed.
+
+  Five mutants put back a fault each:
+  - the root command's help counted;
+  - anything named `Description` taken for help;
+  - an initializer's `Description` not taken for help;
+  - any call taken for a command's construction;
+  - help never asked about.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 292 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2480,3 +2506,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 70: the console host's ceremony refusals and an unexpected answer, 30 literals in `Web/WebConsoleHost`, moved to the web project's resx as 14 whole resources, held by `Web.Tests/ConsoleCeremonyRefusalSentencesTests`; `ArchitectureTests/WebWordsTests` owes 23 |
 | 2026-12 | Accepted | Amendment 71: a credential request's defects, a password's checklist and a passphrase's advice, 22 literals in `Web/WebConsoleHost`, moved to the web project's resx as 20 whole resources, held by `Web.Tests/ConsoleAdviceSentencesTests`; the console's help set aside by count; `ArchitectureTests/WebWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 72: `ArchitectureTests/CliWordsTests` counts the command line's words, 567 owed in five files; a job's state, a notice that names nothing and a kept plan's refusal, 6 literals in `Cli/OperationGateway` and `Cli/RestorePlanExport`, moved to the command line's resx, held by `Cli.Tests/JobStateAndPlanFileSentencesTests` and `Cli.Tests/NoticeNamesVerbTests` |
+| 2026-12 | Accepted | Amendment 73: the reading sets the command line's help aside where it stands, a command's construction or an initializer's `Description`, held by `ArchitectureTests/WordsReadingTests`; `ArchitectureTests/CliWordsTests` owes 149 in `Cli/CliApplication`, 292 in all |
