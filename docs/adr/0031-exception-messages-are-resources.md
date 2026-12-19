@@ -1484,6 +1484,33 @@ Two of the scanner's seven were one fallback that no entry reaches. An entry is 
 **What remains, and why this record stays Partly built.**
 
 - **The local file system's other words**, in the six files `ArchitectureTests/FilesystemLocalWordsTests` names as owed: 49 literals.
+
+  > **Done 2026-12** ([Amendment 47](#amendment-47-2026-12--a-change-journals-doubt-and-a-disk-tools-value-are-set-aside-and-the-local-file-system-owes-nothing)): a change journal's doubt and the disk tool's value are set aside by count, and the local file system owes nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool and the local file system.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 47 (2026-12) — a change journal's doubt and a disk tool's value are set aside, and the local file system owes nothing
+
+**What was found.** The local file system's 49 owed literals ([Amendment 46](#amendment-46-2026-12--what-a-scan-says-of-an-entry-it-could-not-capture-is-resources-and-the-local-file-systems-words-are-counted)) say two things, and neither reaches a person.
+
+- **Why a change journal cannot answer (48).** `Filesystem.Local/LinuxChangeJournal`, `Filesystem.Local/MacChangeJournal`, `Filesystem.Local/WindowsChangeJournal`, `Filesystem.Local/FsEventsRecords` and `Filesystem.Local/JournalAnswer` explain each doubt: a place ahead of the journal, a root on another volume, a history that lost track. The journal's interface, `Filesystem/ChangeJournal`, answers with the folders that changed or with nothing, and drops the explanation. The agent says why a set walks in full in a resource of its own (`Agent/ChangeHints`). No log or record carries the doubt; only the journals' own tests read it, to tell one reason from another. One of the 48 names the thread that reads Linux's watch, which a debugger shows.
+- **A value the platform's disk tool writes (1).** `Filesystem.Local/PhysicalDisk` compares the bus a disk image reports, as the tool spells it, and never writes it.
+
+**Decision.** `ArchitectureTests/FilesystemLocalWordsTests` sets the six files aside, as a debug assertion's message is set aside ([Amendment 31](#amendment-31-2026-12--why-a-record-will-not-read-a-file-will-not-assemble-or-a-copy-will-not-repair-is-resources-and-the-repository-project-owes-nothing)). Each is named with the count of worded literals it holds, and the count is exact. A literal added to one of these files fails the test until it is moved or set aside by count, so it is decided, not passed over. Were a journal's doubt ever given to a person, it would come back to be counted; given to a log, it would be the log's. An exception's message in these files is still held by `ArchitectureTests/ExceptionMessageTests`. The local file system owes nothing.
+
+**What moved.** Nothing a person reads, and no resource: 2 248 in all, as before. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** The red was `ArchitectureTests/FilesystemLocalWordsTests` naming the 49 literals once its owed list was emptied. Five mutants put back a fault each:
+  - a journal no longer set aside;
+  - a count stated short;
+  - words added to a journal;
+  - the disk tool's value no longer set aside;
+  - a file named that is not the project's.
+
+  Each failed the test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool and the local file system.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1539,3 +1566,4 @@ Two of the scanner's seven were one fallback that no entry reaches. An entry is 
 | 2026-12 | Accepted | Amendment 44: the recovery tool's own lines, 13 literals with the bundle's choice of words inside its sentence, moved to the recovery project's resx as 12 whole sentences, held by `Hosts.Tests/RecoveryHostTests` and `Hosts.Tests/RecoveryBundleTests`; its help moved to `Recovery/RecoveryUsage` and set aside; `ArchitectureTests/RecoveryWordsTests` owes 23 in one file |
 | 2026-12 | Accepted | Amendment 45: the recovery tool's warning on paths, 3 literals, moved to the recovery project's resx as one whole resource, held by `Hosts.Tests/RecoveryBundleTests`; the diagnostic bundle's README moved to `Recovery/RecoveryBundleReadme` and set aside with the record it describes; `ArchitectureTests/RecoveryWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 46: `ArchitectureTests/FilesystemLocalWordsTests` counts the local file system's words, 49 owed in six files; the scanner's four reasons why an entry could not be captured, 5 literals, moved to the project's resx as whole resources, held by `Filesystem.Tests/ScanFailureSentencesTests` and `Filesystem.Tests/LocalScanTests`, and a fallback no entry reaches removed |
+| 2026-12 | Accepted | Amendment 47: `ArchitectureTests/FilesystemLocalWordsTests` sets aside, each by its exact count, the five files that say why a change journal cannot answer, which the journal's interface drops, and the disk tool's value `Filesystem.Local/PhysicalDisk` compares; the local file system owes nothing |
