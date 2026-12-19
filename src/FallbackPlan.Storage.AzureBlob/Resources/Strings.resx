@@ -112,4 +112,10 @@
   <data name="AzureBlobObjectStore_OutOfKeyOrder" xml:space="preserve">
     <value>The container '{0}' in the storage account '{1}' listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.</value>
   </data>
+  <data name="AzureBlobObjectStore_ContainerRefused" xml:space="preserve">
+    <value>The Azure Blob store refused a {0} of the container: {1} {2}. {3}</value>
+  </data>
+  <data name="AzureBlobObjectStore_ContainerBusy" xml:space="preserve">
+    <value>The Azure Blob store was too busy to serve a {0} of the container on any attempt: {1} {2}. {3} The next pass asks again.</value>
+  </data>
 </root>

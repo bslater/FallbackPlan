@@ -658,29 +658,38 @@ public sealed class AzureBlobObjectStore : IPrefixedObjectStore
     /// The fault a refusal is: a store that stayed busy through every
     /// attempt, told apart from a refusal of the request itself
     /// (FR-QUOTA-001; ADR-0012 Amendment 5). The API has no answer of its own
-    /// for a container that is full or over a quota.
+    /// for a container that is full or over a quota. A request that names no
+    /// blob, a listing, is said of the container, and is never refused as
+    /// archived: the archive tier is a blob's.
     /// </summary>
     private static async ValueTask<IOException> RefusedAsync(
         HttpResponseMessage response, string operation, ObjectKey? key, CancellationToken cancellationToken)
     {
         var (code, message) = await ErrorOfAsync(response, cancellationToken).ConfigureAwait(false);
-        var subject = key?.Value ?? "(the container)";
+        var subject = key?.Value;
         var answered = ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture);
         var word = code ?? response.StatusCode.ToString();
         var said = message ?? string.Empty;
 
         // The archive tier answers a read with this until the blob is
         // rehydrated; it is no fault of the credential that signed it.
-        if (code == "BlobArchived")
+        if (code == "BlobArchived" && subject is not null)
         {
             return new StoreObjectArchivedException(
                 Strings.FormatAzureBlobObjectStore_Archived(operation, subject, answered, word, said));
         }
 
         // A transient answer reaches here only once the attempts have run out.
-        return IsTransient(response.StatusCode)
-            ? new StoreBusyException(Strings.FormatAzureBlobObjectStore_Busy(operation, subject, answered, word, said))
-            : new IOException(Strings.FormatAzureBlobObjectStore_Refused(operation, subject, answered, word, said));
+        if (IsTransient(response.StatusCode))
+        {
+            return new StoreBusyException(subject is null
+                ? Strings.FormatAzureBlobObjectStore_ContainerBusy(operation, answered, word, said)
+                : Strings.FormatAzureBlobObjectStore_Busy(operation, subject, answered, word, said));
+        }
+
+        return new IOException(subject is null
+            ? Strings.FormatAzureBlobObjectStore_ContainerRefused(operation, answered, word, said)
+            : Strings.FormatAzureBlobObjectStore_Refused(operation, subject, answered, word, said));
     }
 
     /// <summary>

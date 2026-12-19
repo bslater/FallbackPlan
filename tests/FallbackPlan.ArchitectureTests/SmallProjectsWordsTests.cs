@@ -35,13 +35,10 @@ public sealed class SmallProjectsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Api/LocalServiceClient.cs"] = 1,
         ["Api/RestorePlanFile.cs"] = 2,
         ["Api/ServiceInterfaces.cs"] = 1,
         ["Diagnostics/FallbackPlanLoggerProvider.cs"] = 2,
         ["Diagnostics/LoggingOptions.cs"] = 1,
-        ["Storage.AzureBlob/AzureBlobObjectStore.cs"] = 1,
-        ["Storage.S3/S3ObjectStore.cs"] = 1,
     };
 
     private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)

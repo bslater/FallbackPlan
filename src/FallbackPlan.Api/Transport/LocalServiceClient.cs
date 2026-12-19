@@ -300,11 +300,22 @@ public sealed class LocalServiceClient : IFallbackPlanClient
     private const int WindowsConnectTimeoutMilliseconds = 2_000;
 
     /// <summary>
-    /// The owner of a connected pipe that cannot be the service, or null where
-    /// it may be (ADR-0222).
+    /// Why a pipe was not taken for the service: whose it is, or that its
+    /// access list names no owner (ADR-0222).
+    /// </summary>
+    /// <param name="address">The pipe's address.</param>
+    /// <param name="owner">The owner's security identifier; null where none is named.</param>
+    /// <returns>The refusal's words.</returns>
+    internal static string NotTheService(string address, string? owner) => owner is null
+        ? Strings.FormatLocalServiceClient_NotTheServiceNoOwner(address)
+        : Strings.FormatLocalServiceClient_NotTheService(address, owner);
+
+    /// <summary>
+    /// Why a connected pipe cannot be the service, or null where it may be
+    /// (ADR-0222).
     /// </summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static string? OwnerUnlessTheService(NamedPipeClientStream pipe)
+    private static string? RefusalUnlessTheService(NamedPipeClientStream pipe, string address)
     {
         var owner = pipe.GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier))
             as System.Security.Principal.SecurityIdentifier;
@@ -314,7 +325,7 @@ public sealed class LocalServiceClient : IFallbackPlanClient
             return null;
         }
 
-        return owner?.Value ?? "no one";
+        return NotTheService(address, owner?.Value);
     }
 
     private static async ValueTask<Stream> OpenAsync(string address, CancellationToken cancellationToken)
@@ -343,10 +354,10 @@ public sealed class LocalServiceClient : IFallbackPlanClient
                 throw new ServiceConnectionException(Strings.FormatLocalServiceClient_NoServiceListening(address), exception);
             }
 
-            if (OwnerUnlessTheService(pipe) is { } owner)
+            if (RefusalUnlessTheService(pipe, address) is { } refusal)
             {
                 await pipe.DisposeAsync().ConfigureAwait(false);
-                throw new ServiceConnectionException(Strings.FormatLocalServiceClient_NotTheService(address, owner));
+                throw new ServiceConnectionException(refusal);
             }
 
             return pipe;

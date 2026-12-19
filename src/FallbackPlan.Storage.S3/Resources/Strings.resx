@@ -106,4 +106,16 @@
   <data name="S3ObjectStore_OutOfKeyOrder" xml:space="preserve">
     <value>The bucket '{0}' at {1} listed '{2}' after '{3}', out of the key order every listing must keep, so no listing of it can be read in step with another store's or resumed where it stopped. Use a store that lists its objects in key order for this destination.</value>
   </data>
+  <data name="S3ObjectStore_BucketRefused" xml:space="preserve">
+    <value>The S3-compatible store refused a {0} of the bucket: {1} {2}. {3}</value>
+  </data>
+  <data name="S3ObjectStore_BucketBusy" xml:space="preserve">
+    <value>The S3-compatible store was too busy to serve a {0} of the bucket on any attempt: {1} {2}. {3} The next pass asks again.</value>
+  </data>
+  <data name="S3ObjectStore_BucketFull" xml:space="preserve">
+    <value>The S3-compatible store has no room: it answered a {0} of the bucket with {1} {2}. {3} Once room is made there, the next pass goes on from where this one stopped.</value>
+  </data>
+  <data name="S3ObjectStore_BucketQuotaExceeded" xml:space="preserve">
+    <value>The S3-compatible store's quota is crossed: it answered a {0} of the bucket with {1} {2}. {3} Raise the quota, or keep less at this destination.</value>
+  </data>
 </root>
