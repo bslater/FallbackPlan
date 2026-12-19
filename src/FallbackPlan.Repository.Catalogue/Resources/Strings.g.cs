@@ -62,4 +62,81 @@ internal static class Strings
     /// </summary>
     internal static string FormatCatalogue_DeletedWinner(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, Catalogue_DeletedWinner, arg0, arg1);
+
+    /// <summary>
+    /// Object {0} is referenced by the target but no scanned blob carries it (specification 01 §5).
+    /// </summary>
+    private static string ForensicRebuilder_ObjectMissing => Get(nameof(ForensicRebuilder_ObjectMissing));
+
+    /// <summary>
+    /// Object {0} is referenced by the target but no scanned blob carries it (specification 01 §5).
+    /// </summary>
+    internal static string FormatForensicRebuilder_ObjectMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_ObjectMissing, arg0);
+
+    /// <summary>
+    /// Blob object '{0}': {1}
+    /// </summary>
+    private static string ForensicRebuilder_BlobUnreadable => Get(nameof(ForensicRebuilder_BlobUnreadable));
+
+    /// <summary>
+    /// Blob object '{0}': {1}
+    /// </summary>
+    internal static string FormatForensicRebuilder_BlobUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_BlobUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// Snapshot object '{0}' failed authentication.
+    /// </summary>
+    private static string ForensicRebuilder_SnapshotNotAuthenticated => Get(nameof(ForensicRebuilder_SnapshotNotAuthenticated));
+
+    /// <summary>
+    /// Snapshot object '{0}' failed authentication.
+    /// </summary>
+    internal static string FormatForensicRebuilder_SnapshotNotAuthenticated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_SnapshotNotAuthenticated, arg0);
+
+    /// <summary>
+    /// Snapshot object '{0}': {1}
+    /// </summary>
+    private static string ForensicRebuilder_SnapshotUnreadable => Get(nameof(ForensicRebuilder_SnapshotUnreadable));
+
+    /// <summary>
+    /// Snapshot object '{0}': {1}
+    /// </summary>
+    internal static string FormatForensicRebuilder_SnapshotUnreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_SnapshotUnreadable, arg0, arg1);
+
+    /// <summary>
+    /// The tree manifest {0} is not present in any metadata blob.
+    /// </summary>
+    private static string ForensicRebuilder_TreeMissing => Get(nameof(ForensicRebuilder_TreeMissing));
+
+    /// <summary>
+    /// The tree manifest {0} is not present in any metadata blob.
+    /// </summary>
+    internal static string FormatForensicRebuilder_TreeMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_TreeMissing, arg0);
+
+    /// <summary>
+    /// File version {0} is not present in any metadata blob.
+    /// </summary>
+    private static string ForensicRebuilder_VersionMissing => Get(nameof(ForensicRebuilder_VersionMissing));
+
+    /// <summary>
+    /// File version {0} is not present in any metadata blob.
+    /// </summary>
+    internal static string FormatForensicRebuilder_VersionMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_VersionMissing, arg0);
+
+    /// <summary>
+    /// File version {0}: {1}
+    /// </summary>
+    private static string ForensicRebuilder_VersionUnread => Get(nameof(ForensicRebuilder_VersionUnread));
+
+    /// <summary>
+    /// File version {0}: {1}
+    /// </summary>
+    internal static string FormatForensicRebuilder_VersionUnread(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ForensicRebuilder_VersionUnread, arg0, arg1);
 }

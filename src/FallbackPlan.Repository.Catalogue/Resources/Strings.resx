@@ -76,4 +76,25 @@
   <data name="Catalogue_DeletedWinner" xml:space="preserve">
     <value>The winning index entry for object {0} names deleted blob {1}; treated as superseded (specification 07 §3 rule 3).</value>
   </data>
+  <data name="ForensicRebuilder_ObjectMissing" xml:space="preserve">
+    <value>Object {0} is referenced by the target but no scanned blob carries it (specification 01 §5).</value>
+  </data>
+  <data name="ForensicRebuilder_BlobUnreadable" xml:space="preserve">
+    <value>Blob object '{0}': {1}</value>
+  </data>
+  <data name="ForensicRebuilder_SnapshotNotAuthenticated" xml:space="preserve">
+    <value>Snapshot object '{0}' failed authentication.</value>
+  </data>
+  <data name="ForensicRebuilder_SnapshotUnreadable" xml:space="preserve">
+    <value>Snapshot object '{0}': {1}</value>
+  </data>
+  <data name="ForensicRebuilder_TreeMissing" xml:space="preserve">
+    <value>The tree manifest {0} is not present in any metadata blob.</value>
+  </data>
+  <data name="ForensicRebuilder_VersionMissing" xml:space="preserve">
+    <value>File version {0} is not present in any metadata blob.</value>
+  </data>
+  <data name="ForensicRebuilder_VersionUnread" xml:space="preserve">
+    <value>File version {0}: {1}</value>
+  </data>
 </root>

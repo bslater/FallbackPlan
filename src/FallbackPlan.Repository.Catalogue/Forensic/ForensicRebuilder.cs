@@ -409,7 +409,7 @@ public sealed class ForensicRebuilder : IDisposable
         {
             var finding = new DamageFinding(
                 DamageKind.MissingBlob,
-                $"Object {missing} is referenced by the target but no scanned blob carries it (specification 01 §5).");
+                Strings.FormatForensicRebuilder_ObjectMissing(missing));
             findings.Add(finding);
             target.RecordFinding(finding, missing);
         }
@@ -553,7 +553,7 @@ public sealed class ForensicRebuilder : IDisposable
         {
             // A damaged container is a finding, scoped to the blob — the
             // scan continues; corruption is local (04 §7).
-            var finding = new DamageFinding(DamageKind.CorruptRecord, $"Blob object '{entry.Key}': {damage!.Message}");
+            var finding = new DamageFinding(DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_BlobUnreadable(entry.Key, damage!.Message));
             findings.Add(finding);
             target.RecordFinding(finding);
             return 0;
@@ -669,7 +669,7 @@ public sealed class ForensicRebuilder : IDisposable
                     if (!StandaloneRecordCipher.TryOpen(record, _repositoryId, metadataKey, out var plaintext))
                     {
                         var finding = new DamageFinding(
-                            DamageKind.CorruptRecord, $"Snapshot object '{entry.Key}' failed authentication.");
+                            DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotNotAuthenticated(entry.Key));
                         findings.Add(finding);
                         catalogue.RecordFinding(finding);
                         continue;
@@ -685,7 +685,7 @@ public sealed class ForensicRebuilder : IDisposable
             catch (FormatException exception)
             {
                 var finding = new DamageFinding(
-                    DamageKind.CorruptRecord, $"Snapshot object '{entry.Key}': {exception.Message}");
+                    DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotUnreadable(entry.Key, exception.Message));
                 findings.Add(finding);
                 catalogue.RecordFinding(finding);
                 continue;
@@ -848,7 +848,7 @@ public sealed class ForensicRebuilder : IDisposable
             if (plaintext is null)
             {
                 var finding = new DamageFinding(
-                    DamageKind.MissingIndexObject, $"The tree manifest {current} is not present in any metadata blob.");
+                    DamageKind.MissingIndexObject, Strings.FormatForensicRebuilder_TreeMissing(current));
                 findings.Add(finding);
                 catalogue.RecordFinding(finding, current);
                 break;
@@ -1022,7 +1022,7 @@ public sealed class ForensicRebuilder : IDisposable
         if (manifestBytes is null)
         {
             var finding = new DamageFinding(
-                DamageKind.MissingIndexObject, $"File version {versionId} is not present in any metadata blob.");
+                DamageKind.MissingIndexObject, Strings.FormatForensicRebuilder_VersionMissing(versionId));
             findings.Add(finding);
             catalogue.RecordFinding(finding, versionId);
             return;
@@ -1083,13 +1083,13 @@ public sealed class ForensicRebuilder : IDisposable
         }
         catch (ReferenceRunMissingException lost)
         {
-            var finding = new DamageFinding(DamageKind.MissingIndexObject, $"File version {versionId}: {lost.Message}");
+            var finding = new DamageFinding(DamageKind.MissingIndexObject, Strings.FormatForensicRebuilder_VersionUnread(versionId, lost.Message));
             findings.Add(finding);
             catalogue.RecordFinding(finding, lost.RunId);
         }
         catch (ManifestValidationException damaged)
         {
-            var finding = new DamageFinding(DamageKind.CorruptRecord, $"File version {versionId}: {damaged.Message}");
+            var finding = new DamageFinding(DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_VersionUnread(versionId, damaged.Message));
             findings.Add(finding);
             catalogue.RecordFinding(finding, versionId);
         }

@@ -1736,6 +1736,48 @@ Two are reached by nothing while the reader holds a map's keys to ascending orde
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the three files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 10 literals.
+
+  > **Done 2026-12** ([Amendment 54](#amendment-54-2026-12--why-a-forensic-rebuild-reports-damage-is-resources-and-the-repositorys-parts-owe-nothing)): why a forensic rebuild reports damage is resources, the catalogue's schema is set aside by count, and the repository's parts owe nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 54 (2026-12) — why a forensic rebuild reports damage is resources, and the repository's parts owe nothing
+
+**What was found.** The catalogue project holds the repository's parts' last ten worded literals.
+
+- **`ForensicRebuilder` (8):** the damage a forensic rebuild reports. The cases are:
+  - an object the target needs that no scanned blob carries;
+  - a blob that will not open;
+  - a snapshot that fails authentication, or will not read;
+  - a tree, or a file version, in no metadata blob;
+  - a file version whose runs do not read, or are not whole.
+- **`Catalogue` (1):** how the catalogue was opened, which is a log's label. It was held in a variable before it reached the log, so the scanner could not see whose it was.
+- **`CatalogueSchema` (1):** the catalogue's schema, which is SQL the database reads.
+
+**Decision.** Each finding is one whole sentence of the catalogue project's own, with the key, the object and any reason from elsewhere in holes; a reason from elsewhere stays after a colon. A file version whose runs do not read and one whose runs are not whole are the same sentence, with the run's own reason, so they are one resource.
+
+The catalogue's label is made where it is chosen, as a log's label is, so it is the log's. `ArchitectureTests/RepositoryPartsWordsTests` sets the schema aside by its count, as [Amendment 47](#amendment-47-2026-12--a-change-journals-doubt-and-a-disk-tools-value-are-set-aside-and-the-local-file-system-owes-nothing) set a change journal's doubt aside. The repository's parts owe nothing.
+
+**What moved.** The 8 findings became 7 entries in the catalogue's resx, which went from 7 to 14: 2 301 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/EndToEnd/ForensicRebuildTests` reads three cases whole: a blob whose footer is cut short, and two new cases for a snapshot that fails authentication and one that is no record. The blob's offset is whatever the cut bytes hold, so a pattern holds that one.
+  - `Repository.Tests/EndToEnd/ReferenceRunReachTests` named only the objects in three findings, and now reads them whole: an object no blob carries, a run that did not read, and runs that are not whole. A pattern holds the last, whose offsets are the fixture's.
+  - `Repository.Tests/EndToEnd/ForensicResumeTests` now reads whole a tree in no metadata blob.
+  - `Repository.Tests/EndToEnd/ForensicFoundRecordTests` already read whole a file version in no metadata blob.
+
+  Each held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 9 literals once its owed list was emptied. Ten mutants put back a fault each:
+  - one finding said as another, three times;
+  - a reason from elsewhere replaced, three times;
+  - a sentence cut short;
+  - words written back inline;
+  - the schema's count stated short;
+  - the catalogue's label kept outside the log's call.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1798,3 +1840,4 @@ Two are reached by nothing while the reader holds a map's keys to ascending orde
 | 2026-12 | Accepted | Amendment 51: why a blob's reader refuses a record, 10 refusals, moved to the packing project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Packing/BlobReadSentencesTests`, `Repository.Tests/Packing/UnstatedRecordLengthTests` and `Repository.Tests/Packing/PaddedRecordTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 31 in five files |
 | 2026-12 | Accepted | Amendment 52: why a padded record's padding is refused, 5 refusals, moved to the format project's resx as whole resources with their lengths written invariantly, held by `Repository.Tests/Format/PaddingRefusalSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 26 in four files |
 | 2026-12 | Accepted | Amendment 53: why a repository's descriptor is refused, 16 literals, moved to the format project's resx as 12 whole resources with their numbers written invariantly, the format not read as two whole sentences, held by `Repository.Tests/Format/DescriptorRefusalSentencesTests` and `Repository.Tests/Format/RepositoryDescriptorCodecTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 10 in three files |
+| 2026-12 | Accepted | Amendment 54: why a forensic rebuild reports damage, 8 findings, moved to the catalogue's resx as 7 whole resources, held by `Repository.Tests/EndToEnd/ForensicRebuildTests`, `Repository.Tests/EndToEnd/ReferenceRunReachTests` and `Repository.Tests/EndToEnd/ForensicResumeTests`; the catalogue's log label made where it is chosen, and `Repository.Catalogue/CatalogueSchema` set aside by count; `ArchitectureTests/RepositoryPartsWordsTests` owes nothing |

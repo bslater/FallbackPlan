@@ -4,7 +4,7 @@ namespace FallbackPlan.ArchitectureTests;
 
 /// <summary>
 /// What the repository's format, index, packing and catalogue projects say
-/// in words is a resource (NFR-UX-002, ADR-0031 Amendment 48).
+/// in words is a resource (NFR-UX-002, ADR-0031 Amendments 48 and 54).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +20,12 @@ namespace FallbackPlan.ArchitectureTests;
 /// file that holds none leaves the list. A logger message's template is the
 /// log's, as a log call's arguments are.
 /// </para>
+/// <para>
+/// The catalogue's schema is SQL, which the database reads and no person is
+/// shown, so its file is set aside. It is named with the count it holds, as
+/// <see cref="FilesystemLocalWordsTests"/> names a change journal's, so a
+/// literal added there is decided rather than passed over.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class RepositoryPartsWordsTests
@@ -34,9 +40,11 @@ public sealed class RepositoryPartsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Catalogue.cs"] = 1,
-        ["CatalogueSchema.cs"] = 1,
-        ["ForensicRebuilder.cs"] = 8,
+    };
+
+    private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
+    {
+        ["CatalogueSchema.cs"] = (1, "the catalogue's schema, SQL the database reads"),
     };
 
     [TestMethod]
@@ -76,6 +84,20 @@ public sealed class RepositoryPartsWordsTests
                 continue;
             }
 
+            if (SetAside.TryGetValue(name, out var aside))
+            {
+                if (lines.Count != aside.Count)
+                {
+                    findings.Add(
+                        $"{name} holds {lines.Count} worded literal(s) where {aside.Count} are set aside as {aside.Why}: "
+                        + (lines.Count > aside.Count
+                            ? "move the ones added to its project's Resources/Strings.resx, or set them aside by count"
+                            : $"set aside {lines.Count} now that the others are gone"));
+                }
+
+                continue;
+            }
+
             worded.AddRange(lines.Select(line => $"{relative}:{line}"));
         }
 
@@ -85,7 +107,7 @@ public sealed class RepositoryPartsWordsTests
         Assert.IsGreaterThan(500, literals, "the scan read too few of the repository's parts' literals to say anything");
 
         findings.AddRange(
-            Owed.Keys
+            Owed.Keys.Concat(SetAside.Keys)
                 .Where(name => !files.Contains(name, StringComparer.Ordinal))
                 .Select(name => $"{name} is named but is not one of the repository's parts' files"));
         if (worded.Count > 0)
