@@ -156,4 +156,135 @@ internal static class Strings
     /// </summary>
     internal static string FormatCompactionPolicy_MetadataLeftWhole(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CompactionPolicy_MetadataLeftWhole, arg0);
+
+    /// <summary>
+    /// the store does not promise that a listing reflects what it holds (listing consistency: eventual), and every condemnation in this pass rests on an object's absence from one
+    /// </summary>
+    internal static string CollectionPlanner_ListingEventual => Get(nameof(CollectionPlanner_ListingEventual));
+
+    /// <summary>
+    /// the store does not promise that a listing reflects what it holds (listing consistency: unstated), and every condemnation in this pass rests on an object's absence from one
+    /// </summary>
+    internal static string CollectionPlanner_ListingUnstated => Get(nameof(CollectionPlanner_ListingUnstated));
+
+    /// <summary>
+    /// snapshot object would not decode: {0}
+    /// </summary>
+    private static string CollectionPlanner_SnapshotUndecodable => Get(nameof(CollectionPlanner_SnapshotUndecodable));
+
+    /// <summary>
+    /// snapshot object would not decode: {0}
+    /// </summary>
+    internal static string FormatCollectionPlanner_SnapshotUndecodable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_SnapshotUndecodable, arg0);
+
+    /// <summary>
+    /// protected closure would not walk: {0}
+    /// </summary>
+    private static string CollectionPlanner_ClosureUnwalkable => Get(nameof(CollectionPlanner_ClosureUnwalkable));
+
+    /// <summary>
+    /// protected closure would not walk: {0}
+    /// </summary>
+    internal static string FormatCollectionPlanner_ClosureUnwalkable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_ClosureUnwalkable, arg0);
+
+    /// <summary>
+    /// blob would not open: {0} — {1}
+    /// </summary>
+    private static string CollectionPlanner_BlobUnopened => Get(nameof(CollectionPlanner_BlobUnopened));
+
+    /// <summary>
+    /// blob would not open: {0} — {1}
+    /// </summary>
+    internal static string FormatCollectionPlanner_BlobUnopened(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_BlobUnopened, arg0, arg1);
+
+    /// <summary>
+    /// protected: {0} snapshot(s)
+    /// </summary>
+    private static string CollectionPlanner_Protected => Get(nameof(CollectionPlanner_Protected));
+
+    /// <summary>
+    /// protected: {0} snapshot(s)
+    /// </summary>
+    internal static string FormatCollectionPlanner_Protected(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_Protected, arg0);
+
+    /// <summary>
+    /// keep {0}… — {1}
+    /// </summary>
+    private static string CollectionPlanner_Keep => Get(nameof(CollectionPlanner_Keep));
+
+    /// <summary>
+    /// keep {0}… — {1}
+    /// </summary>
+    internal static string FormatCollectionPlanner_Keep(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_Keep, arg0, arg1);
+
+    /// <summary>
+    /// held {0}… — awaiting {1}
+    /// </summary>
+    private static string CollectionPlanner_HeldAwaiting => Get(nameof(CollectionPlanner_HeldAwaiting));
+
+    /// <summary>
+    /// held {0}… — awaiting {1}
+    /// </summary>
+    internal static string FormatCollectionPlanner_HeldAwaiting(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_HeldAwaiting, arg0, arg1);
+
+    /// <summary>
+    /// held {0}… — awaiting {1} (deferral bound exceeded — needs action)
+    /// </summary>
+    private static string CollectionPlanner_HeldPastDeferral => Get(nameof(CollectionPlanner_HeldPastDeferral));
+
+    /// <summary>
+    /// held {0}… — awaiting {1} (deferral bound exceeded — needs action)
+    /// </summary>
+    internal static string FormatCollectionPlanner_HeldPastDeferral(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_HeldPastDeferral, arg0, arg1);
+
+    /// <summary>
+    /// held {0}… — deletion requested, awaiting {1} to converge
+    /// </summary>
+    private static string CollectionPlanner_HeldForDeletion => Get(nameof(CollectionPlanner_HeldForDeletion));
+
+    /// <summary>
+    /// held {0}… — deletion requested, awaiting {1} to converge
+    /// </summary>
+    internal static string FormatCollectionPlanner_HeldForDeletion(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_HeldForDeletion, arg0, arg1);
+
+    /// <summary>
+    /// would delete: {0} snapshot object(s), {1} blob(s)
+    /// </summary>
+    private static string CollectionPlanner_WouldDelete => Get(nameof(CollectionPlanner_WouldDelete));
+
+    /// <summary>
+    /// would delete: {0} snapshot object(s), {1} blob(s)
+    /// </summary>
+    internal static string FormatCollectionPlanner_WouldDelete(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_WouldDelete, arg0, arg1);
+
+    /// <summary>
+    /// kept whole for a live minority: {0} blob(s), {1} dead byte(s) in them
+    /// </summary>
+    private static string CollectionPlanner_KeptWhole => Get(nameof(CollectionPlanner_KeptWhole));
+
+    /// <summary>
+    /// kept whole for a live minority: {0} blob(s), {1} dead byte(s) in them
+    /// </summary>
+    internal static string FormatCollectionPlanner_KeptWhole(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_KeptWhole, arg0, arg1);
+
+    /// <summary>
+    /// NO DELETION — {0}
+    /// </summary>
+    private static string CollectionPlanner_NoDeletion => Get(nameof(CollectionPlanner_NoDeletion));
+
+    /// <summary>
+    /// NO DELETION — {0}
+    /// </summary>
+    internal static string FormatCollectionPlanner_NoDeletion(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CollectionPlanner_NoDeletion, arg0);
 }

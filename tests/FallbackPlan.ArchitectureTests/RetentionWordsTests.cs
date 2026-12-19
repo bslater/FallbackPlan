@@ -26,7 +26,6 @@ public sealed class RetentionWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["CollectionPlanner.cs"] = 11,
         ["RetentionRunner.cs"] = 11,
         ["StagingMark.cs"] = 1,
         ["StagingSweep.cs"] = 8,

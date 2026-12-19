@@ -1846,6 +1846,47 @@ Each line was built from two or three literals joined, with its numbers written 
 **What remains, and why this record stays Partly built.**
 
 - **The retention project's other words**, in the four files `ArchitectureTests/RetentionWordsTests` names as owed: 31 literals.
+
+  > **Done for collection's lines 2026-12** ([Amendment 57](#amendment-57-2026-12--what-a-retention-pass-says-of-collection-and-why-it-deletes-nothing-is-resources)): 11 of the 31, and 20 remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 57 (2026-12) — what a retention pass says of collection, and why it deletes nothing, is resources
+
+**What was found.** `Retention/CollectionPlanner` wrote 11 of the 31 literals [Amendment 56](#amendment-56-2026-12--what-a-retention-pass-says-of-compaction-is-resources) left owed. They are the lines of a retention pass's report on collection, and the vetoes that make a pass delete nothing, which the report and the log both carry:
+
+- **The report:**
+  - how many snapshots are protected, and each one kept by which rules;
+  - each one held: awaiting which destinations, past its deferral bound, or a requested deletion awaiting its copies;
+  - what the pass would delete, and what it keeps whole for a live minority;
+  - each veto.
+- **The vetoes:** a store that does not promise its listings are current, a snapshot object that would not decode, a protected closure that would not walk, and a blob that would not open.
+
+The listing veto put "eventual" or "unstated" into a sentence. A hold past its bound was the ordinary hold with a clause after it. The line that opens a veto is not among the 11, because its lead-in is in capitals and the words test reads a word only where it holds a lower-case vowel. It moved with the rest.
+
+**Decision.** Each line and each veto is one whole sentence of the project's own, with names, counts and reasons in holes, and its numbers written invariantly. The listing veto is two sentences, one for each promise. A hold past its bound is a sentence of its own. The vetoes are built by a pure function of `Retention/CollectionPlanner`'s own, which the plan calls, so a test reads them without a damaged repository. A sub-line's indent stays in the code, as [Amendment 56](#amendment-56-2026-12--what-a-retention-pass-says-of-compaction-is-resources) decided. `Retention/CollectionPlanner` owes nothing.
+
+**What moved.** The 11 literals and the veto's line became 13 entries in the retention project's resx, which went from 15 to 28: 2 324 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each line is read whole.** `Retention.Tests/CollectionLineSentencesTests` reads the report's lines whole and in order, and again under three cultures. It reads each veto whole, both listing promises among them. It passed against the old words once the vetoes had been drawn out into their function.
+- **When a veto stands is held where it was.** `Retention.Tests/EventualListingTests` and `Retention.Tests/RetentionCycleTests` still drive passes whose vetoes stand.
+
+  The red was `ArchitectureTests/RetentionWordsTests` naming the planner's 11 literals. Twelve mutants put back a fault each:
+  - a veto said as another, or left out (twice);
+  - a reason or a word lost (twice);
+  - a hold said as an ordinary one (twice);
+  - a sub-line not indented;
+  - the dead bytes written in the process's culture;
+  - two counts swapped;
+  - a keep's reasons not parted by commas;
+  - a snapshot named by too few characters;
+  - the veto's line written back inline.
+
+  Each failed a test but the last, which is equivalent: the words test does not read the line's capitals, and the line reads as it did.
+
+**What remains, and why this record stays Partly built.**
+
+- **The retention project's other words**, in the three files `ArchitectureTests/RetentionWordsTests` names as owed: 20 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1911,3 +1952,4 @@ Each line was built from two or three literals joined, with its numbers written 
 | 2026-12 | Accepted | Amendment 54: why a forensic rebuild reports damage, 8 findings, moved to the catalogue's resx as 7 whole resources, held by `Repository.Tests/EndToEnd/ForensicRebuildTests`, `Repository.Tests/EndToEnd/ReferenceRunReachTests` and `Repository.Tests/EndToEnd/ForensicResumeTests`; the catalogue's log label made where it is chosen, and `Repository.Catalogue/CatalogueSchema` set aside by count; `ArchitectureTests/RepositoryPartsWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 55: `ArchitectureTests/RetentionWordsTests` counts the retention project's words, 42 owed in five files; why a dry run keeps a backup, 5 literals, moved to the retention project's resx as whole resources, held by `Retention.Tests/ImplausibleCaptureTimeTests`, `Retention.Tests/SnapshotDeletionPlanTests` and `Retention.Tests/DeletedFileHistoryTests` |
 | 2026-12 | Accepted | Amendment 56: what a retention pass says of compaction, 11 literals in `Retention/CompactionPolicy`, moved to the retention project's resx as 5 whole resources with invariant numbers, held by `Retention.Tests/CompactionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 31 in four files |
+| 2026-12 | Accepted | Amendment 57: what a retention pass says of collection, and the vetoes that make it delete nothing, 11 literals in `Retention/CollectionPlanner`, moved to the retention project's resx as 13 whole resources, held by `Retention.Tests/CollectionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 20 in three files |
