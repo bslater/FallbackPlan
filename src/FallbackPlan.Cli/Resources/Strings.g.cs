@@ -4121,4 +4121,158 @@ internal static class Strings
     /// </summary>
     internal static string FormatDirectRestorePartsReport_Begun(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Begun, arg0);
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3}
+    /// </summary>
+    private static string RestoreReceiptReport_Head => Get(nameof(RestoreReceiptReport_Head));
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Head(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Head, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3} of {4}
+    /// </summary>
+    private static string RestoreReceiptReport_HeadOfSet => Get(nameof(RestoreReceiptReport_HeadOfSet));
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3} of {4}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_HeadOfSet(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_HeadOfSet, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} restored
+    /// </summary>
+    private static string RestoreReceiptReport_Restored => Get(nameof(RestoreReceiptReport_Restored));
+
+    /// <summary>
+    /// {0} restored
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Restored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Restored, arg0);
+
+    /// <summary>
+    /// {0} restored ({1})
+    /// </summary>
+    private static string RestoreReceiptReport_RestoredAmong => Get(nameof(RestoreReceiptReport_RestoredAmong));
+
+    /// <summary>
+    /// {0} restored ({1})
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_RestoredAmong(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_RestoredAmong, arg0, arg1);
+
+    /// <summary>
+    /// {0} found in place
+    /// </summary>
+    private static string RestoreReceiptReport_FoundInPlace => Get(nameof(RestoreReceiptReport_FoundInPlace));
+
+    /// <summary>
+    /// {0} found in place
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_FoundInPlace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_FoundInPlace, arg0);
+
+    /// <summary>
+    /// {0} resumed within
+    /// </summary>
+    private static string RestoreReceiptReport_ResumedWithin => Get(nameof(RestoreReceiptReport_ResumedWithin));
+
+    /// <summary>
+    /// {0} resumed within
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ResumedWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ResumedWithin, arg0);
+
+    /// <summary>
+    /// {0} skipped
+    /// </summary>
+    private static string RestoreReceiptReport_Skipped => Get(nameof(RestoreReceiptReport_Skipped));
+
+    /// <summary>
+    /// {0} skipped
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Skipped(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Skipped, arg0);
+
+    /// <summary>
+    /// {0} failed
+    /// </summary>
+    private static string RestoreReceiptReport_Failed => Get(nameof(RestoreReceiptReport_Failed));
+
+    /// <summary>
+    /// {0} failed
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Failed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Failed, arg0);
+
+    /// <summary>
+    /// {0} degraded
+    /// </summary>
+    private static string RestoreReceiptReport_Degraded => Get(nameof(RestoreReceiptReport_Degraded));
+
+    /// <summary>
+    /// {0} degraded
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Degraded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Degraded, arg0);
+
+    /// <summary>
+    /// {0} restored as the version backed up before
+    /// </summary>
+    private static string RestoreReceiptReport_EarlierVersions => Get(nameof(RestoreReceiptReport_EarlierVersions));
+
+    /// <summary>
+    /// {0} restored as the version backed up before
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_EarlierVersions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_EarlierVersions, arg0);
+
+    /// <summary>
+    /// read {0} byte(s)
+    /// </summary>
+    private static string RestoreReceiptReport_Read => Get(nameof(RestoreReceiptReport_Read));
+
+    /// <summary>
+    /// read {0} byte(s)
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Read(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Read, arg0);
+
+    /// <summary>
+    /// {0} of them from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadOfThemFrom => Get(nameof(RestoreReceiptReport_ReadOfThemFrom));
+
+    /// <summary>
+    /// {0} of them from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadOfThemFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadOfThemFrom, arg0, arg1);
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadFrom => Get(nameof(RestoreReceiptReport_ReadFrom));
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadFrom, arg0, arg1);
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadBlobsFrom => Get(nameof(RestoreReceiptReport_ReadBlobsFrom));
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadBlobsFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadBlobsFrom, arg0, arg1);
 }

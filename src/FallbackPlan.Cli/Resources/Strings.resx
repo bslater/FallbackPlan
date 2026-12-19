@@ -1417,4 +1417,46 @@
   <data name="DirectRestorePartsReport_Begun" xml:space="preserve">
     <value>begun {0} UTC</value>
   </data>
+  <data name="RestoreReceiptReport_Head" xml:space="preserve">
+    <value>{0}  {1}  ended {2}  snapshot {3}</value>
+  </data>
+  <data name="RestoreReceiptReport_HeadOfSet" xml:space="preserve">
+    <value>{0}  {1}  ended {2}  snapshot {3} of {4}</value>
+  </data>
+  <data name="RestoreReceiptReport_Restored" xml:space="preserve">
+    <value>{0} restored</value>
+  </data>
+  <data name="RestoreReceiptReport_RestoredAmong" xml:space="preserve">
+    <value>{0} restored ({1})</value>
+  </data>
+  <data name="RestoreReceiptReport_FoundInPlace" xml:space="preserve">
+    <value>{0} found in place</value>
+  </data>
+  <data name="RestoreReceiptReport_ResumedWithin" xml:space="preserve">
+    <value>{0} resumed within</value>
+  </data>
+  <data name="RestoreReceiptReport_Skipped" xml:space="preserve">
+    <value>{0} skipped</value>
+  </data>
+  <data name="RestoreReceiptReport_Failed" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="RestoreReceiptReport_Degraded" xml:space="preserve">
+    <value>{0} degraded</value>
+  </data>
+  <data name="RestoreReceiptReport_EarlierVersions" xml:space="preserve">
+    <value>{0} restored as the version backed up before</value>
+  </data>
+  <data name="RestoreReceiptReport_Read" xml:space="preserve">
+    <value>read {0} byte(s)</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadOfThemFrom" xml:space="preserve">
+    <value>{0} of them from {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadFrom" xml:space="preserve">
+    <value>{0} from {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadBlobsFrom" xml:space="preserve">
+    <value>{0} blob(s) from {1}</value>
+  </data>
 </root>
