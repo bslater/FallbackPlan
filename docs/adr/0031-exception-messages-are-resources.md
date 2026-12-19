@@ -2786,6 +2786,51 @@ Each line said a value, or none, or the default, by a condition inside the line.
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 116 literals.
+
+  > **Done for a job's report 2026-12** ([Amendment 86](#amendment-86-2026-12--what-a-jobs-report-its-changes-and-its-failures-say-is-resources)): what a job's report, its changes and its failures say is resources, 11 of the 116, and 105 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 86 (2026-12) — what a job's report, its changes and its failures say is resources
+
+**What was found.** Of the 116 literals [Amendment 85](#amendment-85-2026-12--what-a-diagnostics-export-says-the-status-matrixs-background-lines-and-a-dropped-log-pages-warning-are-resources) left owed, 57 are in `Cli/CliApplication`. Eleven of them are what `jobs` says of one run:
+
+- **The run's report.** Its state, when it started and how long it took, its files, bytes, what it backed up and stored, the snapshot it committed and its detail. A row from before the per-run record says that only its detail survives.
+- **Its changes.** What changed since the run before it, by bucket, each with a sample and a line owning up to the rest. The set's first backup says everything is new.
+- **Its failures.** How many there were, with a sample.
+
+Several lines chose a clause by a condition inside them: a count of files, bytes or files stored, with or without the plan beside it; a snapshot committed or none; a baseline or the set's first backup. A bucket's line was its count and its name, put together in the code.
+
+**Decision.** Each line becomes a resource, with the counts, the state, the times and the snapshot as placeholders. Each choice of clause becomes a sentence of its own, by [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules, and each bucket's line is a sentence of its own. A count fills its hole in the invariant culture, and the start and the length of a run are formatted in the code before they fill theirs.
+
+**What moved.** Eleven literals became 21 entries in the command line's resx. The resx went from 340 to 361: 2 651 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 46 in `Cli/CliApplication` where it owed 57: 105 literals in five files in all.
+
+- **Each line is read whole.** `Hosts.Tests/JobsVerbServiceTests` reads each of these as a whole line, where it read parts:
+  - a committed run's report, with its plan, including when it started and how long it took;
+  - a run's changes, by bucket, with the line owning up to the rest;
+  - its failures;
+  - the set's first backup.
+
+  Each passed against the old words. A run without a plan, a run that committed no snapshot and a row from before the per-run record are read only by the words test. The words test's red was the 11 literals counted where none should be.
+
+  Fourteen mutants put back a fault each:
+  - a run with a baseline said to be the set's first;
+  - the unchanged files counted as none;
+  - new files said to be changed;
+  - the rest of a bucket counted as the whole;
+  - the failures with their words changed;
+  - the state named by the detail;
+  - the start said without its seconds;
+  - a run's planned files, planned bytes or planned files stored left unsaid;
+  - the failed files counted as the unchanged;
+  - the bytes stored counted as the bytes read;
+  - a committed snapshot said to be none;
+  - a report line written back inline.
+
+  Each failed a test. The last, as first written, wrote back the line naming a run's detail, and it survived: that line holds one word, and the reading counts no literal of one word. Rewritten to write back the line for a row from before the per-run record, it failed the words test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 105 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2879,3 +2924,4 @@ Each line said a value, or none, or the default, by a condition inside the line.
 | 2026-12 | Accepted | Amendment 83: what a pairing, a claim, a discovery and an adoption say is resources, and a refusal is quoted as it came, held by `Hosts.Tests/PairingCeremonyProcessTests`, `Hosts.Tests/PeerClaimTests`, `Hosts.Tests/DestinationAdoptionTests` and `Hosts.Tests/AgentHostWordsTests`; 2 594 messages; `ArchitectureTests/CliWordsTests` owes 89 in `Cli/CliApplication`, 148 in all |
 | 2026-12 | Accepted | Amendment 84: what the settings show is resources, and a daily drill is said as one day, held by `Hosts.Tests/ClientModeTests`; 2 619 messages; `ArchitectureTests/CliWordsTests` owes 70 in `Cli/CliApplication`, 129 in all |
 | 2026-12 | Accepted | Amendment 85: what a diagnostics export says, the status matrix's background lines and a dropped log page's warning are resources, held by `Hosts.Tests/DiagnosticBundleTests`, `Hosts.Tests/ClientModeTests` and `Cli.Tests/LogsVerbTests`; 2 630 messages; `ArchitectureTests/CliWordsTests` owes 57 in `Cli/CliApplication`, 116 in all |
+| 2026-12 | Accepted | Amendment 86: what a job's report, its changes and its failures say is resources, held by `Hosts.Tests/JobsVerbServiceTests`; 2 651 messages; `ArchitectureTests/CliWordsTests` owes 46 in `Cli/CliApplication`, 105 in all |

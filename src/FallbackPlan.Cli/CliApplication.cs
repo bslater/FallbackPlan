@@ -1338,19 +1338,22 @@ public static class CliApplication
                     {
                         var changes = await AskUnlockedAsync<JobChangesResult>(
                             PassphraseAsk.RunChanges, source => new JobChangesCommand(jobId!, Source: source)).ConfigureAwait(false);
-                        output.WriteLine(changes.BaselineSnapshotId is null
-                            ? "the set's first backup — everything is new"
-                            : string.Create(CultureInfo.InvariantCulture,
-                                $"vs {changes.BaselineSnapshotId}: {changes.Unchanged} unchanged"));
-                        foreach (var (label, bucket) in new[]
-                            { ("new", changes.New), ("changed", changes.Changed), ("removed", changes.Removed) })
+                        output.WriteLine(changes.BaselineSnapshotId is { } baseline
+                            ? Strings.FormatCliApplication_JobChangesVersus(baseline, OperationGateway.Count(changes.Unchanged))
+                            : Strings.CliApplication_JobChangesFirstBackup);
+                        foreach (var (count, bucket) in new (Func<object?, string>, ChangeBucketDescriptor)[]
+                        {
+                            (Strings.FormatCliApplication_JobChangesNew, changes.New),
+                            (Strings.FormatCliApplication_JobChangesChanged, changes.Changed),
+                            (Strings.FormatCliApplication_JobChangesRemoved, changes.Removed),
+                        })
                         {
                             if (bucket.Count == 0)
                             {
                                 continue;
                             }
 
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{bucket.Count} {label}"));
+                            output.WriteLine(count(OperationGateway.Count(bucket.Count)));
                             foreach (var path in bucket.Sample)
                             {
                                 output.WriteLine($"  {path}");
@@ -1358,8 +1361,7 @@ public static class CliApplication
 
                             if (bucket.Count > bucket.Sample.Count)
                             {
-                                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                    $"  … and {bucket.Count - bucket.Sample.Count} more"));
+                                output.WriteLine(Strings.FormatCliApplication_JobAndMore(OperationGateway.Count(bucket.Count - bucket.Sample.Count)));
                             }
                         }
                     }
@@ -1368,7 +1370,7 @@ public static class CliApplication
                     {
                         var failures = await AskUnlockedAsync<JobFailuresResult>(
                             PassphraseAsk.RunFailures, source => new JobFailuresCommand(jobId!, Source: source)).ConfigureAwait(false);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{failures.Failures} failure(s)"));
+                        output.WriteLine(Strings.FormatCliApplication_JobFailures(OperationGateway.Count(failures.Failures)));
                         foreach (var failure in failures.Sample)
                         {
                             output.WriteLine($"  {failure.Path}");
@@ -1377,8 +1379,7 @@ public static class CliApplication
 
                         if (failures.Failures > failures.Sample.Count)
                         {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"  … and {failures.Failures - failures.Sample.Count} more"));
+                            output.WriteLine(Strings.FormatCliApplication_JobAndMore(OperationGateway.Count(failures.Failures - failures.Sample.Count)));
                         }
                     }
 
@@ -1417,48 +1418,46 @@ public static class CliApplication
                     // printing invented zeroes.
                     var report = new List<string>
                     {
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"state          {row.State}"),
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"started        {DateTimeOffset.FromUnixTimeMilliseconds((long)row.StartedAt):yyyy-MM-dd HH:mm:ss}"),
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"took           {TimeSpan.FromMilliseconds(Math.Max(0, (double)(row.UpdatedAt - row.StartedAt))):hh\\:mm\\:ss}"),
+                        Strings.FormatCliApplication_JobState(row.State),
+                        Strings.FormatCliApplication_JobStarted(DateTimeOffset.FromUnixTimeMilliseconds((long)row.StartedAt)
+                            .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+                        Strings.FormatCliApplication_JobTook(TimeSpan.FromMilliseconds(Math.Max(0, (double)(row.UpdatedAt - row.StartedAt)))
+                            .ToString("hh\\:mm\\:ss", CultureInfo.InvariantCulture)),
                     };
 
                     if (row.FilesDone is not null || row.FilesSeen is not null)
                     {
-                        var planned = row.TotalFiles is { } totalFiles
-                            ? string.Create(CultureInfo.InvariantCulture, $" of {totalFiles} planned")
-                            : string.Empty;
-                        report.Add(string.Create(CultureInfo.InvariantCulture,
-                            $"files          {row.FilesDone ?? 0}{planned} ({row.FilesReused ?? 0} unchanged, {row.FilesFailed ?? 0} failed)"));
-                        report.Add(string.Create(CultureInfo.InvariantCulture,
-                            $"bytes          {row.BytesSeen ?? 0} read, {row.BytesStored ?? 0} newly stored"));
+                        var done = OperationGateway.Count(row.FilesDone ?? 0);
+                        var reused = OperationGateway.Count(row.FilesReused ?? 0);
+                        var failed = OperationGateway.Count(row.FilesFailed ?? 0);
+                        report.Add(row.TotalFiles is { } totalFiles
+                            ? Strings.FormatCliApplication_JobFilesPlanned(done, OperationGateway.Count(totalFiles), reused, failed)
+                            : Strings.FormatCliApplication_JobFiles(done, reused, failed));
+                        report.Add(Strings.FormatCliApplication_JobBytes(
+                            OperationGateway.Count(row.BytesSeen ?? 0), OperationGateway.Count(row.BytesStored ?? 0)));
                         if (row.BytesBackedUp is { } backedUp)
                         {
                             report.Add(row.TotalBytes is { } plannedBytes
-                                ? string.Create(CultureInfo.InvariantCulture,
-                                    $"backed up      {backedUp} of {plannedBytes} planned bytes")
-                                : string.Create(CultureInfo.InvariantCulture, $"backed up      {backedUp} bytes"));
+                                ? Strings.FormatCliApplication_JobBackedUpPlanned(OperationGateway.Count(backedUp), OperationGateway.Count(plannedBytes))
+                                : Strings.FormatCliApplication_JobBackedUp(OperationGateway.Count(backedUp)));
                         }
 
                         if (row.FilesBackedUp is { } stored)
                         {
                             report.Add(row.TotalFiles is { } plannedFiles
-                                ? string.Create(CultureInfo.InvariantCulture,
-                                    $"stored         {stored} of {plannedFiles} planned files")
-                                : string.Create(CultureInfo.InvariantCulture, $"stored         {stored} files"));
+                                ? Strings.FormatCliApplication_JobStoredPlanned(OperationGateway.Count(stored), OperationGateway.Count(plannedFiles))
+                                : Strings.FormatCliApplication_JobStored(OperationGateway.Count(stored)));
                         }
                     }
                     else
                     {
-                        report.Add("record         this run predates the per-run record; only its detail survives");
+                        report.Add(Strings.CliApplication_JobPredatesRecord);
                     }
 
-                    report.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"snapshot       {row.SnapshotId ?? "none committed"}"));
-                    report.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"detail         {row.Detail}"));
+                    report.Add(row.SnapshotId is { } committed
+                        ? Strings.FormatCliApplication_JobSnapshot(committed)
+                        : Strings.CliApplication_JobNoSnapshot);
+                    report.Add(Strings.FormatCliApplication_JobDetail(row.Detail));
                     foreach (var line in report)
                     {
                         output.WriteLine(line);

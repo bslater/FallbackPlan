@@ -1075,4 +1075,67 @@
   <data name="CliApplication_LogRecordsDropped" xml:space="preserve">
     <value>warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.</value>
   </data>
+  <data name="CliApplication_JobChangesFirstBackup" xml:space="preserve">
+    <value>the set's first backup — everything is new</value>
+  </data>
+  <data name="CliApplication_JobChangesVersus" xml:space="preserve">
+    <value>vs {0}: {1} unchanged</value>
+  </data>
+  <data name="CliApplication_JobChangesNew" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="CliApplication_JobChangesChanged" xml:space="preserve">
+    <value>{0} changed</value>
+  </data>
+  <data name="CliApplication_JobChangesRemoved" xml:space="preserve">
+    <value>{0} removed</value>
+  </data>
+  <data name="CliApplication_JobAndMore" xml:space="preserve">
+    <value>  … and {0} more</value>
+  </data>
+  <data name="CliApplication_JobFailures" xml:space="preserve">
+    <value>{0} failure(s)</value>
+  </data>
+  <data name="CliApplication_JobState" xml:space="preserve">
+    <value>state          {0}</value>
+  </data>
+  <data name="CliApplication_JobStarted" xml:space="preserve">
+    <value>started        {0}</value>
+  </data>
+  <data name="CliApplication_JobTook" xml:space="preserve">
+    <value>took           {0}</value>
+  </data>
+  <data name="CliApplication_JobFilesPlanned" xml:space="preserve">
+    <value>files          {0} of {1} planned ({2} unchanged, {3} failed)</value>
+  </data>
+  <data name="CliApplication_JobFiles" xml:space="preserve">
+    <value>files          {0} ({1} unchanged, {2} failed)</value>
+  </data>
+  <data name="CliApplication_JobBytes" xml:space="preserve">
+    <value>bytes          {0} read, {1} newly stored</value>
+  </data>
+  <data name="CliApplication_JobBackedUpPlanned" xml:space="preserve">
+    <value>backed up      {0} of {1} planned bytes</value>
+  </data>
+  <data name="CliApplication_JobBackedUp" xml:space="preserve">
+    <value>backed up      {0} bytes</value>
+  </data>
+  <data name="CliApplication_JobStoredPlanned" xml:space="preserve">
+    <value>stored         {0} of {1} planned files</value>
+  </data>
+  <data name="CliApplication_JobStored" xml:space="preserve">
+    <value>stored         {0} files</value>
+  </data>
+  <data name="CliApplication_JobPredatesRecord" xml:space="preserve">
+    <value>record         this run predates the per-run record; only its detail survives</value>
+  </data>
+  <data name="CliApplication_JobSnapshot" xml:space="preserve">
+    <value>snapshot       {0}</value>
+  </data>
+  <data name="CliApplication_JobNoSnapshot" xml:space="preserve">
+    <value>snapshot       none committed</value>
+  </data>
+  <data name="CliApplication_JobDetail" xml:space="preserve">
+    <value>detail         {0}</value>
+  </data>
 </root>

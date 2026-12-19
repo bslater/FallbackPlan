@@ -3035,4 +3035,217 @@ internal static class Strings
     /// warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.
     /// </summary>
     internal static string CliApplication_LogRecordsDropped => Get(nameof(CliApplication_LogRecordsDropped));
+
+    /// <summary>
+    /// the set's first backup — everything is new
+    /// </summary>
+    internal static string CliApplication_JobChangesFirstBackup => Get(nameof(CliApplication_JobChangesFirstBackup));
+
+    /// <summary>
+    /// vs {0}: {1} unchanged
+    /// </summary>
+    private static string CliApplication_JobChangesVersus => Get(nameof(CliApplication_JobChangesVersus));
+
+    /// <summary>
+    /// vs {0}: {1} unchanged
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesVersus(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesVersus, arg0, arg1);
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    private static string CliApplication_JobChangesNew => Get(nameof(CliApplication_JobChangesNew));
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesNew(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesNew, arg0);
+
+    /// <summary>
+    /// {0} changed
+    /// </summary>
+    private static string CliApplication_JobChangesChanged => Get(nameof(CliApplication_JobChangesChanged));
+
+    /// <summary>
+    /// {0} changed
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesChanged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesChanged, arg0);
+
+    /// <summary>
+    /// {0} removed
+    /// </summary>
+    private static string CliApplication_JobChangesRemoved => Get(nameof(CliApplication_JobChangesRemoved));
+
+    /// <summary>
+    /// {0} removed
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesRemoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesRemoved, arg0);
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    private static string CliApplication_JobAndMore => Get(nameof(CliApplication_JobAndMore));
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    internal static string FormatCliApplication_JobAndMore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobAndMore, arg0);
+
+    /// <summary>
+    /// {0} failure(s)
+    /// </summary>
+    private static string CliApplication_JobFailures => Get(nameof(CliApplication_JobFailures));
+
+    /// <summary>
+    /// {0} failure(s)
+    /// </summary>
+    internal static string FormatCliApplication_JobFailures(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFailures, arg0);
+
+    /// <summary>
+    /// state {0}
+    /// </summary>
+    private static string CliApplication_JobState => Get(nameof(CliApplication_JobState));
+
+    /// <summary>
+    /// state {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobState(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobState, arg0);
+
+    /// <summary>
+    /// started {0}
+    /// </summary>
+    private static string CliApplication_JobStarted => Get(nameof(CliApplication_JobStarted));
+
+    /// <summary>
+    /// started {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobStarted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStarted, arg0);
+
+    /// <summary>
+    /// took {0}
+    /// </summary>
+    private static string CliApplication_JobTook => Get(nameof(CliApplication_JobTook));
+
+    /// <summary>
+    /// took {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobTook(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobTook, arg0);
+
+    /// <summary>
+    /// files {0} of {1} planned ({2} unchanged, {3} failed)
+    /// </summary>
+    private static string CliApplication_JobFilesPlanned => Get(nameof(CliApplication_JobFilesPlanned));
+
+    /// <summary>
+    /// files {0} of {1} planned ({2} unchanged, {3} failed)
+    /// </summary>
+    internal static string FormatCliApplication_JobFilesPlanned(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFilesPlanned, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    private static string CliApplication_JobFiles => Get(nameof(CliApplication_JobFiles));
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    internal static string FormatCliApplication_JobFiles(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFiles, arg0, arg1, arg2);
+
+    /// <summary>
+    /// bytes {0} read, {1} newly stored
+    /// </summary>
+    private static string CliApplication_JobBytes => Get(nameof(CliApplication_JobBytes));
+
+    /// <summary>
+    /// bytes {0} read, {1} newly stored
+    /// </summary>
+    internal static string FormatCliApplication_JobBytes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBytes, arg0, arg1);
+
+    /// <summary>
+    /// backed up {0} of {1} planned bytes
+    /// </summary>
+    private static string CliApplication_JobBackedUpPlanned => Get(nameof(CliApplication_JobBackedUpPlanned));
+
+    /// <summary>
+    /// backed up {0} of {1} planned bytes
+    /// </summary>
+    internal static string FormatCliApplication_JobBackedUpPlanned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBackedUpPlanned, arg0, arg1);
+
+    /// <summary>
+    /// backed up {0} bytes
+    /// </summary>
+    private static string CliApplication_JobBackedUp => Get(nameof(CliApplication_JobBackedUp));
+
+    /// <summary>
+    /// backed up {0} bytes
+    /// </summary>
+    internal static string FormatCliApplication_JobBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBackedUp, arg0);
+
+    /// <summary>
+    /// stored {0} of {1} planned files
+    /// </summary>
+    private static string CliApplication_JobStoredPlanned => Get(nameof(CliApplication_JobStoredPlanned));
+
+    /// <summary>
+    /// stored {0} of {1} planned files
+    /// </summary>
+    internal static string FormatCliApplication_JobStoredPlanned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStoredPlanned, arg0, arg1);
+
+    /// <summary>
+    /// stored {0} files
+    /// </summary>
+    private static string CliApplication_JobStored => Get(nameof(CliApplication_JobStored));
+
+    /// <summary>
+    /// stored {0} files
+    /// </summary>
+    internal static string FormatCliApplication_JobStored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStored, arg0);
+
+    /// <summary>
+    /// record this run predates the per-run record; only its detail survives
+    /// </summary>
+    internal static string CliApplication_JobPredatesRecord => Get(nameof(CliApplication_JobPredatesRecord));
+
+    /// <summary>
+    /// snapshot {0}
+    /// </summary>
+    private static string CliApplication_JobSnapshot => Get(nameof(CliApplication_JobSnapshot));
+
+    /// <summary>
+    /// snapshot {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobSnapshot, arg0);
+
+    /// <summary>
+    /// snapshot none committed
+    /// </summary>
+    internal static string CliApplication_JobNoSnapshot => Get(nameof(CliApplication_JobNoSnapshot));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    private static string CliApplication_JobDetail => Get(nameof(CliApplication_JobDetail));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobDetail(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobDetail, arg0);
 }
