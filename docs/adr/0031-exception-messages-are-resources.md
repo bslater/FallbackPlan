@@ -1383,6 +1383,44 @@ It also says what a restore did not apply, on two lines. The first is "metadata 
 **What remains, and why this record stays Partly built.**
 
 - **The recovery project's other words**, in the two files `ArchitectureTests/RecoveryWordsTests` names as owed: 37 literals.
+
+  > **Done for one 2026-12** ([Amendment 44](#amendment-44-2026-12--the-recovery-tools-own-lines-are-resources-and-its-help-is-set-aside)): the recovery tool's own lines are resources, its help is set aside, and one file remains.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 44 (2026-12) — the recovery tool's own lines are resources, and its help is set aside
+
+**What was found.** `Recovery/RecoveryHost` (14 worded literals) holds four kinds of line:
+
+- the tool's help;
+- its refusals of a diagnostic bundle's flags, and of a passphrase that does not reproduce the archive's keys;
+- what the open verb says of the derivation, the blobs it read and a format an upgrade moved;
+- the restore's closing count, the warning on a snapshot whose signature does not verify, and what it says of the diagnostic bundle it wrote or could not write.
+
+The bundle's line chose between "included" and "left out" inside the sentence.
+
+**Decision.** The help moves to a file of its own, `Recovery/RecoveryUsage`, which `ArchitectureTests/RecoveryWordsTests` sets aside, as [Amendment 8](#amendment-8-2026-12--the-agent-hosts-own-words-are-resources) set the agent's aside: this record's Consequences leave help text aside. Each other line is one whole sentence of the recovery project's own. The bundle's line is one of two, by whether the paths travel. A line the open verb labels in a column keeps its label inside its resource, so a translation keeps the line whole. Counts and format numbers are written invariantly, as they were. `Recovery/RecoveryHost` owes nothing.
+
+**What moved.** The 13 literals other than the help became 12 entries in the recovery project's resx, which went from 34 to 46: 2 243 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** The tool's tests named only parts of its lines, and now read each whole:
+  - `Hosts.Tests/RecoveryHostTests`: the derivation and the blobs the open verb reads, the restore's closing count, and a passphrase that does not reproduce the keys;
+  - `Hosts.Tests/RecoveryBundleTests`: each refusal of a bundle's flags, and the bundle written with its paths left out and with them included;
+  - `Hosts.Tests/FormatUpgradeTests`: a format an upgrade moved, already read whole.
+
+  They held the same words against the code before the change. The red was `RecoveryWordsTests` naming the 14 literals once the file left its list. Eleven mutants put back a fault each:
+  - one refusal or line said as another;
+  - a name, a count or a format left out or said as another;
+  - the bundle's paths said the other way round;
+  - a word lost;
+  - words written back inline;
+  - the help counted again.
+
+  Each failed a test. Two lines no test reaches: the warning on a snapshot whose signature does not verify, and a bundle the tool could not write. Each is one resource like the rest.
+
+**What remains, and why this record stays Partly built.**
+
+- **The recovery project's other words**, in the one file `ArchitectureTests/RecoveryWordsTests` names as owed: 23 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1435,3 +1473,4 @@ It also says what a restore did not apply, on two lines. The first is "metadata 
 | 2026-12 | Accepted | Amendment 41: what a restore says of metadata it did not apply, 12 literals with a descriptor's clause added for its audit list, moved to the domain project's resx as 9 whole sentences, held by `Domain.Tests/MetadataWriterSentencesTests` and, on Windows, `Domain.Tests/SecurityDescriptorWriteBackTests`; `ArchitectureTests/DomainWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 42: the recovery project's words counted by the new `ArchitectureTests/RecoveryWordsTests`, which owes 47 in three files; the recovery tool's notes and a log level's refusal, 11 literals, moved to the recovery project's resx as 13 whole sentences and the root tree's stand-in, held by `Hosts.Tests/RecoveryNoteSentencesTests` |
 | 2026-12 | Accepted | Amendment 43: why the recovery tool refused or did not link an item, and what a restore did not apply, 10 literals with a clause added for how many more, moved to the recovery project's resx as 10 whole clauses, sentences and list items, held by `Hosts.Tests/RecoveryNoteSentencesTests` and the recovery end-to-end tests; `ArchitectureTests/RecoveryWordsTests` owes 37 in two files |
+| 2026-12 | Accepted | Amendment 44: the recovery tool's own lines, 13 literals with the bundle's choice of words inside its sentence, moved to the recovery project's resx as 12 whole sentences, held by `Hosts.Tests/RecoveryHostTests` and `Hosts.Tests/RecoveryBundleTests`; its help moved to `Recovery/RecoveryUsage` and set aside; `ArchitectureTests/RecoveryWordsTests` owes 23 in one file |

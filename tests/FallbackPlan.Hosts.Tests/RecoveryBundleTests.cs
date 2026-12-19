@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Recovery;
 using FallbackPlan.Repository.Format.Descriptor;
@@ -154,7 +155,7 @@ public sealed class RecoveryBundleTests : IDisposable
         // was written all the same, said on standard error so the verb's own
         // output stays what a script reads.
         Assert.AreEqual(2, result.ExitCode, result.All);
-        Assert.Contains("recovery.zip", result.Error, StringComparison.Ordinal);
+        AssertWritten(result.Error, bundle, "paths left out.");
         Assert.DoesNotContain("recovery.zip", result.Output, StringComparison.Ordinal);
 
         var entries = await ReadBundleAsync(bundle);
@@ -289,6 +290,7 @@ public sealed class RecoveryBundleTests : IDisposable
 
         // The consequence is said where the person typing the flag reads it.
         Assert.Contains("plaintext paths", result.Error, StringComparison.Ordinal);
+        AssertWritten(result.Error, bundle, "paths included.");
 
         var entries = await ReadBundleAsync(bundle);
 
@@ -433,7 +435,10 @@ public sealed class RecoveryBundleTests : IDisposable
         // A file already there is somebody's: refused before the archive is
         // even opened, so the restore it would have described never ran.
         Assert.AreEqual(1, result.ExitCode);
-        Assert.Contains("already exists", result.Error, StringComparison.Ordinal);
+        Assert.Contains(
+            $"error: '{bundle}' already exists — a diagnostic bundle is never written over a file that is already there.",
+            result.Error,
+            StringComparison.Ordinal);
         Assert.AreEqual("somebody's file", await File.ReadAllTextAsync(bundle));
         Assert.IsFalse(Directory.Exists(output), "the restore ran although the bundle was refused");
     }
@@ -452,7 +457,7 @@ public sealed class RecoveryBundleTests : IDisposable
             : [.. Arguments("open"), "--diagnostic-bundle"]);
 
         Assert.AreEqual(1, result.ExitCode, result.All);
-        Assert.Contains("--diagnostic-bundle needs the file", result.Error, StringComparison.Ordinal);
+        Assert.Contains("error: --diagnostic-bundle needs the file to write.", result.Error, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -461,8 +466,23 @@ public sealed class RecoveryBundleTests : IDisposable
         var result = await RunAsync([.. Arguments("open"), "--include-paths"]);
 
         Assert.AreEqual(1, result.ExitCode);
-        Assert.Contains("--diagnostic-bundle", result.Error, StringComparison.Ordinal);
+        Assert.Contains(
+            "error: --include-paths changes only a diagnostic bundle — name one with --diagnostic-bundle <file>.",
+            result.Error,
+            StringComparison.Ordinal);
     }
+
+    /// <param name="error">What the run said on standard error.</param>
+    /// <param name="bundle">The bundle it was asked to write.</param>
+    /// <param name="paths">How the sentence ends: whether the paths travel.</param>
+    private static void AssertWritten(string error, string bundle, string paths) =>
+        Assert.IsTrue(
+            Regex.IsMatch(
+                error,
+                "^wrote diagnostic bundle " + Regex.Escape(bundle) + @" \(\d+ bytes\); "
+                + Regex.Escape(paths) + @"\r?$",
+                RegexOptions.Multiline),
+            error);
 
     [TestMethod]
     public async Task RecoveryHost_Help_NamesTheBundleAndItsOptIn()

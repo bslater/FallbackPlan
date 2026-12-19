@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Configuration;
@@ -63,7 +64,13 @@ public sealed class RecoveryHostTests : IDisposable
 
         Assert.AreEqual(0, result.ExitCode);
         Assert.Contains("repository", result.Output, StringComparison.Ordinal);
-        Assert.Contains("reproduced", result.Output, StringComparison.Ordinal);
+        Assert.Contains(
+            "derivation     reproduced — this passphrase opens this archive, and every other archive this installation wrote",
+            result.Output,
+            StringComparison.Ordinal);
+        Assert.IsTrue(
+            Regex.IsMatch(result.Output, @"^blobs {10}\d+ readable\r?$", RegexOptions.Multiline),
+            result.Output);
     }
 
     [TestMethod]
@@ -143,6 +150,7 @@ public sealed class RecoveryHostTests : IDisposable
         var result = await RunAsync([.. Arguments("restore"), "--snapshot", snapshot, "--output", destination]);
 
         Assert.IsTrue(result.ExitCode == 0, result.All);
+        Assert.Contains($"restored 2 file(s), 0 failed, 0 skipped, to {destination}", result.Output, StringComparison.Ordinal);
         Assert.AreEqual("recovery drill", File.ReadAllText(Path.Combine(destination, "notes.txt")));
         Assert.AreEqual(new string('x', 4_000), File.ReadAllText(Path.Combine(destination, "nested", "data.bin")));
     }
@@ -222,7 +230,10 @@ public sealed class RecoveryHostTests : IDisposable
                 "open", "--repo", _harness.RepositoryPath, "--passphrase-env", variable);
 
             Assert.AreEqual(1, result.ExitCode);
-            Assert.Contains("passphrase", result.Error, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(
+                "error: the passphrase does not reproduce this archive's keys — wrong passphrase, or an archive another installation wrote.",
+                result.Error,
+                StringComparison.Ordinal);
             Assert.DoesNotContain("   at ", result.Error, StringComparison.Ordinal);
         }
         finally
