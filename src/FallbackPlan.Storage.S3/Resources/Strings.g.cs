@@ -196,4 +196,48 @@ internal static class Strings
     /// </summary>
     internal static string FormatS3ObjectStore_OutOfKeyOrder(object? arg0, object? arg1, object? arg2, object? arg3) =>
         string.Format(CultureInfo.CurrentCulture, S3ObjectStore_OutOfKeyOrder, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The S3-compatible store refused a {0} of the bucket: {1} {2}. {3}
+    /// </summary>
+    private static string S3ObjectStore_BucketRefused => Get(nameof(S3ObjectStore_BucketRefused));
+
+    /// <summary>
+    /// The S3-compatible store refused a {0} of the bucket: {1} {2}. {3}
+    /// </summary>
+    internal static string FormatS3ObjectStore_BucketRefused(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, S3ObjectStore_BucketRefused, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The S3-compatible store was too busy to serve a {0} of the bucket on any attempt: {1} {2}. {3} The next pass asks again.
+    /// </summary>
+    private static string S3ObjectStore_BucketBusy => Get(nameof(S3ObjectStore_BucketBusy));
+
+    /// <summary>
+    /// The S3-compatible store was too busy to serve a {0} of the bucket on any attempt: {1} {2}. {3} The next pass asks again.
+    /// </summary>
+    internal static string FormatS3ObjectStore_BucketBusy(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, S3ObjectStore_BucketBusy, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The S3-compatible store has no room: it answered a {0} of the bucket with {1} {2}. {3} Once room is made there, the next pass goes on from where this one stopped.
+    /// </summary>
+    private static string S3ObjectStore_BucketFull => Get(nameof(S3ObjectStore_BucketFull));
+
+    /// <summary>
+    /// The S3-compatible store has no room: it answered a {0} of the bucket with {1} {2}. {3} Once room is made there, the next pass goes on from where this one stopped.
+    /// </summary>
+    internal static string FormatS3ObjectStore_BucketFull(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, S3ObjectStore_BucketFull, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The S3-compatible store's quota is crossed: it answered a {0} of the bucket with {1} {2}. {3} Raise the quota, or keep less at this destination.
+    /// </summary>
+    private static string S3ObjectStore_BucketQuotaExceeded => Get(nameof(S3ObjectStore_BucketQuotaExceeded));
+
+    /// <summary>
+    /// The S3-compatible store's quota is crossed: it answered a {0} of the bucket with {1} {2}. {3} Raise the quota, or keep less at this destination.
+    /// </summary>
+    internal static string FormatS3ObjectStore_BucketQuotaExceeded(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, S3ObjectStore_BucketQuotaExceeded, arg0, arg1, arg2, arg3);
 }

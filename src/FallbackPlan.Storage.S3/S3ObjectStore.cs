@@ -591,11 +591,13 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
     /// The fault a refusal is, told apart where what a person can do differs
     /// (FR-QUOTA-001; ADR-0012 Amendment 5): a store with no room, a quota
     /// crossed, a store that stayed busy through every attempt, or a refusal
-    /// of the request itself.
+    /// of the request itself. A request that names no object, a listing, is
+    /// said of the bucket, and is never refused as archived: an archival
+    /// storage class is an object's.
     /// </summary>
     private static IOException Refused(HttpStatusCode status, string operation, ObjectKey? key, string? code, string? message)
     {
-        var subject = key?.Value ?? "(the bucket)";
+        var subject = key?.Value;
         var answered = ((int)status).ToString(CultureInfo.InvariantCulture);
         var word = code ?? status.ToString();
         var said = message ?? string.Empty;
@@ -605,12 +607,14 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
         // at another.
         if (status == HttpStatusCode.InsufficientStorage)
         {
-            return new StoreFullException(Strings.FormatS3ObjectStore_Full(operation, subject, answered, word, said));
+            return new StoreFullException(subject is null
+                ? Strings.FormatS3ObjectStore_BucketFull(operation, answered, word, said)
+                : Strings.FormatS3ObjectStore_Full(operation, subject, answered, word, said));
         }
 
         // An archival storage class answers a read with this until the
         // object is restored; it is no fault of the credential that signed it.
-        if (code == "InvalidObjectState")
+        if (code == "InvalidObjectState" && subject is not null)
         {
             return new StoreObjectArchivedException(
                 Strings.FormatS3ObjectStore_Archived(operation, subject, answered, word, said));
@@ -620,17 +624,22 @@ public sealed class S3ObjectStore : IPrefixedObjectStore
         // each name it, with a status of their own.
         if (code is "QuotaExceeded" or "XMinioAdminBucketQuotaExceeded")
         {
-            return new StoreQuotaExceededException(
-                Strings.FormatS3ObjectStore_QuotaExceeded(operation, subject, answered, word, said));
+            return new StoreQuotaExceededException(subject is null
+                ? Strings.FormatS3ObjectStore_BucketQuotaExceeded(operation, answered, word, said)
+                : Strings.FormatS3ObjectStore_QuotaExceeded(operation, subject, answered, word, said));
         }
 
         // A transient answer reaches here only once the attempts have run out.
         if (IsTransient(status))
         {
-            return new StoreBusyException(Strings.FormatS3ObjectStore_Busy(operation, subject, answered, word, said));
+            return new StoreBusyException(subject is null
+                ? Strings.FormatS3ObjectStore_BucketBusy(operation, answered, word, said)
+                : Strings.FormatS3ObjectStore_Busy(operation, subject, answered, word, said));
         }
 
-        return new IOException(Strings.FormatS3ObjectStore_Refused(operation, subject, answered, word, said));
+        return new IOException(subject is null
+            ? Strings.FormatS3ObjectStore_BucketRefused(operation, answered, word, said)
+            : Strings.FormatS3ObjectStore_Refused(operation, subject, answered, word, said));
     }
 
     /// <summary>

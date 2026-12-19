@@ -142,4 +142,7 @@
   <data name="SnapshotDeletionOutcome_PendingWaitingOn" xml:space="preserve">
     <value>{0}: deletion pending, waiting on {1}</value>
   </data>
+  <data name="LocalServiceClient_NotTheServiceNoOwner" xml:space="preserve">
+    <value>The pipe '{0}' names no owner, so it was not taken for the service.</value>
+  </data>
 </root>

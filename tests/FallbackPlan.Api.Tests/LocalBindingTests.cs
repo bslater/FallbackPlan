@@ -29,6 +29,23 @@ public sealed class LocalBindingTests : IDisposable
     private CancellationToken Timeout => _timeout.Token;
 
     [TestMethod]
+    public void APipeThatCannotBeTheService_IsRefused_NamingItsOwner_OrThatItNamesNone()
+    {
+        // A pipe whose owner is not this account, an administrator, the
+        // system or a service's own account is not taken for the service
+        // (ADR-0222). One whose access list names no owner is said so in a
+        // sentence of its own, never with words where an owner would stand
+        // (NFR-UX-002, ADR-0031 Amendment 66).
+        Assert.AreEqual(
+            @"The pipe '\\.\pipe\fbp' belongs to S-1-5-21-1-2-3-1001, which is not this account, an administrator, "
+            + "the system or a service's own account, so it was not taken for the service.",
+            LocalServiceClient.NotTheService(@"\\.\pipe\fbp", "S-1-5-21-1-2-3-1001"));
+        Assert.AreEqual(
+            @"The pipe '\\.\pipe\fbp' names no owner, so it was not taken for the service.",
+            LocalServiceClient.NotTheService(@"\\.\pipe\fbp", owner: null));
+    }
+
+    [TestMethod]
     public async Task LocalBinding_CommandSentOverTheEndpoint_ReturnsTheServicesResult()
     {
         var service = new FakeService

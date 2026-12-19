@@ -292,4 +292,15 @@ internal static class Strings
     /// </summary>
     internal static string FormatSnapshotDeletionOutcome_PendingWaitingOn(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_PendingWaitingOn, arg0, arg1);
+
+    /// <summary>
+    /// The pipe '{0}' names no owner, so it was not taken for the service.
+    /// </summary>
+    private static string LocalServiceClient_NotTheServiceNoOwner => Get(nameof(LocalServiceClient_NotTheServiceNoOwner));
+
+    /// <summary>
+    /// The pipe '{0}' names no owner, so it was not taken for the service.
+    /// </summary>
+    internal static string FormatLocalServiceClient_NotTheServiceNoOwner(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, LocalServiceClient_NotTheServiceNoOwner, arg0);
 }

@@ -388,6 +388,57 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
     }
 
     [TestMethod]
+    public async Task List_Refused_IsTheContainersRefusal_SaidWhole()
+    {
+        // A listing names no blob, so a refusal of one is said of the
+        // container in a sentence of its own, never with words in brackets
+        // where a blob's name would stand (NFR-UX-002, ADR-0031 Amendment 66).
+        // The first listing asks the account its namespace, so the refusal
+        // is served to a listing after it.
+        var store = Store();
+        await ListAllAsync(store);
+        _server.FailNext(1, 403, "AuthorizationFailure");
+
+        var fault = await Assert.ThrowsExactlyAsync<IOException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The Azure Blob store refused a list of the container: 403 AuthorizationFailure. Fault served by the test.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_ThrottledUntilTheRetriesRunOut_IsABusyStore_SaidOfTheContainer()
+    {
+        var store = Store(options: new AzureBlobStoreOptions { MaxAttempts = 3, RetryDelay = TimeSpan.FromMilliseconds(5) });
+        await ListAllAsync(store);
+        _server.FailNext(3, 503, "ServerBusy");
+
+        var fault = await Assert.ThrowsExactlyAsync<StoreBusyException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The Azure Blob store was too busy to serve a list of the container on any attempt: 503 ServerBusy. "
+            + "Fault served by the test. The next pass asks again.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_AnsweredWithAnArchivedBlobsCode_IsARefusalOfTheContainer_NeverAnArchivedBlob()
+    {
+        // The archive tier is a blob's, and a listing names none, so the code
+        // an archived blob is refused with is, for a listing, a refusal like
+        // any other (ADR-0103).
+        var store = Store();
+        await ListAllAsync(store);
+        _server.FailNext(1, 409, "BlobArchived");
+
+        var fault = await Assert.ThrowsExactlyAsync<IOException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The Azure Blob store refused a list of the container: 409 BlobArchived. Fault served by the test.",
+            fault.Message);
+    }
+
+    [TestMethod]
     public async Task List_FromAStoreThatListsOutOfKeyOrder_IsRefused_NamingTheContainerAndTheKeys()
     {
         var store = Store();
@@ -736,6 +787,13 @@ public sealed class AzureBlobObjectStoreTests : IAsyncDisposable
         [.. _server.Requests.Where(request => request.Target.Contains("restype=account", StringComparison.Ordinal))];
 
     private static ObjectKey Key(string value) => ObjectKey.Parse(value);
+
+    private static async Task ListAllAsync(AzureBlobObjectStore store)
+    {
+        await foreach (var _ in store.ListAsync(ObjectPrefix.Parse("index/"), ListOptions.Default, CancellationToken.None))
+        {
+        }
+    }
 
     private static Func<CancellationToken, ValueTask<Stream>> Content(byte[] bytes) =>
         _ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false));

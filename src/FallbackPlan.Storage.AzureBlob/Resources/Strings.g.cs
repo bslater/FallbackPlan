@@ -218,4 +218,26 @@ internal static class Strings
     /// </summary>
     internal static string FormatAzureBlobObjectStore_OutOfKeyOrder(object? arg0, object? arg1, object? arg2, object? arg3) =>
         string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_OutOfKeyOrder, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The Azure Blob store refused a {0} of the container: {1} {2}. {3}
+    /// </summary>
+    private static string AzureBlobObjectStore_ContainerRefused => Get(nameof(AzureBlobObjectStore_ContainerRefused));
+
+    /// <summary>
+    /// The Azure Blob store refused a {0} of the container: {1} {2}. {3}
+    /// </summary>
+    internal static string FormatAzureBlobObjectStore_ContainerRefused(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_ContainerRefused, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// The Azure Blob store was too busy to serve a {0} of the container on any attempt: {1} {2}. {3} The next pass asks again.
+    /// </summary>
+    private static string AzureBlobObjectStore_ContainerBusy => Get(nameof(AzureBlobObjectStore_ContainerBusy));
+
+    /// <summary>
+    /// The Azure Blob store was too busy to serve a {0} of the container on any attempt: {1} {2}. {3} The next pass asks again.
+    /// </summary>
+    internal static string FormatAzureBlobObjectStore_ContainerBusy(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, AzureBlobObjectStore_ContainerBusy, arg0, arg1, arg2, arg3);
 }

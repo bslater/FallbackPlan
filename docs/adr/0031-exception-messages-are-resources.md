@@ -2179,6 +2179,43 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The smaller projects' other words**, in the seven files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 9 literals.
+
+  > **Done for three files 2026-12** ([Amendment 66](#amendment-66-2026-12--a-listings-refusal-is-said-of-the-bucket-or-the-container-and-a-pipe-that-names-no-owner-is-said-so)): 3 of the 9, and 6 remain.
+- **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 66 (2026-12) — a listing's refusal is said of the bucket or the container, and a pipe that names no owner is said so
+
+**What was found.** Of the 9 literals [Amendment 65](#amendment-65-2026-12--a-deletions-outcome-line-and-a-helpers-silent-exit-are-resources-and-a-drill-limits-prefix-is-set-aside) left owed in the smaller projects, 3 filled a message's hole with words where a name would stand ([Amendment 1](#amendment-1-2026-12--a-message-written-in-the-code-fails-a-test)):
+
+- `Storage.S3/S3ObjectStore` (1): "(the bucket)", where an object's key stands in each of the store's refusals, for a listing, which names no object;
+- `Storage.AzureBlob/AzureBlobObjectStore` (1): "(the container)", the same where a blob's name stands;
+- `Api/Transport/LocalServiceClient` (1): "no one", where a pipe's owner stands, for a pipe whose access list names none.
+
+**Decision.** Each is a sentence of its own, with no hole for the name it lacks:
+
+- **A listing's refusal is said of the bucket or the container.** Each kind of refusal a store tells apart keeps its own sentence: the S3-compatible store's refusal, busy store, full store and crossed quota, and the Azure Blob store's refusal and busy store.
+- **A listing is never refused as archived.** An archival storage class and the archive tier are an object's, and a listing names none. So the code an archived object is refused with is, for a listing, a refusal like any other.
+- **A pipe that names no owner is said so.** `LocalServiceClient` chooses between its two sentences in one place, which a test reads on any platform.
+
+**What moved.** The 3 literals became 7 entries. The S3-compatible store's resx went from 17 to 21, the Azure Blob store's from 19 to 21 and the API project's from 29 to 30: 2 388 in all. A person now reads "a list of the bucket" where they read "a list of '(the bucket)'", and a full bucket and a crossed quota are said with no name in brackets. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read whole.**
+  - `Storage.ContractTests/S3ObjectStoreTests` reads a listing refused, throttled, out of room, over quota, and answered with an archived object's code.
+  - `Storage.ContractTests/AzureBlobObjectStoreTests` reads a listing refused, throttled, and answered with an archived blob's code.
+  - `Api.Tests/LocalBindingTests` reads a pipe that cannot be the service, with its owner and with none.
+
+  Each failed against the old code: it named the bucket or the container in brackets, refused a listing as archived, or had no choice to read. The words test's red was `ArchitectureTests/SmallProjectsWordsTests` naming the 3 literals. Eleven mutants put back a fault each:
+  - one refusal said as another (four times);
+  - words changed (twice);
+  - a listing refused as archived (twice);
+  - words put back where a name stands (three times).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The smaller projects' other words**, in the four files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 6 literals.
 - **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2253,3 +2290,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 63: why a filed receipt cannot be read, 8 literals in `Protocol/PeerReceiptFiles`, `Protocol/DeletionReceipt`, `Protocol/ReplicationReceipt`, `Protocol/DeletionReceiptStore` and `Protocol/ReplicationReceiptStore`, moved to the protocol project's resx as whole resources, held by `Protocol.Tests/FiledReceiptProblemSentencesTests`; a log's label in `Protocol/PeerAuthenticator` made inline; `ArchitectureTests/ProtocolWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 64: `ArchitectureTests/SmallProjectsWordsTests` counts the smaller projects' words, 17 owed in eleven files and 3 set aside; a contract mismatch, a remote binding's defects and a key that will not unwrap, 5 literals in `Api/ContractVersion`, `Api/Transport/RemoteBindingOptions` and `Repository.Crypto/KeyUnwrapFailedException`, moved to their projects' resx, held by `Api.Tests/ContractVersionTests`, `Api.Tests/LocalBindingTests` and `Repository.Tests/Crypto/KeyUnwrapSentenceTests` |
 | 2026-12 | Accepted | Amendment 65: a deletion's outcome line, 4 literals in `Api/Results`, and a helper's silent exit, 1 in `SnapshotHelper/HelperCommands`, moved to their projects' resx, held by `Api.Tests/SnapshotDeletionOutcomeTests` and `SnapshotHelper.Tests/ProcessCommandsTests`; the copier's fallback name in `Replication/StoreToStoreCopier` made inline in its log label; the drill limit's opening in `Api/DrillLimits` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 9 in seven files |
+| 2026-12 | Accepted | Amendment 66: a listing's refusal said of the bucket or the container, and a pipe that names no owner said so, 3 literals in `Storage.S3/S3ObjectStore`, `Storage.AzureBlob/AzureBlobObjectStore` and `Api/Transport/LocalServiceClient` that filled a hole with words, now 7 whole resources; a listing never refused as archived; held by `Storage.ContractTests/S3ObjectStoreTests`, `Storage.ContractTests/AzureBlobObjectStoreTests` and `Api.Tests/LocalBindingTests`; `ArchitectureTests/SmallProjectsWordsTests` owes 6 in four files |

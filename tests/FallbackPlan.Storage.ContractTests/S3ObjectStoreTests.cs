@@ -306,6 +306,80 @@ public sealed class S3ObjectStoreTests : IAsyncDisposable
     }
 
     [TestMethod]
+    public async Task List_Refused_IsTheBucketsRefusal_SaidWhole()
+    {
+        // A listing names no object, so a refusal of one is said of the
+        // bucket in a sentence of its own, never with words in brackets where
+        // an object's key would stand (NFR-UX-002, ADR-0031 Amendment 66).
+        var store = Store();
+        _server.FailNext(1, 403, "AccessDenied");
+
+        var fault = await Assert.ThrowsExactlyAsync<IOException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The S3-compatible store refused a list of the bucket: 403 AccessDenied. Fault served by the test.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_ThrottledUntilTheRetriesRunOut_IsABusyStore_SaidOfTheBucket()
+    {
+        var store = Store(options: new S3StoreOptions { MaxAttempts = 3, RetryDelay = TimeSpan.FromMilliseconds(5) });
+        _server.FailNext(3, 503, "SlowDown");
+
+        var fault = await Assert.ThrowsExactlyAsync<StoreBusyException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The S3-compatible store was too busy to serve a list of the bucket on any attempt: 503 SlowDown. "
+            + "Fault served by the test. The next pass asks again.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_FromAStoreOutOfRoom_IsAFullStore_SaidOfTheBucket()
+    {
+        var store = Store();
+        _server.FailNext(1, 507, "XMinioStorageFull");
+
+        var fault = await Assert.ThrowsExactlyAsync<StoreFullException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The S3-compatible store has no room: it answered a list of the bucket with 507 XMinioStorageFull. "
+            + "Fault served by the test. Once room is made there, the next pass goes on from where this one stopped.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_OverTheStoresQuota_IsAQuota_SaidOfTheBucket()
+    {
+        var store = Store();
+        _server.FailNext(1, 403, "QuotaExceeded");
+
+        var fault = await Assert.ThrowsExactlyAsync<StoreQuotaExceededException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The S3-compatible store's quota is crossed: it answered a list of the bucket with 403 QuotaExceeded. "
+            + "Fault served by the test. Raise the quota, or keep less at this destination.",
+            fault.Message);
+    }
+
+    [TestMethod]
+    public async Task List_AnsweredWithAnArchivedObjectsCode_IsARefusalOfTheBucket_NeverAnArchivedObject()
+    {
+        // An archival storage class is an object's, and a listing names none,
+        // so the code an archived object is refused with is, for a listing, a
+        // refusal like any other (ADR-0103).
+        var store = Store();
+        _server.FailNext(1, 403, "InvalidObjectState");
+
+        var fault = await Assert.ThrowsExactlyAsync<IOException>(async () => await ListAllAsync(store));
+
+        Assert.AreEqual(
+            "The S3-compatible store refused a list of the bucket: 403 InvalidObjectState. Fault served by the test.",
+            fault.Message);
+    }
+
+    [TestMethod]
     public async Task List_SeesOnlyItsOwnRoot_AndAnswersKeysWithoutIt()
     {
         var mine = Store("site-a/repo-1");
@@ -519,6 +593,13 @@ public sealed class S3ObjectStoreTests : IAsyncDisposable
     }
 
     private static ObjectKey Key(string value) => ObjectKey.Parse(value);
+
+    private static async Task ListAllAsync(S3ObjectStore store)
+    {
+        await foreach (var _ in store.ListAsync(ObjectPrefix.Parse("index/"), ListOptions.Default, CancellationToken.None))
+        {
+        }
+    }
 
     private static Func<CancellationToken, ValueTask<Stream>> Content(byte[] bytes) =>
         _ => ValueTask.FromResult<Stream>(new MemoryStream(bytes, writable: false));
