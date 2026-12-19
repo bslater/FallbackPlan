@@ -31,7 +31,8 @@ namespace FallbackPlan.Cli.Tests;
 /// service does not declare is refused in its words before anything is
 /// resumed; beside no run, or a letting go, it is refused (FR-RST-008,
 /// ADR-0199 Amendment 10). How to resume a run again is said in a line read
-/// whole (NFR-UX-002, ADR-0031 Amendment 76).
+/// whole (NFR-UX-002, ADR-0031 Amendment 76), as are how many runs were let
+/// go, one that was not, and how many stay (ADR-0031 Amendment 80).
 /// </summary>
 [TestClass]
 public sealed class RestoreResumeVerbTests : IDisposable
@@ -244,7 +245,7 @@ public sealed class RestoreResumeVerbTests : IDisposable
             new[] { Run, Other }, client.Received.OfType<ForgetRestoreRunCommand>().Select(forget => forget.Run).ToArray());
         Assert.IsTrue(report.Lines.Any(line => line.Contains($"Restore run {Run} is let go", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
         Assert.IsTrue(report.Lines.Any(line => line.Contains($"Restore run {Other} is let go", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
-        Assert.Contains("let go 2 restore runs the service left unfinished", report.Lines[^1], StringComparison.Ordinal);
+        Assert.AreEqual("let go 2 restore runs the service left unfinished", report.Lines[^1]);
         Assert.IsEmpty(client.Received.OfType<OpenRestoreSourceCommand>(), "letting a run go names none of the backup's files");
     }
 
@@ -275,9 +276,10 @@ public sealed class RestoreResumeVerbTests : IDisposable
 
         Assert.IsFalse(report.Ok, "a run not let go fails the ask");
         Assert.IsTrue(report.Lines.Any(line => line.Contains($"Restore run {Run} is let go", StringComparison.Ordinal)), string.Join(" | ", report.Lines));
-        var refused = Assert.ContainsSingle(line => line.Contains(Other, StringComparison.Ordinal), report.Lines);
-        Assert.Contains("the run is under way again", refused, StringComparison.Ordinal);
-        Assert.Contains("let go 1 restore run the service left unfinished", report.Lines[^1], StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"{Other}  not let go: The service refused to let the restore run go: the run is under way again",
+            Assert.ContainsSingle(line => line.Contains(Other, StringComparison.Ordinal), report.Lines));
+        Assert.AreEqual("let go 1 restore run the service left unfinished", report.Lines[^1]);
     }
 
     [TestMethod]
@@ -301,7 +303,7 @@ public sealed class RestoreResumeVerbTests : IDisposable
         Assert.IsTrue(
             report.Lines.Any(line => line.Contains("let go 1 restore run the service left unfinished", StringComparison.Ordinal)),
             string.Join(" | ", report.Lines));
-        Assert.Contains("2 restore runs begun within 1 day stay", report.Lines[^1], StringComparison.Ordinal);
+        Assert.AreEqual("2 restore runs begun within 1 day stay", report.Lines[^1]);
     }
 
     [TestMethod]

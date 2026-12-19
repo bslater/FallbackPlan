@@ -769,4 +769,82 @@
   <data name="ServiceGateway_ChangesMore" xml:space="preserve">
     <value>  … and {0} more</value>
   </data>
+  <data name="RestoreReceiptReport_NoneKeptUnder" xml:space="preserve">
+    <value>No restore receipt is kept under '{0}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_OneKeptUnder" xml:space="preserve">
+    <value>1 restore receipt kept under '{0}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_KeptUnder" xml:space="preserve">
+    <value>{0} restore receipts kept under '{1}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_NewestKeptUnder" xml:space="preserve">
+    <value>The newest {0} of {1} restore receipts kept under '{2}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_NoneKeptByService" xml:space="preserve">
+    <value>No restore receipt is kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_OneKeptByService" xml:space="preserve">
+    <value>1 restore receipt kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_KeptByService" xml:space="preserve">
+    <value>{0} restore receipts kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_NewestKeptByService" xml:space="preserve">
+    <value>The newest {0} of {1} restore receipts kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoKeptUnder" xml:space="preserve">
+    <value>let go the receipt of run {0} kept under '{1}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoServiceKept" xml:space="preserve">
+    <value>let go the receipt of run {0} the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountKeptUnderOne" xml:space="preserve">
+    <value>let go 1 restore receipt kept under '{0}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountKeptUnder" xml:space="preserve">
+    <value>let go {0} restore receipts kept under '{1}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountServiceKeptOne" xml:space="preserve">
+    <value>let go 1 restore receipt the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountServiceKept" xml:space="preserve">
+    <value>let go {0} restore receipts the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_Undated" xml:space="preserve">
+    <value>the receipt of run {0} does not say when its run ended, so it stays</value>
+  </data>
+  <data name="RestoreReceiptReport_StayOne" xml:space="preserve">
+    <value>1 restore receipt whose run ended within {0} stays</value>
+  </data>
+  <data name="RestoreReceiptReport_Stay" xml:space="preserve">
+    <value>{0} restore receipts whose run ended within {1} stay</value>
+  </data>
+  <data name="RestoreReceiptReport_EveryFileRestored" xml:space="preserve">
+    <value>  every file it was asked for was restored</value>
+  </data>
+  <data name="RestoreReceiptReport_More" xml:space="preserve">
+    <value>  …and {0} more</value>
+  </data>
+  <data name="RestoreReceiptReport_Unreadable" xml:space="preserve">
+    <value>{0}  unreadable: {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_WrittenTo" xml:space="preserve">
+    <value>  written to {0}</value>
+  </data>
+  <data name="ServiceGateway_RunNotLetGo" xml:space="preserve">
+    <value>{0}  not let go: {1}</value>
+  </data>
+  <data name="ServiceGateway_RunsLetGoOne" xml:space="preserve">
+    <value>let go 1 restore run the service left unfinished</value>
+  </data>
+  <data name="ServiceGateway_RunsLetGo" xml:space="preserve">
+    <value>let go {0} restore runs the service left unfinished</value>
+  </data>
+  <data name="ServiceGateway_RunsStayOne" xml:space="preserve">
+    <value>1 restore run begun within {0} stays</value>
+  </data>
+  <data name="ServiceGateway_RunsStay" xml:space="preserve">
+    <value>{0} restore runs begun within {1} stay</value>
+  </data>
 </root>

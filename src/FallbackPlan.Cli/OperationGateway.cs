@@ -891,19 +891,19 @@ internal sealed class ServiceGateway(
             }
             catch (CliFailureException refused)
             {
-                lines.Add($"{run.Run}  not let go: {refused.Message}");
+                lines.Add(Strings.FormatServiceGateway_RunNotLetGo(run.Run, refused.Message));
             }
         }
 
-        lines.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"let go {letGo} restore {(letGo == 1 ? "run" : "runs")} the service left unfinished"));
+        lines.Add(letGo == 1
+            ? Strings.ServiceGateway_RunsLetGoOne
+            : Strings.FormatServiceGateway_RunsLetGo(OperationGateway.Count(letGo)));
         var younger = listed.Runs.Count - asked.Count;
         if (olderThanDays is { } within && younger > 0)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{younger} restore {(younger == 1 ? "run" : "runs")} begun within {OlderThanDays.Days(within)} {(younger == 1 ? "stays" : "stay")}"));
+            lines.Add(younger == 1
+                ? Strings.FormatServiceGateway_RunsStayOne(OlderThanDays.Days(within))
+                : Strings.FormatServiceGateway_RunsStay(OperationGateway.Count(younger), OlderThanDays.Days(within)));
         }
 
         return new OperationReport(letGo == asked.Count, lines);

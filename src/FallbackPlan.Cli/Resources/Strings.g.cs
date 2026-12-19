@@ -2099,4 +2099,260 @@ internal static class Strings
     /// </summary>
     internal static string FormatServiceGateway_ChangesMore(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMore, arg0);
+
+    /// <summary>
+    /// No restore receipt is kept under '{0}'.
+    /// </summary>
+    private static string RestoreReceiptReport_NoneKeptUnder => Get(nameof(RestoreReceiptReport_NoneKeptUnder));
+
+    /// <summary>
+    /// No restore receipt is kept under '{0}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NoneKeptUnder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NoneKeptUnder, arg0);
+
+    /// <summary>
+    /// 1 restore receipt kept under '{0}'.
+    /// </summary>
+    private static string RestoreReceiptReport_OneKeptUnder => Get(nameof(RestoreReceiptReport_OneKeptUnder));
+
+    /// <summary>
+    /// 1 restore receipt kept under '{0}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_OneKeptUnder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_OneKeptUnder, arg0);
+
+    /// <summary>
+    /// {0} restore receipts kept under '{1}'.
+    /// </summary>
+    private static string RestoreReceiptReport_KeptUnder => Get(nameof(RestoreReceiptReport_KeptUnder));
+
+    /// <summary>
+    /// {0} restore receipts kept under '{1}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_KeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_KeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept under '{2}'.
+    /// </summary>
+    private static string RestoreReceiptReport_NewestKeptUnder => Get(nameof(RestoreReceiptReport_NewestKeptUnder));
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept under '{2}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NewestKeptUnder(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NewestKeptUnder, arg0, arg1, arg2);
+
+    /// <summary>
+    /// No restore receipt is kept by the service.
+    /// </summary>
+    internal static string RestoreReceiptReport_NoneKeptByService => Get(nameof(RestoreReceiptReport_NoneKeptByService));
+
+    /// <summary>
+    /// 1 restore receipt kept by the service.
+    /// </summary>
+    internal static string RestoreReceiptReport_OneKeptByService => Get(nameof(RestoreReceiptReport_OneKeptByService));
+
+    /// <summary>
+    /// {0} restore receipts kept by the service.
+    /// </summary>
+    private static string RestoreReceiptReport_KeptByService => Get(nameof(RestoreReceiptReport_KeptByService));
+
+    /// <summary>
+    /// {0} restore receipts kept by the service.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_KeptByService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_KeptByService, arg0);
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept by the service.
+    /// </summary>
+    private static string RestoreReceiptReport_NewestKeptByService => Get(nameof(RestoreReceiptReport_NewestKeptByService));
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept by the service.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NewestKeptByService(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NewestKeptByService, arg0, arg1);
+
+    /// <summary>
+    /// let go the receipt of run {0} kept under '{1}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoKeptUnder => Get(nameof(RestoreReceiptReport_LetGoKeptUnder));
+
+    /// <summary>
+    /// let go the receipt of run {0} kept under '{1}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoKeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoKeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// let go the receipt of run {0} the service kept
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoServiceKept => Get(nameof(RestoreReceiptReport_LetGoServiceKept));
+
+    /// <summary>
+    /// let go the receipt of run {0} the service kept
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoServiceKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoServiceKept, arg0);
+
+    /// <summary>
+    /// let go 1 restore receipt kept under '{0}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountKeptUnderOne => Get(nameof(RestoreReceiptReport_LetGoCountKeptUnderOne));
+
+    /// <summary>
+    /// let go 1 restore receipt kept under '{0}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountKeptUnderOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountKeptUnderOne, arg0);
+
+    /// <summary>
+    /// let go {0} restore receipts kept under '{1}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountKeptUnder => Get(nameof(RestoreReceiptReport_LetGoCountKeptUnder));
+
+    /// <summary>
+    /// let go {0} restore receipts kept under '{1}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountKeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountKeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// let go 1 restore receipt the service kept
+    /// </summary>
+    internal static string RestoreReceiptReport_LetGoCountServiceKeptOne => Get(nameof(RestoreReceiptReport_LetGoCountServiceKeptOne));
+
+    /// <summary>
+    /// let go {0} restore receipts the service kept
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountServiceKept => Get(nameof(RestoreReceiptReport_LetGoCountServiceKept));
+
+    /// <summary>
+    /// let go {0} restore receipts the service kept
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountServiceKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountServiceKept, arg0);
+
+    /// <summary>
+    /// the receipt of run {0} does not say when its run ended, so it stays
+    /// </summary>
+    private static string RestoreReceiptReport_Undated => Get(nameof(RestoreReceiptReport_Undated));
+
+    /// <summary>
+    /// the receipt of run {0} does not say when its run ended, so it stays
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Undated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Undated, arg0);
+
+    /// <summary>
+    /// 1 restore receipt whose run ended within {0} stays
+    /// </summary>
+    private static string RestoreReceiptReport_StayOne => Get(nameof(RestoreReceiptReport_StayOne));
+
+    /// <summary>
+    /// 1 restore receipt whose run ended within {0} stays
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_StayOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_StayOne, arg0);
+
+    /// <summary>
+    /// {0} restore receipts whose run ended within {1} stay
+    /// </summary>
+    private static string RestoreReceiptReport_Stay => Get(nameof(RestoreReceiptReport_Stay));
+
+    /// <summary>
+    /// {0} restore receipts whose run ended within {1} stay
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Stay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Stay, arg0, arg1);
+
+    /// <summary>
+    /// every file it was asked for was restored
+    /// </summary>
+    internal static string RestoreReceiptReport_EveryFileRestored => Get(nameof(RestoreReceiptReport_EveryFileRestored));
+
+    /// <summary>
+    /// …and {0} more
+    /// </summary>
+    private static string RestoreReceiptReport_More => Get(nameof(RestoreReceiptReport_More));
+
+    /// <summary>
+    /// …and {0} more
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_More(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_More, arg0);
+
+    /// <summary>
+    /// {0} unreadable: {1}
+    /// </summary>
+    private static string RestoreReceiptReport_Unreadable => Get(nameof(RestoreReceiptReport_Unreadable));
+
+    /// <summary>
+    /// {0} unreadable: {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Unreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Unreadable, arg0, arg1);
+
+    /// <summary>
+    /// written to {0}
+    /// </summary>
+    private static string RestoreReceiptReport_WrittenTo => Get(nameof(RestoreReceiptReport_WrittenTo));
+
+    /// <summary>
+    /// written to {0}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_WrittenTo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_WrittenTo, arg0);
+
+    /// <summary>
+    /// {0} not let go: {1}
+    /// </summary>
+    private static string ServiceGateway_RunNotLetGo => Get(nameof(ServiceGateway_RunNotLetGo));
+
+    /// <summary>
+    /// {0} not let go: {1}
+    /// </summary>
+    internal static string FormatServiceGateway_RunNotLetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunNotLetGo, arg0, arg1);
+
+    /// <summary>
+    /// let go 1 restore run the service left unfinished
+    /// </summary>
+    internal static string ServiceGateway_RunsLetGoOne => Get(nameof(ServiceGateway_RunsLetGoOne));
+
+    /// <summary>
+    /// let go {0} restore runs the service left unfinished
+    /// </summary>
+    private static string ServiceGateway_RunsLetGo => Get(nameof(ServiceGateway_RunsLetGo));
+
+    /// <summary>
+    /// let go {0} restore runs the service left unfinished
+    /// </summary>
+    internal static string FormatServiceGateway_RunsLetGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsLetGo, arg0);
+
+    /// <summary>
+    /// 1 restore run begun within {0} stays
+    /// </summary>
+    private static string ServiceGateway_RunsStayOne => Get(nameof(ServiceGateway_RunsStayOne));
+
+    /// <summary>
+    /// 1 restore run begun within {0} stays
+    /// </summary>
+    internal static string FormatServiceGateway_RunsStayOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsStayOne, arg0);
+
+    /// <summary>
+    /// {0} restore runs begun within {1} stay
+    /// </summary>
+    private static string ServiceGateway_RunsStay => Get(nameof(ServiceGateway_RunsStay));
+
+    /// <summary>
+    /// {0} restore runs begun within {1} stay
+    /// </summary>
+    internal static string FormatServiceGateway_RunsStay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsStay, arg0, arg1);
 }

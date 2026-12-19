@@ -28,7 +28,7 @@ internal static class RestoreReceiptReport
         var kept = RestoreReceipt.ReadKept(directory);
         if (kept.Count == 0)
         {
-            output.WriteLine($"No restore receipt is kept under '{directory}'.");
+            output.WriteLine(Strings.FormatRestoreReceiptReport_NoneKeptUnder(directory));
             return;
         }
 
@@ -37,7 +37,7 @@ internal static class RestoreReceiptReport
         {
             if (entry.Receipt is not { } receipt)
             {
-                output.WriteLine($"{entry.Run}  unreadable: {entry.Problem}");
+                output.WriteLine(Strings.FormatRestoreReceiptReport_Unreadable(entry.Run, entry.Problem));
                 continue;
             }
 
@@ -62,8 +62,11 @@ internal static class RestoreReceiptReport
         }
 
         output.WriteLine(shown.Count == kept.Count
-            ? $"{kept.Count} restore {(kept.Count == 1 ? "receipt" : "receipts")} kept under '{directory}'."
-            : $"The newest {shown.Count} of {kept.Count} restore receipts kept under '{directory}'.");
+            ? kept.Count == 1
+                ? Strings.FormatRestoreReceiptReport_OneKeptUnder(directory)
+                : Strings.FormatRestoreReceiptReport_KeptUnder(OperationGateway.Count(kept.Count), directory)
+            : Strings.FormatRestoreReceiptReport_NewestKeptUnder(
+                OperationGateway.Count(shown.Count), OperationGateway.Count(kept.Count), directory));
     }
 
     /// <summary>
@@ -130,7 +133,7 @@ internal static class RestoreReceiptReport
             throw new CliFailureException(Strings.FormatRestoreReceiptReport_NoReceiptKept(run, directory));
         }
 
-        output.WriteLine($"let go the receipt of run {run} kept under '{directory}'");
+        output.WriteLine(Strings.FormatRestoreReceiptReport_LetGoKeptUnder(run, directory));
     }
 
     /// <summary>
@@ -144,7 +147,7 @@ internal static class RestoreReceiptReport
     {
         RefuseUnlessARun(run);
         _ = await AskAsync<AcknowledgedResult>(client, new ForgetRestoreReceiptCommand(run), cancellationToken).ConfigureAwait(false);
-        output.WriteLine($"let go the receipt of run {run} the service kept");
+        output.WriteLine(Strings.FormatRestoreReceiptReport_LetGoServiceKept(run));
         return 0;
     }
 
@@ -167,16 +170,16 @@ internal static class RestoreReceiptReport
         var outcomes = RestoreReceipt.LetGoAll(directory);
         if (outcomes.Count == 0)
         {
-            output.WriteLine($"No restore receipt is kept under '{directory}'.");
+            output.WriteLine(Strings.FormatRestoreReceiptReport_NoneKeptUnder(directory));
             return;
         }
 
         foreach (var outcome in outcomes.Where(outcome => outcome.Problem is null))
         {
-            output.WriteLine($"let go the receipt of run {outcome.Run} kept under '{directory}'");
+            output.WriteLine(Strings.FormatRestoreReceiptReport_LetGoKeptUnder(outcome.Run, directory));
         }
 
-        output.WriteLine(LetGoCount(outcomes.Count(outcome => outcome.Problem is null), $"kept under '{directory}'"));
+        output.WriteLine(LetGoCountKeptUnder(outcomes.Count(outcome => outcome.Problem is null), directory));
         RefuseUnlessAllLetGo([.. outcomes.Where(outcome => outcome.Problem is not null).Select(outcome => $"{outcome.Run}: {outcome.Problem}")]);
     }
 
@@ -187,7 +190,7 @@ internal static class RestoreReceiptReport
         var kept = RestoreReceipt.ReadKept(directory);
         if (kept.Count == 0)
         {
-            output.WriteLine($"No restore receipt is kept under '{directory}'.");
+            output.WriteLine(Strings.FormatRestoreReceiptReport_NoneKeptUnder(directory));
             return;
         }
 
@@ -213,7 +216,7 @@ internal static class RestoreReceiptReport
             {
                 if (RestoreReceipt.LetGo(directory, entry.Run))
                 {
-                    output.WriteLine($"let go the receipt of run {entry.Run} kept under '{directory}'");
+                    output.WriteLine(Strings.FormatRestoreReceiptReport_LetGoKeptUnder(entry.Run, directory));
                     letGo++;
                 }
             }
@@ -223,7 +226,7 @@ internal static class RestoreReceiptReport
             }
         }
 
-        output.WriteLine(LetGoCount(letGo, $"kept under '{directory}'"));
+        output.WriteLine(LetGoCountKeptUnder(letGo, directory));
         SayYounger(output, younger, days);
         RefuseUnlessAllLetGo(notLetGo);
     }
@@ -243,7 +246,7 @@ internal static class RestoreReceiptReport
             .ConfigureAwait(false);
         if (listed.Receipts.Count == 0)
         {
-            output.WriteLine("No restore receipt is kept by the service.");
+            output.WriteLine(Strings.RestoreReceiptReport_NoneKeptByService);
             return 0;
         }
 
@@ -272,7 +275,7 @@ internal static class RestoreReceiptReport
             {
                 _ = await AskAsync<AcknowledgedResult>(client, new ForgetRestoreReceiptCommand(receipt.Run), cancellationToken)
                     .ConfigureAwait(false);
-                output.WriteLine($"let go the receipt of run {receipt.Run} the service kept");
+                output.WriteLine(Strings.FormatRestoreReceiptReport_LetGoServiceKept(receipt.Run));
                 letGo++;
             }
             catch (CliFailureException refusal)
@@ -281,7 +284,7 @@ internal static class RestoreReceiptReport
             }
         }
 
-        output.WriteLine(LetGoCount(letGo, "the service kept"));
+        output.WriteLine(LetGoCountServiceKept(letGo));
         if (olderThanDays is { } asked)
         {
             SayYounger(output, younger, asked);
@@ -291,18 +294,23 @@ internal static class RestoreReceiptReport
         return 0;
     }
 
-    private static string LetGoCount(int letGo, string where) =>
-        string.Create(CultureInfo.InvariantCulture, $"let go {letGo} restore {(letGo == 1 ? "receipt" : "receipts")} {where}");
+    private static string LetGoCountKeptUnder(int letGo, string directory) => letGo == 1
+        ? Strings.FormatRestoreReceiptReport_LetGoCountKeptUnderOne(directory)
+        : Strings.FormatRestoreReceiptReport_LetGoCountKeptUnder(OperationGateway.Count(letGo), directory);
 
-    private static string Undated(string run) => $"the receipt of run {run} does not say when its run ended, so it stays";
+    private static string LetGoCountServiceKept(int letGo) => letGo == 1
+        ? Strings.RestoreReceiptReport_LetGoCountServiceKeptOne
+        : Strings.FormatRestoreReceiptReport_LetGoCountServiceKept(OperationGateway.Count(letGo));
+
+    private static string Undated(string run) => Strings.FormatRestoreReceiptReport_Undated(run);
 
     private static void SayYounger(TextWriter output, int younger, int days)
     {
         if (younger > 0)
         {
-            output.WriteLine(string.Create(
-                CultureInfo.InvariantCulture,
-                $"{younger} restore {(younger == 1 ? "receipt" : "receipts")} whose run ended within {OlderThanDays.Days(days)} {(younger == 1 ? "stays" : "stay")}"));
+            output.WriteLine(younger == 1
+                ? Strings.FormatRestoreReceiptReport_StayOne(OlderThanDays.Days(days))
+                : Strings.FormatRestoreReceiptReport_Stay(OperationGateway.Count(younger), OlderThanDays.Days(days)));
         }
     }
 
@@ -338,7 +346,7 @@ internal static class RestoreReceiptReport
             .ConfigureAwait(false);
         if (listed.Total == 0)
         {
-            output.WriteLine("No restore receipt is kept by the service.");
+            output.WriteLine(Strings.RestoreReceiptReport_NoneKeptByService);
             return 0;
         }
 
@@ -348,8 +356,11 @@ internal static class RestoreReceiptReport
         }
 
         output.WriteLine(listed.Receipts.Count == listed.Total
-            ? $"{listed.Total} restore {(listed.Total == 1 ? "receipt" : "receipts")} kept by the service."
-            : $"The newest {listed.Receipts.Count} of {listed.Total} restore receipts kept by the service.");
+            ? listed.Total == 1
+                ? Strings.RestoreReceiptReport_OneKeptByService
+                : Strings.FormatRestoreReceiptReport_KeptByService(OperationGateway.Count(listed.Total))
+            : Strings.FormatRestoreReceiptReport_NewestKeptByService(
+                OperationGateway.Count(listed.Receipts.Count), OperationGateway.Count(listed.Total)));
         return 0;
     }
 
@@ -402,7 +413,7 @@ internal static class RestoreReceiptReport
             WriteHead(output, read.Receipt);
             if (read.Items.Count == 0 && read.Unlisted == 0)
             {
-                output.WriteLine("  every file it was asked for was restored");
+                output.WriteLine(Strings.RestoreReceiptReport_EveryFileRestored);
             }
 
             foreach (var item in read.Items)
@@ -414,7 +425,7 @@ internal static class RestoreReceiptReport
 
             if (read.Unlisted > 0)
             {
-                output.WriteLine($"  …and {read.Unlisted} more");
+                output.WriteLine(Strings.FormatRestoreReceiptReport_More(OperationGateway.Count(read.Unlisted)));
             }
 
             return 0;
@@ -429,7 +440,7 @@ internal static class RestoreReceiptReport
     {
         if (receipt.Problem is { } problem)
         {
-            output.WriteLine($"{receipt.Run}  unreadable: {problem}");
+            output.WriteLine(Strings.FormatRestoreReceiptReport_Unreadable(receipt.Run, problem));
             return;
         }
 
@@ -458,7 +469,7 @@ internal static class RestoreReceiptReport
         var of = set is { } name ? $" of {name}" : string.Empty;
         output.WriteLine($"{run}  {outcome}  ended {ended}  snapshot {snapshotId}{of}");
         output.WriteLine($"  {counts}");
-        output.WriteLine($"  written to {writtenTo}");
+        output.WriteLine(Strings.FormatRestoreReceiptReport_WrittenTo(writtenTo));
     }
 
     private static async Task<TResult> AskAsync<TResult>(

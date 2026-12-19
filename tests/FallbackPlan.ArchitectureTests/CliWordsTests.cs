@@ -27,9 +27,9 @@ public sealed class CliWordsTests
     {
         ["CliApplication.cs"] = 148,
         ["DirectRestorePartsReport.cs"] = 18,
-        ["OperationGateway.cs"] = 10,
+        ["OperationGateway.cs"] = 7,
         ["RestorePlanReport.cs"] = 28,
-        ["RestoreReceiptReport.cs"] = 29,
+        ["RestoreReceiptReport.cs"] = 6,
     };
 
     [TestMethod]

@@ -2566,6 +2566,32 @@ Each kind of change was a label, "new", "deleted" or "no longer included by the 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 233 literals.
+
+  > **Done for what a letting-go leaves 2026-12** ([Amendment 80](#amendment-80-2026-12--what-is-said-of-the-receipts-and-runs-a-letting-go-leaves-is-resources)): what is said of the receipts and runs a letting-go leaves is resources, 26 of the 233, and 207 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 80 (2026-12) — what is said of the receipts and runs a letting-go leaves is resources
+
+**What was found.** Of the 233 literals [Amendment 79](#amendment-79-2026-12--what-a-change-preview-says-is-resources) left owed, 29 are in `Cli/RestoreReceiptReport` and 10 in `Cli/OperationGateway`. Twenty-three of the first and three of the second are what the command line says of restore receipts, and of runs left unfinished, as it lists them and lets them go:
+
+- that none is kept, how many are, or the newest of how many;
+- each one let go, and how many;
+- a run the service would not let go;
+- a receipt whose run says nothing of when it ended;
+- how many whose run ended or began within the days asked stay;
+- a receipt that does not read, and where its run wrote.
+
+A count chose between "receipt" and "receipts", "run" and "runs", "stays" and "stay" in the code. A helper put "kept under '…'" or "the service kept" after "let go {n} restore receipts". So no sentence of a count was whole.
+
+**Decision.** Each line becomes a resource as it stands. A count that chose a word chooses between two sentences: one for a single receipt or run, one for any other count. The helper that said how many were let go is two helpers, one for a folder and one for the service, and each chooses its sentence. A count is written in invariant digits, as it was. The days a letting-go asked about are said as before, a quantity with its unit, like the bytes [Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources) left whole. What a receipt counts of its run's files, its first line and how many it read stay owed: they are built of clauses and need a design of their own. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Twenty-six lines became twenty-six entries in the command line's resx, which went from 238 to 264: 2 554 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 6 in `Cli/RestoreReceiptReport` where it owed 29, and 7 in `Cli/OperationGateway` where it owed 10: 207 literals in five files in all.
+
+- **Each line is read whole.** The new `Cli.Tests/ReceiptKeepingSentencesTests` reads, line by line, the receipts a service keeps: none, one, the newest of more, and one that does not read. It reads one receipt let go, every receipt let go, and receipts let go by age, with one undated and one that stays. `Cli.Tests/RestoreResumeVerbTests` reads how many runs were let go, one that was not, and how many stay, as whole lines where it read parts of them. Each passed against the old words. The words test's red was the twenty-six literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 207 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2653,3 +2679,4 @@ Each kind of change was a label, "new", "deleted" or "no longer included by the 
 | 2026-12 | Accepted | Amendment 77: what a verification and a check say is resources, the lines both gateways say said once by `Cli/OperationGateway`, held by `Cli.Tests/VerifyAndCheckSentencesTests`; 2 502 messages; `ArchitectureTests/CliWordsTests` owes 24 in `Cli/OperationGateway`, 247 in all |
 | 2026-12 | Accepted | Amendment 78: what a backup's report says through either gateway is resources, held by `Cli.Tests/BackupReportSentencesTests`; 2 515 messages; `ArchitectureTests/CliWordsTests` owes 15 in `Cli/OperationGateway`, 238 in all |
 | 2026-12 | Accepted | Amendment 79: what a change preview says is resources, each kind of change a line of its own, held by `Cli.Tests/ChangePreviewSentencesTests`; 2 528 messages; `ArchitectureTests/CliWordsTests` owes 10 in `Cli/OperationGateway`, 233 in all |
+| 2026-12 | Accepted | Amendment 80: what is said of the receipts and runs a letting-go leaves is resources, a count choosing between two sentences, held by `Cli.Tests/ReceiptKeepingSentencesTests` and `Cli.Tests/RestoreResumeVerbTests`; 2 554 messages; `ArchitectureTests/CliWordsTests` owes 6 in `Cli/RestoreReceiptReport` and 7 in `Cli/OperationGateway`, 207 in all |
