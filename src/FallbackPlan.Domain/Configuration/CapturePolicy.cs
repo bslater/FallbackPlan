@@ -1,4 +1,5 @@
 using FallbackPlan.Domain.Profiles;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain.Configuration;
 
@@ -140,7 +141,7 @@ public sealed record CapturePolicy
             {
                 (defects ??= []).Add(new ConfigurationDefect(
                     "cdc_parameters_missing",
-                    "cdc-v1 requires validated parameters; construct them via CdcParameters.Create (specification 09 §3.1; ADR-0023)."));
+                    Strings.CapturePolicy_CdcParametersMissing));
             }
         }
         else
@@ -149,14 +150,14 @@ public sealed record CapturePolicy
             {
                 (defects ??= []).Add(new ConfigurationDefect(
                     "segment_size_out_of_range",
-                    "The segment size is unset; construct it via SegmentSize.Create (specification 09 §2.2)."));
+                    Strings.CapturePolicy_SegmentSizeUnset));
             }
 
             if (CdcParameters is not null)
             {
                 (defects ??= []).Add(new ConfigurationDefect(
                     "cdc_parameters_without_cdc_profile",
-                    "cdc parameters are set but the segmentation profile is not cdc-v1 — one of the two is a mistake."));
+                    Strings.CapturePolicy_CdcParametersWithoutCdcProfile));
             }
         }
 
@@ -164,24 +165,21 @@ public sealed record CapturePolicy
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "concurrency_out_of_range",
-                $"Concurrency {Concurrency} is outside 1..{MaximumConcurrency}; memory is bounded by concurrency × "
-                + "segment size (NFR-PERF-001), so an unbounded setting makes the bound unstatable."));
+                Strings.FormatCapturePolicy_ConcurrencyOutOfRange(Concurrency, MaximumConcurrency)));
         }
 
         if (!Enum.IsDefined(DedupTrustDomain))
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "dedup_trust_domain_unknown",
-                $"Trust domain {(byte)DedupTrustDomain} is not defined (specification 09 §5)."));
+                Strings.FormatCapturePolicy_TrustDomainUnknown((byte)DedupTrustDomain)));
         }
 
         if (DedupTrustDomain == DedupTrustDomain.RepositoryUnverified && !AcknowledgesUnverifiedDedupRisk)
         {
             (defects ??= []).Add(new ConfigurationDefect(
                 "unverified_dedup_unacknowledged",
-                "The repository-unverified trust domain reuses other writers' segments without reading them, "
-                + "so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled "
-                + "without acknowledging that risk (FR-DED-004)."));
+                Strings.CapturePolicy_UnverifiedDedupUnacknowledged));
         }
 
         var compression = Compression.Validate();

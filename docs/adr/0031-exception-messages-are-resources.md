@@ -1088,6 +1088,45 @@ Each message set the value refused, and the limit it fails, into a sentence writ
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the ten files `ArchitectureTests/DomainWordsTests` names as owed: 66 literals.
+
+  > **Done for one 2026-12** ([Amendment 36](#amendment-36-2026-12--a-capture-policys-defects-are-resources)): a capture policy's defects are resources, and nine files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 36 (2026-12) — a capture policy's defects are resources
+
+**What was found.** `Domain/Configuration/CapturePolicy` (9 worded literals) checks a capture policy, and each defect it finds carries a code and a message. The defects are:
+
+- content-defined segmenting without its parameters, or parameters set under a fixed segment (specification 09 §3.1; ADR-0023);
+- a fixed segment with no size (specification 09 §2.2);
+- a concurrency out of range;
+- a deduplication trust domain that is not defined (specification 09 §5);
+- the repository-unverified trust domain without its risk acknowledged.
+
+Two of the messages were joined from parts in the code. Two set the value refused, and its bound, into the sentence.
+
+**Decision.** Each defect's message is one whole resource of the domain project's own, with the value and its bound in holes. Each defect's code is unchanged, so whatever reads a code reads the same. The unverified trust domain's message keeps its two sentences, the risk and what enabling it takes, as one resource. `Domain/Configuration/CapturePolicy` owes nothing.
+
+**What moved.** The 9 literals became 6 entries in the domain project's resx, which went from 63 to 69: 2 159 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/Configuration/CapturePolicyDefectSentencesTests` reads:
+  - content-defined segmenting without its parameters;
+  - a fixed segment with no size, and with content-defined parameters;
+  - a concurrency out of range, and a trust domain that is not defined;
+  - the unverified trust domain unacknowledged.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 9 literals once the file left its list. Ten mutants put back a fault each:
+  - one defect said as another;
+  - a concurrency and its bound the other way round;
+  - a clause, a sentence or a dash lost;
+  - words written back inline;
+  - a trust domain said by its name instead of its number.
+
+  Nine failed a test. The tenth reads the same, and no test can tell it apart. The defect is said only of a trust domain that is not defined, and such a domain has no name but its number.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the nine files `ArchitectureTests/DomainWordsTests` names as owed: 57 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1132,3 +1171,4 @@ Each message set the value refused, and the limit it fails, into a sentence writ
 | 2026-12 | Accepted | Amendment 33: why a capture rule is refused, 13 literals, and a set's refusal, which took the rule's kind as a word, moved to the domain project's resx as 13 whole clauses and sentences, held by `Domain.Tests/PathRuleSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 92 in fifteen files |
 | 2026-12 | Accepted | Amendment 34: why a stream's captured name is no stream's, and why a stream was not written back or not kept as an attribute, 13 literals, moved to the domain project's resx as 10 whole clauses and sentences, held by `Domain.Tests/AlternateStreamsSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 79 in fourteen files |
 | 2026-12 | Accepted | Amendment 35: the defects a new repository's key-derivation costs, compression settings, creation settings and blob-write profile are refused for, 13 literals, moved to the domain project's resx as 13 whole sentences with their codes unchanged, held by `Domain.Tests/Configuration/SettingsDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 66 in ten files |
+| 2026-12 | Accepted | Amendment 36: the defects a capture policy is refused for, 9 literals, two of them joined from parts, moved to the domain project's resx as 6 whole messages with their codes unchanged, held by `Domain.Tests/Configuration/CapturePolicyDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 57 in nine files |
