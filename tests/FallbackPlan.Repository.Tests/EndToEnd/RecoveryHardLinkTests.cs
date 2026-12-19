@@ -91,7 +91,9 @@ public sealed class RecoveryHardLinkTests : IDisposable
         AssertTwoFiles(Path.Combine(output, "docs", "a.bin"), Path.Combine(output, "docs", "b.bin"));
         var note = Assert.ContainsSingle(report.Notes);
         Assert.AreEqual((RecoveryNoteKind.NotLinked, "docs/b.bin"), (note.Kind, note.Path));
-        Assert.Contains("content or attributes differ", note.ToString(), StringComparison.Ordinal);
+        Assert.AreEqual(
+            "docs/b.bin: restored as a file of its own, not linked to its group — its content or attributes differ from its group's first name",
+            note.ToString());
     }
 
     [TestMethod]
@@ -129,7 +131,9 @@ public sealed class RecoveryHardLinkTests : IDisposable
         AssertTwoFiles(Path.Combine(output, "docs", "a.bin"), Path.Combine(output, "docs", "b.bin"));
         var note = Assert.ContainsSingle(report.Notes);
         Assert.AreEqual((RecoveryNoteKind.NotLinked, "docs/b.bin"), (note.Kind, note.Path));
-        Assert.Contains("would not make a hard link", note.ToString(), StringComparison.Ordinal);
+        Assert.AreEqual(
+            "docs/b.bin: restored as a file of its own, not linked to its group — the output would not make a hard link here",
+            note.ToString());
     }
 
     [TestMethod]

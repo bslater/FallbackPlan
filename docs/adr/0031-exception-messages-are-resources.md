@@ -1344,6 +1344,45 @@ One of the notes wrote "alternate stream" and then the domain's whole sentence o
 **What remains, and why this record stays Partly built.**
 
 - **The recovery project's other words**, in the three files `ArchitectureTests/RecoveryWordsTests` names as owed: 47 literals.
+
+  > **Done for one 2026-12** ([Amendment 43](#amendment-43-2026-12--why-the-recovery-tool-refused-or-did-not-link-an-item-and-what-it-did-not-apply-are-resources)): why the recovery tool refused or did not link an item, and what it did not apply, are resources, and two files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 43 (2026-12) — why the recovery tool refused or did not link an item, and what it did not apply, are resources
+
+**What was found.** `Recovery/RecoverySession` (10 worded literals) gives the reasons the tool's notes carry:
+
+- a name its own spool takes;
+- a name the output takes for another;
+- a name not linked to its group, for its content or for the output;
+- a stream whose record is in no readable blob or does not read;
+- a spool left beside its file.
+
+It also says what a restore did not apply, on two lines. The first is "metadata not applied", each attribute with how many items did not get it back. The second names, for each attribute, the first items and then " and N more", a clause added where there were more.
+
+**Decision.** Each reason is a whole clause of the recovery project's own, with the names and a reason from elsewhere in holes. The summary is one whole sentence, its items in a hole parted by commas. Each item is one resource, the attribute with its count, as [Amendment 39](#amendment-39-2026-12--why-a-posix-acl-or-a-windows-descriptor-is-held-back-is-resources) gives a named account one. An attribute's line that names some of its items and says how many more is a whole sentence of its own. One that names them all holds only punctuation and stays in the code, its indent with it. Counts are written invariantly, as they were. `Recovery/RecoverySession` owes nothing.
+
+**What moved.** The 10 literals became 10 entries in the recovery project's resx, which went from 24 to 34: 2 231 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Hosts.Tests/RecoveryNoteSentencesTests` reads the summary of what a restore did not apply, and each attribute's line with and without how many more.
+  - The recovery end-to-end tests named only parts of the tool's reasons. They now read each whole: `Repository.Tests/EndToEnd/RecoveryHardLinkTests` both reasons a name is not linked, `RecoveryContainmentTests` a name the tool's spool takes, and `RecoveryAlternateStreamsTests` a stream whose record does not read. `RecoveryNamesTests` and `RecoveryFifoTests` read a name the output takes for another, where a volume folds case.
+
+  They held the same words against the code before the change. The red was `ArchitectureTests/RecoveryWordsTests` naming the 10 literals once the file left its list. Nine mutants, run on Linux, put back a fault each:
+  - the summary's items parted by semicolons;
+  - how many more said as how many named;
+  - one more left unsaid;
+  - one reason said as another;
+  - a spool's refusal naming the spool;
+  - a word changed;
+  - words written back inline.
+
+  Each failed a test. Two reasons no test reaches: a stream whose record is in no readable blob, and a spool that will not delete. Each is one resource like the rest.
+
+**What remains, and why this record stays Partly built.**
+
+- **The recovery project's other words**, in the two files `ArchitectureTests/RecoveryWordsTests` names as owed: 37 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1395,3 +1434,4 @@ One of the notes wrote "alternate stream" and then the domain's whole sentence o
 | 2026-12 | Accepted | Amendment 40: why a restore does not keep one piece of an item's metadata, 12 literals, moved to the domain project's resx as 12 whole clauses, held by `Domain.Tests/MetadataRulesSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 12 in one file |
 | 2026-12 | Accepted | Amendment 41: what a restore says of metadata it did not apply, 12 literals with a descriptor's clause added for its audit list, moved to the domain project's resx as 9 whole sentences, held by `Domain.Tests/MetadataWriterSentencesTests` and, on Windows, `Domain.Tests/SecurityDescriptorWriteBackTests`; `ArchitectureTests/DomainWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 42: the recovery project's words counted by the new `ArchitectureTests/RecoveryWordsTests`, which owes 47 in three files; the recovery tool's notes and a log level's refusal, 11 literals, moved to the recovery project's resx as 13 whole sentences and the root tree's stand-in, held by `Hosts.Tests/RecoveryNoteSentencesTests` |
+| 2026-12 | Accepted | Amendment 43: why the recovery tool refused or did not link an item, and what a restore did not apply, 10 literals with a clause added for how many more, moved to the recovery project's resx as 10 whole clauses, sentences and list items, held by `Hosts.Tests/RecoveryNoteSentencesTests` and the recovery end-to-end tests; `ArchitectureTests/RecoveryWordsTests` owes 37 in two files |

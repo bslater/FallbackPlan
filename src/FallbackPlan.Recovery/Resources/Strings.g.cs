@@ -249,4 +249,96 @@ internal static class Strings
     /// &lt;root tree&gt;
     /// </summary>
     internal static string RecoveryNote_RootTree => Get(nameof(RecoveryNote_RootTree));
+
+    /// <summary>
+    /// metadata not applied: {0}
+    /// </summary>
+    private static string RecoverySession_MetadataNotApplied => Get(nameof(RecoverySession_MetadataNotApplied));
+
+    /// <summary>
+    /// metadata not applied: {0}
+    /// </summary>
+    internal static string FormatRecoverySession_MetadataNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_MetadataNotApplied, arg0);
+
+    /// <summary>
+    /// {0} to {1} item(s)
+    /// </summary>
+    private static string RecoverySession_NotAppliedTo => Get(nameof(RecoverySession_NotAppliedTo));
+
+    /// <summary>
+    /// {0} to {1} item(s)
+    /// </summary>
+    internal static string FormatRecoverySession_NotAppliedTo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_NotAppliedTo, arg0, arg1);
+
+    /// <summary>
+    /// {0}: {1} and {2} more
+    /// </summary>
+    private static string RecoverySession_NamedAndMore => Get(nameof(RecoverySession_NamedAndMore));
+
+    /// <summary>
+    /// {0}: {1} and {2} more
+    /// </summary>
+    internal static string FormatRecoverySession_NamedAndMore(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_NamedAndMore, arg0, arg1, arg2);
+
+    /// <summary>
+    /// the tool writes {0} under this name first
+    /// </summary>
+    private static string RecoverySession_SpoolsHere => Get(nameof(RecoverySession_SpoolsHere));
+
+    /// <summary>
+    /// the tool writes {0} under this name first
+    /// </summary>
+    internal static string FormatRecoverySession_SpoolsHere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_SpoolsHere, arg0);
+
+    /// <summary>
+    /// the output takes this name and {0} for one, and the tool restored {0} there
+    /// </summary>
+    private static string RecoverySession_NameTakenForOne => Get(nameof(RecoverySession_NameTakenForOne));
+
+    /// <summary>
+    /// the output takes this name and {0} for one, and the tool restored {0} there
+    /// </summary>
+    internal static string FormatRecoverySession_NameTakenForOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_NameTakenForOne, arg0);
+
+    /// <summary>
+    /// its content or attributes differ from its group's first name
+    /// </summary>
+    internal static string RecoverySession_DiffersFromItsGroup => Get(nameof(RecoverySession_DiffersFromItsGroup));
+
+    /// <summary>
+    /// the output would not make a hard link here
+    /// </summary>
+    internal static string RecoverySession_NoHardLink => Get(nameof(RecoverySession_NoHardLink));
+
+    /// <summary>
+    /// its record is in no readable blob
+    /// </summary>
+    internal static string RecoverySession_RecordInNoBlob => Get(nameof(RecoverySession_RecordInNoBlob));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    private static string RecoverySession_RecordRead => Get(nameof(RecoverySession_RecordRead));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    internal static string FormatRecoverySession_RecordRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_RecordRead, arg0);
+
+    /// <summary>
+    /// its spool {0} stays beside it: {1}
+    /// </summary>
+    private static string RecoverySession_SpoolStays => Get(nameof(RecoverySession_SpoolStays));
+
+    /// <summary>
+    /// its spool {0} stays beside it: {1}
+    /// </summary>
+    internal static string FormatRecoverySession_SpoolStays(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoverySession_SpoolStays, arg0, arg1);
 }
