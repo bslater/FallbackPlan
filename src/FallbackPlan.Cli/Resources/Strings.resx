@@ -373,9 +373,6 @@
   <data name="CliApplication_SecretEnvNeedsAccess" xml:space="preserve">
     <value>--secret-env needs --access-key-id: the key id the store knows the key by.</value>
   </data>
-  <data name="CliApplication_AccessKeyIdGoes" xml:space="preserve">
-    <value>--access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.</value>
-  </data>
   <data name="CliApplication_ServiceDoesNotPublish" xml:space="preserve">
     <value>the service does not publish a recipient key to seal to; run first-run setup first.</value>
   </data>
@@ -510,12 +507,6 @@
   </data>
   <data name="CliApplication_OneSecretPerCall" xml:space="preserve">
     <value>name one secret per call; {0} were given together.</value>
-  </data>
-  <data name="CliApplication_SecretUnsetFromProvider" xml:space="preserve">
-    <value>the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.</value>
-  </data>
-  <data name="CliApplication_SecretUnsetFromAccount" xml:space="preserve">
-    <value>the environment variable '{0}' holds no {1}; set it to the one the storage account issued.</value>
   </data>
   <data name="OperationGateway_StateComplete" xml:space="preserve">
     <value>complete</value>
@@ -1293,5 +1284,179 @@
   </data>
   <data name="RestorePlanReport_NotProven" xml:space="preserve">
     <value>not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it</value>
+  </data>
+  <data name="CliApplication_AccessKeyIdBesideAccountKey" xml:space="preserve">
+    <value>--access-key-id goes with --secret-env only; an account key (--account-key-env) is stored without one.</value>
+  </data>
+  <data name="CliApplication_AccessKeyIdBesideSignature" xml:space="preserve">
+    <value>--access-key-id goes with --secret-env only; a shared access signature (--sas-env) is stored without one.</value>
+  </data>
+  <data name="CliApplication_SecretAccessKeyUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.</value>
+  </data>
+  <data name="CliApplication_AccountKeyUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no account key; set it to the one the storage account issued.</value>
+  </data>
+  <data name="CliApplication_SignatureUnset" xml:space="preserve">
+    <value>the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.</value>
+  </data>
+  <data name="CliApplication_AsPlannedAllOfIt" xml:space="preserve">
+    <value>all of it</value>
+  </data>
+  <data name="CliApplication_AsPlannedPath" xml:space="preserve">
+    <value>path {0}</value>
+  </data>
+  <data name="CliApplication_AsPlannedPaths" xml:space="preserve">
+    <value>paths {0}</value>
+  </data>
+  <data name="CliApplication_AsPlannedWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="CliApplication_AsPlannedNowhereNamed" xml:space="preserve">
+    <value>nowhere named</value>
+  </data>
+  <data name="CliApplication_AsPlannedInPlace" xml:space="preserve">
+    <value>in place</value>
+  </data>
+  <data name="ServiceGateway_Run" xml:space="preserve">
+    <value>{0}  snapshot {1} to {2}</value>
+  </data>
+  <data name="ServiceGateway_RunOfSet" xml:space="preserve">
+    <value>{0}  snapshot {1} of set '{2}' to {3}</value>
+  </data>
+  <data name="ServiceGateway_RunToWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="ServiceGateway_RunInPlace" xml:space="preserve">
+    <value>in place</value>
+  </data>
+  <data name="ServiceGateway_RunExisting" xml:space="preserve">
+    <value>{0} where a file is in the way</value>
+  </data>
+  <data name="ServiceGateway_RunBegun" xml:space="preserve">
+    <value>begun {0} UTC</value>
+  </data>
+  <data name="ServiceGateway_RunHolding" xml:space="preserve">
+    <value>holding {0} it had assembled</value>
+  </data>
+  <data name="ServiceGateway_ReadFrom" xml:space="preserve">
+    <value>read from: {0}</value>
+  </data>
+  <data name="ServiceGateway_ReadFromCopyBytes" xml:space="preserve">
+    <value>{0} blob(s) ({1} byte(s)) from {2}</value>
+  </data>
+  <data name="ServiceGateway_ReadFromCopy" xml:space="preserve">
+    <value>{0} blob(s) from {1}</value>
+  </data>
+  <data name="OperationGateway_ReadBytes" xml:space="preserve">
+    <value>read: {0} byte(s)</value>
+  </data>
+  <data name="DirectRestorePartsReport_NoneLeft" xml:space="preserve">
+    <value>No restore in direct mode left parts under '{0}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeepsPartsOne" xml:space="preserve">
+    <value>1 destination a restore in direct mode left unfinished keeps parts under '{0}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeepParts" xml:space="preserve">
+    <value>{0} destinations a restore in direct mode left unfinished keep parts under '{1}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_ResumeOrLetGo" xml:space="preserve">
+    <value>To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptUnderWay" xml:space="preserve">
+    <value>kept the parts under '{0}': a restore in direct mode is under way there</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptUndated" xml:space="preserve">
+    <value>kept the parts under '{0}': its run did not say when it began</value>
+  </data>
+  <data name="DirectRestorePartsReport_LetGoOne" xml:space="preserve">
+    <value>let go the parts of 1 destination, {0} in all</value>
+  </data>
+  <data name="DirectRestorePartsReport_LetGo" xml:space="preserve">
+    <value>let go the parts of {0} destinations, {1} in all</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptOne" xml:space="preserve">
+    <value>1 with a run under way is kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_Kept" xml:space="preserve">
+    <value>{0} with a run under way are kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_StaysOne" xml:space="preserve">
+    <value>1 whose run began within {0} stays</value>
+  </data>
+  <data name="DirectRestorePartsReport_Stay" xml:space="preserve">
+    <value>{0} whose run began within {1} stay</value>
+  </data>
+  <data name="DirectRestorePartsReport_PartsLetGo" xml:space="preserve">
+    <value>let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled</value>
+  </data>
+  <data name="DirectRestorePartsReport_Holding" xml:space="preserve">
+    <value>holding {0} it had assembled</value>
+  </data>
+  <data name="DirectRestorePartsReport_HoldingNothing" xml:space="preserve">
+    <value>holding nothing</value>
+  </data>
+  <data name="DirectRestorePartsReport_RunNotKept" xml:space="preserve">
+    <value>what its run restored was not kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_UnderWay" xml:space="preserve">
+    <value>a run there is under way</value>
+  </data>
+  <data name="DirectRestorePartsReport_PartsOfSet" xml:space="preserve">
+    <value>{0}  snapshot {1} of set '{2}' to {3}</value>
+  </data>
+  <data name="DirectRestorePartsReport_Parts" xml:space="preserve">
+    <value>{0}  snapshot {1} to {2}</value>
+  </data>
+  <data name="DirectRestorePartsReport_ToWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="DirectRestorePartsReport_Existing" xml:space="preserve">
+    <value>{0} where a file is in the way</value>
+  </data>
+  <data name="DirectRestorePartsReport_Begun" xml:space="preserve">
+    <value>begun {0} UTC</value>
+  </data>
+  <data name="RestoreReceiptReport_Head" xml:space="preserve">
+    <value>{0}  {1}  ended {2}  snapshot {3}</value>
+  </data>
+  <data name="RestoreReceiptReport_HeadOfSet" xml:space="preserve">
+    <value>{0}  {1}  ended {2}  snapshot {3} of {4}</value>
+  </data>
+  <data name="RestoreReceiptReport_Restored" xml:space="preserve">
+    <value>{0} restored</value>
+  </data>
+  <data name="RestoreReceiptReport_RestoredAmong" xml:space="preserve">
+    <value>{0} restored ({1})</value>
+  </data>
+  <data name="RestoreReceiptReport_FoundInPlace" xml:space="preserve">
+    <value>{0} found in place</value>
+  </data>
+  <data name="RestoreReceiptReport_ResumedWithin" xml:space="preserve">
+    <value>{0} resumed within</value>
+  </data>
+  <data name="RestoreReceiptReport_Skipped" xml:space="preserve">
+    <value>{0} skipped</value>
+  </data>
+  <data name="RestoreReceiptReport_Failed" xml:space="preserve">
+    <value>{0} failed</value>
+  </data>
+  <data name="RestoreReceiptReport_Degraded" xml:space="preserve">
+    <value>{0} degraded</value>
+  </data>
+  <data name="RestoreReceiptReport_EarlierVersions" xml:space="preserve">
+    <value>{0} restored as the version backed up before</value>
+  </data>
+  <data name="RestoreReceiptReport_Read" xml:space="preserve">
+    <value>read {0} byte(s)</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadOfThemFrom" xml:space="preserve">
+    <value>{0} of them from {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadFrom" xml:space="preserve">
+    <value>{0} from {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_ReadBlobsFrom" xml:space="preserve">
+    <value>{0} blob(s) from {1}</value>
   </data>
 </root>

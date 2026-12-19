@@ -2575,11 +2575,11 @@ public static class CliApplication
                 var name = parse.GetValue(storeName)!;
                 var state = parse.GetValue(storeState);
                 var accessKeyId = parse.GetValue(accessKeyIdOption);
-                (string Option, string? Variable, string? Kind, string Noun)[] secrets =
+                (string Option, string? Variable, string? Kind)[] secrets =
                 [
-                    ("--secret-env", parse.GetValue(secretEnvOption), null, "secret access key"),
-                    ("--account-key-env", parse.GetValue(accountKeyEnvOption), "shared-key", "account key"),
-                    ("--sas-env", parse.GetValue(signatureEnvOption), "sas", "shared access signature"),
+                    ("--secret-env", parse.GetValue(secretEnvOption), null),
+                    ("--account-key-env", parse.GetValue(accountKeyEnvOption), "shared-key"),
+                    ("--sas-env", parse.GetValue(signatureEnvOption), "sas"),
                 ];
 
                 // One secret per call, named by the option that says what it
@@ -2594,7 +2594,7 @@ public static class CliApplication
                             string.Join(", ", named.Select(secret => secret.Option))));
                 }
 
-                var (option, variable, kind, noun) = named[0];
+                var (_, variable, kind) = named[0];
                 if (kind is null && string.IsNullOrWhiteSpace(accessKeyId))
                 {
                     throw new CliFailureException(Strings.CliApplication_SecretEnvNeedsAccess);
@@ -2602,15 +2602,21 @@ public static class CliApplication
 
                 if (kind is not null && accessKeyId is not null)
                 {
-                    throw new CliFailureException(
-                        Strings.FormatCliApplication_AccessKeyIdGoes(noun, option));
+                    var beside = kind == "shared-key"
+                        ? Strings.CliApplication_AccessKeyIdBesideAccountKey
+                        : Strings.CliApplication_AccessKeyIdBesideSignature;
+                    throw new CliFailureException(beside);
                 }
 
                 if (Environment.GetEnvironmentVariable(variable!) is not { Length: > 0 } secret)
                 {
-                    throw new CliFailureException(kind is null
-                        ? Strings.FormatCliApplication_SecretUnsetFromProvider(variable, noun)
-                        : Strings.FormatCliApplication_SecretUnsetFromAccount(variable, noun));
+                    var unset = kind switch
+                    {
+                        null => Strings.FormatCliApplication_SecretAccessKeyUnset(variable),
+                        "shared-key" => Strings.FormatCliApplication_AccountKeyUnset(variable),
+                        _ => Strings.FormatCliApplication_SignatureUnset(variable),
+                    };
+                    throw new CliFailureException(unset);
                 }
 
                 var description = await QueryLocalServiceAsync<ServiceDescriptionResult>(
@@ -4276,13 +4282,19 @@ public static class CliApplication
         {
             var what = keptPaths.Count switch
             {
-                0 => "all of it",
-                1 => $"path {keptPaths.Single()}",
-                _ => $"paths {string.Join(", ", plan.Paths!)}",
+                0 => Strings.CliApplication_AsPlannedAllOfIt,
+                1 => Strings.FormatCliApplication_AsPlannedPath(keptPaths.Single()),
+                _ => Strings.FormatCliApplication_AsPlannedPaths(string.Join(", ", plan.Paths!)),
             };
-            var where = (keptOriginal ? "where its files came from" : plan.OutputDirectory ?? "nowhere named")
-                + (plan.Existing is { } existing ? $", --existing {existing}" : string.Empty)
-                + (plan.InPlace ? ", in place" : string.Empty);
+            string?[] how =
+            [
+                keptOriginal
+                    ? Strings.CliApplication_AsPlannedWhereItsFilesCameFrom
+                    : plan.OutputDirectory ?? Strings.CliApplication_AsPlannedNowhereNamed,
+                plan.Existing is { } existing ? $"--existing {existing}" : null,
+                plan.InPlace ? Strings.CliApplication_AsPlannedInPlace : null,
+            ];
+            var where = string.Join(", ", how.OfType<string>());
             throw new CliFailureException(Strings.FormatCliApplication_AsPlannedAnotherRun(file, plan.SnapshotId, what, where));
         }
 

@@ -436,7 +436,7 @@ internal static class RestoreReceiptReport
         }
     }
 
-    private static void WriteHead(TextWriter output, RestoreReceiptDescriptor receipt)
+    internal static void WriteHead(TextWriter output, RestoreReceiptDescriptor receipt)
     {
         if (receipt.Problem is { } problem)
         {
@@ -466,8 +466,9 @@ internal static class RestoreReceiptReport
         string? writtenTo)
     {
         var ended = DateTimeOffset.FromUnixTimeMilliseconds((long)endedAt).ToString("u", CultureInfo.InvariantCulture);
-        var of = set is { } name ? $" of {name}" : string.Empty;
-        output.WriteLine($"{run}  {outcome}  ended {ended}  snapshot {snapshotId}{of}");
+        output.WriteLine(set is { } name
+            ? Strings.FormatRestoreReceiptReport_HeadOfSet(run, outcome, ended, snapshotId, name)
+            : Strings.FormatRestoreReceiptReport_Head(run, outcome, ended, snapshotId));
         output.WriteLine($"  {counts}");
         output.WriteLine(Strings.FormatRestoreReceiptReport_WrittenTo(writtenTo));
     }
@@ -524,31 +525,47 @@ internal static class RestoreReceiptReport
     {
         // Both are among the files restored: one found in place was left as
         // it stood, and one resumed within was written from its run's part.
-        string[] among =
+        string?[] among =
         [
-            .. found > 0 ? [$"{found} found in place"] : Array.Empty<string>(),
-            .. resumed > 0 ? [$"{resumed} resumed within"] : Array.Empty<string>(),
+            found > 0 ? Strings.FormatRestoreReceiptReport_FoundInPlace(OperationGateway.Count(found)) : null,
+            resumed > 0 ? Strings.FormatRestoreReceiptReport_ResumedWithin(OperationGateway.Count(resumed)) : null,
         ];
-        var counts = among.Length > 0 ? $"{restored} restored ({string.Join(", ", among)})" : $"{restored} restored";
-        counts += $", {skipped} skipped, {failed} failed";
-        counts = degraded > 0 ? $"{counts}, {degraded} degraded" : counts;
+        var restoredAmong = among.OfType<string>().ToList();
+        string?[] counts =
+        [
+            restoredAmong.Count > 0
+                ? Strings.FormatRestoreReceiptReport_RestoredAmong(OperationGateway.Count(restored), string.Join(", ", restoredAmong))
+                : Strings.FormatRestoreReceiptReport_Restored(OperationGateway.Count(restored)),
+            Strings.FormatRestoreReceiptReport_Skipped(OperationGateway.Count(skipped)),
+            Strings.FormatRestoreReceiptReport_Failed(OperationGateway.Count(failed)),
+            degraded > 0 ? Strings.FormatRestoreReceiptReport_Degraded(OperationGateway.Count(degraded)) : null,
+        ];
 
         // Apart from the counts: a degraded file may be one, and a file is
         // counted only where its content was written (ADR-0194 Amendment 2).
-        counts = earlier > 0 ? $"{counts}; {earlier} restored as the version backed up before" : counts;
+        // What the run read is as its receipt kept it (ADR-0075 Amendment 7):
+        // a receipt that kept no figure says nothing, which is not nothing
+        // read.
+        string?[] parts =
+        [
+            string.Join(", ", counts.OfType<string>()),
+            earlier > 0 ? Strings.FormatRestoreReceiptReport_EarlierVersions(OperationGateway.Count(earlier)) : null,
+            read is { } bytes ? Read(bytes, from ?? []) : null,
+        ];
+        return string.Join("; ", parts.OfType<string>());
+    }
 
-        // What the run read, as its receipt kept it (ADR-0075 Amendment 7). A
-        // receipt that kept no figure says nothing, which is not nothing read.
-        if (read is not { } bytes)
-        {
-            return counts;
-        }
-
-        // How much of it each other copy gave (ADR-0075 Amendment 9); the
-        // store the run restored from gave the rest.
-        var served = (from ?? []).Select((copy, at) => copy.ReadBytes is { } given
-            ? string.Create(CultureInfo.InvariantCulture, $", {given} {(at == 0 ? "of them " : string.Empty)}from {copy.Name}")
-            : string.Create(CultureInfo.InvariantCulture, $", {copy.Blobs} blob(s) from {copy.Name}"));
-        return string.Create(CultureInfo.InvariantCulture, $"{counts}; read {bytes} byte(s){string.Concat(served)}");
+    /// <summary>
+    /// What a receipt's run read, and how much of it each other copy gave
+    /// (ADR-0075 Amendment 9); the store the run restored from gave the rest.
+    /// </summary>
+    private static string Read(long bytes, IReadOnlyList<RestoreCopyDescriptor> from)
+    {
+        IEnumerable<string> served = from.Select((copy, at) => copy.ReadBytes is { } given
+            ? at == 0
+                ? Strings.FormatRestoreReceiptReport_ReadOfThemFrom(OperationGateway.Count(given), copy.Name)
+                : Strings.FormatRestoreReceiptReport_ReadFrom(OperationGateway.Count(given), copy.Name)
+            : Strings.FormatRestoreReceiptReport_ReadBlobsFrom(OperationGateway.Count(copy.Blobs), copy.Name));
+        return string.Join(", ", served.Prepend(Strings.FormatRestoreReceiptReport_Read(OperationGateway.Count(bytes))));
     }
 }

@@ -901,17 +901,6 @@ internal static class Strings
     internal static string CliApplication_SecretEnvNeedsAccess => Get(nameof(CliApplication_SecretEnvNeedsAccess));
 
     /// <summary>
-    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
-    /// </summary>
-    private static string CliApplication_AccessKeyIdGoes => Get(nameof(CliApplication_AccessKeyIdGoes));
-
-    /// <summary>
-    /// --access-key-id goes with --secret-env only; an {0} ({1}) is stored without one.
-    /// </summary>
-    internal static string FormatCliApplication_AccessKeyIdGoes(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_AccessKeyIdGoes, arg0, arg1);
-
-    /// <summary>
     /// the service does not publish a recipient key to seal to; run first-run setup first.
     /// </summary>
     internal static string CliApplication_ServiceDoesNotPublish => Get(nameof(CliApplication_ServiceDoesNotPublish));
@@ -1285,28 +1274,6 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_OneSecretPerCall(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_OneSecretPerCall, arg0);
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
-    /// </summary>
-    private static string CliApplication_SecretUnsetFromProvider => Get(nameof(CliApplication_SecretUnsetFromProvider));
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the provider issued for this key id.
-    /// </summary>
-    internal static string FormatCliApplication_SecretUnsetFromProvider(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromProvider, arg0, arg1);
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
-    /// </summary>
-    private static string CliApplication_SecretUnsetFromAccount => Get(nameof(CliApplication_SecretUnsetFromAccount));
-
-    /// <summary>
-    /// the environment variable '{0}' holds no {1}; set it to the one the storage account issued.
-    /// </summary>
-    internal static string FormatCliApplication_SecretUnsetFromAccount(object? arg0, object? arg1) =>
-        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretUnsetFromAccount, arg0, arg1);
 
     /// <summary>
     /// complete
@@ -3748,4 +3715,564 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestorePlanReport_NotProven(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NotProven, arg0, arg1, arg2);
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; an account key (--account-key-env) is stored without one.
+    /// </summary>
+    internal static string CliApplication_AccessKeyIdBesideAccountKey => Get(nameof(CliApplication_AccessKeyIdBesideAccountKey));
+
+    /// <summary>
+    /// --access-key-id goes with --secret-env only; a shared access signature (--sas-env) is stored without one.
+    /// </summary>
+    internal static string CliApplication_AccessKeyIdBesideSignature => Get(nameof(CliApplication_AccessKeyIdBesideSignature));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.
+    /// </summary>
+    private static string CliApplication_SecretAccessKeyUnset => Get(nameof(CliApplication_SecretAccessKeyUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no secret access key; set it to the one the provider issued for this key id.
+    /// </summary>
+    internal static string FormatCliApplication_SecretAccessKeyUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SecretAccessKeyUnset, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no account key; set it to the one the storage account issued.
+    /// </summary>
+    private static string CliApplication_AccountKeyUnset => Get(nameof(CliApplication_AccountKeyUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no account key; set it to the one the storage account issued.
+    /// </summary>
+    internal static string FormatCliApplication_AccountKeyUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AccountKeyUnset, arg0);
+
+    /// <summary>
+    /// the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.
+    /// </summary>
+    private static string CliApplication_SignatureUnset => Get(nameof(CliApplication_SignatureUnset));
+
+    /// <summary>
+    /// the environment variable '{0}' holds no shared access signature; set it to the one the storage account issued.
+    /// </summary>
+    internal static string FormatCliApplication_SignatureUnset(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignatureUnset, arg0);
+
+    /// <summary>
+    /// all of it
+    /// </summary>
+    internal static string CliApplication_AsPlannedAllOfIt => Get(nameof(CliApplication_AsPlannedAllOfIt));
+
+    /// <summary>
+    /// path {0}
+    /// </summary>
+    private static string CliApplication_AsPlannedPath => Get(nameof(CliApplication_AsPlannedPath));
+
+    /// <summary>
+    /// path {0}
+    /// </summary>
+    internal static string FormatCliApplication_AsPlannedPath(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AsPlannedPath, arg0);
+
+    /// <summary>
+    /// paths {0}
+    /// </summary>
+    private static string CliApplication_AsPlannedPaths => Get(nameof(CliApplication_AsPlannedPaths));
+
+    /// <summary>
+    /// paths {0}
+    /// </summary>
+    internal static string FormatCliApplication_AsPlannedPaths(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AsPlannedPaths, arg0);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string CliApplication_AsPlannedWhereItsFilesCameFrom => Get(nameof(CliApplication_AsPlannedWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// nowhere named
+    /// </summary>
+    internal static string CliApplication_AsPlannedNowhereNamed => Get(nameof(CliApplication_AsPlannedNowhereNamed));
+
+    /// <summary>
+    /// in place
+    /// </summary>
+    internal static string CliApplication_AsPlannedInPlace => Get(nameof(CliApplication_AsPlannedInPlace));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    private static string ServiceGateway_Run => Get(nameof(ServiceGateway_Run));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    internal static string FormatServiceGateway_Run(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_Run, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    private static string ServiceGateway_RunOfSet => Get(nameof(ServiceGateway_RunOfSet));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    internal static string FormatServiceGateway_RunOfSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunOfSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string ServiceGateway_RunToWhereItsFilesCameFrom => Get(nameof(ServiceGateway_RunToWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// in place
+    /// </summary>
+    internal static string ServiceGateway_RunInPlace => Get(nameof(ServiceGateway_RunInPlace));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    private static string ServiceGateway_RunExisting => Get(nameof(ServiceGateway_RunExisting));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    internal static string FormatServiceGateway_RunExisting(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunExisting, arg0);
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    private static string ServiceGateway_RunBegun => Get(nameof(ServiceGateway_RunBegun));
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    internal static string FormatServiceGateway_RunBegun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunBegun, arg0);
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    private static string ServiceGateway_RunHolding => Get(nameof(ServiceGateway_RunHolding));
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    internal static string FormatServiceGateway_RunHolding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunHolding, arg0);
+
+    /// <summary>
+    /// read from: {0}
+    /// </summary>
+    private static string ServiceGateway_ReadFrom => Get(nameof(ServiceGateway_ReadFrom));
+
+    /// <summary>
+    /// read from: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFrom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFrom, arg0);
+
+    /// <summary>
+    /// {0} blob(s) ({1} byte(s)) from {2}
+    /// </summary>
+    private static string ServiceGateway_ReadFromCopyBytes => Get(nameof(ServiceGateway_ReadFromCopyBytes));
+
+    /// <summary>
+    /// {0} blob(s) ({1} byte(s)) from {2}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFromCopyBytes(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFromCopyBytes, arg0, arg1, arg2);
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    private static string ServiceGateway_ReadFromCopy => Get(nameof(ServiceGateway_ReadFromCopy));
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    internal static string FormatServiceGateway_ReadFromCopy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReadFromCopy, arg0, arg1);
+
+    /// <summary>
+    /// read: {0} byte(s)
+    /// </summary>
+    private static string OperationGateway_ReadBytes => Get(nameof(OperationGateway_ReadBytes));
+
+    /// <summary>
+    /// read: {0} byte(s)
+    /// </summary>
+    internal static string FormatOperationGateway_ReadBytes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ReadBytes, arg0);
+
+    /// <summary>
+    /// No restore in direct mode left parts under '{0}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_NoneLeft => Get(nameof(DirectRestorePartsReport_NoneLeft));
+
+    /// <summary>
+    /// No restore in direct mode left parts under '{0}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_NoneLeft(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_NoneLeft, arg0);
+
+    /// <summary>
+    /// 1 destination a restore in direct mode left unfinished keeps parts under '{0}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_KeepsPartsOne => Get(nameof(DirectRestorePartsReport_KeepsPartsOne));
+
+    /// <summary>
+    /// 1 destination a restore in direct mode left unfinished keeps parts under '{0}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeepsPartsOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeepsPartsOne, arg0);
+
+    /// <summary>
+    /// {0} destinations a restore in direct mode left unfinished keep parts under '{1}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_KeepParts => Get(nameof(DirectRestorePartsReport_KeepParts));
+
+    /// <summary>
+    /// {0} destinations a restore in direct mode left unfinished keep parts under '{1}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeepParts(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeepParts, arg0, arg1);
+
+    /// <summary>
+    /// To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.
+    /// </summary>
+    private static string DirectRestorePartsReport_ResumeOrLetGo => Get(nameof(DirectRestorePartsReport_ResumeOrLetGo));
+
+    /// <summary>
+    /// To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_ResumeOrLetGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_ResumeOrLetGo, arg0);
+
+    /// <summary>
+    /// kept the parts under '{0}': a restore in direct mode is under way there
+    /// </summary>
+    private static string DirectRestorePartsReport_KeptUnderWay => Get(nameof(DirectRestorePartsReport_KeptUnderWay));
+
+    /// <summary>
+    /// kept the parts under '{0}': a restore in direct mode is under way there
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeptUnderWay(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeptUnderWay, arg0);
+
+    /// <summary>
+    /// kept the parts under '{0}': its run did not say when it began
+    /// </summary>
+    private static string DirectRestorePartsReport_KeptUndated => Get(nameof(DirectRestorePartsReport_KeptUndated));
+
+    /// <summary>
+    /// kept the parts under '{0}': its run did not say when it began
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeptUndated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeptUndated, arg0);
+
+    /// <summary>
+    /// let go the parts of 1 destination, {0} in all
+    /// </summary>
+    private static string DirectRestorePartsReport_LetGoOne => Get(nameof(DirectRestorePartsReport_LetGoOne));
+
+    /// <summary>
+    /// let go the parts of 1 destination, {0} in all
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_LetGoOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_LetGoOne, arg0);
+
+    /// <summary>
+    /// let go the parts of {0} destinations, {1} in all
+    /// </summary>
+    private static string DirectRestorePartsReport_LetGo => Get(nameof(DirectRestorePartsReport_LetGo));
+
+    /// <summary>
+    /// let go the parts of {0} destinations, {1} in all
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_LetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_LetGo, arg0, arg1);
+
+    /// <summary>
+    /// 1 with a run under way is kept
+    /// </summary>
+    internal static string DirectRestorePartsReport_KeptOne => Get(nameof(DirectRestorePartsReport_KeptOne));
+
+    /// <summary>
+    /// {0} with a run under way are kept
+    /// </summary>
+    private static string DirectRestorePartsReport_Kept => Get(nameof(DirectRestorePartsReport_Kept));
+
+    /// <summary>
+    /// {0} with a run under way are kept
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Kept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Kept, arg0);
+
+    /// <summary>
+    /// 1 whose run began within {0} stays
+    /// </summary>
+    private static string DirectRestorePartsReport_StaysOne => Get(nameof(DirectRestorePartsReport_StaysOne));
+
+    /// <summary>
+    /// 1 whose run began within {0} stays
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_StaysOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_StaysOne, arg0);
+
+    /// <summary>
+    /// {0} whose run began within {1} stay
+    /// </summary>
+    private static string DirectRestorePartsReport_Stay => Get(nameof(DirectRestorePartsReport_Stay));
+
+    /// <summary>
+    /// {0} whose run began within {1} stay
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Stay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Stay, arg0, arg1);
+
+    /// <summary>
+    /// let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled
+    /// </summary>
+    private static string DirectRestorePartsReport_PartsLetGo => Get(nameof(DirectRestorePartsReport_PartsLetGo));
+
+    /// <summary>
+    /// let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_PartsLetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_PartsLetGo, arg0, arg1);
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    private static string DirectRestorePartsReport_Holding => Get(nameof(DirectRestorePartsReport_Holding));
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Holding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Holding, arg0);
+
+    /// <summary>
+    /// holding nothing
+    /// </summary>
+    internal static string DirectRestorePartsReport_HoldingNothing => Get(nameof(DirectRestorePartsReport_HoldingNothing));
+
+    /// <summary>
+    /// what its run restored was not kept
+    /// </summary>
+    internal static string DirectRestorePartsReport_RunNotKept => Get(nameof(DirectRestorePartsReport_RunNotKept));
+
+    /// <summary>
+    /// a run there is under way
+    /// </summary>
+    internal static string DirectRestorePartsReport_UnderWay => Get(nameof(DirectRestorePartsReport_UnderWay));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    private static string DirectRestorePartsReport_PartsOfSet => Get(nameof(DirectRestorePartsReport_PartsOfSet));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_PartsOfSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_PartsOfSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    private static string DirectRestorePartsReport_Parts => Get(nameof(DirectRestorePartsReport_Parts));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Parts(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Parts, arg0, arg1, arg2);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string DirectRestorePartsReport_ToWhereItsFilesCameFrom => Get(nameof(DirectRestorePartsReport_ToWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    private static string DirectRestorePartsReport_Existing => Get(nameof(DirectRestorePartsReport_Existing));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Existing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Existing, arg0);
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    private static string DirectRestorePartsReport_Begun => Get(nameof(DirectRestorePartsReport_Begun));
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Begun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Begun, arg0);
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3}
+    /// </summary>
+    private static string RestoreReceiptReport_Head => Get(nameof(RestoreReceiptReport_Head));
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Head(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Head, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3} of {4}
+    /// </summary>
+    private static string RestoreReceiptReport_HeadOfSet => Get(nameof(RestoreReceiptReport_HeadOfSet));
+
+    /// <summary>
+    /// {0} {1} ended {2} snapshot {3} of {4}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_HeadOfSet(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_HeadOfSet, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} restored
+    /// </summary>
+    private static string RestoreReceiptReport_Restored => Get(nameof(RestoreReceiptReport_Restored));
+
+    /// <summary>
+    /// {0} restored
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Restored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Restored, arg0);
+
+    /// <summary>
+    /// {0} restored ({1})
+    /// </summary>
+    private static string RestoreReceiptReport_RestoredAmong => Get(nameof(RestoreReceiptReport_RestoredAmong));
+
+    /// <summary>
+    /// {0} restored ({1})
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_RestoredAmong(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_RestoredAmong, arg0, arg1);
+
+    /// <summary>
+    /// {0} found in place
+    /// </summary>
+    private static string RestoreReceiptReport_FoundInPlace => Get(nameof(RestoreReceiptReport_FoundInPlace));
+
+    /// <summary>
+    /// {0} found in place
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_FoundInPlace(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_FoundInPlace, arg0);
+
+    /// <summary>
+    /// {0} resumed within
+    /// </summary>
+    private static string RestoreReceiptReport_ResumedWithin => Get(nameof(RestoreReceiptReport_ResumedWithin));
+
+    /// <summary>
+    /// {0} resumed within
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ResumedWithin(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ResumedWithin, arg0);
+
+    /// <summary>
+    /// {0} skipped
+    /// </summary>
+    private static string RestoreReceiptReport_Skipped => Get(nameof(RestoreReceiptReport_Skipped));
+
+    /// <summary>
+    /// {0} skipped
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Skipped(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Skipped, arg0);
+
+    /// <summary>
+    /// {0} failed
+    /// </summary>
+    private static string RestoreReceiptReport_Failed => Get(nameof(RestoreReceiptReport_Failed));
+
+    /// <summary>
+    /// {0} failed
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Failed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Failed, arg0);
+
+    /// <summary>
+    /// {0} degraded
+    /// </summary>
+    private static string RestoreReceiptReport_Degraded => Get(nameof(RestoreReceiptReport_Degraded));
+
+    /// <summary>
+    /// {0} degraded
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Degraded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Degraded, arg0);
+
+    /// <summary>
+    /// {0} restored as the version backed up before
+    /// </summary>
+    private static string RestoreReceiptReport_EarlierVersions => Get(nameof(RestoreReceiptReport_EarlierVersions));
+
+    /// <summary>
+    /// {0} restored as the version backed up before
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_EarlierVersions(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_EarlierVersions, arg0);
+
+    /// <summary>
+    /// read {0} byte(s)
+    /// </summary>
+    private static string RestoreReceiptReport_Read => Get(nameof(RestoreReceiptReport_Read));
+
+    /// <summary>
+    /// read {0} byte(s)
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Read(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Read, arg0);
+
+    /// <summary>
+    /// {0} of them from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadOfThemFrom => Get(nameof(RestoreReceiptReport_ReadOfThemFrom));
+
+    /// <summary>
+    /// {0} of them from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadOfThemFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadOfThemFrom, arg0, arg1);
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadFrom => Get(nameof(RestoreReceiptReport_ReadFrom));
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadFrom, arg0, arg1);
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    private static string RestoreReceiptReport_ReadBlobsFrom => Get(nameof(RestoreReceiptReport_ReadBlobsFrom));
+
+    /// <summary>
+    /// {0} blob(s) from {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_ReadBlobsFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadBlobsFrom, arg0, arg1);
 }

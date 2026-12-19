@@ -85,6 +85,23 @@ public sealed class GatewayRestoreReportTests
     }
 
     [TestMethod]
+    public async Task ARestoreThatReadFromACopyNotCountingItsBytes_SaysHowManyBlobsItReadFromIt()
+    {
+        // A copy a service before contract 1.103 names counts its blobs and
+        // not their bytes.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var client = new ScriptedClient(new RestoreResult(
+            2, 0, "/out/.fbp-quarantine/run", "complete",
+            ReadFrom: [new RestoreCopyDescriptor("vault", 3), new RestoreCopyDescriptor("site-b", 1, ReadBytes: 1_000)]));
+
+        var report = await RestoreAsync(client, timeout.Token);
+
+        Assert.IsTrue(report.Ok, string.Join(" | ", report.Lines));
+        var line = Assert.ContainsSingle(report.Lines.Where(printed => printed.StartsWith("read from:", StringComparison.Ordinal)));
+        Assert.AreEqual("read from: 3 blob(s) from vault, 1 blob(s) (1000 byte(s)) from site-b", line);
+    }
+
+    [TestMethod]
     public async Task ARestore_SaysHowManyBytesItRead_BeforeWhatItReadFromOtherCopies()
     {
         // ADR-0075 Amendment 5: every byte the run's stores gave it, as its
