@@ -1,4 +1,5 @@
 using Bodu;
+using System.Globalization;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -214,7 +215,7 @@ public sealed class JournalReader : IDisposable
                         unparseable++;
                         findings.Add(new DamageFinding(
                             DamageKind.CorruptRecord,
-                            $"Journal record '{entry.Key}' failed authentication — treated as a live intent by collectors (08 §8)."));
+                            Strings.FormatJournalReader_NotAuthenticated(entry.Key)));
                         continue;
                     }
                 }
@@ -229,7 +230,7 @@ public sealed class JournalReader : IDisposable
                     unparseable++;
                     findings.Add(new DamageFinding(
                         DamageKind.CorruptRecord,
-                        $"Journal record '{entry.Key}' fails content verification (04 §6 step 7)."));
+                        Strings.FormatJournalReader_ContentNotIdentifier(entry.Key)));
                     continue;
                 }
 
@@ -241,7 +242,7 @@ public sealed class JournalReader : IDisposable
                     unparseable++;
                     findings.Add(new DamageFinding(
                         DamageKind.SecurityFinding,
-                        $"Journal record '{entry.Key}' failed signature verification at every generation ≤ {maxGeneration}."));
+                        Strings.FormatJournalReader_SignatureFailed(entry.Key, maxGeneration.ToString(CultureInfo.InvariantCulture))));
                     continue;
                 }
 
@@ -255,7 +256,7 @@ public sealed class JournalReader : IDisposable
                 unparseable++;
                 findings.Add(new DamageFinding(
                     DamageKind.CorruptRecord,
-                    $"Journal record '{entry.Key}' could not be parsed and is treated as live: {exception.Message}"));
+                    Strings.FormatJournalReader_Unparsed(entry.Key, exception.Message)));
             }
         }
 

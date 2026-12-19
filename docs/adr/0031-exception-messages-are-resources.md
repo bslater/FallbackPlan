@@ -1595,6 +1595,31 @@ Each is a damage finding a check reports, naming the object's key. A ninth, for 
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the seven files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 44 literals.
+
+  > **Done for one 2026-12** ([Amendment 50](#amendment-50-2026-12--why-a-read-of-the-journal-counts-a-record-as-live-is-resources)): why a read of the journal counts a record as live is resources, and six files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 50 (2026-12) — why a read of the journal counts a record as live is resources
+
+**What was found.** The journal's reader, in `JournalStore` (4 worded literals), counts a record it cannot read as a live intent, as specification 08 §8 requires, and reports why. The cases are a record that will not parse, one that fails authentication, one whose content does not match its identifier, and one whose signature fails at every generation the reader tries. Each is a damage finding a check reports, naming the record's key. One set the last generation tried into the sentence in the current culture.
+
+**Decision.** Each is one whole sentence of the index project's own, with the key and any reason from elsewhere in holes. A reason from elsewhere stays after a colon, and the generation is written invariantly. `JournalStore` owes nothing.
+
+**What moved.** The 4 findings became 4 entries in the index project's resx, which went from 61 to 65: 2 267 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Repository.Tests/Index/JournalReadSentencesTests` publishes a journal record, then makes each case and reads the finding whole. The cases are: bytes that are no record; a byte flipped after sealing; content sealed under another identifier; and a record signed at a generation past the ones the reader tries. No test read these findings before; they held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 4 literals once the file left its list. Six mutants put back a fault each:
+  - a sentence cut short, or a word lost;
+  - one finding said as another;
+  - the wrong generation named;
+  - a reason from elsewhere replaced by its type's name;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the six files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 40 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1653,3 +1678,4 @@ Each is a damage finding a check reports, naming the object's key. A ninth, for 
 | 2026-12 | Accepted | Amendment 47: `ArchitectureTests/FilesystemLocalWordsTests` sets aside, each by its exact count, the five files that say why a change journal cannot answer, which the journal's interface drops, and the disk tool's value `Filesystem.Local/PhysicalDisk` compares; the local file system owes nothing |
 | 2026-12 | Accepted | Amendment 48: `ArchitectureTests/RepositoryPartsWordsTests` counts the repository's format, index, packing and catalogue projects' words, 52 owed in eight files; four format refusals' default messages and the finding for a winning entry in a deleted blob, 6 literals, moved to their projects' resx as whole resources, held by `Repository.Tests/Format/FormatRefusalSentencesTests`, `Repository.Tests/Index/IndexPrecedenceTests` and `Repository.Tests/Catalogue/CatalogueReachTests` |
 | 2026-12 | Accepted | Amendment 49: why a load of the index passes over an object or reports a gap, 9 findings, moved to the index project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Index/IndexLoadSentencesTests` and `Repository.Tests/Index/RetiredDeltaLoadTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 44 in seven files |
+| 2026-12 | Accepted | Amendment 50: why a read of the journal counts a record as live, 4 findings, moved to the index project's resx as whole resources with the generation written invariantly, held by `Repository.Tests/Index/JournalReadSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 40 in six files |

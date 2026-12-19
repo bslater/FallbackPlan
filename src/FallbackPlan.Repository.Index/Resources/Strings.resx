@@ -238,4 +238,16 @@
   <data name="IndexLoader_ContentNotIdentifier" xml:space="preserve">
     <value>Index object '{0}' decrypted but its content does not match its identifier (04 §6 step 7).</value>
   </data>
+  <data name="JournalReader_NotAuthenticated" xml:space="preserve">
+    <value>Journal record '{0}' failed authentication — treated as a live intent by collectors (08 §8).</value>
+  </data>
+  <data name="JournalReader_ContentNotIdentifier" xml:space="preserve">
+    <value>Journal record '{0}' fails content verification (04 §6 step 7).</value>
+  </data>
+  <data name="JournalReader_SignatureFailed" xml:space="preserve">
+    <value>Journal record '{0}' failed signature verification at every generation ≤ {1}.</value>
+  </data>
+  <data name="JournalReader_Unparsed" xml:space="preserve">
+    <value>Journal record '{0}' could not be parsed and is treated as live: {1}</value>
+  </data>
 </root>

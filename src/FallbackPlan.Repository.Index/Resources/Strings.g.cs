@@ -494,4 +494,48 @@ internal static class Strings
     /// </summary>
     internal static string FormatIndexLoader_ContentNotIdentifier(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, IndexLoader_ContentNotIdentifier, arg0);
+
+    /// <summary>
+    /// Journal record '{0}' failed authentication — treated as a live intent by collectors (08 §8).
+    /// </summary>
+    private static string JournalReader_NotAuthenticated => Get(nameof(JournalReader_NotAuthenticated));
+
+    /// <summary>
+    /// Journal record '{0}' failed authentication — treated as a live intent by collectors (08 §8).
+    /// </summary>
+    internal static string FormatJournalReader_NotAuthenticated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, JournalReader_NotAuthenticated, arg0);
+
+    /// <summary>
+    /// Journal record '{0}' fails content verification (04 §6 step 7).
+    /// </summary>
+    private static string JournalReader_ContentNotIdentifier => Get(nameof(JournalReader_ContentNotIdentifier));
+
+    /// <summary>
+    /// Journal record '{0}' fails content verification (04 §6 step 7).
+    /// </summary>
+    internal static string FormatJournalReader_ContentNotIdentifier(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, JournalReader_ContentNotIdentifier, arg0);
+
+    /// <summary>
+    /// Journal record '{0}' failed signature verification at every generation ≤ {1}.
+    /// </summary>
+    private static string JournalReader_SignatureFailed => Get(nameof(JournalReader_SignatureFailed));
+
+    /// <summary>
+    /// Journal record '{0}' failed signature verification at every generation ≤ {1}.
+    /// </summary>
+    internal static string FormatJournalReader_SignatureFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, JournalReader_SignatureFailed, arg0, arg1);
+
+    /// <summary>
+    /// Journal record '{0}' could not be parsed and is treated as live: {1}
+    /// </summary>
+    private static string JournalReader_Unparsed => Get(nameof(JournalReader_Unparsed));
+
+    /// <summary>
+    /// Journal record '{0}' could not be parsed and is treated as live: {1}
+    /// </summary>
+    internal static string FormatJournalReader_Unparsed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, JournalReader_Unparsed, arg0, arg1);
 }
