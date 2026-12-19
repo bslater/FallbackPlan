@@ -1305,6 +1305,46 @@ Where the target refused a descriptor's owner and group, a clause was added for 
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+
+  > **Done for the recovery tool 2026-12** ([Amendment 42](#amendment-42-2026-12--the-recovery-tools-notes-are-resources-and-the-recovery-projects-words-are-counted)): its words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 42 (2026-12) — the recovery tool's notes are resources, and the recovery project's words are counted
+
+**What was found.** The recovery tool was one of the projects whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, it writes 58 worded literals in five files:
+
+- `Recovery/RecoveryBundle` (23);
+- `Recovery/RecoveryHost` (14);
+- `Recovery/RecoveryNote` (10): the notes the tool leaves on what it could not recover, or recovered differently;
+- `Recovery/RecoverySession` (10);
+- `Recovery/ConsoleLogging` (1): the refusal of a log level that is none.
+
+One of the notes wrote "alternate stream" and then the domain's whole sentence on why a stream was not written back, so the two read as one sentence built from parts. The note for a record that will not read named the root tree, where it has no path, with a stand-in of the code's.
+
+**Decision.** `ArchitectureTests/RecoveryWordsTests` holds the recovery project to the same reading as the domain's, and names the three files still owed with their counts. Each note is one whole sentence of the recovery project's own, with the path, the blob, the record, the outcome and a reason from elsewhere in holes. The root tree's stand-in is a resource. An alternate stream's note sets the domain's sentence after a dash, as the tool's other notes set a reason from elsewhere. A person reads that one change, "alternate stream — 'Zone.Identifier' was not written back: …" where it read "alternate stream 'Zone.Identifier' was not written back: …". The log level's refusal is one whole sentence, with the flag or variable that named it, the level named and the levels a person may name in holes. `Recovery/RecoveryNote` and `Recovery/ConsoleLogging` owe nothing.
+
+**What moved.** The 11 literals became 13 entries in the recovery project's resx, which went from 11 to 24: 2 221 in all. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Hosts.Tests/RecoveryNoteSentencesTests`, which sees the recovery project's internals, reads:
+  - each note of an item that failed;
+  - a record that will not read, at the root tree and below it;
+  - each note of an item that came back differently;
+  - a log level that is none.
+
+  The note of an alternate stream failed against the code before the change, for its dash; the rest held the same words. The red was that note and `ArchitectureTests/RecoveryWordsTests` naming the 11 literals the two files held. Eleven mutants put back a fault each:
+  - one note said as another;
+  - two holes the other way round;
+  - a reason or the root tree dropped;
+  - a stream's note without its kind;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The recovery project's other words**, in the three files `ArchitectureTests/RecoveryWordsTests` names as owed: 47 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1354,3 +1394,4 @@ Where the target refused a descriptor's owner and group, a clause was added for 
 | 2026-12 | Accepted | Amendment 39: why a POSIX ACL or a Windows security descriptor is held back, 14 literals built with the kinds' words, the list's "and" and the number of SIDs, moved to the domain project's resx as 22 whole clauses and named-account items, names now parted by commas alone, held by `Domain.Tests/AclTranslationTests` and `Domain.Tests/DescriptorTranslationTests`; `ArchitectureTests/DomainWordsTests` owes 24 in two files |
 | 2026-12 | Accepted | Amendment 40: why a restore does not keep one piece of an item's metadata, 12 literals, moved to the domain project's resx as 12 whole clauses, held by `Domain.Tests/MetadataRulesSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 12 in one file |
 | 2026-12 | Accepted | Amendment 41: what a restore says of metadata it did not apply, 12 literals with a descriptor's clause added for its audit list, moved to the domain project's resx as 9 whole sentences, held by `Domain.Tests/MetadataWriterSentencesTests` and, on Windows, `Domain.Tests/SecurityDescriptorWriteBackTests`; `ArchitectureTests/DomainWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 42: the recovery project's words counted by the new `ArchitectureTests/RecoveryWordsTests`, which owes 47 in three files; the recovery tool's notes and a log level's refusal, 11 literals, moved to the recovery project's resx as 13 whole sentences and the root tree's stand-in, held by `Hosts.Tests/RecoveryNoteSentencesTests` |

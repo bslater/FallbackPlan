@@ -112,4 +112,141 @@ internal static class Strings
     /// A repository holds no data class key (specification 03 §9.2).
     /// </summary>
     internal static string RecoverySession_RepositoryHoldsNoData => Get(nameof(RecoverySession_RepositoryHoldsNoData));
+
+    /// <summary>
+    /// blob '{0}' skipped: {1}
+    /// </summary>
+    private static string RecoveryNote_BlobSkipped => Get(nameof(RecoveryNote_BlobSkipped));
+
+    /// <summary>
+    /// blob '{0}' skipped: {1}
+    /// </summary>
+    internal static string FormatRecoveryNote_BlobSkipped(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_BlobSkipped, arg0, arg1);
+
+    /// <summary>
+    /// FAILED {0}: refused — {1}
+    /// </summary>
+    private static string RecoveryNote_Refused => Get(nameof(RecoveryNote_Refused));
+
+    /// <summary>
+    /// FAILED {0}: refused — {1}
+    /// </summary>
+    internal static string FormatRecoveryNote_Refused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_Refused, arg0, arg1);
+
+    /// <summary>
+    /// skipped {0}: {1} materialisation is the full client's job
+    /// </summary>
+    private static string RecoveryNote_SkippedSpecial => Get(nameof(RecoveryNote_SkippedSpecial));
+
+    /// <summary>
+    /// skipped {0}: {1} materialisation is the full client's job
+    /// </summary>
+    internal static string FormatRecoveryNote_SkippedSpecial(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_SkippedSpecial, arg0, arg1);
+
+    /// <summary>
+    /// FAILED {0}: segment {1} is in no readable blob
+    /// </summary>
+    private static string RecoveryNote_SegmentMissing => Get(nameof(RecoveryNote_SegmentMissing));
+
+    /// <summary>
+    /// FAILED {0}: segment {1} is in no readable blob
+    /// </summary>
+    internal static string FormatRecoveryNote_SegmentMissing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_SegmentMissing, arg0, arg1);
+
+    /// <summary>
+    /// FAILED {0}: segment read {1} — {2}
+    /// </summary>
+    private static string RecoveryNote_SegmentUnreadable => Get(nameof(RecoveryNote_SegmentUnreadable));
+
+    /// <summary>
+    /// FAILED {0}: segment read {1} — {2}
+    /// </summary>
+    internal static string FormatRecoveryNote_SegmentUnreadable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_SegmentUnreadable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// FAILED {0}: the whole-file hash does not verify (FR-RST-002)
+    /// </summary>
+    private static string RecoveryNote_HashMismatch => Get(nameof(RecoveryNote_HashMismatch));
+
+    /// <summary>
+    /// FAILED {0}: the whole-file hash does not verify (FR-RST-002)
+    /// </summary>
+    internal static string FormatRecoveryNote_HashMismatch(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_HashMismatch, arg0);
+
+    /// <summary>
+    /// FAILED {0}: metadata record {1} is in no readable blob
+    /// </summary>
+    private static string RecoveryNote_RecordMissing => Get(nameof(RecoveryNote_RecordMissing));
+
+    /// <summary>
+    /// FAILED {0}: metadata record {1} is in no readable blob
+    /// </summary>
+    internal static string FormatRecoveryNote_RecordMissing(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_RecordMissing, arg0, arg1);
+
+    /// <summary>
+    /// FAILED {0}: record read {1} — {2}
+    /// </summary>
+    private static string RecoveryNote_RecordUnreadable => Get(nameof(RecoveryNote_RecordUnreadable));
+
+    /// <summary>
+    /// FAILED {0}: record read {1} — {2}
+    /// </summary>
+    internal static string FormatRecoveryNote_RecordUnreadable(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_RecordUnreadable, arg0, arg1, arg2);
+
+    /// <summary>
+    /// FAILED {0}: the output would not take it — {1}
+    /// </summary>
+    private static string RecoveryNote_WriteFailed => Get(nameof(RecoveryNote_WriteFailed));
+
+    /// <summary>
+    /// FAILED {0}: the output would not take it — {1}
+    /// </summary>
+    internal static string FormatRecoveryNote_WriteFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_WriteFailed, arg0, arg1);
+
+    /// <summary>
+    /// {0}: restored as a file of its own, not linked to its group — {1}
+    /// </summary>
+    private static string RecoveryNote_NotLinked => Get(nameof(RecoveryNote_NotLinked));
+
+    /// <summary>
+    /// {0}: restored as a file of its own, not linked to its group — {1}
+    /// </summary>
+    internal static string FormatRecoveryNote_NotLinked(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_NotLinked, arg0, arg1);
+
+    /// <summary>
+    /// {0}: alternate stream — {1}
+    /// </summary>
+    private static string RecoveryNote_StreamNotWritten => Get(nameof(RecoveryNote_StreamNotWritten));
+
+    /// <summary>
+    /// {0}: alternate stream — {1}
+    /// </summary>
+    internal static string FormatRecoveryNote_StreamNotWritten(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecoveryNote_StreamNotWritten, arg0, arg1);
+
+    /// <summary>
+    /// {0} '{1}' is not a log level — the levels are {2}.
+    /// </summary>
+    private static string ConsoleLogging_NotALevel => Get(nameof(ConsoleLogging_NotALevel));
+
+    /// <summary>
+    /// {0} '{1}' is not a log level — the levels are {2}.
+    /// </summary>
+    internal static string FormatConsoleLogging_NotALevel(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleLogging_NotALevel, arg0, arg1, arg2);
+
+    /// <summary>
+    /// &lt;root tree&gt;
+    /// </summary>
+    internal static string RecoveryNote_RootTree => Get(nameof(RecoveryNote_RootTree));
 }
