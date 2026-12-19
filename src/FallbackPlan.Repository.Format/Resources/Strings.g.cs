@@ -1427,4 +1427,41 @@ internal static class Strings
     /// Record bytes violate the framing rules of specification 04.
     /// </summary>
     internal static string RecordFormatException_Default => Get(nameof(RecordFormatException_Default));
+
+    /// <summary>
+    /// A zstd-padme-v1 record's padding carries a skippable-frame magic other than 0x184D2A50 (specification 10 §4.2).
+    /// </summary>
+    internal static string RecordPadding_OtherMagic => Get(nameof(RecordPadding_OtherMagic));
+
+    /// <summary>
+    /// A zstd-padme-v1 record's padding is shorter than a skippable frame's header (specification 10 §4.2).
+    /// </summary>
+    internal static string RecordPadding_ShorterThanHeader => Get(nameof(RecordPadding_ShorterThanHeader));
+
+    /// <summary>
+    /// A zstd-padme-v1 record's padding states {0} bytes and the record holds {1} (specification 10 §4.2).
+    /// </summary>
+    private static string RecordPadding_StatesMoreThanHeld => Get(nameof(RecordPadding_StatesMoreThanHeld));
+
+    /// <summary>
+    /// A zstd-padme-v1 record's padding states {0} bytes and the record holds {1} (specification 10 §4.2).
+    /// </summary>
+    internal static string FormatRecordPadding_StatesMoreThanHeld(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecordPadding_StatesMoreThanHeld, arg0, arg1);
+
+    /// <summary>
+    /// A zstd-padme-v1 record's padding is not all zero (specification 10 §4.2).
+    /// </summary>
+    internal static string RecordPadding_NotZero => Get(nameof(RecordPadding_NotZero));
+
+    /// <summary>
+    /// A zstd-padme-v1 record holds a frame of {0} bytes in {1}, which is not that frame's padded length (specification 10 §4.2).
+    /// </summary>
+    private static string RecordPadding_NotPaddedLength => Get(nameof(RecordPadding_NotPaddedLength));
+
+    /// <summary>
+    /// A zstd-padme-v1 record holds a frame of {0} bytes in {1}, which is not that frame's padded length (specification 10 §4.2).
+    /// </summary>
+    internal static string FormatRecordPadding_NotPaddedLength(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RecordPadding_NotPaddedLength, arg0, arg1);
 }

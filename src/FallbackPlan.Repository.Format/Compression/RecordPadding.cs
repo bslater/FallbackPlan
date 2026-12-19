@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Numerics;
 using FallbackPlan.Domain;
 using FallbackPlan.Repository.Format.Resources;
@@ -200,26 +201,26 @@ public static class RecordPadding
         {
             if (BinaryPrimitives.ReadUInt32LittleEndian(payload) != SkippableMagic)
             {
-                refusal = "A zstd-padme-v1 record's padding carries a skippable-frame magic other than 0x184D2A50 (specification 10 §4.2).";
+                refusal = Strings.RecordPadding_OtherMagic;
                 return false;
             }
 
             if (payload.Length < SkippableFrameHeaderLength)
             {
-                refusal = "A zstd-padme-v1 record's padding is shorter than a skippable frame's header (specification 10 §4.2).";
+                refusal = Strings.RecordPadding_ShorterThanHeader;
                 return false;
             }
 
             var size = BinaryPrimitives.ReadUInt32LittleEndian(payload[4..]);
             if (size > (uint)(payload.Length - SkippableFrameHeaderLength))
             {
-                refusal = $"A zstd-padme-v1 record's padding states {size} bytes and the record holds {payload.Length} (specification 10 §4.2).";
+                refusal = Strings.FormatRecordPadding_StatesMoreThanHeld(size.ToString(CultureInfo.InvariantCulture), payload.Length.ToString(CultureInfo.InvariantCulture));
                 return false;
             }
 
             if (payload.Slice(SkippableFrameHeaderLength, (int)size).ContainsAnyExcept((byte)0))
             {
-                refusal = "A zstd-padme-v1 record's padding is not all zero (specification 10 §4.2).";
+                refusal = Strings.RecordPadding_NotZero;
                 return false;
             }
 
@@ -229,7 +230,7 @@ public static class RecordPadding
         var frameLength = payload.Length - frameOffset;
         if (!TryPaddedLength(frameLength, out var padded) || padded != payload.Length)
         {
-            refusal = $"A zstd-padme-v1 record holds a frame of {frameLength} bytes in {payload.Length}, which is not that frame's padded length (specification 10 §4.2).";
+            refusal = Strings.FormatRecordPadding_NotPaddedLength(frameLength.ToString(CultureInfo.InvariantCulture), payload.Length.ToString(CultureInfo.InvariantCulture));
             return false;
         }
 
