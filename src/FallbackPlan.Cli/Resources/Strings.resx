@@ -1459,4 +1459,55 @@
   <data name="RestoreReceiptReport_ReadBlobsFrom" xml:space="preserve">
     <value>{0} blob(s) from {1}</value>
   </data>
+  <data name="RestorePlanReport_PlanTo" xml:space="preserve">
+    <value>plan: {0} file(s) to {1}, {2} byte(s) written</value>
+  </data>
+  <data name="RestorePlanReport_PlanBackWhereCaptured" xml:space="preserve">
+    <value>plan: {0} file(s) back where they were captured, {1} byte(s) written</value>
+  </data>
+  <data name="RestorePlanReport_PlanRead" xml:space="preserve">
+    <value>{0} byte(s) read</value>
+  </data>
+  <data name="RestorePlanReport_ReadFrom" xml:space="preserve">
+    <value>read from: {0} of {1} blob(s) from the store this plan reads, {2}</value>
+  </data>
+  <data name="RestorePlanReport_ReadFromSized" xml:space="preserve">
+    <value>read from: {0} of {1} blob(s) ({2} of {3} byte(s)) from the store this plan reads, {4}</value>
+  </data>
+  <data name="RestorePlanReport_ReadFromCopy" xml:space="preserve">
+    <value>{0} from {1}</value>
+  </data>
+  <data name="RestorePlanReport_ReadFromCopyBytes" xml:space="preserve">
+    <value>{0} ({1} byte(s)) from {2}</value>
+  </data>
+  <data name="RestorePlanReport_Resume" xml:space="preserve">
+    <value>resume: {0} file(s) already landed at their length; the resume checks each by its hash and leaves it as it stands</value>
+  </data>
+  <data name="RestorePlanReport_Room" xml:space="preserve">
+    <value>room: {0} needs {1} byte(s)</value>
+  </data>
+  <data name="RestorePlanReport_RoomWorking" xml:space="preserve">
+    <value>room: {0} needs {1} byte(s) to assemble its files one at a time</value>
+  </data>
+  <data name="RestorePlanReport_RoomFree" xml:space="preserve">
+    <value>{0} free</value>
+  </data>
+  <data name="RestorePlanReport_RoomFreeUnknown" xml:space="preserve">
+    <value>free space unknown</value>
+  </data>
+  <data name="RestorePlanReport_RoomShort" xml:space="preserve">
+    <value>the restore would not fit; --ignore-free-space restores anyway</value>
+  </data>
+  <data name="RestorePlanReport_Missing" xml:space="preserve">
+    <value>missing: {0} file(s) need content no copy holds, and would fail:</value>
+  </data>
+  <data name="RestorePlanReport_Archived" xml:space="preserve">
+    <value>archived: {0} file(s) are held only in an archival tier, and would fail until the store rehydrates them:</value>
+  </data>
+  <data name="RestorePlanReport_Earlier" xml:space="preserve">
+    <value>earlier: {0} file(s) restore the version backed up before, since their backup could not fetch the one on the device:</value>
+  </data>
+  <data name="RestorePlanReport_Conflicts" xml:space="preserve">
+    <value>conflicts: {0}</value>
+  </data>
 </root>

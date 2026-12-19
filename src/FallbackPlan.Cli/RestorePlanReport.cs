@@ -35,17 +35,16 @@ internal static class RestorePlanReport
 
         // A run to the original location names no folder: each file goes
         // back into the root it was captured from.
-        var where = request.ToOriginal ? "back where they were captured" : $"to {request.OutputDirectory}";
-
-        var reading = plan.ReadBytes is { } read
-            ? string.Create(CultureInfo.InvariantCulture, $", {read} byte(s) read")
-            : string.Empty;
-        List<string> lines =
+        var files = OperationGateway.Count(plan.Files);
+        var written = OperationGateway.Count(plan.WriteBytes ?? plan.Bytes);
+        string?[] head =
         [
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"plan: {plan.Files} file(s) {where}, {plan.WriteBytes ?? plan.Bytes} byte(s) written{reading}"),
+            request.ToOriginal
+                ? Strings.FormatRestorePlanReport_PlanBackWhereCaptured(files, written)
+                : Strings.FormatRestorePlanReport_PlanTo(files, request.OutputDirectory, written),
+            plan.ReadBytes is { } read ? Strings.FormatRestorePlanReport_PlanRead(OperationGateway.Count(read)) : null,
         ];
+        List<string> lines = [string.Join(", ", head.OfType<string>())];
 
         // Where the run reads what the store it plans from does not serve
         // (FR-RST-003; ADR-0075 Amendment 1): only a plan that reads around
@@ -54,25 +53,25 @@ internal static class RestorePlanReport
         // 3), and then none are said.
         if (plan.ReadFrom is { Count: > 0 } copies && plan.Blobs is { } blobs)
         {
-            var own = blobs - copies.Sum(copy => copy.Blobs);
-            var sized = plan.ReadBytes is not null && copies.All(copy => copy.ReadBytes is not null);
-            var ownBytes = sized
-                ? string.Create(CultureInfo.InvariantCulture, $" ({plan.ReadBytes - copies.Sum(copy => copy.ReadBytes)} of {plan.ReadBytes} byte(s))")
-                : string.Empty;
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"read from: {own} of {blobs} blob(s){ownBytes} from the store this plan reads, {string.Join(", ", copies.Select(copy => sized
-                    ? string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} ({copy.ReadBytes} byte(s)) from {copy.Name}")
-                    : string.Create(CultureInfo.InvariantCulture, $"{copy.Blobs} from {copy.Name}")))}"));
+            var own = OperationGateway.Count(blobs - copies.Sum(copy => copy.Blobs));
+            var shares = string.Join(", ", copies.Select(copy => copy.ReadBytes is { } given && plan.ReadBytes is not null
+                ? Strings.FormatRestorePlanReport_ReadFromCopyBytes(OperationGateway.Count(copy.Blobs), OperationGateway.Count(given), copy.Name)
+                : Strings.FormatRestorePlanReport_ReadFromCopy(OperationGateway.Count(copy.Blobs), copy.Name)));
+            lines.Add(plan.ReadBytes is { } all && copies.All(copy => copy.ReadBytes is not null)
+                ? Strings.FormatRestorePlanReport_ReadFromSized(
+                    own,
+                    OperationGateway.Count(blobs),
+                    OperationGateway.Count(all - copies.Sum(copy => copy.ReadBytes ?? 0)),
+                    OperationGateway.Count(all),
+                    shares)
+                : Strings.FormatRestorePlanReport_ReadFrom(own, OperationGateway.Count(blobs), shares));
         }
 
         // A resume leaves what its run landed, which needs no room (ADR-0120);
         // the length says which, and the resume's hash check has the last word.
         if (plan.Landed is { } landed)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"resume: {landed} file(s) already landed at their length; the resume checks each by its hash and leaves it as it stands"));
+            lines.Add(Strings.FormatRestorePlanReport_Resume(OperationGateway.Count(landed)));
         }
 
         var fits = true;
@@ -80,29 +79,25 @@ internal static class RestorePlanReport
         {
             var room = need.AvailableBytes is not { } free || free >= need.NeededBytes;
             fits &= room;
-            var working = need.Working ? " to assemble its files one at a time" : string.Empty;
+            var needs = need.Working
+                ? Strings.FormatRestorePlanReport_RoomWorking(need.Directory, OperationGateway.Count(need.NeededBytes))
+                : Strings.FormatRestorePlanReport_Room(need.Directory, OperationGateway.Count(need.NeededBytes));
             var available = need.AvailableBytes is { } known
-                ? string.Create(CultureInfo.InvariantCulture, $", {known} free")
-                : ", free space unknown";
-            var shortfall = room ? string.Empty : " — the restore would not fit; --ignore-free-space restores anyway";
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"room: {need.Directory} needs {need.NeededBytes} byte(s){working}{available}{shortfall}"));
+                ? Strings.FormatRestorePlanReport_RoomFree(OperationGateway.Count(known))
+                : Strings.RestorePlanReport_RoomFreeUnknown;
+            var line = $"{needs}, {available}";
+            lines.Add(room ? line : $"{line} — {Strings.RestorePlanReport_RoomShort}");
         }
 
         if (plan.MissingObjects.Count > 0)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"missing: {plan.MissingObjects.Count} file(s) need content no copy holds, and would fail:"));
+            lines.Add(Strings.FormatRestorePlanReport_Missing(OperationGateway.Count(plan.MissingObjects.Count)));
             lines.AddRange(plan.MissingObjects.Select(path => "  " + path));
         }
 
         if (plan.ArchivedObjects is { Count: > 0 } archived)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"archived: {archived.Count} file(s) are held only in an archival tier, and would fail until the store rehydrates them:"));
+            lines.Add(Strings.FormatRestorePlanReport_Archived(OperationGateway.Count(archived.Count)));
             lines.AddRange(archived.Select(path => "  " + path));
         }
 
@@ -111,9 +106,7 @@ internal static class RestorePlanReport
         // (ADR-0194).
         if (plan.EarlierVersions is { Count: > 0 } earlier)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"earlier: {earlier.Count} file(s) restore the version backed up before, since their backup could not fetch the one on the device:"));
+            lines.Add(Strings.FormatRestorePlanReport_Earlier(OperationGateway.Count(earlier.Count)));
             lines.AddRange(earlier.Select(version => $"  {version.Path} — {version.Detail}"));
         }
 
@@ -136,7 +129,7 @@ internal static class RestorePlanReport
 
         if (plan.Conflicts > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"conflicts: {plan.Conflicts}"));
+            lines.Add(Strings.FormatRestorePlanReport_Conflicts(OperationGateway.Count(plan.Conflicts)));
             lines.AddRange((plan.ConflictSample ?? []).Select(conflict => "  " + conflict));
         }
 
