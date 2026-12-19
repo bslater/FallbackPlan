@@ -1017,6 +1017,39 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the fifteen files `ArchitectureTests/DomainWordsTests` names as owed: 92 literals.
+
+  > **Done for one 2026-12** ([Amendment 34](#amendment-34-2026-12--why-an-alternate-stream-was-not-written-back-or-kept-is-resources)): why an alternate stream was not written back or kept is resources, and fourteen files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 34 (2026-12) — why an alternate stream was not written back or kept is resources
+
+**What was found.** `Domain/AlternateStreams` (13 worded literals) says three things. It says why a stream's captured name is no stream's. It says why a stream was not written back to a file on Windows (ADR-0174). And it says why one was not kept as an attribute where the platform writes extended attributes instead (ADR-0179). A stream's sentence named it and gave the reason after a colon. Three of those reasons come from elsewhere: why its record would not read, why the platform's calls refused it, and why the attribute rules refuse it.
+
+**Decision.** Each reason a name is refused is a whole clause of the domain project's own, with the limit's number in a hole. A stream not written back, or not kept as an attribute, is one whole sentence, with the stream's name and a reason from elsewhere in holes. A reason the code itself gives, a name the file's own attribute has or a volume's refusal, is a sentence of its own. The platform's refusal off Windows is one clause. `Domain/AlternateStreams` owes nothing.
+
+**What moved.** The 13 literals became 10 entries in the domain project's resx, which went from 40 to 50: 2 140 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/AlternateStreamsSentencesTests` reads:
+  - each reason a name is no stream's;
+  - a stream not written back for its name, for its record and for the calls' refusal;
+  - a stream not kept as an attribute for the attribute rules, for a name the file's own attribute has and for its record;
+  - on Linux, an attribute the volume refuses, and on POSIX, the platform's refusal.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 13 literals once the file left its list. Fourteen mutants put back a fault each:
+  - one reason said as another;
+  - a name too long given the wrong limit;
+  - a name and its reason the other way round;
+  - a reason from elsewhere dropped;
+  - a stream not written back said as not kept, and the reverse;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the fourteen files `ArchitectureTests/DomainWordsTests` names as owed: 79 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1059,3 +1092,4 @@ A debug assertion's message is set aside with a log's. No build a person runs ho
 | 2026-12 | Accepted | Amendment 31: why a record will not read, a file will not assemble, a blob or a file does not verify and a copy will not repair, with a damage finding's and a reuse refusal's words, 40 literals in seven files, moved to the repository project's resx as 31 whole sentences and clauses, held by `Repository.Tests/EndToEnd/RepositoryReadSentencesTests` and `Repository.Tests/EndToEnd/ReplicaRepairTests`; a debug assertion's message is set aside with a log's, and `ArchitectureTests/RepositoryWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 32: why a restored path is refused and why Windows would not keep a name, 13 literals, moved to the domain project's resx, held by `Domain.Tests/RestorePathsSentencesTests`; `ArchitectureTests/DomainWordsTests` counts the domain project's other words, 105 in sixteen files |
 | 2026-12 | Accepted | Amendment 33: why a capture rule is refused, 13 literals, and a set's refusal, which took the rule's kind as a word, moved to the domain project's resx as 13 whole clauses and sentences, held by `Domain.Tests/PathRuleSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 92 in fifteen files |
+| 2026-12 | Accepted | Amendment 34: why a stream's captured name is no stream's, and why a stream was not written back or not kept as an attribute, 13 literals, moved to the domain project's resx as 10 whole clauses and sentences, held by `Domain.Tests/AlternateStreamsSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 79 in fourteen files |

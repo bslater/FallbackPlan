@@ -335,4 +335,84 @@ internal static class Strings
     /// </summary>
     internal static string FormatPathRuleSet_ExcludeRefused(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, PathRuleSet_ExcludeRefused, arg0, arg1);
+
+    /// <summary>
+    /// the name is not UTF-8
+    /// </summary>
+    internal static string AlternateStreams_NameNotUtf8 => Get(nameof(AlternateStreams_NameNotUtf8));
+
+    /// <summary>
+    /// the name is empty
+    /// </summary>
+    internal static string AlternateStreams_NameEmpty => Get(nameof(AlternateStreams_NameEmpty));
+
+    /// <summary>
+    /// the name is longer than the {0} UTF-16 units Windows holds in a stream's name
+    /// </summary>
+    private static string AlternateStreams_NameTooLong => Get(nameof(AlternateStreams_NameTooLong));
+
+    /// <summary>
+    /// the name is longer than the {0} UTF-16 units Windows holds in a stream's name
+    /// </summary>
+    internal static string FormatAlternateStreams_NameTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AlternateStreams_NameTooLong, arg0);
+
+    /// <summary>
+    /// the name holds a separator, a colon or a NUL, so joined to the file's path it names something else
+    /// </summary>
+    internal static string AlternateStreams_NameSeparator => Get(nameof(AlternateStreams_NameSeparator));
+
+    /// <summary>
+    /// the name ends in a space or a period, which Windows strips from a path
+    /// </summary>
+    internal static string AlternateStreams_NameTrailing => Get(nameof(AlternateStreams_NameTrailing));
+
+    /// <summary>
+    /// '{0}' was not written back: {1}
+    /// </summary>
+    private static string AlternateStreams_NotWrittenBack => Get(nameof(AlternateStreams_NotWrittenBack));
+
+    /// <summary>
+    /// '{0}' was not written back: {1}
+    /// </summary>
+    internal static string FormatAlternateStreams_NotWrittenBack(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AlternateStreams_NotWrittenBack, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: {1}
+    /// </summary>
+    private static string AlternateStreams_NotKept => Get(nameof(AlternateStreams_NotKept));
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: {1}
+    /// </summary>
+    internal static string FormatAlternateStreams_NotKept(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, AlternateStreams_NotKept, arg0, arg1);
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: the file's own captured attribute has its name
+    /// </summary>
+    private static string AlternateStreams_NotKeptNameTaken => Get(nameof(AlternateStreams_NotKeptNameTaken));
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: the file's own captured attribute has its name
+    /// </summary>
+    internal static string FormatAlternateStreams_NotKeptNameTaken(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AlternateStreams_NotKeptNameTaken, arg0);
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: the volume refused it
+    /// </summary>
+    private static string AlternateStreams_NotKeptRefused => Get(nameof(AlternateStreams_NotKeptRefused));
+
+    /// <summary>
+    /// '{0}' was not kept as an attribute: the volume refused it
+    /// </summary>
+    internal static string FormatAlternateStreams_NotKeptRefused(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AlternateStreams_NotKeptRefused, arg0);
+
+    /// <summary>
+    /// alternate data streams are kept only on Windows
+    /// </summary>
+    internal static string AlternateStreams_OnlyOnWindows => Get(nameof(AlternateStreams_OnlyOnWindows));
 }
