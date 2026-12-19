@@ -193,4 +193,7 @@
   <data name="RecoveryHost_BundleNotWritten" xml:space="preserve">
     <value>error: the diagnostic bundle was not written: {0}</value>
   </data>
+  <data name="RecoveryBundle_PathsConsequence" xml:space="preserve">
+    <value>This bundle will include plaintext paths: the archive's location, the output folder, the names of the files that could not be restored, and the text of errors, which often repeats a path. Paths can say more about a person than their files do. Identifiers are still shortened.</value>
+  </data>
 </root>

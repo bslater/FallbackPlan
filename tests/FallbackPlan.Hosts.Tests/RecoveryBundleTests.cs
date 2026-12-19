@@ -289,7 +289,12 @@ public sealed class RecoveryBundleTests : IDisposable
         Assert.AreEqual(2, result.ExitCode, result.All);
 
         // The consequence is said where the person typing the flag reads it.
-        Assert.Contains("plaintext paths", result.Error, StringComparison.Ordinal);
+        Assert.Contains(
+            "warning: This bundle will include plaintext paths: the archive's location, the output folder, the names of "
+            + "the files that could not be restored, and the text of errors, which often repeats a path. Paths can "
+            + "say more about a person than their files do. Identifiers are still shortened.",
+            result.Error,
+            StringComparison.Ordinal);
         AssertWritten(result.Error, bundle, "paths included.");
 
         var entries = await ReadBundleAsync(bundle);
