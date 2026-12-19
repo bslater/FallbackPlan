@@ -28,8 +28,6 @@ public sealed class ProtocolWordsTests
     {
         ["DeletionReceipt.cs"] = 1,
         ["DeletionReceiptStore.cs"] = 1,
-        ["PairingCeremony.cs"] = 12,
-        ["PairingInvite.cs"] = 2,
         ["PeerAuthenticator.cs"] = 1,
         ["PeerReceiptFiles.cs"] = 4,
         ["ReplicationReceipt.cs"] = 1,

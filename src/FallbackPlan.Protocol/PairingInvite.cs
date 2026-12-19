@@ -87,13 +87,13 @@ public sealed record PairingInviteCode
             || !Base32.TryDecode(compact, bytes, out var written)
             || written != TotalLength)
         {
-            defect = "That is not an invite code — check it against the issuing console's line.";
+            defect = Strings.PairingInvite_NotACode;
             return false;
         }
 
         if (bytes[InviteIdLength] is not (>= 1 and <= 3))
         {
-            defect = "That invite code names no storage role — it was issued by an incompatible build.";
+            defect = Strings.PairingInvite_NoStorageRole;
             return false;
         }
 

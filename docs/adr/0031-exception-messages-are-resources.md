@@ -2034,6 +2034,52 @@ The field names, the statuses and the roles the reports print stay as they are. 
 **What remains, and why this record stays Partly built.**
 
 - **The protocol project's other words**, in the eight files `ArchitectureTests/ProtocolWordsTests` names as owed: 23 literals.
+
+  > **Done for the pairing ceremony and the invite code 2026-12** ([Amendment 62](#amendment-62-2026-12--why-a-pairing-is-refused-and-why-an-invite-code-is-not-one-are-resources)): 14 of the 23, and 9 remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 62 (2026-12) — why a pairing is refused, and why an invite code is not one, are resources
+
+**What was found.** Of the 23 literals [Amendment 61](#amendment-61-2026-12--what-a-receipt-report-says-is-resources-and-the-protocol-projects-words-are-counted) left owed, `Protocol/PairingCeremony` wrote 12 and `Protocol/PairingInvite` 2:
+
+- **Why a pairing is refused:**
+  - an offer below the oldest version this device speaks, attended or by invite;
+  - an operator who declines;
+  - a peer whose confirmation does not prove the identity it offered, or the invite its code belongs to;
+  - an offer with no invite to a service that pairs by invite, or with an invite that is not pending;
+  - an invite proof that does not verify;
+  - a peer that goes away before the ceremony completes.
+- **Why an invite code is not one:** it does not decode, or it names no storage role.
+
+A refusal crosses the wire and the peer shows it, so it is said in the refusing device's language, as [Amendment 13](#amendment-13-2026-12--the-peer-exchanges-lines-are-resources) decided for the reason an unpairing gives the other house. The version refusal was built from its numbers in two joined literals, written twice.
+
+**Decision.** Each refusal and each defect is one whole sentence of the project's own. The version refusal's three numbers go in holes, written invariantly, and its two sites share one resource; so do the two sites that find no pending invite. `Protocol/PairingCeremony` and `Protocol/PairingInvite` owe nothing.
+
+**What moved.** The 14 literals became 10 entries in the protocol project's resx, which went from 137 to 147: 2 363 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each refusal is read whole where it is made.** `Protocol.Tests/PairingRefusalSentencesTests` drives each:
+  - an old offer, attended and by invite;
+  - an offer with no invite, and one with an invite that is not there;
+  - an operator who declines, over a real connection;
+  - a scripted peer whose confirmation does not verify, on each side of the ceremony;
+  - a peer that goes away.
+
+  It reads each refusal whole, and each of the invite code's two defects. It passed against the old words.
+- **The peer hears the refusal's words.** `Protocol.Tests/InvitePairingTests` now reads the refusal for a wrong secret whole, on the service and on the laptop that heard it.
+
+  The red was `ArchitectureTests/ProtocolWordsTests` naming the 14 literals. Ten mutants put back a fault each:
+  - the version offered said as the current one;
+  - one refusal said as another (five times);
+  - one defect said as the other;
+  - words changed or advice lost (twice);
+  - a refusal written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The protocol project's other words**, in the six files `ArchitectureTests/ProtocolWordsTests` names as owed: 9 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2104,3 +2150,4 @@ The field names, the statuses and the roles the reports print stay as they are. 
 | 2026-12 | Accepted | Amendment 59: why a sweep defers a delete or will not trust a tombstone, and why the survey cannot decode a snapshot, 6 literals in `Retention/StagingSweep` and `Retention/StagingMark`, moved to the retention project's resx as 9 whole resources, held by `Retention.Tests/SweepFailureTests`, `Retention.Tests/SnapshotDeletionCycleTests` and `Retention.Tests/DestinationConvergenceTests`; `ArchitectureTests/RetentionWordsTests` owes 3 in one file |
 | 2026-12 | Accepted | Amendment 60: what a sweep says of damage it found, 3 literals in `Retention/StagingSweep`, moved to the retention project's resx as whole resources, held by `Retention.Tests/SweepFailureTests` and `Retention.Tests/SnapshotDeletionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 61: `ArchitectureTests/ProtocolWordsTests` counts the protocol project's words, 23 owed in eight files; what a receipt report says, 10 literals in `Protocol/ReceiptReport` and `Protocol/DeletionReceiptReport`, moved to the protocol project's resx as 9 whole resources, held by `Protocol.Tests/ReceiptReportSentencesTests` |
+| 2026-12 | Accepted | Amendment 62: why a pairing is refused and why an invite code is not one, 14 literals in `Protocol/PairingCeremony` and `Protocol/PairingInvite`, moved to the protocol project's resx as 10 whole resources, held by `Protocol.Tests/PairingRefusalSentencesTests` and `Protocol.Tests/InvitePairingTests`; `ArchitectureTests/ProtocolWordsTests` owes 9 in six files |

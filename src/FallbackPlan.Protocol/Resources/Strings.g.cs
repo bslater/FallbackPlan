@@ -1192,4 +1192,60 @@ internal static class Strings
     /// </summary>
     internal static string FormatDeletionReceiptReport_Deleted(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, DeletionReceiptReport_Deleted, arg0, arg1);
+
+    /// <summary>
+    /// This device speaks pairing versions {0}–{1} and was offered {2}.
+    /// </summary>
+    private static string PairingCeremony_VersionUnsupported => Get(nameof(PairingCeremony_VersionUnsupported));
+
+    /// <summary>
+    /// This device speaks pairing versions {0}–{1} and was offered {2}.
+    /// </summary>
+    internal static string FormatPairingCeremony_VersionUnsupported(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, PairingCeremony_VersionUnsupported, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The operator declined the pairing.
+    /// </summary>
+    internal static string PairingCeremony_OperatorDeclined => Get(nameof(PairingCeremony_OperatorDeclined));
+
+    /// <summary>
+    /// The peer did not prove possession of the identity it offered.
+    /// </summary>
+    internal static string PairingCeremony_IdentityUnproven => Get(nameof(PairingCeremony_IdentityUnproven));
+
+    /// <summary>
+    /// The peer did not prove the invite this code belongs to.
+    /// </summary>
+    internal static string PairingCeremony_InviteUnproven => Get(nameof(PairingCeremony_InviteUnproven));
+
+    /// <summary>
+    /// This service pairs by invite. Ask its operator to issue one, or run the attended ceremony.
+    /// </summary>
+    internal static string PairingCeremony_InviteRequired => Get(nameof(PairingCeremony_InviteRequired));
+
+    /// <summary>
+    /// No pending invite matches this code. It may have expired or already been redeemed; ask for a fresh one.
+    /// </summary>
+    internal static string PairingCeremony_NoPendingInvite => Get(nameof(PairingCeremony_NoPendingInvite));
+
+    /// <summary>
+    /// The invite proof did not verify — the code entered was not the one this invite was issued with.
+    /// </summary>
+    internal static string PairingCeremony_InviteProofFailed => Get(nameof(PairingCeremony_InviteProofFailed));
+
+    /// <summary>
+    /// The peer closed before completing the ceremony.
+    /// </summary>
+    internal static string PairingCeremony_PeerClosed => Get(nameof(PairingCeremony_PeerClosed));
+
+    /// <summary>
+    /// That is not an invite code — check it against the issuing console's line.
+    /// </summary>
+    internal static string PairingInvite_NotACode => Get(nameof(PairingInvite_NotACode));
+
+    /// <summary>
+    /// That invite code names no storage role — it was issued by an incompatible build.
+    /// </summary>
+    internal static string PairingInvite_NoStorageRole => Get(nameof(PairingInvite_NoStorageRole));
 }

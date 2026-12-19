@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bodu;
 using FallbackPlan.Protocol.Resources;
 
@@ -148,8 +149,7 @@ public static class PairingCeremony
         {
             var refusal = new PairRefuse(
                 PeerRefusalReason.VersionUnsupported,
-                $"This device speaks pairing versions {PeerSessionNegotiation.OldestSupportedVersion}"
-                + $"–{PeerSessionNegotiation.CurrentVersion} and was offered {offer.HighestVersion}.");
+                VersionUnsupported(offer.HighestVersion));
             await PeerFrame.WriteAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
             return new PairingResult(null, refusal);
         }
@@ -203,7 +203,7 @@ public static class PairingCeremony
             var prospect = new PairingProspect(Group(sas), peer.Identity, peerLabel, theirRoleForUs);
             if (!await approve(prospect, cancellationToken).ConfigureAwait(false))
             {
-                var refusal = new PairRefuse(PeerRefusalReason.PairingDeclined, "The operator declined the pairing.");
+                var refusal = new PairRefuse(PeerRefusalReason.PairingDeclined, Strings.PairingCeremony_OperatorDeclined);
                 await PeerFrame.WriteAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
                 return new PairingResult(null, refusal);
             }
@@ -251,7 +251,7 @@ public static class PairingCeremony
                 // This is not the human declining; it is a key that is wrong.
                 var refusal = new PairRefuse(
                     PeerRefusalReason.AuthenticationFailed,
-                    "The peer did not prove possession of the identity it offered.");
+                    Strings.PairingCeremony_IdentityUnproven);
                 await PeerFrame.WriteAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
                 throw new PeerProtocolException(refusal.Reason, refusal.Text);
             }
@@ -380,7 +380,7 @@ public static class PairingCeremony
             {
                 var refusal = new PairRefuse(
                     PeerRefusalReason.AuthenticationFailed,
-                    "The peer did not prove the invite this code belongs to.");
+                    Strings.PairingCeremony_InviteUnproven);
                 await PeerFrame.WriteAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
                 throw new PeerProtocolException(refusal.Reason, refusal.Text);
             }
@@ -439,7 +439,7 @@ public static class PairingCeremony
         {
             return await RefuseInviteAsync(
                 stream,
-                "This service pairs by invite. Ask its operator to issue one, or run the attended ceremony.",
+                Strings.PairingCeremony_InviteRequired,
                 cancellationToken).ConfigureAwait(false);
         }
 
@@ -448,7 +448,7 @@ public static class PairingCeremony
         {
             return await RefuseInviteAsync(
                 stream,
-                "No pending invite matches this code. It may have expired or already been redeemed; ask for a fresh one.",
+                Strings.PairingCeremony_NoPendingInvite,
                 cancellationToken).ConfigureAwait(false);
         }
 
@@ -457,8 +457,7 @@ public static class PairingCeremony
         {
             var refusal = new PairRefuse(
                 PeerRefusalReason.VersionUnsupported,
-                $"This device speaks pairing versions {PeerSessionNegotiation.OldestSupportedVersion}"
-                + $"–{PeerSessionNegotiation.CurrentVersion} and was offered {offer.HighestVersion}.");
+                VersionUnsupported(offer.HighestVersion));
             await PeerFrame.WriteAsync(stream, refusal, cancellationToken).ConfigureAwait(false);
             return new PairingResult(null, refusal);
         }
@@ -509,7 +508,7 @@ public static class PairingCeremony
             {
                 return await RefuseInviteAsync(
                     stream,
-                    "The invite proof did not verify — the code entered was not the one this invite was issued with.",
+                    Strings.PairingCeremony_InviteProofFailed,
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -518,7 +517,7 @@ public static class PairingCeremony
             {
                 return await RefuseInviteAsync(
                     stream,
-                    "No pending invite matches this code. It may have expired or already been redeemed; ask for a fresh one.",
+                    Strings.PairingCeremony_NoPendingInvite,
                     cancellationToken).ConfigureAwait(false);
             }
 
@@ -595,6 +594,11 @@ public static class PairingCeremony
     {
         cancellationToken.ThrowIfCancellationRequested();
         return new PairingResult(
-            null, new PairRefuse(PeerRefusalReason.PairingDeclined, "The peer closed before completing the ceremony."));
+            null, new PairRefuse(PeerRefusalReason.PairingDeclined, Strings.PairingCeremony_PeerClosed));
     }
+
+    private static string VersionUnsupported(ushort offered) => Strings.FormatPairingCeremony_VersionUnsupported(
+        PeerSessionNegotiation.OldestSupportedVersion.ToString(CultureInfo.InvariantCulture),
+        PeerSessionNegotiation.CurrentVersion.ToString(CultureInfo.InvariantCulture),
+        offered.ToString(CultureInfo.InvariantCulture));
 }
