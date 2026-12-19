@@ -1695,4 +1695,146 @@ internal static class Strings
     /// to restore what is left, run it again with --resume
     /// </summary>
     internal static string DirectGateway_Resume => Get(nameof(DirectGateway_Resume));
+
+    /// <summary>
+    /// verified {0} blob(s) at level {1}; {2} failure(s)
+    /// </summary>
+    private static string OperationGateway_Verified => Get(nameof(OperationGateway_Verified));
+
+    /// <summary>
+    /// verified {0} blob(s) at level {1}; {2} failure(s)
+    /// </summary>
+    internal static string FormatOperationGateway_Verified(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_Verified, arg0, arg1, arg2);
+
+    /// <summary>
+    /// sealed {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    private static string OperationGateway_VerifiedSealed => Get(nameof(OperationGateway_VerifiedSealed));
+
+    /// <summary>
+    /// sealed {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    internal static string FormatOperationGateway_VerifiedSealed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_VerifiedSealed, arg0);
+
+    /// <summary>
+    /// check: OK
+    /// </summary>
+    internal static string OperationGateway_CheckOk => Get(nameof(OperationGateway_CheckOk));
+
+    /// <summary>
+    /// check: {0} problem(s)
+    /// </summary>
+    private static string OperationGateway_CheckProblems => Get(nameof(OperationGateway_CheckProblems));
+
+    /// <summary>
+    /// check: {0} problem(s)
+    /// </summary>
+    internal static string FormatOperationGateway_CheckProblems(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_CheckProblems, arg0);
+
+    /// <summary>
+    /// finding: {0}
+    /// </summary>
+    private static string ServiceGateway_CheckFinding => Get(nameof(ServiceGateway_CheckFinding));
+
+    /// <summary>
+    /// finding: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_CheckFinding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_CheckFinding, arg0);
+
+    /// <summary>
+    /// FAILED {0}: {1}
+    /// </summary>
+    private static string DirectGateway_VerifyFailed => Get(nameof(DirectGateway_VerifyFailed));
+
+    /// <summary>
+    /// FAILED {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_VerifyFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_VerifyFailed, arg0, arg1);
+
+    /// <summary>
+    /// blob FAILED {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckBlobFailed => Get(nameof(DirectGateway_CheckBlobFailed));
+
+    /// <summary>
+    /// blob FAILED {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckBlobFailed(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckBlobFailed, arg0, arg1);
+
+    /// <summary>
+    /// blobs {0} verified at {1}
+    /// </summary>
+    private static string DirectGateway_CheckBlobs => Get(nameof(DirectGateway_CheckBlobs));
+
+    /// <summary>
+    /// blobs {0} verified at {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckBlobs(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckBlobs, arg0, arg1);
+
+    /// <summary>
+    /// sealed {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    private static string DirectGateway_CheckSealed => Get(nameof(DirectGateway_CheckSealed));
+
+    /// <summary>
+    /// sealed {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.
+    /// </summary>
+    internal static string FormatDirectGateway_CheckSealed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckSealed, arg0);
+
+    /// <summary>
+    /// journal {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h
+    /// </summary>
+    private static string DirectGateway_CheckJournal => Get(nameof(DirectGateway_CheckJournal));
+
+    /// <summary>
+    /// journal {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h
+    /// </summary>
+    internal static string FormatDirectGateway_CheckJournal(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckJournal, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// journal {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckJournalFinding => Get(nameof(DirectGateway_CheckJournalFinding));
+
+    /// <summary>
+    /// journal {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckJournalFinding(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckJournalFinding, arg0, arg1);
+
+    /// <summary>
+    /// catalogue {0} damage finding(s)
+    /// </summary>
+    private static string DirectGateway_CheckCatalogue => Get(nameof(DirectGateway_CheckCatalogue));
+
+    /// <summary>
+    /// catalogue {0} damage finding(s)
+    /// </summary>
+    internal static string FormatDirectGateway_CheckCatalogue(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckCatalogue, arg0);
+
+    /// <summary>
+    /// catalogue {0}: {1}
+    /// </summary>
+    private static string DirectGateway_CheckCatalogueFinding => Get(nameof(DirectGateway_CheckCatalogueFinding));
+
+    /// <summary>
+    /// catalogue {0}: {1}
+    /// </summary>
+    internal static string FormatDirectGateway_CheckCatalogueFinding(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_CheckCatalogueFinding, arg0, arg1);
+
+    /// <summary>
+    /// catalogue absent (rebuildable cache — run `rebuild-index` to materialise it)
+    /// </summary>
+    internal static string DirectGateway_CheckCatalogueAbsent => Get(nameof(DirectGateway_CheckCatalogueAbsent));
 }

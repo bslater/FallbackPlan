@@ -2496,6 +2496,29 @@ The line each verb's report opens with, saying whether a service, the paired ser
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 256 literals.
+
+  > **Done for a verification and a check 2026-12** ([Amendment 77](#amendment-77-2026-12--what-a-verification-and-a-check-say-is-resources)): what a verification and a check say is resources, 9 of the 256, and 247 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 77 (2026-12) — what a verification and a check say is resources
+
+**What was found.** Of the 256 literals [Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources) left owed, 33 are in `Cli/OperationGateway`. Nine are what a verification and a check say:
+
+- how many blobs a verification read, at what level, and how many failed;
+- how many sealed records it could check only in structure;
+- in direct mode, what a check found of the blobs, the journal and the catalogue.
+
+The lines around them, the line a check ends with, a finding the service names, and a blob or record that failed, held few or no words. They were built the same way, by interpolation in the code. Both gateways said the verification's two lines and the check's last line, each in its own copy.
+
+**Decision.** Each line becomes a resource as it stands, with the count, the level or the finding as a placeholder, and the label columns kept as they align. The lines both gateways say are said once, by `OperationGateway.Verified`, `OperationGateway.VerifiedSealed` and `OperationGateway.CheckSummary`, so the two cannot drift apart. A count and the journal's margin in hours are written in invariant digits, as they were. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Fourteen lines became fourteen entries in the command line's resx, which went from 198 to 212: 2 502 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 24 in `Cli/OperationGateway` where it owed 33: 247 literals in five files in all.
+
+- **Each line is read whole.** The new `Cli.Tests/VerifyAndCheckSentencesTests` reads a verification and a check through the service, the check with findings and with none. In direct mode it reads a verification, a check of a new repository line by line, and a check of one backed up, whose catalogue it counts. Each passed against the old words. The words test's red was the nine literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 247 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2580,3 +2603,4 @@ The line each verb's report opens with, saying whether a service, the paired ser
 | 2026-12 | Accepted | Amendment 74: each request the service refuses is named in a sentence of its own, chosen by `Cli/OperationGateway`'s `ServiceGateway.Refused` and held by `Cli.Tests/ServiceRefusalSentencesTests`; 2 469 messages; `ArchitectureTests/CliWordsTests` owes 45 in `Cli/OperationGateway`, 269 in all |
 | 2026-12 | Accepted | Amendment 75: a verb asked without a passphrase says what it names in a sentence of its own, chosen by `Cli/GrantedSources` for the ask `Cli/PassphraseAsk` names and held by `Cli.Tests/PassphraseAskSentencesTests`; the reading takes a word that ends in a possessive or a contraction for one word, held by `ArchitectureTests/WordsReadingTests`; 2 476 messages; `ArchitectureTests/CliWordsTests` owes 148 in `Cli/CliApplication`, 268 in all |
 | 2026-12 | Accepted | Amendment 76: a restore's report lines through either gateway and the mode line are resources, held by `Cli.Tests/GatewayRestoreReportTests` and `Cli.Tests/GatewayModeLineTests`; 2 488 messages; `ArchitectureTests/CliWordsTests` owes 33 in `Cli/OperationGateway`, 256 in all |
+| 2026-12 | Accepted | Amendment 77: what a verification and a check say is resources, the lines both gateways say said once by `Cli/OperationGateway`, held by `Cli.Tests/VerifyAndCheckSentencesTests`; 2 502 messages; `ArchitectureTests/CliWordsTests` owes 24 in `Cli/OperationGateway`, 247 in all |

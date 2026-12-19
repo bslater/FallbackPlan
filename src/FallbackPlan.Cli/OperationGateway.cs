@@ -608,6 +608,28 @@ public static class OperationGateway
     /// <summary>The line saying how many files a resume took up from the parts its run had assembled (ADR-0130).</summary>
     internal static string ResumedWithin(long count) => Strings.FormatOperationGateway_ResumedWithin(Count(count));
 
+    /// <summary>The line saying how many blobs a verification read at a level and how many failed, said alike by either gateway.</summary>
+    /// <param name="blobs">The blobs read.</param>
+    /// <param name="level">The level they were read at.</param>
+    /// <param name="failures">The blobs that failed.</param>
+    /// <returns>The line.</returns>
+    internal static string Verified(long blobs, string level, long failures) =>
+        Strings.FormatOperationGateway_Verified(Count(blobs), level, Count(failures));
+
+    /// <summary>
+    /// The line saying how many sealed records a verification could check
+    /// only in structure, said alike by either gateway (ADR-0042).
+    /// </summary>
+    /// <param name="records">The sealed records.</param>
+    /// <returns>The line.</returns>
+    internal static string VerifiedSealed(long records) => Strings.FormatOperationGateway_VerifiedSealed(Count(records));
+
+    /// <summary>The line a check ends with, said alike by either gateway.</summary>
+    /// <param name="problems">The problems it found.</param>
+    /// <returns>The line.</returns>
+    internal static string CheckSummary(long problems) =>
+        problems == 0 ? Strings.OperationGateway_CheckOk : Strings.FormatOperationGateway_CheckProblems(Count(problems));
+
     /// <summary>A count as a line says it, the same in every culture.</summary>
     /// <param name="count">The count.</param>
     /// <returns>Its digits.</returns>
@@ -699,13 +721,11 @@ internal sealed class ServiceGateway(
 
         List<string> lines =
         [
-            string.Create(CultureInfo.InvariantCulture,
-                $"verified {result.ObjectsChecked} blob(s) at level {result.Level}; {result.Failures} failure(s)"),
+            OperationGateway.Verified(result.ObjectsChecked, result.Level, result.Failures),
         ];
         if (result.SealedRecords > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"sealed   {result.SealedRecords} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage."));
+            lines.Add(OperationGateway.VerifiedSealed(result.SealedRecords));
         }
 
         return new OperationReport(result.Failures == 0, lines);
@@ -717,10 +737,8 @@ internal sealed class ServiceGateway(
         var result = await SendAsync<CheckResult>(
             new CheckCommand(level), cancellationToken).ConfigureAwait(false);
 
-        List<string> lines = [.. result.Findings.Select(finding => $"finding: {finding}")];
-        lines.Add(result.Findings.Count == 0
-            ? "check: OK"
-            : string.Create(CultureInfo.InvariantCulture, $"check: {result.Findings.Count} problem(s)"));
+        List<string> lines = [.. result.Findings.Select(Strings.FormatServiceGateway_CheckFinding)];
+        lines.Add(OperationGateway.CheckSummary(result.Findings.Count));
 
         return new OperationReport(result.Findings.Count == 0, lines);
     }
@@ -1646,7 +1664,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             if (!result.Ok)
             {
                 failures++;
-                lines.Add($"FAILED {entry.Key.Value}: {result.Detail}");
+                lines.Add(Strings.FormatDirectGateway_VerifyFailed(entry.Key.Value, result.Detail));
             }
 
             sealedRecords += result.RecordsSealed;
@@ -1655,12 +1673,10 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // Direct mode names the blob that failed. The contract carries only a
         // count, so this is one of the places the two paths legitimately differ
         // in what they can say.
-        lines.Add(string.Create(CultureInfo.InvariantCulture,
-            $"verified {blobs} blob(s) at level {parsed}; {failures} failure(s)"));
+        lines.Add(OperationGateway.Verified(blobs, parsed.ToString(), failures));
         if (sealedRecords > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"sealed   {sealedRecords} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage."));
+            lines.Add(OperationGateway.VerifiedSealed(sealedRecords));
         }
 
         return new OperationReport(failures == 0, lines);
@@ -1686,17 +1702,16 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 if (!result.Ok)
                 {
                     problems++;
-                    lines.Add($"blob FAILED  {entry.Key.Value}: {result.Detail}");
+                    lines.Add(Strings.FormatDirectGateway_CheckBlobFailed(entry.Key.Value, result.Detail));
                 }
 
                 sealedRecords += result.RecordsSealed;
             }
 
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"blobs      {blobs} verified at {parsed}"));
+            lines.Add(Strings.FormatDirectGateway_CheckBlobs(OperationGateway.Count(blobs), parsed.ToString()));
             if (sealedRecords > 0)
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"sealed     {sealedRecords} record(s) — content verification needs a restore grant (ADR-0042). Not damage."));
+                lines.Add(Strings.FormatDirectGateway_CheckSealed(OperationGateway.Count(sealedRecords)));
             }
         }
 
@@ -1715,9 +1730,12 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 records, unparseable, session.CurrentGeneration.Value,
                 (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), (ulong)margin.TotalMilliseconds);
 
-            lines.Add(string.Create(CultureInfo.InvariantCulture,
-                $"journal    {records.Count} record(s), {unparseable} unparseable, {survey.LiveIntents.Count} live intent(s); skew margin {margin.TotalHours} h"));
-            lines.AddRange(journalFindings.Select(finding => $"journal    {finding.Kind}: {finding.Detail}"));
+            lines.Add(Strings.FormatDirectGateway_CheckJournal(
+                OperationGateway.Count(records.Count),
+                OperationGateway.Count(unparseable),
+                OperationGateway.Count(survey.LiveIntents.Count),
+                margin.TotalHours.ToString(CultureInfo.InvariantCulture)));
+            lines.AddRange(journalFindings.Select(finding => Strings.FormatDirectGateway_CheckJournalFinding(finding.Kind, finding.Detail)));
         }
 
         if (File.Exists(session.CataloguePath))
@@ -1725,17 +1743,15 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
             using var catalogue = Catalogue.Open(session.CataloguePath, session.Repository.RepositoryId, logger);
             var findings = catalogue.Findings();
             problems += findings.Count;
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"catalogue  {findings.Count} damage finding(s)"));
-            lines.AddRange(findings.Select(finding => $"catalogue  {finding.Kind}: {finding.Detail}"));
+            lines.Add(Strings.FormatDirectGateway_CheckCatalogue(OperationGateway.Count(findings.Count)));
+            lines.AddRange(findings.Select(finding => Strings.FormatDirectGateway_CheckCatalogueFinding(finding.Kind, finding.Detail)));
         }
         else
         {
-            lines.Add("catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)");
+            lines.Add(Strings.DirectGateway_CheckCatalogueAbsent);
         }
 
-        lines.Add(problems == 0
-            ? "check: OK"
-            : string.Create(CultureInfo.InvariantCulture, $"check: {problems} problem(s)"));
+        lines.Add(OperationGateway.CheckSummary(problems));
 
         return new OperationReport(problems == 0, lines);
     }

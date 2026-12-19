@@ -649,4 +649,46 @@
   <data name="DirectGateway_Resume" xml:space="preserve">
     <value>to restore what is left, run it again with --resume</value>
   </data>
+  <data name="OperationGateway_Verified" xml:space="preserve">
+    <value>verified {0} blob(s) at level {1}; {2} failure(s)</value>
+  </data>
+  <data name="OperationGateway_VerifiedSealed" xml:space="preserve">
+    <value>sealed   {0} record(s) — structure verified; content verification needs a restore grant (ADR-0042). Not damage.</value>
+  </data>
+  <data name="OperationGateway_CheckOk" xml:space="preserve">
+    <value>check: OK</value>
+  </data>
+  <data name="OperationGateway_CheckProblems" xml:space="preserve">
+    <value>check: {0} problem(s)</value>
+  </data>
+  <data name="ServiceGateway_CheckFinding" xml:space="preserve">
+    <value>finding: {0}</value>
+  </data>
+  <data name="DirectGateway_VerifyFailed" xml:space="preserve">
+    <value>FAILED {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckBlobFailed" xml:space="preserve">
+    <value>blob FAILED  {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckBlobs" xml:space="preserve">
+    <value>blobs      {0} verified at {1}</value>
+  </data>
+  <data name="DirectGateway_CheckSealed" xml:space="preserve">
+    <value>sealed     {0} record(s) — content verification needs a restore grant (ADR-0042). Not damage.</value>
+  </data>
+  <data name="DirectGateway_CheckJournal" xml:space="preserve">
+    <value>journal    {0} record(s), {1} unparseable, {2} live intent(s); skew margin {3} h</value>
+  </data>
+  <data name="DirectGateway_CheckJournalFinding" xml:space="preserve">
+    <value>journal    {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogue" xml:space="preserve">
+    <value>catalogue  {0} damage finding(s)</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogueFinding" xml:space="preserve">
+    <value>catalogue  {0}: {1}</value>
+  </data>
+  <data name="DirectGateway_CheckCatalogueAbsent" xml:space="preserve">
+    <value>catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)</value>
+  </data>
 </root>
