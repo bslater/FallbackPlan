@@ -240,9 +240,9 @@ public static class StoreToStoreCopier
         ThrowHelper.ThrowIfNull(destination);
 
         var log = logger ?? NullLogger.Instance;
-        var name = destinationName ?? "the destination";
+        var name = new LogLabel(destinationName ?? "the destination");
 
-        Log.ReplicationStarting(log, new LogLabel(name), new LogLabel("copy"));
+        Log.ReplicationStarting(log, name, new LogLabel("copy"));
 
         var copied = 0L;
         var alreadyHeld = 0L;
@@ -317,7 +317,7 @@ public static class StoreToStoreCopier
             }
         }
 
-        Log.ReplicationComplete(log, new LogLabel(name), new LogLabel("copy"), copied, alreadyHeld, deleted: 0);
+        Log.ReplicationComplete(log, name, new LogLabel("copy"), copied, alreadyHeld, deleted: 0);
 
         return new CopyOutcome(copied, alreadyHeld);
     }
@@ -376,13 +376,13 @@ public static class StoreToStoreCopier
         Func<string, bool>? withholds = null)
     {
         var log = logger ?? NullLogger.Instance;
-        var name = destinationName ?? "the destination";
+        var name = new LogLabel(destinationName ?? "the destination");
 
         ThrowHelper.ThrowIfNull(source);
         ThrowHelper.ThrowIfNull(destination);
         ThrowHelper.ThrowIfNull(keeps);
 
-        Log.ReplicationStarting(log, new LogLabel(name), new LogLabel("converge"));
+        Log.ReplicationStarting(log, name, new LogLabel("converge"));
 
         var copied = 0L;
         var alreadyHeld = 0L;
@@ -562,7 +562,7 @@ public static class StoreToStoreCopier
                 {
                     refused++;
                     refusedBytes += await HeldLengthAsync(destination, key, cancellationToken).ConfigureAwait(false);
-                    Log.ConvergeDeleteRefusedByStore(log, new LogLabel(name), ObjectKey.Parse(key), exception);
+                    Log.ConvergeDeleteRefusedByStore(log, name, ObjectKey.Parse(key), exception);
                     continue;
                 }
 
@@ -587,27 +587,27 @@ public static class StoreToStoreCopier
                     // counted with the refusals.
                     refused++;
                     refusedBytes += await HeldLengthAsync(destination, key, cancellationToken).ConfigureAwait(false);
-                    Log.ConvergeDeleteRefused(log, new LogLabel(name), ObjectKey.Parse(key), outcome.Outcome);
+                    Log.ConvergeDeleteRefused(log, name, ObjectKey.Parse(key), outcome.Outcome);
                 }
             }
         }
 
         if (heldBackFrom is not null)
         {
-            Log.ConvergeStoppedShort(log, new LogLabel(name), new LogLabel(heldBackFrom), refused, heldBack, heldBackBytes);
+            Log.ConvergeStoppedShort(log, name, new LogLabel(heldBackFrom), refused, heldBack, heldBackBytes);
         }
 
         if (spared > 0)
         {
-            Log.ConvergeSpared(log, new LogLabel(name), spared);
+            Log.ConvergeSpared(log, name, spared);
         }
 
         if (softDeleted > 0)
         {
-            Log.ConvergeSoftDeleted(log, new LogLabel(name), softDeleted, softDeletedBytes);
+            Log.ConvergeSoftDeleted(log, name, softDeleted, softDeletedBytes);
         }
 
-        Log.ReplicationComplete(log, new LogLabel(name), new LogLabel("converge"), copied, alreadyHeld, deleted);
+        Log.ReplicationComplete(log, name, new LogLabel("converge"), copied, alreadyHeld, deleted);
 
         return new ConvergeOutcome(
             copied, alreadyHeld, deleted, spared, refused, refusedBytes, retained, retainedBytes,
@@ -698,14 +698,14 @@ public static class StoreToStoreCopier
     /// never held back.
     /// </summary>
     private static bool Withheld(
-        string phase, ObjectKey key, Func<string, bool>? withholds, string destinationName, ILogger log)
+        string phase, ObjectKey key, Func<string, bool>? withholds, LogLabel destination, ILogger log)
     {
         if (withholds is null || phase != SnapshotsPhase || !withholds(key.Value))
         {
             return false;
         }
 
-        Log.RecordWithheld(log, key, new LogLabel(destinationName));
+        Log.RecordWithheld(log, key, destination);
         return true;
     }
 

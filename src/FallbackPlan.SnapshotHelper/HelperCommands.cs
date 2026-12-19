@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using FallbackPlan.SnapshotHelper.Resources;
 
 namespace FallbackPlan.SnapshotHelper;
@@ -16,7 +17,7 @@ internal sealed record CommandOutcome(int ExitCode, string Output, string Error)
     /// <summary>Everything it said, its error first, each trimmed, for a failure's words.</summary>
     public string Said => string.Join(" ", new[] { Error.Trim(), Output.Trim() }.Where(part => part.Length > 0)) is { Length: > 0 } said
         ? said
-        : $"exit code {ExitCode}";
+        : Strings.FormatCommandOutcome_ExitCode(ExitCode.ToString(CultureInfo.InvariantCulture));
 }
 
 /// <summary>

@@ -926,4 +926,15 @@ internal static class Strings
     /// </summary>
     internal static string FormatSnapshotHelperService_RefusedToStart(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, SnapshotHelperService_RefusedToStart, arg0);
+
+    /// <summary>
+    /// exit code {0}
+    /// </summary>
+    private static string CommandOutcome_ExitCode => Get(nameof(CommandOutcome_ExitCode));
+
+    /// <summary>
+    /// exit code {0}
+    /// </summary>
+    internal static string FormatCommandOutcome_ExitCode(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CommandOutcome_ExitCode, arg0);
 }

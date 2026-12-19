@@ -237,4 +237,59 @@ internal static class Strings
     /// </summary>
     internal static string FormatRemoteBindingOptions_PortInvalid(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RemoteBindingOptions_PortInvalid, arg0);
+
+    /// <summary>
+    /// {0}: deleted
+    /// </summary>
+    private static string SnapshotDeletionOutcome_Deleted => Get(nameof(SnapshotDeletionOutcome_Deleted));
+
+    /// <summary>
+    /// {0}: deleted
+    /// </summary>
+    internal static string FormatSnapshotDeletionOutcome_Deleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_Deleted, arg0);
+
+    /// <summary>
+    /// {0}: would delete from this machine
+    /// </summary>
+    private static string SnapshotDeletionOutcome_WouldDelete => Get(nameof(SnapshotDeletionOutcome_WouldDelete));
+
+    /// <summary>
+    /// {0}: would delete from this machine
+    /// </summary>
+    internal static string FormatSnapshotDeletionOutcome_WouldDelete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_WouldDelete, arg0);
+
+    /// <summary>
+    /// {0}: would delete from this machine and from {1}
+    /// </summary>
+    private static string SnapshotDeletionOutcome_WouldDeleteAndFrom => Get(nameof(SnapshotDeletionOutcome_WouldDeleteAndFrom));
+
+    /// <summary>
+    /// {0}: would delete from this machine and from {1}
+    /// </summary>
+    internal static string FormatSnapshotDeletionOutcome_WouldDeleteAndFrom(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_WouldDeleteAndFrom, arg0, arg1);
+
+    /// <summary>
+    /// {0}: deletion pending
+    /// </summary>
+    private static string SnapshotDeletionOutcome_Pending => Get(nameof(SnapshotDeletionOutcome_Pending));
+
+    /// <summary>
+    /// {0}: deletion pending
+    /// </summary>
+    internal static string FormatSnapshotDeletionOutcome_Pending(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_Pending, arg0);
+
+    /// <summary>
+    /// {0}: deletion pending, waiting on {1}
+    /// </summary>
+    private static string SnapshotDeletionOutcome_PendingWaitingOn => Get(nameof(SnapshotDeletionOutcome_PendingWaitingOn));
+
+    /// <summary>
+    /// {0}: deletion pending, waiting on {1}
+    /// </summary>
+    internal static string FormatSnapshotDeletionOutcome_PendingWaitingOn(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, SnapshotDeletionOutcome_PendingWaitingOn, arg0, arg1);
 }

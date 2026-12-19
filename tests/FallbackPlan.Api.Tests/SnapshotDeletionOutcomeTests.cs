@@ -28,6 +28,12 @@ public sealed class SnapshotDeletionOutcomeTests
             new SnapshotDeletionOutcome("s1", "pending", ["friend"]).Describe());
 
     [TestMethod]
+    public void APendingDeletion_WaitingOnNothingNamed_SaysOnlyThatItIsPending() =>
+        Assert.AreEqual(
+            "s1: deletion pending",
+            new SnapshotDeletionOutcome("s1", "pending", []).Describe());
+
+    [TestMethod]
     public void ADeletedSnapshot_SaysSo() =>
         Assert.AreEqual("s1: deleted", new SnapshotDeletionOutcome("s1", "deleted", []).Describe());
 }
