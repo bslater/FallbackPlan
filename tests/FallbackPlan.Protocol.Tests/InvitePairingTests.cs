@@ -199,7 +199,11 @@ public sealed class InvitePairingTests : IDisposable
 
         Assert.IsFalse(serviceResult.Approved);
         Assert.AreEqual(PeerRefusalReason.InviteUnknown, serviceResult.Refusal!.Reason);
+        Assert.AreEqual(
+            "The invite proof did not verify — the code entered was not the one this invite was issued with.",
+            serviceResult.Refusal.Text);
         Assert.IsFalse(laptopResult.Approved);
+        Assert.AreEqual(serviceResult.Refusal.Text, laptopResult.Refusal?.Text, "the laptop hears the service's words");
 
         // Nothing pinned anywhere, and the invite survives for its real owner.
         Assert.IsNull(serviceGrants.Find(_laptop.Identity));

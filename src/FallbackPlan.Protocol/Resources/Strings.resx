@@ -466,4 +466,34 @@
   <data name="DeletionReceiptReport_Deleted" xml:space="preserve">
     <value>deleted:     {0} object(s), {1} not held</value>
   </data>
+  <data name="PairingCeremony_VersionUnsupported" xml:space="preserve">
+    <value>This device speaks pairing versions {0}–{1} and was offered {2}.</value>
+  </data>
+  <data name="PairingCeremony_OperatorDeclined" xml:space="preserve">
+    <value>The operator declined the pairing.</value>
+  </data>
+  <data name="PairingCeremony_IdentityUnproven" xml:space="preserve">
+    <value>The peer did not prove possession of the identity it offered.</value>
+  </data>
+  <data name="PairingCeremony_InviteUnproven" xml:space="preserve">
+    <value>The peer did not prove the invite this code belongs to.</value>
+  </data>
+  <data name="PairingCeremony_InviteRequired" xml:space="preserve">
+    <value>This service pairs by invite. Ask its operator to issue one, or run the attended ceremony.</value>
+  </data>
+  <data name="PairingCeremony_NoPendingInvite" xml:space="preserve">
+    <value>No pending invite matches this code. It may have expired or already been redeemed; ask for a fresh one.</value>
+  </data>
+  <data name="PairingCeremony_InviteProofFailed" xml:space="preserve">
+    <value>The invite proof did not verify — the code entered was not the one this invite was issued with.</value>
+  </data>
+  <data name="PairingCeremony_PeerClosed" xml:space="preserve">
+    <value>The peer closed before completing the ceremony.</value>
+  </data>
+  <data name="PairingInvite_NotACode" xml:space="preserve">
+    <value>That is not an invite code — check it against the issuing console's line.</value>
+  </data>
+  <data name="PairingInvite_NoStorageRole" xml:space="preserve">
+    <value>That invite code names no storage role — it was issued by an incompatible build.</value>
+  </data>
 </root>
