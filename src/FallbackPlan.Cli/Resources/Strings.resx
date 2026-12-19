@@ -1510,4 +1510,40 @@
   <data name="RestorePlanReport_Conflicts" xml:space="preserve">
     <value>conflicts: {0}</value>
   </data>
+  <data name="RestorePlanReport_ProvenThere" xml:space="preserve">
+    <value>proven there: to restore the newest backup proven at {0} instead, run restore {1} with the same paths and --from {0}</value>
+  </data>
+  <data name="RestorePlanReport_WiderAccess" xml:space="preserve">
+    <value>wider access: {0} would be opened wider than they were, so the restore would be refused; --acknowledge-wider-access restores anyway</value>
+  </data>
+  <data name="RestorePlanReport_OpenedFiles" xml:space="preserve">
+    <value>{0} file(s)</value>
+  </data>
+  <data name="RestorePlanReport_OpenedFolders" xml:space="preserve">
+    <value>{0} folder(s)</value>
+  </data>
+  <data name="RestorePlanReport_OpenedFilesAndFolders" xml:space="preserve">
+    <value>{0} file(s) and {1} folder(s)</value>
+  </data>
+  <data name="RestorePlanReport_PlanKept" xml:space="preserve">
+    <value>plan kept in {0}</value>
+  </data>
+  <data name="RestorePlanReport_NothingRestored" xml:space="preserve">
+    <value>nothing was restored: this was a plan</value>
+  </data>
+  <data name="RestorePlanReport_AsKept" xml:space="preserve">
+    <value>plan: as kept in {0}: {1} file(s), {2} missing, {3} archived, {4} conflict(s)</value>
+  </data>
+  <data name="RestorePlanReport_AsKeptPlanned" xml:space="preserve">
+    <value>plan: as kept in {0}, planned {1} UTC: {2} file(s), {3} missing, {4} archived, {5} conflict(s)</value>
+  </data>
+  <data name="RestorePlanReport_NoLongerAsKept" xml:space="preserve">
+    <value>plan: no longer as kept in {0}:</value>
+  </data>
+  <data name="RestorePlanReport_NoLongerAsKeptPlanned" xml:space="preserve">
+    <value>plan: no longer as kept in {0}, planned {1} UTC:</value>
+  </data>
+  <data name="RestorePlanReport_PlanChanged" xml:space="preserve">
+    <value>nothing was restored: the plan has changed since it was kept; plan the restore again</value>
+  </data>
 </root>

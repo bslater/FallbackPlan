@@ -5,12 +5,14 @@ namespace FallbackPlan.Cli.Tests;
 
 /// <summary>
 /// What a restore's plan says, read whole (FR-RST-003, NFR-UX-002, ADR-0031
-/// Amendment 95): how many files it lands and where, what it writes and reads;
-/// what it reads from the set's other copies; what a resume leaves as it
-/// stands; the room each volume needs, how much is free and whether the run
-/// fits; and the files it counts as missing, held archived, restored as an
+/// Amendments 95 and 96): how many files it lands and where, what it writes
+/// and reads; what it reads from the set's other copies; what a resume leaves
+/// as it stands; the room each volume needs, how much is free and whether the
+/// run fits; the files it counts as missing, held archived, restored as an
 /// earlier version or in conflict, each counted in a line of its own before
-/// the files it names.
+/// the files it names; the backup proven where it reads, the files and
+/// folders it would open wider, the file it kept the plan in and that nothing
+/// was restored; and, held to a kept plan, whether it is the plan kept.
 /// </summary>
 [TestClass]
 public sealed class RestorePlanSentencesTests
@@ -113,6 +115,103 @@ public sealed class RestorePlanSentencesTests
             "conflicts: 1",
             "  here.txt",
             Planned);
+
+    [TestMethod]
+    public void APlanReadingABackupNotProven_NamesTheBackupProvenThere_ForARunOfIt()
+    {
+        var notProven = new NotProvenAtDescriptor("vault", new NewBackupProofDescriptor(new string('f', 32), 1_793_097_600_000));
+
+        Said(
+            new RestorePlanResult(2, 4_096, [], NotProvenAt: notProven),
+            ToAFolder,
+            "plan: 2 file(s) to /out, 4096 byte(s) written",
+            RestorePlanReport.NotProven(notProven, SnapshotId),
+            $"proven there: to restore the newest backup proven at vault instead, run restore {new string('f', 32)} "
+            + "with the same paths and --from vault",
+            Planned);
+    }
+
+    [TestMethod]
+    [DataRow(2L, null, "2 file(s)")]
+    [DataRow(null, 1L, "1 folder(s)")]
+    [DataRow(2L, 1L, "2 file(s) and 1 folder(s)")]
+    public void APlanThatWouldOpenAnythingWider_SaysWhat_AndThatTheRestoreWouldBeRefused(long? files, long? folders, string opened)
+    {
+        var report = RestorePlanReport.Describe(
+            new RestorePlanResult(2, 4_096, [], OpenedWider: files, OpenedWiderFolders: folders), ToAFolder);
+
+        Assert.IsFalse(report.Ok, "a run that would be refused is not planned as one that would not");
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                "plan: 2 file(s) to /out, 4096 byte(s) written",
+                $"wider access: {opened} would be opened wider than they were, so the restore would be refused; "
+                + "--acknowledge-wider-access restores anyway",
+                Planned,
+            },
+            report.Lines.ToList(),
+            string.Join(" | ", report.Lines));
+    }
+
+    [TestMethod]
+    public void APlanKeptInAFile_SaysWhichFile()
+    {
+        var file = Path.Combine(Path.GetTempPath(), "fbp-plan-words-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            Said(
+                new RestorePlanResult(2, 4_096, []),
+                ToAFolder with { PlanExport = file },
+                "plan: 2 file(s) to /out, 4096 byte(s) written",
+                $"plan kept in {file}",
+                Planned);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    public void APlanHeldToTheOneKept_AndStillAsKept_SaysSo_WithWhenItWasPlanned() =>
+        Said(
+            new RestorePlanResult(2, 4_096, ["gone.txt"], Conflicts: 1),
+            ToAFolder with { AsPlanned = Kept(new RestorePlanResult(2, 4_096, ["gone.txt"], Conflicts: 1), PlannedAt) },
+            "plan: as kept in /plans/approved.json, planned 2026-10-27 10:40 UTC: 2 file(s), 1 missing, 0 archived, 1 conflict(s)");
+
+    [TestMethod]
+    public void APlanHeldToOneKeptWithoutItsTime_AndStillAsKept_SaysSo() =>
+        Said(
+            new RestorePlanResult(2, 4_096, []),
+            ToAFolder with { AsPlanned = Kept(new RestorePlanResult(2, 4_096, []), plannedAt: null) },
+            "plan: as kept in /plans/approved.json: 2 file(s), 0 missing, 0 archived, 0 conflict(s)");
+
+    [TestMethod]
+    public void APlanHeldToOneKept_ThatHasChanged_SaysWhat_AndThatNothingWasRestored()
+    {
+        var then = new RestorePlanResult(2, 4_096, []);
+        var now = new RestorePlanResult(3, 4_096, ["gone.txt"]);
+
+        Said(
+            now,
+            ToAFolder with { AsPlanned = Kept(then, PlannedAt) },
+            [
+                "plan: no longer as kept in /plans/approved.json, planned 2026-10-27 10:40 UTC:",
+                .. RestorePlanFile.Changes(then, now).Select(change => "  " + change),
+                "nothing was restored: the plan has changed since it was kept; plan the restore again",
+            ]);
+        Assert.IsGreaterThan(0, RestorePlanFile.Changes(then, now).Count, "the plan read here changed");
+    }
+
+    private static readonly DateTimeOffset PlannedAt = new(2026, 10, 27, 10, 40, 0, TimeSpan.Zero);
+
+    /// <summary>A plan kept, as restore --export keeps one, and when it was planned where that was kept.</summary>
+    private static KeptPlan Kept(RestorePlanResult plan, DateTimeOffset? plannedAt)
+    {
+        var read = RestorePlanFile.Read(RestorePlanFile.Serialize(
+            new PlanRestoreCommand(SnapshotId, null, OutputDirectory: "/out"), plan, plannedAt ?? DateTimeOffset.UnixEpoch));
+        return new("/plans/approved.json", read with { PlannedAt = plannedAt });
+    }
 
     private static void Said(RestorePlanResult plan, RestoreRequest request, params string[] lines)
     {

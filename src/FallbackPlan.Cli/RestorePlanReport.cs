@@ -121,9 +121,7 @@ internal static class RestorePlanReport
             lines.Add(NotProven(notProven, request.SnapshotId));
             if (!request.Resume && notProven.Proof?.ProvenSnapshotId is { } provenId)
             {
-                lines.Add(
-                    $"proven there: to restore the newest backup proven at {notProven.Destination} instead, run "
-                    + $"restore {provenId} with the same paths and --from {notProven.Destination}");
+                lines.Add(Strings.FormatRestorePlanReport_ProvenThere(notProven.Destination, provenId));
             }
         }
 
@@ -140,18 +138,16 @@ internal static class RestorePlanReport
         var opened = OpenedWider(plan);
         if (opened is not null)
         {
-            lines.Add(
-                $"wider access: {opened} would be opened wider than they were, so the restore would be refused; "
-                + "--acknowledge-wider-access restores anyway");
+            lines.Add(Strings.FormatRestorePlanReport_WiderAccess(opened));
         }
 
         if (request.PlanExport is { } file)
         {
             RestorePlanExport.Write(file, request, plan);
-            lines.Add($"plan kept in {file}");
+            lines.Add(Strings.FormatRestorePlanReport_PlanKept(file));
         }
 
-        lines.Add("nothing was restored: this was a plan");
+        lines.Add(Strings.RestorePlanReport_NothingRestored);
 
         return new OperationReport(
             fits && plan.MissingObjects.Count == 0 && plan.ArchivedObjects is not { Count: > 0 } && opened is null,
@@ -164,11 +160,14 @@ internal static class RestorePlanReport
     /// </summary>
     private static string? OpenedWider(RestorePlanResult plan)
     {
-        var files = plan.OpenedWider is > 0 and var file ? string.Create(CultureInfo.InvariantCulture, $"{file} file(s)") : null;
-        var folders = plan.OpenedWiderFolders is > 0 and var folder
-            ? string.Create(CultureInfo.InvariantCulture, $"{folder} folder(s)")
-            : null;
-        return files is not null && folders is not null ? $"{files} and {folders}" : files ?? folders;
+        return (plan.OpenedWider, plan.OpenedWiderFolders) switch
+        {
+            ( > 0 and var files, > 0 and var folders) => Strings.FormatRestorePlanReport_OpenedFilesAndFolders(
+                OperationGateway.Count(files), OperationGateway.Count(folders)),
+            ( > 0 and var files, _) => Strings.FormatRestorePlanReport_OpenedFiles(OperationGateway.Count(files)),
+            (_, > 0 and var folders) => Strings.FormatRestorePlanReport_OpenedFolders(OperationGateway.Count(folders)),
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -187,9 +186,7 @@ internal static class RestorePlanReport
     private static OperationReport HeldTo(RestorePlanResult now, KeptPlan kept)
     {
         var then = kept.Plan.Plan;
-        var planned = kept.Plan.PlannedAt is { } at
-            ? string.Create(CultureInfo.InvariantCulture, $", planned {at.UtcDateTime:yyyy-MM-dd HH:mm} UTC")
-            : string.Empty;
+        var planned = kept.Plan.PlannedAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
         var changed = RestorePlanFile.Changes(then, now);
         if (changed.Count == 0)
@@ -197,19 +194,31 @@ internal static class RestorePlanReport
             return new OperationReport(
                 true,
                 [
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"plan: as kept in {kept.File}{planned}: {now.Files} file(s), {now.MissingObjects.Count} missing, "
-                        + $"{now.ArchivedObjects?.Count ?? 0} archived, {now.Conflicts} conflict(s)"),
+                    planned is null
+                        ? Strings.FormatRestorePlanReport_AsKept(
+                            kept.File,
+                            OperationGateway.Count(now.Files),
+                            OperationGateway.Count(now.MissingObjects.Count),
+                            OperationGateway.Count(now.ArchivedObjects?.Count ?? 0),
+                            OperationGateway.Count(now.Conflicts))
+                        : Strings.FormatRestorePlanReport_AsKeptPlanned(
+                            kept.File,
+                            planned,
+                            OperationGateway.Count(now.Files),
+                            OperationGateway.Count(now.MissingObjects.Count),
+                            OperationGateway.Count(now.ArchivedObjects?.Count ?? 0),
+                            OperationGateway.Count(now.Conflicts)),
                 ]);
         }
 
         return new OperationReport(
             false,
             [
-                $"plan: no longer as kept in {kept.File}{planned}:",
+                planned is null
+                    ? Strings.FormatRestorePlanReport_NoLongerAsKept(kept.File)
+                    : Strings.FormatRestorePlanReport_NoLongerAsKeptPlanned(kept.File, planned),
                 .. changed.Select(change => "  " + change),
-                "nothing was restored: the plan has changed since it was kept; plan the restore again",
+                Strings.RestorePlanReport_PlanChanged,
             ]);
     }
 
