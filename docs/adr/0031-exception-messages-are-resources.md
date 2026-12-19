@@ -1887,6 +1887,46 @@ The listing veto put "eventual" or "unstated" into a sentence. A hold past its b
 **What remains, and why this record stays Partly built.**
 
 - **The retention project's other words**, in the three files `ArchitectureTests/RetentionWordsTests` names as owed: 20 literals.
+
+  > **Done for the runner's lines 2026-12** ([Amendment 58](#amendment-58-2026-12--what-a-retention-pass-says-of-its-sweep-and-of-what-it-held-is-resources)): 11 of the 20, and 9 remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 58 (2026-12) — what a retention pass says of its sweep, and of what it held, is resources
+
+**What was found.** `Retention/RetentionRunner` wrote 11 of the 20 literals [Amendment 57](#amendment-57-2026-12--what-a-retention-pass-says-of-collection-and-why-it-deletes-nothing-is-resources) left owed:
+
+- **What a pass that applied says it did:**
+  - how many objects it tombstoned;
+  - what its sweep deleted, left awaiting grace and cleared, with what it deferred and what it held behind a delete that did not happen, each in bytes not reclaimed.
+- **What it held beside a backup or a restore of the set:** the blobs it did not tombstone and did not delete, and why: write intents in flight, a backup queued, running or parked, or a restore under way.
+- **The set's name in its logs** when the caller gave none.
+
+The sweep's line was its first clause with up to two more joined on as the counts fell. Each line held beside a backup or a restore was a shared clause with one of three reasons after it.
+
+**Decision.** Each line is one whole sentence of the project's own, with its counts and bytes in holes, written invariantly. The sweep's line is four sentences, one for each of what it deferred and held. Each hold is a sentence of its own. Both kinds of line are built by pure functions of `Retention/RetentionRunner`'s own, which the pass calls, so a test reads every case without driving a pass into it. The set's name in its logs is made inline in its log label, where the words test reads it as a log's, outside this record's scope. `Retention/RetentionRunner` owes nothing.
+
+**What moved.** The 10 literals of the report became 8 entries in the retention project's resx, which went from 28 to 36: 2 332 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each line is read whole.** `Retention.Tests/RunnerLineSentencesTests` reads each of the sweep's four sentences and each hold whole, and reads them again under three cultures. It passed against the old words once the two functions had been drawn out.
+- **The pass still says them.** `Retention.Tests/RetentionCycleTests` now reads the tombstoned line and the sweep's line whole from a pass that applied. `Retention.Tests/SweepFailureTests` and `Retention.Tests/CollectionBesideABackupTests` still drive the passes that defer and hold.
+
+  The red was `ArchitectureTests/RetentionWordsTests` naming the runner's 11 literals. Fourteen mutants put back a fault each:
+  - a clause of the sweep's line left out (three times);
+  - the bytes written in the process's culture;
+  - one number said as another (twice);
+  - writes in flight said as a backup queued;
+  - the writes in flight not parted by commas;
+  - a restore's hold left out beside a backup;
+  - a word lost;
+  - a line left out of the report (twice);
+  - a line, or the set's name in its logs, written back inline (twice).
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The retention project's other words**, in the two files `ArchitectureTests/RetentionWordsTests` names as owed: 9 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1953,3 +1993,4 @@ The listing veto put "eventual" or "unstated" into a sentence. A hold past its b
 | 2026-12 | Accepted | Amendment 55: `ArchitectureTests/RetentionWordsTests` counts the retention project's words, 42 owed in five files; why a dry run keeps a backup, 5 literals, moved to the retention project's resx as whole resources, held by `Retention.Tests/ImplausibleCaptureTimeTests`, `Retention.Tests/SnapshotDeletionPlanTests` and `Retention.Tests/DeletedFileHistoryTests` |
 | 2026-12 | Accepted | Amendment 56: what a retention pass says of compaction, 11 literals in `Retention/CompactionPolicy`, moved to the retention project's resx as 5 whole resources with invariant numbers, held by `Retention.Tests/CompactionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 31 in four files |
 | 2026-12 | Accepted | Amendment 57: what a retention pass says of collection, and the vetoes that make it delete nothing, 11 literals in `Retention/CollectionPlanner`, moved to the retention project's resx as 13 whole resources, held by `Retention.Tests/CollectionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 20 in three files |
+| 2026-12 | Accepted | Amendment 58: what a retention pass says of its sweep and of what it held beside a backup or a restore, 11 literals in `Retention/RetentionRunner`, moved to the retention project's resx as 8 whole resources and a log's label, held by `Retention.Tests/RunnerLineSentencesTests` and `Retention.Tests/RetentionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes 9 in two files |

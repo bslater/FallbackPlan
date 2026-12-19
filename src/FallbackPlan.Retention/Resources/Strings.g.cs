@@ -287,4 +287,92 @@ internal static class Strings
     /// </summary>
     internal static string FormatCollectionPlanner_NoDeletion(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CollectionPlanner_NoDeletion, arg0);
+
+    /// <summary>
+    /// tombstoned: {0} object(s), eligible after the next publication
+    /// </summary>
+    private static string RetentionRunner_Tombstoned => Get(nameof(RetentionRunner_Tombstoned));
+
+    /// <summary>
+    /// tombstoned: {0} object(s), eligible after the next publication
+    /// </summary>
+    internal static string FormatRetentionRunner_Tombstoned(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_Tombstoned, arg0);
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared
+    /// </summary>
+    private static string RetentionRunner_Swept => Get(nameof(RetentionRunner_Swept));
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared
+    /// </summary>
+    internal static string FormatRetentionRunner_Swept(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_Swept, arg0, arg1, arg2);
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed)
+    /// </summary>
+    private static string RetentionRunner_SweptDeferred => Get(nameof(RetentionRunner_SweptDeferred));
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed)
+    /// </summary>
+    internal static string FormatRetentionRunner_SweptDeferred(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_SweptDeferred, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} blob(s) held behind them ({4} byte(s) not reclaimed)
+    /// </summary>
+    private static string RetentionRunner_SweptHeldBehind => Get(nameof(RetentionRunner_SweptHeldBehind));
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} blob(s) held behind them ({4} byte(s) not reclaimed)
+    /// </summary>
+    internal static string FormatRetentionRunner_SweptHeldBehind(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_SweptHeldBehind, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed), {5} blob(s) held behind them ({6} byte(s) not reclaimed)
+    /// </summary>
+    private static string RetentionRunner_SweptDeferredAndHeldBehind => Get(nameof(RetentionRunner_SweptDeferredAndHeldBehind));
+
+    /// <summary>
+    /// swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed), {5} blob(s) held behind them ({6} byte(s) not reclaimed)
+    /// </summary>
+    internal static string FormatRetentionRunner_SweptDeferredAndHeldBehind(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_SweptDeferredAndHeldBehind, arg0, arg1, arg2, arg3, arg4, arg5, arg6);
+
+    /// <summary>
+    /// held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while write intent {2} is in flight; the next pass takes them up
+    /// </summary>
+    private static string RetentionRunner_HeldBesideWrites => Get(nameof(RetentionRunner_HeldBesideWrites));
+
+    /// <summary>
+    /// held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while write intent {2} is in flight; the next pass takes them up
+    /// </summary>
+    internal static string FormatRetentionRunner_HeldBesideWrites(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_HeldBesideWrites, arg0, arg1, arg2);
+
+    /// <summary>
+    /// held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while a backup of the set is queued, running or parked; the next pass takes them up
+    /// </summary>
+    private static string RetentionRunner_HeldBesideBackup => Get(nameof(RetentionRunner_HeldBesideBackup));
+
+    /// <summary>
+    /// held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while a backup of the set is queued, running or parked; the next pass takes them up
+    /// </summary>
+    internal static string FormatRetentionRunner_HeldBesideBackup(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_HeldBesideBackup, arg0, arg1);
+
+    /// <summary>
+    /// held beside a restore: {0} blob(s) not tombstoned, {1} not deleted while a restore of the set is under way; the next pass takes them up
+    /// </summary>
+    private static string RetentionRunner_HeldBesideRestore => Get(nameof(RetentionRunner_HeldBesideRestore));
+
+    /// <summary>
+    /// held beside a restore: {0} blob(s) not tombstoned, {1} not deleted while a restore of the set is under way; the next pass takes them up
+    /// </summary>
+    internal static string FormatRetentionRunner_HeldBesideRestore(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RetentionRunner_HeldBesideRestore, arg0, arg1);
 }

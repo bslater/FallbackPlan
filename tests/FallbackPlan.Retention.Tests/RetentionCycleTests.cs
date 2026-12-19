@@ -107,6 +107,10 @@ public sealed class RetentionCycleTests : IDisposable
         Assert.IsGreaterThanOrEqualTo(2, first.TombstonesWritten);
         Assert.AreEqual(0, first.Swept!.Deleted);
         Assert.IsGreaterThanOrEqualTo(2, first.Swept.NotYetEligible);
+        Assert.Contains($"tombstoned: {first.TombstonesWritten} object(s), eligible after the next publication", first.Lines);
+        Assert.Contains(
+            $"swept: 0 deleted, {first.Swept.NotYetEligible} awaiting grace, {first.Swept.TombstonesCleared} tombstone(s) cleared",
+            first.Lines);
         Assert.HasCount(3, await ListAsync(store, "snapshots/"));
         Assert.IsNotEmpty(await ListAsync(store, "tombstones/"));
 
