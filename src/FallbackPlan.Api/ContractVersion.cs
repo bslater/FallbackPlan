@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Api.Resources;
 
 namespace FallbackPlan.Api;
 
@@ -1160,6 +1161,5 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// <param name="serviceVersion">The service's version.</param>
     /// <returns>The message to show.</returns>
     public static string DescribeMismatch(ContractVersion clientVersion, ContractVersion serviceVersion) =>
-        $"The client speaks contract {clientVersion} and the service speaks {serviceVersion}. "
-        + "These are incompatible; upgrade whichever is older rather than retrying.";
+        Strings.FormatContractVersion_Mismatch(clientVersion.ToString(), serviceVersion.ToString());
 }

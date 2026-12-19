@@ -270,4 +270,9 @@ internal static class Strings
     /// A record-key seed is exactly 32 bytes.
     /// </summary>
     internal static string RecordKeyDeriver_RecordKeySeedLength => Get(nameof(RecordKeyDeriver_RecordKeySeedLength));
+
+    /// <summary>
+    /// The passphrase does not reproduce this repository's keys. Either the passphrase is wrong or the descriptor has been altered; the two are deliberately indistinguishable (specification 03 §9.3).
+    /// </summary>
+    internal static string KeyUnwrapFailedException_Indistinguishable => Get(nameof(KeyUnwrapFailedException_Indistinguishable));
 }

@@ -2113,6 +2113,40 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
+
+  > **Done for the smaller projects 2026-12** ([Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted)): their words are counted, and the web console's remain.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 64 (2026-12) — a contract mismatch, a remote binding's defects and a key that will not unwrap are resources, and the smaller projects' words are counted
+
+**What was found.** Seven smaller projects were among those whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)): the client↔service contract, the diagnostics, the store-to-store copier, the snapshot helper, the repository's cryptography and the two cloud stores. Counted, they write 25 worded literals in fourteen files:
+
+- **Moved here:**
+  - `Api/ContractVersion` (2): the refusal for a client and a service whose contracts are incompatible, built from two joined literals;
+  - `Api/Transport/RemoteBindingOptions` (2): a remote binding that names no interface, and one whose port is not a port number;
+  - `Repository.Crypto/KeyUnwrapFailedException` (1): a passphrase that does not reproduce a repository's keys.
+- **Set aside:** `Api/InstallationDefaults` (1), the machine's root on macOS, a path; and `SnapshotHelper/VssBackupComponents` (2), the COM call a shadow copy failed in and the call it waited on, Windows interfaces' names.
+- **Owed:** 17 literals in eleven files: a deletion's dry-run line, a restore plan's changes, a local caller's name, the diagnostics' defects and warning, the copier's and the cloud stores' fallback names, and the helper's exit code.
+
+**Decision.** `ArchitectureTests/SmallProjectsWordsTests` holds the seven projects to the same reading as the protocol project, naming each file by its project and its name, since two projects can hold files of one name. It sets aside the three literals no person reads as words, by count and with why, as [Amendment 47](#amendment-47-2026-12--a-change-journals-doubt-and-a-disk-tools-value-are-set-aside-and-the-local-file-system-owes-nothing) set aside the local file system's. Each moved message is one whole sentence of its project's own, with the versions and the port in holes, written invariantly.
+
+**What moved.** The 5 literals became 4 entries: the API project's resx went from 21 to 24, and the cryptography project's from 33 to 34, 2 375 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each is read whole.** `Api.Tests/ContractVersionTests` now reads the mismatch whole, and `Api.Tests/LocalBindingTests` each of the binding's defects. The new `Repository.Tests/Crypto/KeyUnwrapSentenceTests` reads the key's refusal with and without a cause beneath it. Each passed against the old words.
+
+  The red was `ArchitectureTests/SmallProjectsWordsTests` naming the 5 literals. Seven mutants put back a fault each:
+  - the two versions swapped;
+  - advice or a word lost (twice);
+  - one defect said as another, or without its port (twice);
+  - a defect written back inline;
+  - a worded literal added where a path is set aside.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The smaller projects' other words**, in the eleven files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 17 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention, the peer protocol and the smaller projects: the web console's.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2184,3 +2218,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 61: `ArchitectureTests/ProtocolWordsTests` counts the protocol project's words, 23 owed in eight files; what a receipt report says, 10 literals in `Protocol/ReceiptReport` and `Protocol/DeletionReceiptReport`, moved to the protocol project's resx as 9 whole resources, held by `Protocol.Tests/ReceiptReportSentencesTests` |
 | 2026-12 | Accepted | Amendment 62: why a pairing is refused and why an invite code is not one, 14 literals in `Protocol/PairingCeremony` and `Protocol/PairingInvite`, moved to the protocol project's resx as 10 whole resources, held by `Protocol.Tests/PairingRefusalSentencesTests` and `Protocol.Tests/InvitePairingTests`; `ArchitectureTests/ProtocolWordsTests` owes 9 in six files |
 | 2026-12 | Accepted | Amendment 63: why a filed receipt cannot be read, 8 literals in `Protocol/PeerReceiptFiles`, `Protocol/DeletionReceipt`, `Protocol/ReplicationReceipt`, `Protocol/DeletionReceiptStore` and `Protocol/ReplicationReceiptStore`, moved to the protocol project's resx as whole resources, held by `Protocol.Tests/FiledReceiptProblemSentencesTests`; a log's label in `Protocol/PeerAuthenticator` made inline; `ArchitectureTests/ProtocolWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 64: `ArchitectureTests/SmallProjectsWordsTests` counts the smaller projects' words, 17 owed in eleven files and 3 set aside; a contract mismatch, a remote binding's defects and a key that will not unwrap, 5 literals in `Api/ContractVersion`, `Api/Transport/RemoteBindingOptions` and `Repository.Crypto/KeyUnwrapFailedException`, moved to their projects' resx, held by `Api.Tests/ContractVersionTests`, `Api.Tests/LocalBindingTests` and `Repository.Tests/Crypto/KeyUnwrapSentenceTests` |

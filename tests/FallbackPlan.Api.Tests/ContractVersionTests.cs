@@ -54,8 +54,10 @@ public sealed class ContractVersionTests : IDisposable
     {
         var message = ContractVersion.DescribeMismatch(new ContractVersion(1, 0), new ContractVersion(3, 4));
 
-        Assert.Contains("1.0", message, StringComparison.Ordinal);
-        Assert.Contains("3.4", message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The client speaks contract 1.0 and the service speaks 3.4. These are incompatible; upgrade whichever is "
+                + "older rather than retrying.",
+            message);
     }
 
     [TestMethod]
