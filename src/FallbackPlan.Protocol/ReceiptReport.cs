@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -43,7 +45,12 @@ public static class ReceiptReport
         var entries = Interleave(deletions, replications);
         if (entries.Count == 0)
         {
-            output.WriteLine(kind is null ? "no receipts." : $"no {kind} receipts.");
+            output.WriteLine(kind switch
+            {
+                DeletionReceiptStore.Kind => Strings.ReceiptReport_NoDeletionReceipts,
+                ReplicationReceiptStore.Kind => Strings.ReceiptReport_NoReplicationReceipts,
+                _ => Strings.ReceiptReport_NoReceipts,
+            });
             return;
         }
 
@@ -108,9 +115,8 @@ public static class ReceiptReport
         output.WriteLine($"  session:     {Convert.ToHexStringLower(receipt.SessionId.Span[..8])}...");
         output.WriteLine($"  commander:   {PeerIdentity.FromPublicKey(receipt.CommanderPublicKey.Span).Fingerprint}");
         output.WriteLine($"  issued:      {issued:u}");
-        output.WriteLine(
-            $"  committed:   {receipt.CommittedCount} object(s) this session; holds {receipt.HeldObjects} object(s), "
-            + $"{receipt.HeldBytes} bytes");
+        output.WriteLine(FieldIndent + Strings.FormatReceiptReport_Committed(
+            Invariant(receipt.CommittedCount), Invariant(receipt.HeldObjects), Invariant(receipt.HeldBytes)));
         foreach (var key in receipt.Committed.Take(ListedKeysShown))
         {
             output.WriteLine($"    {key}");
@@ -118,12 +124,12 @@ public static class ReceiptReport
 
         if (receipt.Committed.Count > ListedKeysShown)
         {
-            output.WriteLine($"    ... and {receipt.Committed.Count - ListedKeysShown} more listed");
+            output.WriteLine(MoreListed(receipt.Committed.Count - ListedKeysShown));
         }
 
         if (receipt.CommittedCount > (ulong)receipt.Committed.Count)
         {
-            output.WriteLine($"    ... and {receipt.CommittedCount - (ulong)receipt.Committed.Count} more counted but not listed");
+            output.WriteLine(MoreCounted(receipt.CommittedCount - (ulong)receipt.Committed.Count));
         }
 
         if (filed.Problem is { } problem)
@@ -131,6 +137,21 @@ public static class ReceiptReport
             output.WriteLine($"  problem:     {problem}");
         }
     }
+
+    /// <summary>The line saying how many more keys a receipt lists than the report shows.</summary>
+    internal static string MoreListed(int more) =>
+        ListIndent + Strings.FormatReceiptReport_MoreListed(more.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>The line saying how many more objects a receipt counts than it lists.</summary>
+    internal static string MoreCounted(ulong more) => ListIndent + Strings.FormatReceiptReport_MoreCounted(Invariant(more));
+
+    internal static string Invariant(ulong value) => value.ToString(CultureInfo.InvariantCulture);
+
+    // A line's indent under its receipt is the report's layout, not its
+    // words, so it stays out of the resource a translation replaces.
+    internal const string FieldIndent = "  ";
+
+    private const string ListIndent = "    ";
 
     private static string Status(FiledReplicationReceipt filed) =>
         filed.Receipt is null ? "unreadable" : filed.Verified ? "verified" : "SIGNATURE INVALID";
