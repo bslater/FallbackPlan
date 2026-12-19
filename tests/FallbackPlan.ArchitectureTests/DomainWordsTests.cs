@@ -27,7 +27,6 @@ public sealed class DomainWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["MetadataRules.cs"] = 12,
         ["MetadataWriter.cs"] = 12,
     };
 

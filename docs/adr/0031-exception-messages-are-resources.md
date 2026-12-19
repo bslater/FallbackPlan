@@ -1229,6 +1229,46 @@ The names in a list are parted by commas alone, as [Amendment 17](#amendment-17-
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the two files `ArchitectureTests/DomainWordsTests` names as owed: 24 literals.
+
+  > **Done for one 2026-12** ([Amendment 40](#amendment-40-2026-12--why-one-piece-of-an-items-metadata-is-not-kept-is-resources)): why one piece of an item's metadata is not kept is resources, and one file remains.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 40 (2026-12) — why one piece of an item's metadata is not kept is resources
+
+**What was found.** `Domain/MetadataRules` (12 worded literals) says why a restore does not keep one piece of an item's metadata:
+
+- an access control list or a user attribute on a symlink, which Linux does not keep;
+- a POSIX ACL on a target with none;
+- an attribute only root may write;
+- the file flags a target did not set, and a junction made as a symbolic link;
+- a stream not kept as an attribute: outside the user namespace, its name too long, or it too large;
+- an attribute not kept as a stream: only Linux's kernel reads it, or the file already has a stream or another attribute of that name.
+
+Two limits' numbers were set into their sentences, and the flags' names were joined into theirs.
+
+**Decision.** Each reason is a whole clause of the domain project's own, with a limit's number in a hole and written invariantly, as it was, or the flags' names in a hole, parted by commas. The two constants other projects read, the junction's sentence and the one PosixAclTranslation's names fall back to, are properties over their resources. `Domain/MetadataRules` owes nothing.
+
+**What moved.** The 12 literals became 12 entries in the domain project's resx, which went from 97 to 109: 2 199 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/MetadataRulesSentencesTests` reads:
+  - why a stream is not kept as an attribute, and why an attribute is not kept as a stream;
+  - the file flags not applied, and a junction made as a link;
+  - on Linux, what a symlink cannot keep and an attribute only root may write, through the metadata writer's own sentence;
+  - on macOS, a POSIX ACL.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 12 literals once the file left its list. Eleven mutants put back a fault each:
+  - one reason said as another;
+  - a name too long said as too large;
+  - the flags' names parted with "and";
+  - a word or a clause lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the one file `ArchitectureTests/DomainWordsTests` names as owed: 12 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1277,3 +1317,4 @@ The names in a list are parted by commas alone, as [Amendment 17](#amendment-17-
 | 2026-12 | Accepted | Amendment 37: why a target did not make a FIFO, a junction or a file's compression, 8 literals, moved to the domain project's resx as 6 whole clauses, the target's refusal one shared resource, held by `Domain.Tests/TargetRefusalSentencesTests`; a fail-fast message set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts one; `ArchitectureTests/DomainWordsTests` owes 48 in five files |
 | 2026-12 | Accepted | Amendment 38: an instrument's description, 10 literals of the engine's OpenTelemetry surface, set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts the arguments an instrument is created with; `ArchitectureTests/DomainWordsTests` owes 38 in four files |
 | 2026-12 | Accepted | Amendment 39: why a POSIX ACL or a Windows security descriptor is held back, 14 literals built with the kinds' words, the list's "and" and the number of SIDs, moved to the domain project's resx as 22 whole clauses and named-account items, names now parted by commas alone, held by `Domain.Tests/AclTranslationTests` and `Domain.Tests/DescriptorTranslationTests`; `ArchitectureTests/DomainWordsTests` owes 24 in two files |
+| 2026-12 | Accepted | Amendment 40: why a restore does not keep one piece of an item's metadata, 12 literals, moved to the domain project's resx as 12 whole clauses, held by `Domain.Tests/MetadataRulesSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 12 in one file |

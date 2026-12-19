@@ -1,5 +1,6 @@
 using Bodu;
 using System.Buffers.Binary;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -515,12 +516,12 @@ public static class MetadataRules
         {
             if (IsPosixAcl(name))
             {
-                return (default, "Linux keeps no access control list on a symlink");
+                return (default, Strings.MetadataRules_NoAclOnSymlink);
             }
 
             if (IsUser(name))
             {
-                return (default, "Linux keeps no user attributes on a symlink");
+                return (default, Strings.MetadataRules_NoUserAttributesOnSymlink);
             }
         }
 
@@ -528,7 +529,7 @@ public static class MetadataRules
         {
             if (!OperatingSystem.IsLinux())
             {
-                return (default, "no POSIX access control lists on this target");
+                return (default, Strings.MetadataRules_NoPosixAcls);
             }
 
             if (target.CapturedHere || !NamesAccountsByNumber(attribute))
@@ -546,7 +547,7 @@ public static class MetadataRules
         }
 
         return OperatingSystem.IsLinux() && IsPrivileged(name) && target.Account is not { IsSuperuser: true }
-            ? (default, "writable only by root")
+            ? (default, Strings.MetadataRules_WritableOnlyByRoot)
             : (attribute.Value, null);
     }
 
@@ -640,7 +641,7 @@ public static class MetadataRules
     public static string? FileFlagsNotApplied(FileFlagBits wanted, FileFlagBits landed) =>
         (wanted & ~landed) is var left && left == FileFlagBits.None
             ? null
-            : $"file flag(s) not applied: {string.Join(", ", FileFlagNamesOf(left))}";
+            : Strings.FormatMetadataRules_FileFlagsNotApplied(string.Join(", ", FileFlagNamesOf(left)));
 
     /// <summary>
     /// The flags the capture <paramref name="diagnostics"/> name
@@ -709,7 +710,7 @@ public static class MetadataRules
     /// the same path, on a target that makes no junction (ADR-0183
     /// Amendment 2).
     /// </summary>
-    public const string JunctionMadeAsALink = "made as a symbolic link: this target makes no junction";
+    public static string JunctionMadeAsALink => Strings.MetadataRules_JunctionMadeAsALink;
 
     /// <summary>
     /// The form a link was captured with: the one manifest key 14 keeps,
@@ -775,7 +776,7 @@ public static class MetadataRules
     /// <param name="namespaced">Whether the target takes names only in a namespace.</param>
     public static string? RefusedStreamAsAttribute(ReadOnlySpan<byte> name, bool namespaced) =>
         namespaced && !(name.Length > "user."u8.Length && IsUser(name))
-            ? "it has no name in the user namespace, the only one Linux gives a file's own attributes"
+            ? Strings.MetadataRules_StreamOutsideUserNamespace
             : null;
 
     /// <summary>
@@ -792,9 +793,9 @@ public static class MetadataRules
     /// <param name="maxValueBytes">The most bytes a value may hold; null where none is known.</param>
     public static string? StreamTooLargeForAttribute(int nameBytes, ulong length, uint? maxNameBytes, uint? maxValueBytes) =>
         maxNameBytes is { } maxName && nameBytes > maxName
-            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"its name is longer than the {maxName} bytes an attribute's name may have here")
+            ? Strings.FormatMetadataRules_StreamNameTooLong(maxName.ToString(System.Globalization.CultureInfo.InvariantCulture))
             : maxValueBytes is { } maxValue && length > maxValue
-                ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"it is larger than the {maxValue} bytes an attribute may hold here")
+                ? Strings.FormatMetadataRules_StreamTooLarge(maxValue.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 : null;
 
     /// <summary>The bytes in the longest name of the streams captured with <paramref name="metadata"/>; 0 where it has none.</summary>
@@ -832,7 +833,7 @@ public static class MetadataRules
     /// </summary>
     internal static string? WithheldAsStream(ExtendedAttributeEntry attribute) =>
         IsPrivileged(attribute.Name.Span) || IsPosixAcl(attribute.Name.Span)
-            ? "only Linux's kernel reads it, so it is not kept as a stream"
+            ? Strings.MetadataRules_WithheldAsStream
             : null;
 
     /// <summary>
@@ -861,9 +862,9 @@ public static class MetadataRules
             var attribute = metadata.ExtendedAttributes[at];
             judged[at] = WithheldAsStream(attribute) is { } withheld ? new AttributeKeptAs(null, withheld)
                 : !AlternateStreams.TryName(attribute.Name.Span, out var name, out var why) ? new AttributeKeptAs(null, why)
-                : own.Contains(name) ? new AttributeKeptAs(null, "the file was captured with a stream of that name")
+                : own.Contains(name) ? new AttributeKeptAs(null, Strings.MetadataRules_StreamNameCaptured)
                 : taken.Add(name) ? new AttributeKeptAs(name, null)
-                : new AttributeKeptAs(null, "another of the file's attributes has that name, as Windows compares names");
+                : new AttributeKeptAs(null, Strings.MetadataRules_AttributeNameTaken);
         }
 
         return judged;
