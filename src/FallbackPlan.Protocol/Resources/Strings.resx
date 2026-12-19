@@ -439,4 +439,31 @@
   <data name="ReplicationClaimParameters_ParallelismOutOfRange" xml:space="preserve">
     <value>A claim-parameters answer names Argon2id parallelism of {0}, outside 1–{1}.</value>
   </data>
+  <data name="ReceiptReport_NoReceipts" xml:space="preserve">
+    <value>no receipts.</value>
+  </data>
+  <data name="ReceiptReport_NoDeletionReceipts" xml:space="preserve">
+    <value>no deletion receipts.</value>
+  </data>
+  <data name="ReceiptReport_NoReplicationReceipts" xml:space="preserve">
+    <value>no replication receipts.</value>
+  </data>
+  <data name="ReceiptReport_Committed" xml:space="preserve">
+    <value>committed:   {0} object(s) this session; holds {1} object(s), {2} bytes</value>
+  </data>
+  <data name="ReceiptReport_MoreListed" xml:space="preserve">
+    <value>... and {0} more listed</value>
+  </data>
+  <data name="ReceiptReport_MoreCounted" xml:space="preserve">
+    <value>... and {0} more counted but not listed</value>
+  </data>
+  <data name="DeletionReceiptReport_IssuedWithoutReclaimKey" xml:space="preserve">
+    <value>issued:      {0}   floor: {1} generation(s)   reclaim key: none recorded   pages: {2}</value>
+  </data>
+  <data name="DeletionReceiptReport_IssuedUnderReclaimKey" xml:space="preserve">
+    <value>issued:      {0}   floor: {1} generation(s)   reclaim key: in force   pages: {2}</value>
+  </data>
+  <data name="DeletionReceiptReport_Deleted" xml:space="preserve">
+    <value>deleted:     {0} object(s), {1} not held</value>
+  </data>
 </root>

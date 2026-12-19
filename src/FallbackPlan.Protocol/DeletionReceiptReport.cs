@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bodu;
+using FallbackPlan.Protocol.Resources;
 
 namespace FallbackPlan.Protocol;
 
@@ -62,7 +64,7 @@ public static class DeletionReceiptReport
 
         if (receipts.Count == 0)
         {
-            output.WriteLine("no deletion receipts.");
+            output.WriteLine(Strings.ReceiptReport_NoDeletionReceipts);
             return;
         }
 
@@ -110,11 +112,14 @@ public static class DeletionReceiptReport
         output.WriteLine($"  repository:  {Convert.ToHexStringLower(receipt.RepositoryId.Span)}");
         output.WriteLine($"  session:     {Convert.ToHexStringLower(receipt.SessionId.Span[..8])}...");
         output.WriteLine($"  commander:   {PeerIdentity.FromPublicKey(receipt.CommanderPublicKey.Span).Fingerprint}");
-        output.WriteLine(
-            $"  issued:      {issued:u}   floor: {receipt.FloorGenerations} generation(s)   "
-            + $"reclaim key: {(receipt.ReclaimPublicKey.IsEmpty ? "none recorded" : "in force")}   "
-            + $"pages: {receipt.PageDigests.Count}");
-        output.WriteLine($"  deleted:     {receipt.DeletedCount} object(s), {receipt.NotHeld} not held");
+        var issuedAt = issued.ToString("u", CultureInfo.InvariantCulture);
+        var floor = receipt.FloorGenerations.ToString(CultureInfo.InvariantCulture);
+        var pages = receipt.PageDigests.Count.ToString(CultureInfo.InvariantCulture);
+        output.WriteLine(ReceiptReport.FieldIndent + (receipt.ReclaimPublicKey.IsEmpty
+            ? Strings.FormatDeletionReceiptReport_IssuedWithoutReclaimKey(issuedAt, floor, pages)
+            : Strings.FormatDeletionReceiptReport_IssuedUnderReclaimKey(issuedAt, floor, pages)));
+        output.WriteLine(ReceiptReport.FieldIndent + Strings.FormatDeletionReceiptReport_Deleted(
+            ReceiptReport.Invariant(receipt.DeletedCount), receipt.NotHeld.ToString(CultureInfo.InvariantCulture)));
         foreach (var key in receipt.Deleted.Take(ListedKeysShown))
         {
             output.WriteLine($"    {key}");
@@ -122,12 +127,12 @@ public static class DeletionReceiptReport
 
         if (receipt.Deleted.Count > ListedKeysShown)
         {
-            output.WriteLine($"    ... and {receipt.Deleted.Count - ListedKeysShown} more listed");
+            output.WriteLine(ReceiptReport.MoreListed(receipt.Deleted.Count - ListedKeysShown));
         }
 
         if (receipt.DeletedCount > (ulong)receipt.Deleted.Count)
         {
-            output.WriteLine($"    ... and {receipt.DeletedCount - (ulong)receipt.Deleted.Count} more counted but not listed");
+            output.WriteLine(ReceiptReport.MoreCounted(receipt.DeletedCount - (ulong)receipt.Deleted.Count));
         }
 
         if (filed.Problem is { } problem)

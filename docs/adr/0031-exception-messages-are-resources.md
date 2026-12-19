@@ -1998,6 +1998,43 @@ None of the three was reached by a test.
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+
+  > **Done for the peer protocol 2026-12** ([Amendment 61](#amendment-61-2026-12--what-a-receipt-report-says-is-resources-and-the-protocol-projects-words-are-counted)): its words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 61 (2026-12) — what a receipt report says is resources, and the protocol project's words are counted
+
+**What was found.** The peer protocol was one of the projects whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, it writes 33 worded literals in ten files:
+
+- `Protocol/ReceiptReport` (5) and `Protocol/DeletionReceiptReport` (5): what the report of the receipts filed on this machine says of them. That is that there are none, what a replication committed and a deletion deleted, whether a reclaim key was in force, and how many keys go unshown.
+- `Protocol/PairingCeremony` (12), `Protocol/PairingInvite` (2), `Protocol/PeerReceiptFiles` (4), `Protocol/PeerAuthenticator` (1), `Protocol/DeletionReceipt` (1), `Protocol/DeletionReceiptStore` (1), `Protocol/ReplicationReceipt` (1) and `Protocol/ReplicationReceiptStore` (1): a pairing's refusals, an invite code's defects, why a filed receipt cannot be read, and what a session agreed.
+
+The report's empty answer put the kind asked for into a sentence. The line a deletion receipt was issued on chose its reclaim key's words in code.
+
+**Decision.** `ArchitectureTests/ProtocolWordsTests` holds the protocol project to the same reading as the retention project, and names the eight files still owed with their counts. Each of the two reports' lines is one whole sentence of the project's own, with its numbers and the issue time in holes, written invariantly. The empty answer is three sentences, one for each kind a reader can ask for. The issued line is two, one for each answer about the reclaim key. A line's indent under its receipt stays in the code, as [Amendment 56](#amendment-56-2026-12--what-a-retention-pass-says-of-compaction-is-resources) decided for a report's sub-lines. The two reports owe nothing.
+
+The field names, the statuses and the roles the reports print stay as they are. The words test reads none of them as words, and the reports' JSON shares the role's word, which a script reads.
+
+**What moved.** The 10 literals became 9 entries in the protocol project's resx, which went from 128 to 137: 2 353 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **Each line is read from a filed receipt.** `Protocol.Tests/ReceiptReportSentencesTests` files a deletion and a replication receipt as the stores file them and reads the report's lines whole. It reads each empty answer, both answers about the reclaim key, and the report again under two cultures. It passed against the old words.
+- **The agent's verb still prints them.** `Hosts.Tests/AgentPairingVerbsTests` reads the report through the agent's receipts verb.
+
+  The red was `ArchitectureTests/ProtocolWordsTests` naming the two reports' 10 literals. Ten mutants put back a fault each:
+  - one empty answer said as another (twice);
+  - a reclaim key in force said as none recorded;
+  - one number said as another (twice);
+  - an indent lost or shortened (twice);
+  - the keys listed beyond those shown counted whole;
+  - a line's words changed;
+  - a line written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The protocol project's other words**, in the eight files `ArchitectureTests/ProtocolWordsTests` names as owed: 23 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts, retention and the peer protocol.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2066,3 +2103,4 @@ None of the three was reached by a test.
 | 2026-12 | Accepted | Amendment 58: what a retention pass says of its sweep and of what it held beside a backup or a restore, 11 literals in `Retention/RetentionRunner`, moved to the retention project's resx as 8 whole resources and a log's label, held by `Retention.Tests/RunnerLineSentencesTests` and `Retention.Tests/RetentionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes 9 in two files |
 | 2026-12 | Accepted | Amendment 59: why a sweep defers a delete or will not trust a tombstone, and why the survey cannot decode a snapshot, 6 literals in `Retention/StagingSweep` and `Retention/StagingMark`, moved to the retention project's resx as 9 whole resources, held by `Retention.Tests/SweepFailureTests`, `Retention.Tests/SnapshotDeletionCycleTests` and `Retention.Tests/DestinationConvergenceTests`; `ArchitectureTests/RetentionWordsTests` owes 3 in one file |
 | 2026-12 | Accepted | Amendment 60: what a sweep says of damage it found, 3 literals in `Retention/StagingSweep`, moved to the retention project's resx as whole resources, held by `Retention.Tests/SweepFailureTests` and `Retention.Tests/SnapshotDeletionCycleTests`; `ArchitectureTests/RetentionWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 61: `ArchitectureTests/ProtocolWordsTests` counts the protocol project's words, 23 owed in eight files; what a receipt report says, 10 literals in `Protocol/ReceiptReport` and `Protocol/DeletionReceiptReport`, moved to the protocol project's resx as 9 whole resources, held by `Protocol.Tests/ReceiptReportSentencesTests` |

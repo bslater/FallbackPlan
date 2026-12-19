@@ -1111,4 +1111,85 @@ internal static class Strings
     /// </summary>
     internal static string FormatReplicationClaimParameters_ParallelismOutOfRange(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, ReplicationClaimParameters_ParallelismOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// no receipts.
+    /// </summary>
+    internal static string ReceiptReport_NoReceipts => Get(nameof(ReceiptReport_NoReceipts));
+
+    /// <summary>
+    /// no deletion receipts.
+    /// </summary>
+    internal static string ReceiptReport_NoDeletionReceipts => Get(nameof(ReceiptReport_NoDeletionReceipts));
+
+    /// <summary>
+    /// no replication receipts.
+    /// </summary>
+    internal static string ReceiptReport_NoReplicationReceipts => Get(nameof(ReceiptReport_NoReplicationReceipts));
+
+    /// <summary>
+    /// committed: {0} object(s) this session; holds {1} object(s), {2} bytes
+    /// </summary>
+    private static string ReceiptReport_Committed => Get(nameof(ReceiptReport_Committed));
+
+    /// <summary>
+    /// committed: {0} object(s) this session; holds {1} object(s), {2} bytes
+    /// </summary>
+    internal static string FormatReceiptReport_Committed(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ReceiptReport_Committed, arg0, arg1, arg2);
+
+    /// <summary>
+    /// ... and {0} more listed
+    /// </summary>
+    private static string ReceiptReport_MoreListed => Get(nameof(ReceiptReport_MoreListed));
+
+    /// <summary>
+    /// ... and {0} more listed
+    /// </summary>
+    internal static string FormatReceiptReport_MoreListed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReceiptReport_MoreListed, arg0);
+
+    /// <summary>
+    /// ... and {0} more counted but not listed
+    /// </summary>
+    private static string ReceiptReport_MoreCounted => Get(nameof(ReceiptReport_MoreCounted));
+
+    /// <summary>
+    /// ... and {0} more counted but not listed
+    /// </summary>
+    internal static string FormatReceiptReport_MoreCounted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ReceiptReport_MoreCounted, arg0);
+
+    /// <summary>
+    /// issued: {0} floor: {1} generation(s) reclaim key: none recorded pages: {2}
+    /// </summary>
+    private static string DeletionReceiptReport_IssuedWithoutReclaimKey => Get(nameof(DeletionReceiptReport_IssuedWithoutReclaimKey));
+
+    /// <summary>
+    /// issued: {0} floor: {1} generation(s) reclaim key: none recorded pages: {2}
+    /// </summary>
+    internal static string FormatDeletionReceiptReport_IssuedWithoutReclaimKey(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DeletionReceiptReport_IssuedWithoutReclaimKey, arg0, arg1, arg2);
+
+    /// <summary>
+    /// issued: {0} floor: {1} generation(s) reclaim key: in force pages: {2}
+    /// </summary>
+    private static string DeletionReceiptReport_IssuedUnderReclaimKey => Get(nameof(DeletionReceiptReport_IssuedUnderReclaimKey));
+
+    /// <summary>
+    /// issued: {0} floor: {1} generation(s) reclaim key: in force pages: {2}
+    /// </summary>
+    internal static string FormatDeletionReceiptReport_IssuedUnderReclaimKey(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DeletionReceiptReport_IssuedUnderReclaimKey, arg0, arg1, arg2);
+
+    /// <summary>
+    /// deleted: {0} object(s), {1} not held
+    /// </summary>
+    private static string DeletionReceiptReport_Deleted => Get(nameof(DeletionReceiptReport_Deleted));
+
+    /// <summary>
+    /// deleted: {0} object(s), {1} not held
+    /// </summary>
+    internal static string FormatDeletionReceiptReport_Deleted(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DeletionReceiptReport_Deleted, arg0, arg1);
 }
