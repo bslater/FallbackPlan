@@ -1464,4 +1464,130 @@ internal static class Strings
     /// </summary>
     internal static string FormatRecordPadding_NotPaddedLength(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RecordPadding_NotPaddedLength, arg0, arg1);
+
+    /// <summary>
+    /// A descriptor is at least {0} bytes; got {1} (specification 01 §3.1).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_TooShort => Get(nameof(RepositoryDescriptorCodec_TooShort));
+
+    /// <summary>
+    /// A descriptor is at least {0} bytes; got {1} (specification 01 §3.1).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_TooShort(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_TooShort, arg0, arg1);
+
+    /// <summary>
+    /// The declared body length {0} exceeds the 65 536-byte limit (specification 01 §3.1) — refused before allocation.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_BodyPastLimit => Get(nameof(RepositoryDescriptorCodec_BodyPastLimit));
+
+    /// <summary>
+    /// The declared body length {0} exceeds the 65 536-byte limit (specification 01 §3.1) — refused before allocation.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_BodyPastLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_BodyPastLimit, arg0);
+
+    /// <summary>
+    /// The object is {0} bytes; the framing declares {1} (specification 01 §3.1).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_LengthDisagrees => Get(nameof(RepositoryDescriptorCodec_LengthDisagrees));
+
+    /// <summary>
+    /// The object is {0} bytes; the framing declares {1} (specification 01 §3.1).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_LengthDisagrees(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_LengthDisagrees, arg0, arg1);
+
+    /// <summary>
+    /// The descriptor body carries {0} keys; specification 01 §3.2 defines 9.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_KeyCount => Get(nameof(RepositoryDescriptorCodec_KeyCount));
+
+    /// <summary>
+    /// The descriptor body carries {0} keys; specification 01 §3.2 defines 9.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_KeyCount(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_KeyCount, arg0);
+
+    /// <summary>
+    /// The descriptor body carries unknown key {0}; specification 01 §3.2 assigns keys 1-9 only.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_UnknownKey => Get(nameof(RepositoryDescriptorCodec_UnknownKey));
+
+    /// <summary>
+    /// The descriptor body carries unknown key {0}; specification 01 §3.2 assigns keys 1-9 only.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_UnknownKey(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_UnknownKey, arg0);
+
+    /// <summary>
+    /// The descriptor body omits a mandatory key (specification 01 §3.2).
+    /// </summary>
+    internal static string RepositoryDescriptorCodec_MandatoryKeyOmitted => Get(nameof(RepositoryDescriptorCodec_MandatoryKeyOmitted));
+
+    /// <summary>
+    /// The body's format_version {0} disagrees with the framing's {1} — the corruption check specification 01 §3.2 defines this field for.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_VersionDisagrees => Get(nameof(RepositoryDescriptorCodec_VersionDisagrees));
+
+    /// <summary>
+    /// The body's format_version {0} disagrees with the framing's {1} — the corruption check specification 01 §3.2 defines this field for.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_VersionDisagrees(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_VersionDisagrees, arg0, arg1);
+
+    /// <summary>
+    /// The repository is format {0}; formats {1} to {2} are read. Format 1 is withdrawn — re-seed this location from a live installation.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_FormatWithdrawn => Get(nameof(RepositoryDescriptorCodec_FormatWithdrawn));
+
+    /// <summary>
+    /// The repository is format {0}; formats {1} to {2} are read. Format 1 is withdrawn — re-seed this location from a live installation.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_FormatWithdrawn(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_FormatWithdrawn, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The repository is format {0}; formats {1} to {2} are read. Update this installation to read it.
+    /// </summary>
+    private static string RepositoryDescriptorCodec_FormatTooNew => Get(nameof(RepositoryDescriptorCodec_FormatTooNew));
+
+    /// <summary>
+    /// The repository is format {0}; formats {1} to {2} are read. Update this installation to read it.
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_FormatTooNew(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_FormatTooNew, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The sealing public key (key 9) is mandatory for a format-{0} descriptor (ADR-0042).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_SealingKeyMissing => Get(nameof(RepositoryDescriptorCodec_SealingKeyMissing));
+
+    /// <summary>
+    /// The sealing public key (key 9) is mandatory for a format-{0} descriptor (ADR-0042).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_SealingKeyMissing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_SealingKeyMissing, arg0);
+
+    /// <summary>
+    /// A format-{0} descriptor must list feature 0x{1} ({2}) and this one does not (specification 01 §3.2).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_FeatureMissing => Get(nameof(RepositoryDescriptorCodec_FeatureMissing));
+
+    /// <summary>
+    /// A format-{0} descriptor must list feature 0x{1} ({2}) and this one does not (specification 01 §3.2).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_FeatureMissing(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_FeatureMissing, arg0, arg1, arg2);
+
+    /// <summary>
+    /// A format-{0} descriptor must not list feature 0x{1} ({2}) and this one does (specification 01 §3.2).
+    /// </summary>
+    private static string RepositoryDescriptorCodec_FeatureUnexpected => Get(nameof(RepositoryDescriptorCodec_FeatureUnexpected));
+
+    /// <summary>
+    /// A format-{0} descriptor must not list feature 0x{1} ({2}) and this one does (specification 01 §3.2).
+    /// </summary>
+    internal static string FormatRepositoryDescriptorCodec_FeatureUnexpected(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RepositoryDescriptorCodec_FeatureUnexpected, arg0, arg1, arg2);
 }

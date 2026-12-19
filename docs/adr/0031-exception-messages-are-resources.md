@@ -1692,6 +1692,50 @@ A tenth, for a padded record whose padding a conforming writer would not leave, 
 **What remains, and why this record stays Partly built.**
 
 - **The repository's parts' other words**, in the four files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 26 literals.
+
+  > **Done for one 2026-12** ([Amendment 53](#amendment-53-2026-12--why-a-repositorys-descriptor-is-refused-is-resources)): why a repository's descriptor is refused is resources, and three files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 53 (2026-12) — why a repository's descriptor is refused is resources
+
+**What was found.** `RepositoryDescriptorCodec` (16 worded literals) says why a location's descriptor will not open as a repository's. The cases are:
+
+- a descriptor shorter than its framing, or longer or shorter than the framing declares;
+- a body declared past its limit;
+- a body with another count of keys, or a key past the nine;
+- a body that omits a mandatory key, or the sealing public key;
+- a body whose format version is not the framing's;
+- a format this build does not read;
+- a feature a format must list and does not, or must not list and does.
+
+The refusal for a format this build does not read was built from parts: one opening sentence, then one of two closing sentences, for a withdrawn format and for a newer one. Eleven set numbers into the sentence in the current culture.
+
+Two are reached by nothing while the reader holds a map's keys to ascending order and refuses a tenth key: a body that omits a mandatory key, and one without its sealing public key. Nine keys in ascending order, none past 9, are every key.
+
+**Decision.** Each refusal is one whole sentence of the format project's own, with the lengths, keys, versions and features in holes, written invariantly; a feature is written as four lower-case hexadecimal digits, as before. The format this build does not read is two whole sentences, one for a withdrawn format and one for a newer one. The two that nothing reaches stay, as a guard should the order rule change, and are resources as the rest are. `RepositoryDescriptorCodec` owes nothing.
+
+**What moved.** The 16 literals became 12 entries in the format project's resx, which went from 183 to 195: 2 294 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Repository.Tests/Format/DescriptorRefusalSentencesTests` alters a descriptor for each case it can reach and reads the refusal whole. The alterations are: framing only, a declared length past the limit, a byte short, another count of keys, a tenth key, and another framing version.
+  - `Repository.Tests/Format/RepositoryDescriptorCodecTests` named parts of the refusals for a withdrawn format, a newer format, and a feature listed or missing. It now reads those whole.
+
+  Each held the same words against the code before the change. The red was `ArchitectureTests/RepositoryPartsWordsTests` naming the 16 literals once the file left its list. Twelve mutants put back a fault each:
+  - two numbers the other way round, three times;
+  - a number named wrong, twice;
+  - one refusal said as another, twice;
+  - a withdrawn format said as a newer one;
+  - a newer format without its remedy;
+  - a feature written in capitals;
+  - the newest format read named as the oldest;
+  - words written back inline.
+
+  Each failed a test. No test reads the two that nothing reaches.
+
+**What remains, and why this record stays Partly built.**
+
+- **The repository's parts' other words**, in the three files `ArchitectureTests/RepositoryPartsWordsTests` names as owed: 10 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system and the repository's parts.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1753,3 +1797,4 @@ A tenth, for a padded record whose padding a conforming writer would not leave, 
 | 2026-12 | Accepted | Amendment 50: why a read of the journal counts a record as live, 4 findings, moved to the index project's resx as whole resources with the generation written invariantly, held by `Repository.Tests/Index/JournalReadSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 40 in six files |
 | 2026-12 | Accepted | Amendment 51: why a blob's reader refuses a record, 10 refusals, moved to the packing project's resx as whole resources with their numbers written invariantly, held by `Repository.Tests/Packing/BlobReadSentencesTests`, `Repository.Tests/Packing/UnstatedRecordLengthTests` and `Repository.Tests/Packing/PaddedRecordTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 31 in five files |
 | 2026-12 | Accepted | Amendment 52: why a padded record's padding is refused, 5 refusals, moved to the format project's resx as whole resources with their lengths written invariantly, held by `Repository.Tests/Format/PaddingRefusalSentencesTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 26 in four files |
+| 2026-12 | Accepted | Amendment 53: why a repository's descriptor is refused, 16 literals, moved to the format project's resx as 12 whole resources with their numbers written invariantly, the format not read as two whole sentences, held by `Repository.Tests/Format/DescriptorRefusalSentencesTests` and `Repository.Tests/Format/RepositoryDescriptorCodecTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 10 in three files |
