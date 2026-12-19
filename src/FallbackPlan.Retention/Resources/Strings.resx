@@ -190,4 +190,13 @@
   <data name="StagingMark_FailedAuthentication" xml:space="preserve">
     <value>{0}: failed authentication</value>
   </data>
+  <data name="StagingSweep_SnapshotProtectedAgain" xml:space="preserve">
+    <value>damage: tombstoned snapshot {0}… is protected again — not deleted</value>
+  </data>
+  <data name="StagingSweep_TombstoneOfAnotherType" xml:space="preserve">
+    <value>damage: tombstone {0} names an object type this pass does not collect</value>
+  </data>
+  <data name="StagingSweep_BlobStillReachable" xml:space="preserve">
+    <value>damage: tombstoned blob {0} is still reachable — not deleted</value>
+  </data>
 </root>

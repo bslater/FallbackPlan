@@ -197,6 +197,28 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
             string.Join(" | ", pass.Swept.Findings));
     }
 
+    /// <summary>
+    /// A tombstone that opens and verifies but names an object type no
+    /// sweep collects is damage, said in one whole sentence, and nothing is
+    /// deleted for it (NFR-UX-002, ADR-0031 Amendment 60).
+    /// </summary>
+    [TestMethod]
+    public async Task Sweep_ATombstoneForAnObjectTypeItDoesNotCollect_IsDamage_InOneSentence()
+    {
+        await BackUpThreeAsync();
+        var store = new LocalFileSystemObjectStore(RepoPath);
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+
+        var key = await TombstoneOfAnotherTypeAsync(opened);
+
+        var pass = await RunAsync(store, opened, apply: true, Day1.AddDays(2).AddHours(1), convergedSince: ulong.MaxValue);
+        Assert.Contains(
+            $"damage: tombstone {key} names an object type this pass does not collect",
+            pass.Swept!.Findings,
+            string.Join(" | ", pass.Swept.Findings));
+        Assert.HasCount(3, await ListAsync(store, "snapshots/"));
+    }
+
     [TestMethod]
     public async Task Run_ARequestedSnapshotEveryCopyHasConvergedSince_IsDeletedThoughThePolicyKeepsIt()
     {
@@ -389,6 +411,42 @@ public sealed class SnapshotDeletionCycleTests : IDisposable
             PutConditions.IfNotExists,
             CancellationToken.None));
         Assert.AreEqual(PutOutcome.Created, put.Outcome);
+    }
+
+    /// <summary>
+    /// Writes a tombstone for a tombstone, an object type the sweep collects
+    /// nothing of, sealed and signed as a pass holding the reclaim grant
+    /// would write one.
+    /// </summary>
+    private async Task<ObjectKey> TombstoneOfAnotherTypeAsync(OpenedArchive opened)
+    {
+        var named = RandomNumberGenerator.GetBytes(32);
+        var tombstone = new Tombstone(
+            (byte)ObjectType.Tombstone, named, TombstoneReason.Unreferenced, Writer.ToArray(), 0, EligibleGeneration: 1);
+
+        byte[] encoded;
+        var seed = opened.Reclaim!.SeedFor(KeyGeneration.Zero);
+        using (var signer = RepositorySigner.FromSeed(seed, KeyGeneration.Zero))
+        {
+            encoded = TombstoneCodec.Encode(tombstone, signer.Sign(TombstoneCodec.EncodeForSigning(tombstone)));
+        }
+
+        var repository = opened.Repository;
+        using var deriver = new ObjectIdDeriver(repository.Credential.ContentIdKey.ToArray());
+        var objectId = deriver.Derive(ObjectType.Tombstone, ContentHasher.Hash(encoded));
+        var metadataKey = repository.Credential.DeriveMetadataKey(KeyGeneration.Zero);
+        var sealedObject = StandaloneRecordCipher.Seal(
+            repository.RepositoryId, metadataKey, KeyGeneration.Zero, Writer, counter: 0,
+            ObjectType.Tombstone, objectId, encoded);
+
+        var key = ObjectKey.Parse($"tombstones/0e/{Base32.Encode(named)}");
+        var put = await SetArchive.WithStoreAsync(ArchivesRoot, StateDirectory, SetId, set => set.PutAsync(
+            key,
+            _ => ValueTask.FromResult<Stream>(new MemoryStream(sealedObject, writable: false)),
+            PutConditions.IfNotExists,
+            CancellationToken.None));
+        Assert.AreEqual(PutOutcome.Created, put.Outcome);
+        return key;
     }
 
     private static async Task<List<string>> ListAsync(LocalFileSystemObjectStore store, string prefix)

@@ -445,6 +445,26 @@ public sealed class SweepFailureTests : IDisposable
         AssertSaid(sentence, report);
     }
 
+    /// <summary>
+    /// A snapshot tombstoned under one policy and protected again by the
+    /// next is damage the sweep reports and does not act on, and so is each
+    /// blob it still reaches; each is one whole sentence (FR-GC-006,
+    /// NFR-UX-002, ADR-0031 Amendment 60).
+    /// </summary>
+    [TestMethod]
+    public async Task ATombstonedSnapshotProtectedAgain_IsDamage_AndSoIsEachBlobItStillReaches()
+    {
+        var faulting = await ArmedAtSweepAsync();
+
+        var report = await RunAsync(
+            faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1),
+            new RetentionConfiguration { KeepDaily = 1, MinGenerations = 10 });
+
+        Assert.HasCount(4, await ListAsync(faulting.Inner, "snapshots/"), "the premise: the policy keeps every snapshot now");
+        AssertSaid(@"damage: tombstoned snapshot [0-9a-f]{12}… is protected again — not deleted", report);
+        AssertSaid(@"damage: tombstoned blob [0-9a-f]+ is still reachable — not deleted", report);
+    }
+
     private static void Arm(DeleteFaultingObjectStore store, string prefix, bool refused)
     {
         if (refused)
@@ -645,7 +665,8 @@ public sealed class SweepFailureTests : IDisposable
     /// One pass over <paramref name="store"/>: the set's store, or a fault
     /// wrapped around it, with the set's archive open under it for the pass.
     /// </summary>
-    private async Task<RetentionReport> RunAsync(IObjectStore store, bool apply, DateTimeOffset now)
+    private async Task<RetentionReport> RunAsync(
+        IObjectStore store, bool apply, DateTimeOffset now, RetentionConfiguration? policy = null)
     {
         using var opened = await WriteOnlyInstallation.OpenAsync(
             new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
@@ -653,7 +674,7 @@ public sealed class SweepFailureTests : IDisposable
 
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await SetStore.OpenForAsync(() => RetentionRunner.RunAsync(
-            store, repository, Policy, [new SetDestinationReference { Ref = "vault" }],
+            store, repository, policy ?? Policy, [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name), Writer, apply,
             (ulong)now.ToUnixTimeMilliseconds(), CancellationToken.None, reclaim: opened.Reclaim));
     }
