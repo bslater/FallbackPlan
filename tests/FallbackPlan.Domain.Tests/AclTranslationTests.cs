@@ -137,7 +137,7 @@ public sealed class AclTranslationTests : IDisposable
         Assert.IsNull(translated.Value);
         Assert.AreEqual(AclNotTranslated.Unnamed, translated.NotTranslated);
         CollectionAssert.AreEqual(new[] { "account 54321", "group 54322" }, translated.Accounts.ToArray());
-        Assert.AreEqual("names account 54321 and group 54322 by number, which its folder does not name", translated.Why);
+        Assert.AreEqual("names account 54321, group 54322 by number, which its folder does not name", translated.Why);
     }
 
     [TestMethod]
@@ -169,7 +169,7 @@ public sealed class AclTranslationTests : IDisposable
         Assert.IsNull(translated.Value);
         Assert.AreEqual(AclNotTranslated.Shared, translated.NotTranslated);
         CollectionAssert.AreEqual(new[] { "account alice", "account bob" }, translated.Accounts.ToArray());
-        Assert.AreEqual("names account alice and account bob, which are one account on this machine", translated.Why);
+        Assert.AreEqual("names account alice, account bob, which are one account on this machine", translated.Why);
     }
 
     [TestMethod]
@@ -183,7 +183,25 @@ public sealed class AclTranslationTests : IDisposable
             Here(new Dictionary<string, uint> { ["alice"] = 3000 }, new Dictionary<string, uint> { ["staff"] = 3000, ["wheel"] = 3000 }));
 
         Assert.AreEqual(AclNotTranslated.Shared, translated.NotTranslated);
-        Assert.AreEqual("names group staff and group wheel, which are one group on this machine", translated.Why);
+        Assert.AreEqual("names group staff, group wheel, which are one group on this machine", translated.Why);
+    }
+
+    [TestMethod]
+    public void TwoNumbersTheFolderGivesOneName_HoldTheAclBack_AndSaySo()
+    {
+        var account = PosixAclTranslation.Translate(
+            Xattr.Acl(Owner(6), U(1000), U(1001, 6), OwningGroup(4), Mask(6), Other(0)),
+            Names(User(1000, "alice"), User(1001, "alice")),
+            Here(new Dictionary<string, uint> { ["alice"] = 2000 }));
+        var group = PosixAclTranslation.Translate(
+            Xattr.Acl(Owner(6), OwningGroup(4), G(2000), G(2001), Mask(4), Other(0)),
+            Names(Group(2000, "staff"), Group(2001, "staff")),
+            Here(groups: new Dictionary<string, uint> { ["staff"] = 3000 }));
+
+        Assert.AreEqual(AclNotTranslated.Shared, account.NotTranslated);
+        Assert.AreEqual("account alice", Assert.ContainsSingle(account.Accounts));
+        Assert.AreEqual("names account alice by two numbers, which are one account on this machine", account.Why);
+        Assert.AreEqual("names group staff by two numbers, which are one group on this machine", group.Why);
     }
 
     [TestMethod]

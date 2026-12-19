@@ -1,4 +1,6 @@
+using System.Globalization;
 using Bodu;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -160,7 +162,7 @@ public static class WindowsDescriptorTranslation
 
         if (WindowsSecurityDescriptor.Read(descriptor) is not { } read)
         {
-            return DescriptorTranslation.HeldBack(DescriptorNotTranslated.Unread, [], "it does not read as one");
+            return DescriptorTranslation.HeldBack(DescriptorNotTranslated.Unread, [], Strings.WindowsDescriptor_Unread);
         }
 
         List<string> strangers = [.. read.Accounts.Where(account => !knows(account))];
@@ -195,8 +197,7 @@ public static class WindowsDescriptorTranslation
             : DescriptorTranslation.Written(value, audit);
     }
 
-    private const string TooLarge =
-        "it names accounts this machine does not know, and with this machine's accounts one of its lists would be larger than a list may be";
+    private static string TooLarge => Strings.WindowsDescriptor_TooLarge;
 
     private static byte[]? Replaced(ReadOnlySpan<byte> descriptor, Dictionary<string, string> sids) =>
         sids.Count == 0 ? descriptor.ToArray() : WindowsSecurityDescriptor.Replaced(descriptor, sids);
@@ -223,12 +224,12 @@ public static class WindowsDescriptorTranslation
             if (names.Unreadable is { } unreadable)
             {
                 return (DescriptorNotTranslated.NamesUnread, [],
-                    $"it names accounts this machine does not know, and its folder's names for them could not be used: {unreadable}");
+                    Strings.FormatWindowsDescriptor_NamesUnread(unreadable));
             }
 
             if (!names.NamesAnyWindowsAccount)
             {
-                return (DescriptorNotTranslated.NoNames, pending, $"it names {string.Join(", ", pending)}, which this machine does not know");
+                return (DescriptorNotTranslated.NoNames, pending, Strings.FormatWindowsDescriptor_NoNames(Joined(pending)));
             }
 
             List<string> unnamed = [];
@@ -253,12 +254,12 @@ public static class WindowsDescriptorTranslation
             if (unnamed.Count > 0)
             {
                 return (DescriptorNotTranslated.Unnamed, unnamed,
-                    $"it names {Joined(unnamed)}, which this machine does not know and its folder does not name");
+                    Strings.FormatWindowsDescriptor_Unnamed(Joined(unnamed)));
             }
 
             if (unresolved.Count > 0)
             {
-                return (DescriptorNotTranslated.Unresolved, unresolved, $"it names {Joined(unresolved)}, which this machine does not have");
+                return (DescriptorNotTranslated.Unresolved, unresolved, Strings.FormatWindowsDescriptor_Unresolved(Joined(unresolved)));
             }
 
             foreach (var (sid, here) in found)
@@ -286,16 +287,26 @@ public static class WindowsDescriptorTranslation
                 .Select(sid => names.NameOf(sid) is { } name ? Describe(name.Kind, name.Name) : sid)
                 .Distinct(StringComparer.Ordinal),
         ];
-        var one = sort is AccountNameKind.WindowsMachineGroup or AccountNameKind.WindowsDomainGroup ? "group" : "account";
-        return (DescriptorNotTranslated.Shared, named, named.Count == 1
-            ? $"it names {named[0]} by {(landing.Count == 2 ? "two" : landing.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))} SIDs, which are one {one} on this machine"
-            : $"it names {Joined(named)}, which are one {one} on this machine");
+        var group = sort is AccountNameKind.WindowsMachineGroup or AccountNameKind.WindowsDomainGroup;
+        var sids = landing.Count.ToString(CultureInfo.InvariantCulture);
+        var why = (named.Count, landing.Count, group) switch
+        {
+            ( > 1, _, true) => Strings.FormatWindowsDescriptor_OneGroup(Joined(named)),
+            ( > 1, _, false) => Strings.FormatWindowsDescriptor_OneAccount(Joined(named)),
+            (_, 2, true) => Strings.FormatWindowsDescriptor_OneGroupByTwoSids(named[0]),
+            (_, 2, false) => Strings.FormatWindowsDescriptor_OneAccountByTwoSids(named[0]),
+            (_, _, true) => Strings.FormatWindowsDescriptor_OneGroupBySids(named[0], sids),
+            (_, _, false) => Strings.FormatWindowsDescriptor_OneAccountBySids(named[0], sids),
+        };
+        return (DescriptorNotTranslated.Shared, named, why);
     }
 
     private static string Describe(AccountNameKind kind, string name) =>
-        (kind is AccountNameKind.WindowsMachineGroup or AccountNameKind.WindowsDomainGroup ? "group " : "account ") + name;
+        kind is AccountNameKind.WindowsMachineGroup or AccountNameKind.WindowsDomainGroup
+            ? Strings.FormatAccountName_Group(name)
+            : Strings.FormatAccountName_Account(name);
 
     /// <summary>"a", "a and b", "a, b and c".</summary>
-    private static string Joined(List<string> parts) =>
-        parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}";
+    // Names are parted by punctuation alone: a conjunction is a language's.
+    private static string Joined(List<string> parts) => string.Join(", ", parts);
 }

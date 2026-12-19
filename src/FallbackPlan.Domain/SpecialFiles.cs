@@ -1,6 +1,7 @@
 using Bodu;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -56,12 +57,12 @@ public static partial class SpecialFiles
         ThrowHelper.ThrowIfNullOrEmpty(path);
         if (!CanMakeFifos)
         {
-            return "this platform makes no FIFOs";
+            return Strings.SpecialFiles_NotOnThisPlatform;
         }
 
         return MakeFifo(path, OwnerOnly) == 0
             ? null
-            : string.Create(CultureInfo.InvariantCulture, $"refused by the target (error {Marshal.GetLastPInvokeError()})");
+            : Strings.FormatTarget_RefusedWithError(Marshal.GetLastPInvokeError().ToString(CultureInfo.InvariantCulture));
     }
 
     [LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]

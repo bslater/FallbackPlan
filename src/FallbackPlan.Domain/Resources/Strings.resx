@@ -262,4 +262,88 @@
   <data name="CapturePolicy_UnverifiedDedupUnacknowledged" xml:space="preserve">
     <value>The repository-unverified trust domain reuses other writers' segments without reading them, so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled without acknowledging that risk (FR-DED-004).</value>
   </data>
+  <data name="Target_Refused" xml:space="preserve">
+    <value>refused by the target</value>
+  </data>
+  <data name="Target_RefusedWithError" xml:space="preserve">
+    <value>refused by the target (error {0})</value>
+  </data>
+  <data name="FileCompression_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform keeps no compression</value>
+  </data>
+  <data name="MountPoints_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform makes no junction</value>
+  </data>
+  <data name="MountPoints_NameTaken" xml:space="preserve">
+    <value>something already stands at its name</value>
+  </data>
+  <data name="SpecialFiles_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform makes no FIFOs</value>
+  </data>
+  <data name="AccountName_Account" xml:space="preserve">
+    <value>account {0}</value>
+  </data>
+  <data name="AccountName_Group" xml:space="preserve">
+    <value>group {0}</value>
+  </data>
+  <data name="PosixAcl_NotCapturedHere" xml:space="preserve">
+    <value>names accounts by number, and this installation did not capture the snapshot</value>
+  </data>
+  <data name="PosixAcl_NamesUnread" xml:space="preserve">
+    <value>names accounts by number, and its folder's names for them could not be used: {0}</value>
+  </data>
+  <data name="PosixAcl_Unnamed" xml:space="preserve">
+    <value>names {0} by number, which its folder does not name</value>
+  </data>
+  <data name="PosixAcl_Unresolved" xml:space="preserve">
+    <value>names {0}, which this machine does not have</value>
+  </data>
+  <data name="PosixAcl_OneAccountByTwoNumbers" xml:space="preserve">
+    <value>names {0} by two numbers, which are one account on this machine</value>
+  </data>
+  <data name="PosixAcl_OneGroupByTwoNumbers" xml:space="preserve">
+    <value>names {0} by two numbers, which are one group on this machine</value>
+  </data>
+  <data name="PosixAcl_OneAccount" xml:space="preserve">
+    <value>names {0}, which are one account on this machine</value>
+  </data>
+  <data name="PosixAcl_OneGroup" xml:space="preserve">
+    <value>names {0}, which are one group on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_Unread" xml:space="preserve">
+    <value>it does not read as one</value>
+  </data>
+  <data name="WindowsDescriptor_TooLarge" xml:space="preserve">
+    <value>it names accounts this machine does not know, and with this machine's accounts one of its lists would be larger than a list may be</value>
+  </data>
+  <data name="WindowsDescriptor_NamesUnread" xml:space="preserve">
+    <value>it names accounts this machine does not know, and its folder's names for them could not be used: {0}</value>
+  </data>
+  <data name="WindowsDescriptor_NoNames" xml:space="preserve">
+    <value>it names {0}, which this machine does not know</value>
+  </data>
+  <data name="WindowsDescriptor_Unnamed" xml:space="preserve">
+    <value>it names {0}, which this machine does not know and its folder does not name</value>
+  </data>
+  <data name="WindowsDescriptor_Unresolved" xml:space="preserve">
+    <value>it names {0}, which this machine does not have</value>
+  </data>
+  <data name="WindowsDescriptor_OneAccountByTwoSids" xml:space="preserve">
+    <value>it names {0} by two SIDs, which are one account on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_OneGroupByTwoSids" xml:space="preserve">
+    <value>it names {0} by two SIDs, which are one group on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_OneAccountBySids" xml:space="preserve">
+    <value>it names {0} by {1} SIDs, which are one account on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_OneGroupBySids" xml:space="preserve">
+    <value>it names {0} by {1} SIDs, which are one group on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_OneAccount" xml:space="preserve">
+    <value>it names {0}, which are one account on this machine</value>
+  </data>
+  <data name="WindowsDescriptor_OneGroup" xml:space="preserve">
+    <value>it names {0}, which are one group on this machine</value>
+  </data>
 </root>

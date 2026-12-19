@@ -211,7 +211,7 @@ public sealed class DescriptorTranslationTests
         Assert.IsNull(translated.Value);
         Assert.AreEqual(DescriptorNotTranslated.Unnamed, translated.NotTranslated);
         CollectionAssert.AreEqual(new[] { "S-1-5-32-999", Ben }, translated.Accounts.ToArray());
-        Assert.AreEqual($"it names S-1-5-32-999 and {Ben}, which this machine does not know and its folder does not name", translated.Why);
+        Assert.AreEqual($"it names S-1-5-32-999, {Ben}, which this machine does not know and its folder does not name", translated.Why);
     }
 
     [TestMethod]
@@ -228,7 +228,7 @@ public sealed class DescriptorTranslationTests
         Assert.IsNull(translated.Value);
         Assert.AreEqual(DescriptorNotTranslated.Unresolved, translated.NotTranslated);
         CollectionAssert.AreEqual(new[] { "account ben-gone", @"group CORP\gone" }, translated.Accounts.ToArray());
-        Assert.AreEqual(@"it names account ben-gone and group CORP\gone, which this machine does not have", translated.Why);
+        Assert.AreEqual(@"it names account ben-gone, group CORP\gone, which this machine does not have", translated.Why);
     }
 
     [TestMethod]
@@ -288,7 +288,7 @@ public sealed class DescriptorTranslationTests
         Assert.IsNull(translated.Value);
         Assert.AreEqual(DescriptorNotTranslated.Shared, translated.NotTranslated);
         CollectionAssert.AreEqual(new[] { "account ana", "account ben" }, translated.Accounts.ToArray());
-        Assert.AreEqual("it names account ana and account ben, which are one account on this machine", translated.Why);
+        Assert.AreEqual("it names account ana, account ben, which are one account on this machine", translated.Why);
     }
 
     [TestMethod]
@@ -304,6 +304,27 @@ public sealed class DescriptorTranslationTests
     }
 
     [TestMethod]
+    public void ThreeSidsTheFolderGivesOneName_SayHowMany()
+    {
+        const string Third = OldMachine + "-1003";
+        const string ThirdGroup = OldMachine + "-1011";
+        var accounts = Names(
+            (AccountNameKind.WindowsMachineAccount, Ana, "ana"),
+            (AccountNameKind.WindowsMachineAccount, Ben, "ana"),
+            (AccountNameKind.WindowsMachineAccount, Third, "ana"));
+        var groups = Names(
+            (AccountNameKind.WindowsMachineGroup, Auditors, "Auditors"),
+            (AccountNameKind.WindowsMachineGroup, OldNone, "Auditors"),
+            (AccountNameKind.WindowsMachineGroup, ThirdGroup, "Auditors"));
+
+        var account = Translate(Build(Ana, null, Acl(Ace(Allowed, 0, Ana), Ace(Denied, 0, Ben), Ace(Allowed, 0, Third))), accounts);
+        var group = Translate(Build(null, OldNone, Acl(Ace(Allowed, 0, Auditors), Ace(Allowed, 0, ThirdGroup))), groups);
+
+        Assert.AreEqual("it names account ana by 3 SIDs, which are one account on this machine", account.Why);
+        Assert.AreEqual("it names group Auditors by 3 SIDs, which are one group on this machine", group.Why);
+    }
+
+    [TestMethod]
     public void AnAccountWhoseNameIsOneTheDescriptorAlreadyGrants_HoldsItBack()
     {
         // The DACL grants AnaHere, which this machine knows, and Ana, whose
@@ -312,7 +333,7 @@ public sealed class DescriptorTranslationTests
 
         Assert.IsNull(translated.Value);
         Assert.AreEqual(DescriptorNotTranslated.Shared, translated.NotTranslated);
-        Assert.AreEqual($"it names account ana and {AnaHere}, which are one account on this machine", translated.Why);
+        Assert.AreEqual($"it names account ana, {AnaHere}, which are one account on this machine", translated.Why);
     }
 
     [TestMethod]
@@ -324,6 +345,21 @@ public sealed class DescriptorTranslationTests
 
         Assert.AreEqual(DescriptorNotTranslated.Shared, translated.NotTranslated);
         Assert.AreEqual("it names group Auditors by two SIDs, which are one group on this machine", translated.Why);
+    }
+
+    [TestMethod]
+    public void TwoGroupsWhoseNamesAreOneGroupHere_HoldItBack_AndNameBoth()
+    {
+        // None is another name of the Auditors group here.
+        var directory = new Dictionary<string, (string Sid, SidNameUse Use)>(Directory, StringComparer.Ordinal)
+        {
+            [@"PC-NEW\None"] = (AuditorsHere, SidNameUse.Alias),
+        };
+
+        var translated = Translate(Build(null, OldNone, Acl(Ace(Allowed, 0, Auditors))), resolve: Here(directory));
+
+        Assert.AreEqual(DescriptorNotTranslated.Shared, translated.NotTranslated);
+        Assert.AreEqual("it names group None, group Auditors, which are one group on this machine", translated.Why);
     }
 
     [TestMethod]
@@ -365,7 +401,7 @@ public sealed class DescriptorTranslationTests
 
         Assert.IsNull(translated.NotTranslated, translated.Why);
         Assert.AreEqual(DescriptorNotTranslated.Shared, translated.AuditNotTranslated);
-        Assert.AreEqual($"it names account ana and {AnaHere}, which are one account on this machine", translated.AuditWhy);
+        Assert.AreEqual($"it names account ana, {AnaHere}, which are one account on this machine", translated.AuditWhy);
     }
 
     [TestMethod]
@@ -376,7 +412,7 @@ public sealed class DescriptorTranslationTests
 
         Assert.IsNull(translated.NotTranslated, translated.Why);
         Assert.AreEqual(DescriptorNotTranslated.Shared, translated.AuditNotTranslated);
-        Assert.AreEqual($"it names account ana and {AnaHere}, which are one account on this machine", translated.AuditWhy);
+        Assert.AreEqual($"it names account ana, {AnaHere}, which are one account on this machine", translated.AuditWhy);
         CollectionAssert.AreEqual(Build(AnaHere, null, Acl(Ace(Allowed, 0, AnaHere)), sacl: Acl(Ace(Audit, AuditSuccess, AnaHere))), translated.Value);
     }
 

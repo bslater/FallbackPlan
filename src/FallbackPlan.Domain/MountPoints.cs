@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using FallbackPlan.Domain.Resources;
 using Microsoft.Win32.SafeHandles;
 
 namespace FallbackPlan.Domain;
@@ -116,12 +117,12 @@ public static partial class MountPoints
         {
             if (!OperatingSystem.IsWindows())
             {
-                return "this platform makes no junction";
+                return Strings.MountPoints_NotOnThisPlatform;
             }
 
             if (Path.Exists(path))
             {
-                return "something already stands at its name";
+                return Strings.MountPoints_NameTaken;
             }
 
             var data = ReparseDataOf(target);
@@ -133,7 +134,7 @@ public static partial class MountPoints
                 // call's to refuse, as it refuses anything else.
                 refused = !handle.IsInvalid && DeviceIoControl(handle, SetReparsePoint, ref data[0], (uint)data.Length, 0, 0, out _, 0)
                     ? null
-                    : string.Create(CultureInfo.InvariantCulture, $"refused by the target (error {Marshal.GetLastPInvokeError()})");
+                    : Strings.FormatTarget_RefusedWithError(Marshal.GetLastPInvokeError().ToString(CultureInfo.InvariantCulture));
             }
 
             if (refused is not null)
