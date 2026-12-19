@@ -1837,4 +1837,123 @@ internal static class Strings
     /// catalogue absent (rebuildable cache — run `rebuild-index` to materialise it)
     /// </summary>
     internal static string DirectGateway_CheckCatalogueAbsent => Get(nameof(DirectGateway_CheckCatalogueAbsent));
+
+    /// <summary>
+    /// job {0}
+    /// </summary>
+    private static string ServiceGateway_ReportJob => Get(nameof(ServiceGateway_ReportJob));
+
+    /// <summary>
+    /// job {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportJob(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportJob, arg0);
+
+    /// <summary>
+    /// snapshot id {0}
+    /// </summary>
+    private static string OperationGateway_ReportSnapshot => Get(nameof(OperationGateway_ReportSnapshot));
+
+    /// <summary>
+    /// snapshot id {0}
+    /// </summary>
+    internal static string FormatOperationGateway_ReportSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, OperationGateway_ReportSnapshot, arg0);
+
+    /// <summary>
+    /// snapshot id (none committed)
+    /// </summary>
+    internal static string ServiceGateway_ReportNoSnapshot => Get(nameof(ServiceGateway_ReportNoSnapshot));
+
+    /// <summary>
+    /// status {0}
+    /// </summary>
+    private static string ServiceGateway_ReportStatus => Get(nameof(ServiceGateway_ReportStatus));
+
+    /// <summary>
+    /// status {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportStatus(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportStatus, arg0);
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    private static string ServiceGateway_ReportDetail => Get(nameof(ServiceGateway_ReportDetail));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    internal static string FormatServiceGateway_ReportDetail(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ReportDetail, arg0);
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    private static string DirectGateway_ReportFiles => Get(nameof(DirectGateway_ReportFiles));
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    internal static string FormatDirectGateway_ReportFiles(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportFiles, arg0, arg1, arg2);
+
+    /// <summary>
+    /// data blobs {0} new
+    /// </summary>
+    private static string DirectGateway_ReportDataBlobs => Get(nameof(DirectGateway_ReportDataBlobs));
+
+    /// <summary>
+    /// data blobs {0} new
+    /// </summary>
+    internal static string FormatDirectGateway_ReportDataBlobs(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportDataBlobs, arg0);
+
+    /// <summary>
+    /// incremental against {0}
+    /// </summary>
+    private static string DirectGateway_ReportIncremental => Get(nameof(DirectGateway_ReportIncremental));
+
+    /// <summary>
+    /// incremental against {0}
+    /// </summary>
+    internal static string FormatDirectGateway_ReportIncremental(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportIncremental, arg0);
+
+    /// <summary>
+    /// left {0} online-only file(s) to their cloud provider, as the set asks
+    /// </summary>
+    private static string DirectGateway_ReportLeftOnline => Get(nameof(DirectGateway_ReportLeftOnline));
+
+    /// <summary>
+    /// left {0} online-only file(s) to their cloud provider, as the set asks
+    /// </summary>
+    internal static string FormatDirectGateway_ReportLeftOnline(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportLeftOnline, arg0);
+
+    /// <summary>
+    /// consistency live — direct mode does not ask the snapshot helper; the service's backups of this set do
+    /// </summary>
+    internal static string DirectGateway_ReportConsistencyLive => Get(nameof(DirectGateway_ReportConsistencyLive));
+
+    /// <summary>
+    /// status complete
+    /// </summary>
+    internal static string DirectGateway_ReportComplete => Get(nameof(DirectGateway_ReportComplete));
+
+    /// <summary>
+    /// status behind — {0}
+    /// </summary>
+    private static string DirectGateway_ReportBehind => Get(nameof(DirectGateway_ReportBehind));
+
+    /// <summary>
+    /// status behind — {0}
+    /// </summary>
+    internal static string FormatDirectGateway_ReportBehind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_ReportBehind, arg0);
+
+    /// <summary>
+    /// status PARTIAL — see the error manifest
+    /// </summary>
+    internal static string DirectGateway_ReportPartial => Get(nameof(DirectGateway_ReportPartial));
 }

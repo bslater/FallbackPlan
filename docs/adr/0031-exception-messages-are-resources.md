@@ -2519,6 +2519,30 @@ The lines around them, the line a check ends with, a finding the service names, 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 247 literals.
+
+  > **Done for a backup's report 2026-12** ([Amendment 78](#amendment-78-2026-12--what-a-backups-report-says-is-resources)): what a backup's report says is resources, 9 of the 247, and 238 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 78 (2026-12) — what a backup's report says is resources
+
+**What was found.** Of the 247 literals [Amendment 77](#amendment-77-2026-12--what-a-verification-and-a-check-say-is-resources) left owed, 24 are in `Cli/OperationGateway`. Nine are what a backup's report says:
+
+- the snapshot it committed;
+- in direct mode, how many new data blobs it wrote and which snapshot it built on;
+- how many online-only files it left to their provider, and that it read every root live;
+- whether it completed, is behind, or is partial.
+
+The lines beside them held few or no words: through the service, the job, its state and the service's detail; in direct mode, the files it read. They were built the same way, by interpolation in the code.
+
+**Decision.** Each line becomes a resource as it stands, with the snapshot, the count or the state as a placeholder, and the label columns kept as they align. The snapshot's line, which both gateways say, is one resource. A snapshot that committed nothing is a line of its own, not a placeholder filled with words. A count is written in invariant digits, as it was. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Thirteen lines became thirteen entries in the command line's resx, which went from 212 to 225: 2 515 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 15 in `Cli/OperationGateway` where it owed 24: 238 literals in five files in all.
+
+- **Each line is read whole.** The new `Cli.Tests/BackupReportSentencesTests` reads a backup through the service, line by line, one that committed a snapshot and one that committed none. In direct mode it reads two backups of a tree, the second building on the first. `Cli.Tests/BackupNotFetchedDirectTests` reads a partial backup's status whole where it read part of it. Each passed against the old words. The words test's red was the nine literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 238 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2604,3 +2628,4 @@ The lines around them, the line a check ends with, a finding the service names, 
 | 2026-12 | Accepted | Amendment 75: a verb asked without a passphrase says what it names in a sentence of its own, chosen by `Cli/GrantedSources` for the ask `Cli/PassphraseAsk` names and held by `Cli.Tests/PassphraseAskSentencesTests`; the reading takes a word that ends in a possessive or a contraction for one word, held by `ArchitectureTests/WordsReadingTests`; 2 476 messages; `ArchitectureTests/CliWordsTests` owes 148 in `Cli/CliApplication`, 268 in all |
 | 2026-12 | Accepted | Amendment 76: a restore's report lines through either gateway and the mode line are resources, held by `Cli.Tests/GatewayRestoreReportTests` and `Cli.Tests/GatewayModeLineTests`; 2 488 messages; `ArchitectureTests/CliWordsTests` owes 33 in `Cli/OperationGateway`, 256 in all |
 | 2026-12 | Accepted | Amendment 77: what a verification and a check say is resources, the lines both gateways say said once by `Cli/OperationGateway`, held by `Cli.Tests/VerifyAndCheckSentencesTests`; 2 502 messages; `ArchitectureTests/CliWordsTests` owes 24 in `Cli/OperationGateway`, 247 in all |
+| 2026-12 | Accepted | Amendment 78: what a backup's report says through either gateway is resources, held by `Cli.Tests/BackupReportSentencesTests`; 2 515 messages; `ArchitectureTests/CliWordsTests` owes 15 in `Cli/OperationGateway`, 238 in all |

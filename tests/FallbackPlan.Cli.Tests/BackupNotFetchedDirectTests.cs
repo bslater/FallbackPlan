@@ -87,7 +87,8 @@ public sealed class BackupNotFetchedDirectTests : IDisposable
         var partial = await _cli.RunAsync("backup", Tree);
 
         Assert.AreNotEqual(0, partial.ExitCode, partial.All);
-        Assert.Contains("status         PARTIAL", partial.Output, StringComparison.Ordinal);
+        CollectionAssert.Contains(
+            partial.Output.ReplaceLineEndings("\n").Split('\n'), "status         PARTIAL — see the error manifest", partial.All);
         Assert.DoesNotContain("behind", partial.Output, StringComparison.Ordinal);
     }
 

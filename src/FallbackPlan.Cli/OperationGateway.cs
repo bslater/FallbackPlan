@@ -694,14 +694,16 @@ internal sealed class ServiceGateway(
 
         List<string> report =
         [
-            $"job            {finished.Id}",
-            $"snapshot id    {finished.SnapshotId ?? "(none committed)"}",
-            $"status         {Describe(finished.State)}",
+            Strings.FormatServiceGateway_ReportJob(finished.Id),
+            finished.SnapshotId is { } committed
+                ? Strings.FormatOperationGateway_ReportSnapshot(committed)
+                : Strings.ServiceGateway_ReportNoSnapshot,
+            Strings.FormatServiceGateway_ReportStatus(Describe(finished.State)),
         ];
 
         if (!string.IsNullOrWhiteSpace(finished.Detail))
         {
-            report.Add($"detail         {finished.Detail}");
+            report.Add(Strings.FormatServiceGateway_ReportDetail(finished.Detail));
         }
 
         // Only a clean run is a success, and that follows from the comparison
@@ -1603,24 +1605,24 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
 
         List<string> report =
         [
-            $"snapshot id    {Hex(snapshotId)}",
-            string.Create(CultureInfo.InvariantCulture,
-                $"files          {published.FileCount} ({published.FilesReused} unchanged, {published.Failures.Count} failed)"),
-            string.Create(CultureInfo.InvariantCulture, $"data blobs     {published.ContentBlobs.Count} new"),
+            Strings.FormatOperationGateway_ReportSnapshot(Hex(snapshotId)),
+            Strings.FormatDirectGateway_ReportFiles(
+                OperationGateway.Count(published.FileCount),
+                OperationGateway.Count(published.FilesReused),
+                OperationGateway.Count(published.Failures.Count)),
+            Strings.FormatDirectGateway_ReportDataBlobs(OperationGateway.Count(published.ContentBlobs.Count)),
         ];
 
         if (prior is not null)
         {
-            report.Add($"incremental    against {Hex(prior.SnapshotId)}");
+            report.Add(Strings.FormatDirectGateway_ReportIncremental(Hex(prior.SnapshotId)));
         }
 
         // A set that leaves its online-only files to their provider is told
         // how many its backup left (ADR-0195); none of them is a failure.
         if (published.LeftOnlineOnly > 0)
         {
-            report.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"left           {published.LeftOnlineOnly} online-only file(s) to their cloud provider, as the set asks"));
+            report.Add(Strings.FormatDirectGateway_ReportLeftOnline(OperationGateway.Count(published.LeftOnlineOnly)));
         }
 
         // Direct mode reads every root live, whatever the set asks (ADR-0072
@@ -1629,17 +1631,17 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // does not load.
         if (asksForVolumeSnapshot)
         {
-            report.Add("consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do");
+            report.Add(Strings.DirectGateway_ReportConsistencyLive);
         }
 
         // A backup whose every failure kept the version backed up before is
         // behind, not partial (ADR-0193 Amendment 1), and exits as one that
         // completed.
         report.Add(published.ErrorManifestObjectId is null
-            ? "status         complete"
+            ? Strings.DirectGateway_ReportComplete
             : published.Behind
-                ? $"status         behind — {published.NotFetched!.KeptInWords}"
-                : "status         PARTIAL — see the error manifest");
+                ? Strings.FormatDirectGateway_ReportBehind(published.NotFetched!.KeptInWords)
+                : Strings.DirectGateway_ReportPartial);
 
         return new OperationReport(published.ErrorManifestObjectId is null || published.Behind, report);
     }

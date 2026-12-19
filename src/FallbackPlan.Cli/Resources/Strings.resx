@@ -691,4 +691,43 @@
   <data name="DirectGateway_CheckCatalogueAbsent" xml:space="preserve">
     <value>catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)</value>
   </data>
+  <data name="ServiceGateway_ReportJob" xml:space="preserve">
+    <value>job            {0}</value>
+  </data>
+  <data name="OperationGateway_ReportSnapshot" xml:space="preserve">
+    <value>snapshot id    {0}</value>
+  </data>
+  <data name="ServiceGateway_ReportNoSnapshot" xml:space="preserve">
+    <value>snapshot id    (none committed)</value>
+  </data>
+  <data name="ServiceGateway_ReportStatus" xml:space="preserve">
+    <value>status         {0}</value>
+  </data>
+  <data name="ServiceGateway_ReportDetail" xml:space="preserve">
+    <value>detail         {0}</value>
+  </data>
+  <data name="DirectGateway_ReportFiles" xml:space="preserve">
+    <value>files          {0} ({1} unchanged, {2} failed)</value>
+  </data>
+  <data name="DirectGateway_ReportDataBlobs" xml:space="preserve">
+    <value>data blobs     {0} new</value>
+  </data>
+  <data name="DirectGateway_ReportIncremental" xml:space="preserve">
+    <value>incremental    against {0}</value>
+  </data>
+  <data name="DirectGateway_ReportLeftOnline" xml:space="preserve">
+    <value>left           {0} online-only file(s) to their cloud provider, as the set asks</value>
+  </data>
+  <data name="DirectGateway_ReportConsistencyLive" xml:space="preserve">
+    <value>consistency    live — direct mode does not ask the snapshot helper; the service's backups of this set do</value>
+  </data>
+  <data name="DirectGateway_ReportComplete" xml:space="preserve">
+    <value>status         complete</value>
+  </data>
+  <data name="DirectGateway_ReportBehind" xml:space="preserve">
+    <value>status         behind — {0}</value>
+  </data>
+  <data name="DirectGateway_ReportPartial" xml:space="preserve">
+    <value>status         PARTIAL — see the error manifest</value>
+  </data>
 </root>
