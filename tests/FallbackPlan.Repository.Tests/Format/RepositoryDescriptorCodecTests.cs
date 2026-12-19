@@ -90,8 +90,10 @@ public sealed class RepositoryDescriptorCodecTests
             bytes.AsSpan(bytes.Length - RepositoryDescriptorCodec.DigestLength));
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 1", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("withdrawn", violation.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            $"The repository is format 1; formats 2 to {FallbackPlan.Domain.FormatLimits.LatestFormatVersion} are read. "
+            + "Format 1 is withdrawn — re-seed this location from a live installation.",
+            violation.Message);
     }
 
     [TestMethod]
@@ -233,8 +235,9 @@ public sealed class RepositoryDescriptorCodecTests
 
         var bytes = Restamped(Sample(), version: 3);
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("0x0003", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("must list", violation.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "A format-3 descriptor must list feature 0x0003 (relocatable-records) and this one does not (specification 01 §3.2).",
+            violation.Message);
     }
 
     [TestMethod]
@@ -254,8 +257,9 @@ public sealed class RepositoryDescriptorCodecTests
 
         var bytes = Restamped(SampleV3(), version: 2);
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("0x0003", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("must not list", violation.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "A format-2 descriptor must not list feature 0x0003 (relocatable-records) and this one does (specification 01 §3.2).",
+            violation.Message);
     }
 
     private static RepositoryDescriptor SampleV4() => Sample() with
@@ -707,10 +711,8 @@ public sealed class RepositoryDescriptorCodecTests
         var bytes = Restamped(SampleV12(), version: 13);
 
         Assert.IsInstanceOfType<DescriptorParseResult.FormatViolation>(RepositoryDescriptorCodec.Parse(bytes), out var violation);
-        Assert.Contains("format 13", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("2 to 12", violation.Message, StringComparison.Ordinal);
-        Assert.Contains("Update", violation.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("withdrawn", violation.Message, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The repository is format 13; formats 2 to 12 are read. Update this installation to read it.", violation.Message);
     }
 
     [TestMethod]

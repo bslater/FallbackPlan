@@ -1,5 +1,6 @@
 using Bodu;
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
@@ -296,7 +297,7 @@ public static class RepositoryDescriptorCodec
         if (span.Length < HeaderLength + DigestLength)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"A descriptor is at least {HeaderLength + DigestLength} bytes; got {span.Length} (specification 01 §3.1).");
+                Strings.FormatRepositoryDescriptorCodec_TooShort((HeaderLength + DigestLength).ToString(CultureInfo.InvariantCulture), span.Length.ToString(CultureInfo.InvariantCulture)));
         }
 
         // 00 §9: the reserved field is ignored on read — a reader MUST NOT
@@ -306,13 +307,13 @@ public static class RepositoryDescriptorCodec
         if (cborLength > FormatLimits.MaxDescriptorCborLength)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"The declared body length {cborLength} exceeds the 65 536-byte limit (specification 01 §3.1) — refused before allocation.");
+                Strings.FormatRepositoryDescriptorCodec_BodyPastLimit(cborLength.ToString(CultureInfo.InvariantCulture)));
         }
 
         if (span.Length != HeaderLength + (int)cborLength + DigestLength)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"The object is {span.Length} bytes; the framing declares {HeaderLength + cborLength + DigestLength} (specification 01 §3.1).");
+                Strings.FormatRepositoryDescriptorCodec_LengthDisagrees(span.Length.ToString(CultureInfo.InvariantCulture), (HeaderLength + cborLength + DigestLength).ToString(CultureInfo.InvariantCulture)));
         }
 
         Span<byte> digest = stackalloc byte[DigestLength];
@@ -343,7 +344,7 @@ public static class RepositoryDescriptorCodec
         if (count != 9)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"The descriptor body carries {count} keys; specification 01 §3.2 defines 9.");
+                Strings.FormatRepositoryDescriptorCodec_KeyCount(count.ToString(CultureInfo.InvariantCulture)));
         }
 
         RepositoryId repositoryId = default;
@@ -392,7 +393,7 @@ public static class RepositoryDescriptorCodec
                     break;
                 default:
                     return new DescriptorParseResult.FormatViolation(
-                        $"The descriptor body carries unknown key {key}; specification 01 §3.2 assigns keys 1-9 only.");
+                        Strings.FormatRepositoryDescriptorCodec_UnknownKey(key.ToString(CultureInfo.InvariantCulture)));
             }
         }
 
@@ -402,13 +403,13 @@ public static class RepositoryDescriptorCodec
         if (required is null || optional is null || kdf is null || salt is null || createdBy is null)
         {
             return new DescriptorParseResult.FormatViolation(
-                "The descriptor body omits a mandatory key (specification 01 §3.2).");
+                Strings.RepositoryDescriptorCodec_MandatoryKeyOmitted);
         }
 
         if (formatVersion != framingVersion)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"The body's format_version {formatVersion} disagrees with the framing's {framingVersion} — the corruption check specification 01 §3.2 defines this field for.");
+                Strings.FormatRepositoryDescriptorCodec_VersionDisagrees(formatVersion.ToString(CultureInfo.InvariantCulture), framingVersion.ToString(CultureInfo.InvariantCulture)));
         }
 
         // Refused by name, never misread (ADR-0014): format 1 — a master key
@@ -420,12 +421,13 @@ public static class RepositoryDescriptorCodec
         // refusal is by name, and the version is the earlier fact.
         if (!FormatVersions.IsReadable(formatVersion))
         {
+            var stamped = formatVersion.ToString(CultureInfo.InvariantCulture);
+            var oldest = FormatVersions.SealedDataPlane.ToString(CultureInfo.InvariantCulture);
+            var newest = FormatLimits.LatestFormatVersion.ToString(CultureInfo.InvariantCulture);
             return new DescriptorParseResult.FormatViolation(
-                $"The repository is format {formatVersion}; formats {FormatVersions.SealedDataPlane} to "
-                + $"{FormatLimits.LatestFormatVersion} are read. "
-                + (formatVersion < FormatVersions.SealedDataPlane
-                    ? "Format 1 is withdrawn — re-seed this location from a live installation."
-                    : "Update this installation to read it."));
+                formatVersion < FormatVersions.SealedDataPlane
+                    ? Strings.FormatRepositoryDescriptorCodec_FormatWithdrawn(stamped, oldest, newest)
+                    : Strings.FormatRepositoryDescriptorCodec_FormatTooNew(stamped, oldest, newest));
         }
 
         // A descriptor without its sealing public key has lost its verifier;
@@ -433,7 +435,7 @@ public static class RepositoryDescriptorCodec
         if (sealingPublicKey is null)
         {
             return new DescriptorParseResult.FormatViolation(
-                $"The sealing public key (key 9) is mandatory for a format-{formatVersion} descriptor (ADR-0042).");
+                Strings.FormatRepositoryDescriptorCodec_SealingKeyMissing(formatVersion.ToString(CultureInfo.InvariantCulture)));
         }
 
         var unsupported = required.Where(feature => !Implemented.Contains(feature)).ToArray();
@@ -514,11 +516,11 @@ public static class RepositoryDescriptorCodec
             return null;
         }
 
+        var stamped = formatVersion.ToString(CultureInfo.InvariantCulture);
+        var listed = feature.ToString("x4", CultureInfo.InvariantCulture);
         return implied
-            ? $"A format-{formatVersion} descriptor must list feature 0x{feature:x4} "
-              + $"({name}) and this one does not (specification 01 §3.2)."
-            : $"A format-{formatVersion} descriptor must not list feature 0x{feature:x4} "
-              + $"({name}) and this one does (specification 01 §3.2).";
+            ? Strings.FormatRepositoryDescriptorCodec_FeatureMissing(stamped, listed, name)
+            : Strings.FormatRepositoryDescriptorCodec_FeatureUnexpected(stamped, listed, name);
     }
 
     private static List<ushort> ReadFeatureArray(CanonicalCborReader reader)

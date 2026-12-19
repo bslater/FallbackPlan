@@ -604,4 +604,40 @@
   <data name="RecordPadding_NotPaddedLength" xml:space="preserve">
     <value>A zstd-padme-v1 record holds a frame of {0} bytes in {1}, which is not that frame's padded length (specification 10 §4.2).</value>
   </data>
+  <data name="RepositoryDescriptorCodec_TooShort" xml:space="preserve">
+    <value>A descriptor is at least {0} bytes; got {1} (specification 01 §3.1).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_BodyPastLimit" xml:space="preserve">
+    <value>The declared body length {0} exceeds the 65 536-byte limit (specification 01 §3.1) — refused before allocation.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_LengthDisagrees" xml:space="preserve">
+    <value>The object is {0} bytes; the framing declares {1} (specification 01 §3.1).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_KeyCount" xml:space="preserve">
+    <value>The descriptor body carries {0} keys; specification 01 §3.2 defines 9.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_UnknownKey" xml:space="preserve">
+    <value>The descriptor body carries unknown key {0}; specification 01 §3.2 assigns keys 1-9 only.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_MandatoryKeyOmitted" xml:space="preserve">
+    <value>The descriptor body omits a mandatory key (specification 01 §3.2).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_VersionDisagrees" xml:space="preserve">
+    <value>The body's format_version {0} disagrees with the framing's {1} — the corruption check specification 01 §3.2 defines this field for.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_FormatWithdrawn" xml:space="preserve">
+    <value>The repository is format {0}; formats {1} to {2} are read. Format 1 is withdrawn — re-seed this location from a live installation.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_FormatTooNew" xml:space="preserve">
+    <value>The repository is format {0}; formats {1} to {2} are read. Update this installation to read it.</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_SealingKeyMissing" xml:space="preserve">
+    <value>The sealing public key (key 9) is mandatory for a format-{0} descriptor (ADR-0042).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_FeatureMissing" xml:space="preserve">
+    <value>A format-{0} descriptor must list feature 0x{1} ({2}) and this one does not (specification 01 §3.2).</value>
+  </data>
+  <data name="RepositoryDescriptorCodec_FeatureUnexpected" xml:space="preserve">
+    <value>A format-{0} descriptor must not list feature 0x{1} ({2}) and this one does (specification 01 §3.2).</value>
+  </data>
 </root>
