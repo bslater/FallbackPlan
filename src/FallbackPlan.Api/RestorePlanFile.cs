@@ -133,19 +133,34 @@ public static class RestorePlanFile
         List<string> changed = [];
         if (now.Files != then.Files)
         {
-            changed.Add(string.Create(CultureInfo.InvariantCulture, $"files: {then.Files} kept, {now.Files} now"));
+            changed.Add(Strings.FormatRestorePlanFile_FilesChanged(Count(then.Files), Count(now.Files)));
         }
 
-        Differ(changed, "missing", then.MissingObjects, now.MissingObjects);
-        Differ(changed, "archived", then.ArchivedObjects ?? [], now.ArchivedObjects ?? []);
+        Differ(
+            changed,
+            Strings.FormatRestorePlanFile_MissingNow,
+            Strings.FormatRestorePlanFile_MissingNoLonger,
+            then.MissingObjects,
+            now.MissingObjects);
+        Differ(
+            changed,
+            Strings.FormatRestorePlanFile_ArchivedNow,
+            Strings.FormatRestorePlanFile_ArchivedNoLonger,
+            then.ArchivedObjects ?? [],
+            now.ArchivedObjects ?? []);
         if (now.Conflicts != then.Conflicts)
         {
-            changed.Add(string.Create(CultureInfo.InvariantCulture, $"conflicts: {then.Conflicts} kept, {now.Conflicts} now"));
+            changed.Add(Strings.FormatRestorePlanFile_ConflictsChanged(Count(then.Conflicts), Count(now.Conflicts)));
         }
 
         if (then.Blobs is not null && now.Blobs is not null)
         {
-            Differ(changed, "reads from", CopiesOf(then), CopiesOf(now));
+            Differ(
+                changed,
+                Strings.FormatRestorePlanFile_ReadsFromNow,
+                Strings.FormatRestorePlanFile_ReadsFromNoLonger,
+                CopiesOf(then),
+                CopiesOf(now));
         }
 
         return changed;
@@ -154,11 +169,19 @@ public static class RestorePlanFile
     /// <summary>The other copies a plan's run reads from, by name; none where it names none.</summary>
     private static List<string> CopiesOf(RestorePlanResult plan) => [.. (plan.ReadFrom ?? []).Select(copy => copy.Name)];
 
-    /// <summary>The names one plan says and another does not, each way.</summary>
-    private static void Differ(List<string> changed, string what, IReadOnlyList<string> then, IReadOnlyList<string> now)
+    /// <summary>A count as a change names it, the same in every culture.</summary>
+    private static string Count(long count) => count.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The names one plan says and another does not, each way, each in its own sentence.</summary>
+    private static void Differ(
+        List<string> changed,
+        Func<string, string> sayNow,
+        Func<string, string> sayNoLonger,
+        IReadOnlyList<string> then,
+        IReadOnlyList<string> now)
     {
-        changed.AddRange(now.Except(then, StringComparer.Ordinal).Select(path => $"{what} now: {path}"));
-        changed.AddRange(then.Except(now, StringComparer.Ordinal).Select(path => $"{what} no longer: {path}"));
+        changed.AddRange(now.Except(then, StringComparer.Ordinal).Select(sayNow));
+        changed.AddRange(then.Except(now, StringComparer.Ordinal).Select(sayNoLonger));
     }
 
     private static Document DocumentOf(PlanRestoreCommand request, RestorePlanResult plan, DateTimeOffset plannedAt)

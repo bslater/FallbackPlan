@@ -83,7 +83,7 @@ public sealed record PeerIdentity(bool IsKnown, long UserId, long ProcessId, str
     /// <summary>The identity used when the platform reports nothing.</summary>
     public static PeerIdentity Unknown { get; } = new(false, -1, -1, null);
 
-    /// <summary>Renders for a log line or an error message.</summary>
+    /// <summary>Renders for a log line.</summary>
     /// <returns>The rendering.</returns>
     public override string ToString() =>
         IsKnown ? (Name ?? $"uid {UserId}, pid {ProcessId}") : "an unidentified local caller";
