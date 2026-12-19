@@ -128,7 +128,9 @@ public sealed class WriteOnlyCeremonyTests : IDisposable
         var badRecipient = await ConsoleRestoreGate.BuildProvisionEnvelopeAsync(
             _archives, _state, _setId, PassphraseText, "definitely-not-hex", CancellationToken.None);
         Assert.AreEqual(ConsoleRestoreGate.GateOutcome.Unavailable, badRecipient.Outcome);
-        Assert.Contains("grant-recipient", badRecipient.Detail!, StringComparison.Ordinal);
+        Assert.AreEqual(
+            "The service's grant-recipient key is not a usable 32-byte hex key — restart the service and try again (ADR-0042).",
+            badRecipient.Detail);
 
         // A staging archive whose descriptor no longer reads is named, not
         // crashed over — adoption cannot proceed against damage.
@@ -143,6 +145,13 @@ public sealed class WriteOnlyCeremonyTests : IDisposable
             authority.Dispose();
         }
 
+        // Another passphrase is told it does not reproduce the archive's keys
+        // (NFR-UX-002, ADR-0031 Amendment 69).
+        var wrong = await ConsoleRestoreGate.BuildProvisionEnvelopeAsync(
+            _archives, _state, _setId, "another passphrase entirely", recipientHex, CancellationToken.None);
+        Assert.AreEqual(ConsoleRestoreGate.GateOutcome.Wrong, wrong.Outcome);
+        Assert.AreEqual("That passphrase does not reproduce this archive's keys.", wrong.Detail);
+
         var descriptorPath = Path.Combine(archive, "repository-format");
         var bytes = await File.ReadAllBytesAsync(descriptorPath);
         bytes[^1] ^= 0x01;
@@ -151,7 +160,7 @@ public sealed class WriteOnlyCeremonyTests : IDisposable
         var damaged = await ConsoleRestoreGate.BuildProvisionEnvelopeAsync(
             _archives, _state, _setId, PassphraseText, recipientHex, CancellationToken.None);
         Assert.AreEqual(ConsoleRestoreGate.GateOutcome.Unavailable, damaged.Outcome);
-        Assert.Contains("does not read", damaged.Detail!, StringComparison.Ordinal);
+        Assert.StartsWith("This set's repository descriptor does not read: ", damaged.Detail, StringComparison.Ordinal);
     }
 
     [TestMethod]

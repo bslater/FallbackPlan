@@ -1,8 +1,10 @@
+using System.Globalization;
 using Bodu;
 using FallbackPlan.Api;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Storage.Local;
+using FallbackPlan.Web.Resources;
 
 namespace FallbackPlan.Web;
 
@@ -90,8 +92,7 @@ public static class ConsoleRestoreGate
         {
             return new ProvisionAnswer(
                 GateOutcome.Unavailable,
-                "The service's grant-recipient key is not a usable 32-byte hex key — restart the service "
-                + "and try again (ADR-0042).");
+                Strings.FormatConsoleRestoreGate_RecipientKeyUnusable("ADR-0042"));
         }
 
         using var passphrase = Passphrase.Create(passphraseText);
@@ -106,7 +107,7 @@ public static class ConsoleRestoreGate
                 {
                     return new ProvisionAnswer(
                         GateOutcome.Wrong,
-                        "That passphrase does not reproduce this archive's keys.");
+                        Strings.ConsoleRestoreGate_PassphraseDoesNotReproduceKeys);
                 }
 
                 using (derived)
@@ -124,7 +125,7 @@ public static class ConsoleRestoreGate
                 // named — a ceremony must never crash the endpoint over it.
                 return new ProvisionAnswer(
                     GateOutcome.Unavailable,
-                    $"This set's repository descriptor does not read: {damaged.Message}");
+                    Strings.FormatConsoleRestoreGate_DescriptorUnreadable(damaged.Message));
             }
         }
 
@@ -233,8 +234,7 @@ public static class ConsoleRestoreGate
         {
             return new SetupAnswer(
                 GateOutcome.Unavailable,
-                "The service's grant-recipient key is not a usable 32-byte hex key — restart the service "
-                + "and try again (ADR-0044).");
+                Strings.FormatConsoleRestoreGate_RecipientKeyUnusable("ADR-0044"));
         }
 
         var parameters = Domain.Configuration.RepositoryCreationSettings.Default.KdfParameters;
@@ -274,8 +274,7 @@ public static class ConsoleRestoreGate
         {
             return new SetupAnswer(
                 GateOutcome.Unavailable,
-                "The service's grant-recipient key is not a usable 32-byte hex key — restart the service "
-                + "and try again (ADR-0091, ADR-0093).");
+                Strings.FormatConsoleRestoreGate_RecipientKeyUnusable("ADR-0091, ADR-0093"));
         }
 
         try
@@ -319,8 +318,7 @@ public static class ConsoleRestoreGate
         {
             return new ProvisionAnswer(
                 GateOutcome.Unavailable,
-                "The service's grant-recipient key is not a usable 32-byte hex key — restart the service "
-                + "and try again (ADR-0042).");
+                Strings.FormatConsoleRestoreGate_RecipientKeyUnusable("ADR-0042"));
         }
 
         byte[] salt, sealingPublicKey;
@@ -333,14 +331,14 @@ public static class ConsoleRestoreGate
         {
             return new ProvisionAnswer(
                 GateOutcome.Unavailable,
-                $"Archive '{archive.RepositoryId}' was listed with derivation facts that do not parse — run discovery again.");
+                Strings.FormatConsoleRestoreGate_ArchiveFactsUnparsed(archive.RepositoryId));
         }
 
         if (salt.Length != KekDerivation.SaltLength)
         {
             return new ProvisionAnswer(
                 GateOutcome.Unavailable,
-                $"Archive '{archive.RepositoryId}' was listed with a salt of {salt.Length} bytes; {KekDerivation.SaltLength} are expected.");
+                Strings.FormatConsoleRestoreGate_ArchiveSaltLength(archive.RepositoryId, Count(salt.Length), Count(KekDerivation.SaltLength)));
         }
 
         var parameters = new Domain.Configuration.Argon2Parameters
@@ -355,8 +353,7 @@ public static class ConsoleRestoreGate
         {
             return new ProvisionAnswer(
                 GateOutcome.Wrong,
-                "The passphrase does not reproduce this archive's sealing key — it is not the passphrase "
-                + "this backup was written with. Nothing was sent.");
+                Strings.ConsoleRestoreGate_PassphraseNotTheArchives);
         }
 
         return new ProvisionAnswer(
@@ -389,7 +386,7 @@ public static class ConsoleRestoreGate
         BuildGrants(
             description, sets, passphraseText,
             (recipient, authority) => WriteOnlyProvisioning.SealReclaimGrant(recipient, authority.ReclaimKeySeed),
-            "No backup set has an archive yet, so there is nothing to apply retention to.");
+            Strings.ConsoleRestoreGate_NothingToRetain);
 
     /// <summary>
     /// The passphrase gate's client half (FR-WOR-007, ADR-0089; ADR-0042 §5):
@@ -406,7 +403,7 @@ public static class ConsoleRestoreGate
         BuildGrants(
             description, sets, passphraseText,
             (recipient, authority) => WriteOnlyProvisioning.SealGrant(recipient, authority.SealingPrivateKey),
-            "No backup set has anything to unlock yet.");
+            Strings.ConsoleRestoreGate_NothingToUnlock);
 
     /// <summary>
     /// One grant per set the passphrase opens, derived under the facts the
@@ -438,8 +435,7 @@ public static class ConsoleRestoreGate
         {
             return new GrantsAnswer(
                 GateOutcome.Unavailable,
-                "The service's grant-recipient key is not a usable 32-byte hex key — restart the service "
-                + "and try again (ADR-0042).");
+                Strings.FormatConsoleRestoreGate_RecipientKeyUnusable("ADR-0042"));
         }
 
         // The installation's facts stand for a set whose archive publishes
@@ -500,14 +496,14 @@ public static class ConsoleRestoreGate
             {
                 return new GrantsAnswer(
                     GateOutcome.Unavailable,
-                    $"Set '{set.Name}' was listed with derivation facts that do not parse.");
+                    Strings.FormatConsoleRestoreGate_SetFactsUnparsed(set.Name));
             }
 
             if (salt.Length != KekDerivation.SaltLength)
             {
                 return new GrantsAnswer(
                     GateOutcome.Unavailable,
-                    $"Set '{set.Name}' was listed with a salt of {salt.Length} bytes; {KekDerivation.SaltLength} are expected.");
+                    Strings.FormatConsoleRestoreGate_SetSaltLength(set.Name, Count(salt.Length), Count(KekDerivation.SaltLength)));
             }
 
             var key = $"{saltHex.ToUpperInvariant()}/{parameters.MemoryKiB}/{parameters.Iterations}/{parameters.Parallelism}";
@@ -523,7 +519,7 @@ public static class ConsoleRestoreGate
                 {
                     return new GrantsAnswer(
                         GateOutcome.Unavailable,
-                        $"Set '{set.Name}' was listed with derivation parameters this console will not use: {refused.Message}");
+                        Strings.FormatConsoleRestoreGate_SetParametersRefused(set.Name, refused.Message));
                 }
 
                 using (authority)
@@ -550,10 +546,12 @@ public static class ConsoleRestoreGate
         return grants.Count == 0
             ? new GrantsAnswer(
                 GateOutcome.Wrong,
-                "That passphrase does not open any backup set here — it does not reproduce a sealing key the "
-                + "service publishes. Nothing was sent.")
+                Strings.ConsoleRestoreGate_PassphraseOpensNoSet)
             : new GrantsAnswer(GateOutcome.Verified, Grants: grants);
     }
+
+    /// <summary>A count as a refusal names it, the same in every culture.</summary>
+    private static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
 
     private static ProvisionAnswer BuildCreationEnvelope(Passphrase passphrase, byte[] recipient)
     {
