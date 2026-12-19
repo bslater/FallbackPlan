@@ -1166,6 +1166,27 @@ A fail-fast message is set aside with a log's, as [Amendment 31](#amendment-31-2
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the five files `ArchitectureTests/DomainWordsTests` names as owed: 48 literals.
+
+  > **Done for one 2026-12** ([Amendment 38](#amendment-38-2026-12--an-instruments-description-is-set-aside-with-a-logs)): an instrument's description is set aside with a log's, and four files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 38 (2026-12) — an instrument's description is set aside with a log's
+
+**What was found.** `Domain/Diagnostics/EngineDiagnostics` (10 worded literals) is the engine's OpenTelemetry surface (ADR-0027 §3). Each literal is the description an instrument is created with, beside its name and its unit. No part of the product reads one. It travels with the metric to whatever exporter a host attaches, and a monitoring tool shows it beside the name.
+
+**Decision.** An instrument's description is set aside with a log's, as [Amendment 37](#amendment-37-2026-12--what-a-target-refuses-for-a-fifo-a-junction-or-compression-is-resources-and-a-fail-fast-message-is-set-aside) set a fail-fast message's aside. It belongs to the instrument as its name and unit do, and is no more the service's culture's than they are: one metric described in two languages by two installations would be one metric described twice. `ArchitectureTests/MessageSites` no longer counts the arguments an instrument is created with. `Domain/Diagnostics/EngineDiagnostics` owes nothing.
+
+**What moved.** No literal moved, and no resource was added: the resx still holds 2 165 in all. The red was `ArchitectureTests/DomainWordsTests` naming the 10 literals once the file left its list. Two mutants put back a fault each:
+
+- an instrument's arguments counted again;
+- a generic instrument's call not recognised.
+
+Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the four files `ArchitectureTests/DomainWordsTests` names as owed: 38 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1212,3 +1233,4 @@ A fail-fast message is set aside with a log's, as [Amendment 31](#amendment-31-2
 | 2026-12 | Accepted | Amendment 35: the defects a new repository's key-derivation costs, compression settings, creation settings and blob-write profile are refused for, 13 literals, moved to the domain project's resx as 13 whole sentences with their codes unchanged, held by `Domain.Tests/Configuration/SettingsDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 66 in ten files |
 | 2026-12 | Accepted | Amendment 36: the defects a capture policy is refused for, 9 literals, two of them joined from parts, moved to the domain project's resx as 6 whole messages with their codes unchanged, held by `Domain.Tests/Configuration/CapturePolicyDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 57 in nine files |
 | 2026-12 | Accepted | Amendment 37: why a target did not make a FIFO, a junction or a file's compression, 8 literals, moved to the domain project's resx as 6 whole clauses, the target's refusal one shared resource, held by `Domain.Tests/TargetRefusalSentencesTests`; a fail-fast message set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts one; `ArchitectureTests/DomainWordsTests` owes 48 in five files |
+| 2026-12 | Accepted | Amendment 38: an instrument's description, 10 literals of the engine's OpenTelemetry surface, set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts the arguments an instrument is created with; `ArchitectureTests/DomainWordsTests` owes 38 in four files |

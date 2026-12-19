@@ -180,8 +180,11 @@ internal static partial class MessageSites
     // arguments are; a debug assertion's message is the debugger's. A
     // fail-fast message goes to the system's event log as the process dies,
     // where a resource lookup could load a satellite assembly on the very
-    // thread whose state the process is dying of, so it stays a constant.
-    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage|\bDebug\.Assert|\bEnvironment\.FailFast)\s*$")]
+    // thread whose state the process is dying of, so it stays a constant. An
+    // instrument's description travels with its name and unit to whatever
+    // exporter a host attaches, and is no more the service's culture's than
+    // they are.
+    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage|\bDebug\.Assert|\bEnvironment\.FailFast|\bMeter\.Create\w+<\w+>)\s*$")]
     private static partial Regex LogCallee();
 
     // A lane's job description, its first argument, is read only by the log:
