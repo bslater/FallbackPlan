@@ -1,5 +1,6 @@
 using System.Globalization;
 using FallbackPlan.Api;
+using FallbackPlan.Cli.Resources;
 
 namespace FallbackPlan.Cli;
 
@@ -232,19 +233,18 @@ internal static class RestorePlanReport
         var proof = notProven.Proof;
         var own = proof?.ProvingSnapshotId is { } proving && string.Equals(proving, planned, StringComparison.OrdinalIgnoreCase);
         var check = !own
-            ? "no check of it there has finished"
+            ? Strings.RestorePlanReport_NoCheckFinished
             : proof switch
             {
-                { FailedBlob: { } failed } => $"its check there failed at {failed}",
-                { BlobsProven: { } done, BlobsLeft: { } left } => string.Create(
-                    CultureInfo.InvariantCulture, $"its check there has proven {done} of {done + left} blobs"),
-                _ => "its check there is under way",
+                { FailedBlob: { } failed } => Strings.FormatRestorePlanReport_CheckFailedAt(failed),
+                { BlobsProven: { } done, BlobsLeft: { } left } => Strings.FormatRestorePlanReport_CheckProven(
+                    OperationGateway.Count(done), OperationGateway.Count(done + left)),
+                _ => Strings.RestorePlanReport_CheckUnderWay,
             };
         var standing = proof?.ProvenSnapshotId is { } proven
-            ? $"the newest backup proven there is {CliApplication.BackupName(proven, proof.ProvenCapturedAt)}"
-            : "no backup is proven there yet";
-        return $"not proven: this backup is not proven at {notProven.Destination}: {check}; {standing} — "
-            + "the restore still checks each file as it writes it";
+            ? Strings.FormatRestorePlanReport_NewestProvenThere(CliApplication.BackupName(proven, proof.ProvenCapturedAt))
+            : Strings.RestorePlanReport_NoneProvenThere;
+        return Strings.FormatRestorePlanReport_NotProven(notProven.Destination, check, standing);
     }
 
 }

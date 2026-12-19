@@ -1,3 +1,5 @@
+using FallbackPlan.Api;
+
 namespace FallbackPlan.Cli.Tests;
 
 /// <summary>
@@ -44,6 +46,25 @@ public sealed class LogsVerbTests : IDisposable
         Assert.IsFalse(
             result.All.Contains("Unhandled exception", StringComparison.Ordinal),
             $"A missing service is an ordinary condition, not a crash: {result.All}");
+    }
+
+    [TestMethod]
+    public void APageAfterRecordsWereDropped_SaysSoInAWholeWarning_AndAPageAfterNoneSaysNothing()
+    {
+        // A reader that fell behind the ring has missed records, which is not
+        // the same fact as a quiet service, so the page says it first.
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        CliApplication.WriteLogPage(new LogRecordsResult([], 0, Dropped: true), output, error);
+        Assert.AreEqual(
+            "warning: records were dropped before this page — the service logged faster than this reader was reading. "
+            + "Raise ring_capacity in config.json, or read more often." + Environment.NewLine,
+            error.ToString());
+        Assert.AreEqual(string.Empty, output.ToString());
+
+        using var quiet = new StringWriter();
+        CliApplication.WriteLogPage(new LogRecordsResult([], 0, Dropped: false), output, quiet);
+        Assert.AreEqual(string.Empty, quiet.ToString());
     }
 
     [TestMethod]

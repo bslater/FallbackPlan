@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
@@ -735,6 +736,19 @@ public sealed class DiagnosticBundleTests : IDisposable
 
         using var manifest = JsonDocument.Parse(entries["manifest.json"]);
         Assert.AreEqual(bundle.LogRecordsLeftOut, manifest.RootElement.GetProperty("log_records_left_out").GetInt32());
+
+        // The verb says what the bundle left out where it says what it wrote.
+        await using var listener = LocalServiceListener.Start(
+            new ServiceCommandHandler(runtime, RemoteBindingState.Off), _harness.StateDirectory);
+        Directory.CreateDirectory(_harness.WorkPath);
+        var file = Path.Combine(_harness.WorkPath, "large.zip");
+        var written = await RunCliAsync("diagnostics-export", file, "--state", _harness.StateDirectory);
+        Assert.AreEqual(0, written.ExitCode, written.All);
+        Assert.ContainsSingle(
+            Matching(
+                written.Output,
+                $"^wrote {Regex.Escape(file)} \\([0-9]+ bytes\\): [0-9]+ log record\\(s\\), [1-9][0-9]* older one\\(s\\) left out; paths left out\\.$"),
+            written.All);
     }
 
     [TestMethod]
@@ -751,7 +765,9 @@ public sealed class DiagnosticBundleTests : IDisposable
 
         var first = await RunCliAsync("diagnostics-export", plain, "--state", _harness.StateDirectory);
         Assert.AreEqual(0, first.ExitCode, first.All);
-        Assert.Contains("plain.zip", first.All, StringComparison.Ordinal);
+        Assert.ContainsSingle(
+            Matching(first.Output, $"^wrote {Regex.Escape(plain)} \\([0-9]+ bytes\\): [0-9]+ log record\\(s\\); paths left out\\.$"),
+            first.All);
         Assert.IsFalse(ReadManifest(plain).GetProperty("includes_paths").GetBoolean());
 
         var second = await RunCliAsync(
@@ -760,7 +776,15 @@ public sealed class DiagnosticBundleTests : IDisposable
         Assert.IsTrue(ReadManifest(withPaths).GetProperty("includes_paths").GetBoolean());
 
         // The consequence is said where the person typing the flag reads it.
-        Assert.Contains("paths", second.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.ContainsSingle(
+            Lines(second.Error).Where(line => line ==
+                "This bundle will include plaintext paths: the folders you back up, where your destinations are, the names "
+                + "of files in the log, and the text of errors. Path names can say more about a person than the files' "
+                + "contents do; send it only to someone you would show those names to."),
+            second.All);
+        Assert.ContainsSingle(
+            Matching(second.Output, $"^wrote {Regex.Escape(withPaths)} \\([0-9]+ bytes\\): [0-9]+ log record\\(s\\); paths included\\.$"),
+            second.All);
 
         // A file already there is somebody's; the verb does not write over it.
         var before = await File.ReadAllBytesAsync(plain);
@@ -768,6 +792,12 @@ public sealed class DiagnosticBundleTests : IDisposable
         Assert.AreNotEqual(0, third.ExitCode);
         CollectionAssert.AreEqual(before, await File.ReadAllBytesAsync(plain));
     }
+
+    private static string[] Lines(string text) =>
+        text.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    private static IEnumerable<string> Matching(string text, string pattern) =>
+        Lines(text).Where(line => Regex.IsMatch(line, pattern));
 
     private static Task<HostHarness.Invocation> RunCliAsync(params string[] args) =>
         HostHarness.RunAsync(

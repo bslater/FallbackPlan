@@ -730,4 +730,568 @@
   <data name="DirectGateway_ReportPartial" xml:space="preserve">
     <value>status         PARTIAL — see the error manifest</value>
   </data>
+  <data name="ServiceGateway_ChangesSince" xml:space="preserve">
+    <value>set '{0}' vs snapshot {1} captured {2}</value>
+  </data>
+  <data name="ServiceGateway_ChangesNeverBackedUp" xml:space="preserve">
+    <value>set '{0}' has never backed up — everything below is new</value>
+  </data>
+  <data name="ServiceGateway_ChangesUnchanged" xml:space="preserve">
+    <value>{0} unchanged</value>
+  </data>
+  <data name="ServiceGateway_ChangesNew" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="ServiceGateway_ChangesUpdated" xml:space="preserve">
+    <value>{0} updated</value>
+  </data>
+  <data name="ServiceGateway_ChangesMetadataOnly" xml:space="preserve">
+    <value>{0} metadata-only</value>
+  </data>
+  <data name="ServiceGateway_ChangesMoved" xml:space="preserve">
+    <value>{0} moved</value>
+  </data>
+  <data name="ServiceGateway_ChangesDeleted" xml:space="preserve">
+    <value>{0} deleted</value>
+  </data>
+  <data name="ServiceGateway_ChangesDeletedWithheld" xml:space="preserve">
+    <value>{0} deleted — named only with --passphrase-env</value>
+  </data>
+  <data name="ServiceGateway_ChangesNoLongerIncluded" xml:space="preserve">
+    <value>{0} no longer included by the rules</value>
+  </data>
+  <data name="ServiceGateway_ChangesNoLongerIncludedWithheld" xml:space="preserve">
+    <value>{0} no longer included by the rules — named only with --passphrase-env</value>
+  </data>
+  <data name="ServiceGateway_ChangesUnreadable" xml:space="preserve">
+    <value>{0} unreadable</value>
+  </data>
+  <data name="ServiceGateway_ChangesMore" xml:space="preserve">
+    <value>  … and {0} more</value>
+  </data>
+  <data name="RestoreReceiptReport_NoneKeptUnder" xml:space="preserve">
+    <value>No restore receipt is kept under '{0}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_OneKeptUnder" xml:space="preserve">
+    <value>1 restore receipt kept under '{0}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_KeptUnder" xml:space="preserve">
+    <value>{0} restore receipts kept under '{1}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_NewestKeptUnder" xml:space="preserve">
+    <value>The newest {0} of {1} restore receipts kept under '{2}'.</value>
+  </data>
+  <data name="RestoreReceiptReport_NoneKeptByService" xml:space="preserve">
+    <value>No restore receipt is kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_OneKeptByService" xml:space="preserve">
+    <value>1 restore receipt kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_KeptByService" xml:space="preserve">
+    <value>{0} restore receipts kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_NewestKeptByService" xml:space="preserve">
+    <value>The newest {0} of {1} restore receipts kept by the service.</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoKeptUnder" xml:space="preserve">
+    <value>let go the receipt of run {0} kept under '{1}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoServiceKept" xml:space="preserve">
+    <value>let go the receipt of run {0} the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountKeptUnderOne" xml:space="preserve">
+    <value>let go 1 restore receipt kept under '{0}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountKeptUnder" xml:space="preserve">
+    <value>let go {0} restore receipts kept under '{1}'</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountServiceKeptOne" xml:space="preserve">
+    <value>let go 1 restore receipt the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_LetGoCountServiceKept" xml:space="preserve">
+    <value>let go {0} restore receipts the service kept</value>
+  </data>
+  <data name="RestoreReceiptReport_Undated" xml:space="preserve">
+    <value>the receipt of run {0} does not say when its run ended, so it stays</value>
+  </data>
+  <data name="RestoreReceiptReport_StayOne" xml:space="preserve">
+    <value>1 restore receipt whose run ended within {0} stays</value>
+  </data>
+  <data name="RestoreReceiptReport_Stay" xml:space="preserve">
+    <value>{0} restore receipts whose run ended within {1} stay</value>
+  </data>
+  <data name="RestoreReceiptReport_EveryFileRestored" xml:space="preserve">
+    <value>  every file it was asked for was restored</value>
+  </data>
+  <data name="RestoreReceiptReport_More" xml:space="preserve">
+    <value>  …and {0} more</value>
+  </data>
+  <data name="RestoreReceiptReport_Unreadable" xml:space="preserve">
+    <value>{0}  unreadable: {1}</value>
+  </data>
+  <data name="RestoreReceiptReport_WrittenTo" xml:space="preserve">
+    <value>  written to {0}</value>
+  </data>
+  <data name="ServiceGateway_RunNotLetGo" xml:space="preserve">
+    <value>{0}  not let go: {1}</value>
+  </data>
+  <data name="ServiceGateway_RunsLetGoOne" xml:space="preserve">
+    <value>let go 1 restore run the service left unfinished</value>
+  </data>
+  <data name="ServiceGateway_RunsLetGo" xml:space="preserve">
+    <value>let go {0} restore runs the service left unfinished</value>
+  </data>
+  <data name="ServiceGateway_RunsStayOne" xml:space="preserve">
+    <value>1 restore run begun within {0} stays</value>
+  </data>
+  <data name="ServiceGateway_RunsStay" xml:space="preserve">
+    <value>{0} restore runs begun within {1} stay</value>
+  </data>
+  <data name="CliApplication_ModeServiceAnswered" xml:space="preserve">
+    <value>mode: service — the service holding the writer role for '{0}' answered this.</value>
+  </data>
+  <data name="CliApplication_ModeDirectNoEquivalent" xml:space="preserve">
+    <value>mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.</value>
+  </data>
+  <data name="CliApplication_ModeDirectVerifyFile" xml:space="preserve">
+    <value>mode: direct — verifying one file version has no service equivalent.</value>
+  </data>
+  <data name="CliApplication_ModeRemoteRedacted" xml:space="preserve">
+    <value>mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).</value>
+  </data>
+  <data name="CliApplication_NoSnapshotsService" xml:space="preserve">
+    <value>no snapshots known to the service.</value>
+  </data>
+  <data name="CliApplication_NoSnapshotsCatalogue" xml:space="preserve">
+    <value>no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.</value>
+  </data>
+  <data name="CliApplication_NoJobs" xml:space="preserve">
+    <value>no jobs recorded yet.</value>
+  </data>
+  <data name="CliApplication_SignedIn" xml:space="preserve">
+    <value>signed in as {0} ({1})</value>
+  </data>
+  <data name="CliApplication_LogoutUnreached" xml:space="preserve">
+    <value>note: the service could not be reached, so nothing was revoked there. The session is forgotten here, and no session survives a service restart.</value>
+  </data>
+  <data name="CliApplication_SignedOut" xml:space="preserve">
+    <value>signed out</value>
+  </data>
+  <data name="CliApplication_SignedOutWho" xml:space="preserve">
+    <value>signed out {0}</value>
+  </data>
+  <data name="CliApplication_RestartCommanded" xml:space="preserve">
+    <value>restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.</value>
+  </data>
+  <data name="CliApplication_ThisConsoleIsPeer" xml:space="preserve">
+    <value>this console is peer {0}</value>
+  </data>
+  <data name="CliApplication_Dialling" xml:space="preserve">
+    <value>dialling {0}:{1} …</value>
+  </data>
+  <data name="CliApplication_PairingWith" xml:space="preserve">
+    <value>pairing with {0} (peer {1})</value>
+  </data>
+  <data name="CliApplication_TheyWillRecord" xml:space="preserve">
+    <value>they will record this console as: {0}</value>
+  </data>
+  <data name="CliApplication_RoleStoresHere" xml:space="preserve">
+    <value>stores-here (this console may store objects there)</value>
+  </data>
+  <data name="CliApplication_RoleStoresForUs" xml:space="preserve">
+    <value>stores-for-us (this console is a client or a source they store for)</value>
+  </data>
+  <data name="CliApplication_PairingCompareString" xml:space="preserve">
+    <value>compare this string on both devices: {0}</value>
+  </data>
+  <data name="CliApplication_PairingApprovePrompt" xml:space="preserve">
+    <value>do the strings match, and do you approve? [y/N] </value>
+  </data>
+  <data name="CliApplication_PairedWith" xml:space="preserve">
+    <value>paired with {0} ({1}).</value>
+  </data>
+  <data name="CliApplication_PairingDidNotComplete" xml:space="preserve">
+    <value>pairing did not complete: {0}</value>
+  </data>
+  <data name="CliApplication_PairingPeerWentAway" xml:space="preserve">
+    <value>pairing did not complete: the peer went away.</value>
+  </data>
+  <data name="CliApplication_ClaimNamedNoReplica" xml:space="preserve">
+    <value>the peer accepted the claim but named no replica.</value>
+  </data>
+  <data name="CliApplication_ClaimedReplicas" xml:space="preserve">
+    <value>claimed {0} replica(s) at {1}:{2} as peer {3}:</value>
+  </data>
+  <data name="CliApplication_DestinationHoldsNoArchives" xml:space="preserve">
+    <value>destination '{0}' holds no archives.</value>
+  </data>
+  <data name="CliApplication_ArchiveRow" xml:space="preserve">
+    <value>{0}  {1}  {2} snapshot(s)  {3}  {4}</value>
+  </data>
+  <data name="CliApplication_ArchiveOwnedBySet" xml:space="preserve">
+    <value>set '{0}'</value>
+  </data>
+  <data name="CliApplication_ArchiveThisInstallation" xml:space="preserve">
+    <value>this installation, unconfigured</value>
+  </data>
+  <data name="CliApplication_ArchiveNobodyYet" xml:space="preserve">
+    <value>nobody yet</value>
+  </data>
+  <data name="CliApplication_AdoptionRecordsSet" xml:space="preserve">
+    <value>archive {0} at '{1}' records set '{2}' ({3})</value>
+  </data>
+  <data name="CliApplication_AdoptionRecordsNoSet" xml:space="preserve">
+    <value>archive {0} at '{1}' records no set name</value>
+  </data>
+  <data name="CliApplication_AdoptionRootHere" xml:space="preserve">
+    <value>  root      {0}{1}  (on this machine)</value>
+  </data>
+  <data name="CliApplication_AdoptionRootNotHere" xml:space="preserve">
+    <value>  root      {0}{1}  (NOT on this machine)</value>
+  </data>
+  <data name="CliApplication_AdoptionHistory" xml:space="preserve">
+    <value>  history   {0} snapshot(s)</value>
+  </data>
+  <data name="CliApplication_NothingAdopted" xml:space="preserve">
+    <value>Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and --schedule change what is adopted).</value>
+  </data>
+  <data name="CliApplication_Adopted" xml:space="preserve">
+    <value>set '{0}' ({1}) adopted archive {2} at '{3}'</value>
+  </data>
+  <data name="CliApplication_AdoptionAlreadyConfigured" xml:space="preserve">
+    <value>set '{0}' ({1}) was already configured against archive {2} at '{3}'</value>
+  </data>
+  <data name="CliApplication_AdoptedHistoryResumed" xml:space="preserve">
+    <value>  history   {0} snapshot(s); writer identity resumed: yes</value>
+  </data>
+  <data name="CliApplication_AdoptedHistoryNotResumed" xml:space="preserve">
+    <value>  history   {0} snapshot(s); writer identity resumed: no</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundWindow" xml:space="preserve">
+    <value>background window: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundWindowNone" xml:space="preserve">
+    <value>background window: none</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundReadLimit" xml:space="preserve">
+    <value>background read limit: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundReadLimitNone" xml:space="preserve">
+    <value>background read limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundCpuLimit" xml:space="preserve">
+    <value>background CPU limit: {0} of this machine's processors</value>
+  </data>
+  <data name="CliApplication_SettingsBackgroundCpuLimitNone" xml:space="preserve">
+    <value>background CPU limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsPoolDefault" xml:space="preserve">
+    <value>max concurrent backups: {0} (the default)</value>
+  </data>
+  <data name="CliApplication_SettingsPool" xml:space="preserve">
+    <value>max concurrent backups: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsPoolDefaultUntilRestart" xml:space="preserve">
+    <value>max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)</value>
+  </data>
+  <data name="CliApplication_SettingsPoolUntilRestart" xml:space="preserve">
+    <value>max concurrent backups: {0} (the pool runs {1} until the service restarts)</value>
+  </data>
+  <data name="CliApplication_SettingsWriteBehindRoom" xml:space="preserve">
+    <value>write-behind room: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsWriteBehindRoomDefault" xml:space="preserve">
+    <value>write-behind room: 1 GiB (the default)</value>
+  </data>
+  <data name="CliApplication_SettingsTransferLimit" xml:space="preserve">
+    <value>transfer limit: {0}</value>
+  </data>
+  <data name="CliApplication_SettingsTransferLimitNone" xml:space="preserve">
+    <value>transfer limit: none</value>
+  </data>
+  <data name="CliApplication_SettingsDrillEveryDay" xml:space="preserve">
+    <value>drill every: 1 day</value>
+  </data>
+  <data name="CliApplication_SettingsDrillEveryDays" xml:space="preserve">
+    <value>drill every: {0} days</value>
+  </data>
+  <data name="CliApplication_SettingsDrillDefault" xml:space="preserve">
+    <value>drill every: the default cadence</value>
+  </data>
+  <data name="CliApplication_SettingsDrillNever" xml:space="preserve">
+    <value>drill every: never — a {0} destination is drilled only on a cadence written for it</value>
+  </data>
+  <data name="CliApplication_SettingsProofShare" xml:space="preserve">
+    <value>proof share: {0} blobs a pass</value>
+  </data>
+  <data name="CliApplication_SettingsProofShareDefault" xml:space="preserve">
+    <value>proof share: the default, {0} blobs a pass</value>
+  </data>
+  <data name="CliApplication_SettingsRotationSample" xml:space="preserve">
+    <value>rotating sample: {0} keys a pass</value>
+  </data>
+  <data name="CliApplication_SettingsRotationSampleDefault" xml:space="preserve">
+    <value>rotating sample: the default, {0} keys a pass</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDay" xml:space="preserve">
+    <value>offline warning: after 1 day away</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDays" xml:space="preserve">
+    <value>offline warning: after {0} days away</value>
+  </data>
+  <data name="CliApplication_SettingsOfflineWarningDefault" xml:space="preserve">
+    <value>offline warning: the default, after {0} days away</value>
+  </data>
+  <data name="CliApplication_DiagnosticsIncludesPaths" xml:space="preserve">
+    <value>This bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors. Path names can say more about a person than the files' contents do; send it only to someone you would show those names to.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWrote" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s); paths left out.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteWithPaths" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s); paths included.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteLeftOut" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.</value>
+  </data>
+  <data name="CliApplication_DiagnosticsWroteLeftOutWithPaths" xml:space="preserve">
+    <value>wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.</value>
+  </data>
+  <data name="CliApplication_StatusWindowOpen" xml:space="preserve">
+    <value>background window {0} — open, shuts {1}</value>
+  </data>
+  <data name="CliApplication_StatusWindowShut" xml:space="preserve">
+    <value>background window {0} — SHUT, opens {1}</value>
+  </data>
+  <data name="CliApplication_StatusReadsLimited" xml:space="preserve">
+    <value>background reads limited to {0}</value>
+  </data>
+  <data name="CliApplication_StatusTransfersLimited" xml:space="preserve">
+    <value>background transfers to '{0}' limited to {1}</value>
+  </data>
+  <data name="CliApplication_StatusWorkLimited" xml:space="preserve">
+    <value>background work limited to {0} of this machine's processors</value>
+  </data>
+  <data name="CliApplication_LogRecordsDropped" xml:space="preserve">
+    <value>warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.</value>
+  </data>
+  <data name="CliApplication_JobChangesFirstBackup" xml:space="preserve">
+    <value>the set's first backup — everything is new</value>
+  </data>
+  <data name="CliApplication_JobChangesVersus" xml:space="preserve">
+    <value>vs {0}: {1} unchanged</value>
+  </data>
+  <data name="CliApplication_JobChangesNew" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="CliApplication_JobChangesChanged" xml:space="preserve">
+    <value>{0} changed</value>
+  </data>
+  <data name="CliApplication_JobChangesRemoved" xml:space="preserve">
+    <value>{0} removed</value>
+  </data>
+  <data name="CliApplication_JobAndMore" xml:space="preserve">
+    <value>  … and {0} more</value>
+  </data>
+  <data name="CliApplication_JobFailures" xml:space="preserve">
+    <value>{0} failure(s)</value>
+  </data>
+  <data name="CliApplication_JobState" xml:space="preserve">
+    <value>state          {0}</value>
+  </data>
+  <data name="CliApplication_JobStarted" xml:space="preserve">
+    <value>started        {0}</value>
+  </data>
+  <data name="CliApplication_JobTook" xml:space="preserve">
+    <value>took           {0}</value>
+  </data>
+  <data name="CliApplication_JobFilesPlanned" xml:space="preserve">
+    <value>files          {0} of {1} planned ({2} unchanged, {3} failed)</value>
+  </data>
+  <data name="CliApplication_JobFiles" xml:space="preserve">
+    <value>files          {0} ({1} unchanged, {2} failed)</value>
+  </data>
+  <data name="CliApplication_JobBytes" xml:space="preserve">
+    <value>bytes          {0} read, {1} newly stored</value>
+  </data>
+  <data name="CliApplication_JobBackedUpPlanned" xml:space="preserve">
+    <value>backed up      {0} of {1} planned bytes</value>
+  </data>
+  <data name="CliApplication_JobBackedUp" xml:space="preserve">
+    <value>backed up      {0} bytes</value>
+  </data>
+  <data name="CliApplication_JobStoredPlanned" xml:space="preserve">
+    <value>stored         {0} of {1} planned files</value>
+  </data>
+  <data name="CliApplication_JobStored" xml:space="preserve">
+    <value>stored         {0} files</value>
+  </data>
+  <data name="CliApplication_JobPredatesRecord" xml:space="preserve">
+    <value>record         this run predates the per-run record; only its detail survives</value>
+  </data>
+  <data name="CliApplication_JobSnapshot" xml:space="preserve">
+    <value>snapshot       {0}</value>
+  </data>
+  <data name="CliApplication_JobNoSnapshot" xml:space="preserve">
+    <value>snapshot       none committed</value>
+  </data>
+  <data name="CliApplication_JobDetail" xml:space="preserve">
+    <value>detail         {0}</value>
+  </data>
+  <data name="CliApplication_CreatedRepository" xml:space="preserve">
+    <value>created repository {0}</value>
+  </data>
+  <data name="CliApplication_PassphraseOnlyKey" xml:space="preserve">
+    <value>the passphrase is the only key: it can never change, and losing it loses the backup.</value>
+  </data>
+  <data name="CliApplication_FormatUnstable" xml:space="preserve">
+    <value>note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).</value>
+  </data>
+  <data name="CliApplication_ForensicResumed" xml:space="preserve">
+    <value>forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's</value>
+  </data>
+  <data name="CliApplication_ForensicRebuilt" xml:space="preserve">
+    <value>forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes</value>
+  </data>
+  <data name="CliApplication_ForensicRebuiltUnsatisfied" xml:space="preserve">
+    <value>forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no</value>
+  </data>
+  <data name="CliApplication_FindingsShown" xml:space="preserve">
+    <value>findings: {0} shown of {1}; the catalogue holds every one</value>
+  </data>
+  <data name="CliApplication_FileVerified" xml:space="preserve">
+    <value>file: OK (every segment and the whole-file hash verified)</value>
+  </data>
+  <data name="CliApplication_FileNotChecked" xml:space="preserve">
+    <value>file: NOT CHECKED — {0}</value>
+  </data>
+  <data name="CliApplication_FileFailed" xml:space="preserve">
+    <value>file: FAILED — {0}</value>
+  </data>
+  <data name="CliApplication_FileRestored" xml:space="preserve">
+    <value>restored {0} bytes to {1} (whole-file hash verified)</value>
+  </data>
+  <data name="CliApplication_NotApplied" xml:space="preserve">
+    <value>not applied: {0}</value>
+  </data>
+  <data name="CliApplication_NotAppliedWhy" xml:space="preserve">
+    <value>not applied: {0} ({1})</value>
+  </data>
+  <data name="CliApplication_StreamRecordRead" xml:space="preserve">
+    <value>its record read {0}</value>
+  </data>
+  <data name="CliApplication_StreamUnkept" xml:space="preserve">
+    <value>alternate stream {0}</value>
+  </data>
+  <data name="CliApplication_SnapshotFailedAuthentication" xml:space="preserve">
+    <value>warning: {0} failed authentication — skipped.</value>
+  </data>
+  <data name="CliApplication_StatusVerified" xml:space="preserve">
+    <value>  verified: {0} of objects at {1}</value>
+  </data>
+  <data name="CliApplication_DrillAsFarAsSealed" xml:space="preserve">
+    <value>as far as the sealed content</value>
+  </data>
+  <data name="CliApplication_DrillWithLimit" xml:space="preserve">
+    <value>with a limit</value>
+  </data>
+  <data name="CliApplication_DrillRead" xml:space="preserve">
+    <value>read {0} bytes</value>
+  </data>
+  <data name="CliApplication_FilesNothingBackedUp" xml:space="preserve">
+    <value>nothing backed up yet</value>
+  </data>
+  <data name="CliApplication_FilesNotCounted" xml:space="preserve">
+    <value>not counted yet</value>
+  </data>
+  <data name="CliApplication_FileNotBackedUp" xml:space="preserve">
+    <value>{0} of {1} file not backed up</value>
+  </data>
+  <data name="CliApplication_FilesNotBackedUp" xml:space="preserve">
+    <value>{0} of {1} files not backed up</value>
+  </data>
+  <data name="CliApplication_FileAllBackedUp" xml:space="preserve">
+    <value>all {0} file backed up</value>
+  </data>
+  <data name="CliApplication_FilesAllBackedUp" xml:space="preserve">
+    <value>all {0} files backed up</value>
+  </data>
+  <data name="CliApplication_FileHeldNotWhole" xml:space="preserve">
+    <value>{0} of {1} file held, not yet the backup whole</value>
+  </data>
+  <data name="CliApplication_FilesHeldNotWhole" xml:space="preserve">
+    <value>{0} of {1} files held, not yet the backup whole</value>
+  </data>
+  <data name="CliApplication_DrillLimit" xml:space="preserve">
+    <value>drill limit: {0}</value>
+  </data>
+  <data name="CliApplication_DrillFailed" xml:space="preserve">
+    <value>drill failed: {0}</value>
+  </data>
+  <data name="CliApplication_StatusRequests" xml:space="preserve">
+    <value>requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received</value>
+  </data>
+  <data name="CliApplication_StatusRequestsSince" xml:space="preserve">
+    <value>requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received</value>
+  </data>
+  <data name="CliApplication_StatusArchived" xml:space="preserve">
+    <value>nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule</value>
+  </data>
+  <data name="CliApplication_StatusArchivedSince" xml:space="preserve">
+    <value>nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule</value>
+  </data>
+  <data name="CliApplication_StatusReadLive" xml:space="preserve">
+    <value>read live: {0}</value>
+  </data>
+  <data name="CliApplication_BackupDated" xml:space="preserve">
+    <value>the backup of {0}</value>
+  </data>
+  <data name="CliApplication_BackupUndated" xml:space="preserve">
+    <value>backup {0}</value>
+  </data>
+  <data name="CliApplication_ProofProvenThrough" xml:space="preserve">
+    <value>proven through {0}</value>
+  </data>
+  <data name="CliApplication_ProofNoneProvenHere" xml:space="preserve">
+    <value>no backup proven here yet</value>
+  </data>
+  <data name="CliApplication_ProofFailedCounted" xml:space="preserve">
+    <value>{0} failed its proof at {1}: {2} of {3} blobs proven; {4}</value>
+  </data>
+  <data name="CliApplication_ProofFailed" xml:space="preserve">
+    <value>{0} failed its proof at {1}; {2}</value>
+  </data>
+  <data name="CliApplication_ProvingUnderWay" xml:space="preserve">
+    <value>proving {0}: under way; {1}</value>
+  </data>
+  <data name="CliApplication_ProvingCounted" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs; {3}</value>
+  </data>
+  <data name="CliApplication_ProvingCountedOnePass" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs, at least 1 more pass; {3}</value>
+  </data>
+  <data name="CliApplication_ProvingCountedPasses" xml:space="preserve">
+    <value>proving {0}: {1} of {2} blobs, at least {3} more passes; {4}</value>
+  </data>
+  <data name="RestorePlanReport_NoCheckFinished" xml:space="preserve">
+    <value>no check of it there has finished</value>
+  </data>
+  <data name="RestorePlanReport_CheckFailedAt" xml:space="preserve">
+    <value>its check there failed at {0}</value>
+  </data>
+  <data name="RestorePlanReport_CheckProven" xml:space="preserve">
+    <value>its check there has proven {0} of {1} blobs</value>
+  </data>
+  <data name="RestorePlanReport_CheckUnderWay" xml:space="preserve">
+    <value>its check there is under way</value>
+  </data>
+  <data name="RestorePlanReport_NewestProvenThere" xml:space="preserve">
+    <value>the newest backup proven there is {0}</value>
+  </data>
+  <data name="RestorePlanReport_NoneProvenThere" xml:space="preserve">
+    <value>no backup is proven there yet</value>
+  </data>
+  <data name="RestorePlanReport_NotProven" xml:space="preserve">
+    <value>not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it</value>
+  </data>
 </root>

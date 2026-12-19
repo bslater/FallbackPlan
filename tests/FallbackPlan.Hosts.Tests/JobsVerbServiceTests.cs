@@ -77,8 +77,11 @@ public sealed class JobsVerbServiceTests : IDisposable
             Invariant($"detail         {second.Detail}"),
         })
         {
-            Assert.Contains(line, report.Output, StringComparison.Ordinal);
+            AssertLine(report.Output, line);
         }
+
+        AssertLineMatches(report.Output, "^started        [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$");
+        AssertLineMatches(report.Output, "^took           [0-9]{2}:[0-9]{2}:[0-9]{2}$");
     }
 
     [TestMethod]
@@ -128,26 +131,24 @@ public sealed class JobsVerbServiceTests : IDisposable
         Assert.AreEqual(0, drilldown.ExitCode, drilldown.All);
         var printed = drilldown.Output;
 
-        Assert.Contains(
-            Invariant($"vs {changes.BaselineSnapshotId}: {changes.Unchanged} unchanged"), printed, StringComparison.Ordinal);
+        AssertLine(printed, Invariant($"vs {changes.BaselineSnapshotId}: {changes.Unchanged} unchanged"));
         foreach (var (label, bucket) in new[] { ("new", changes.New), ("changed", changes.Changed), ("removed", changes.Removed) })
         {
-            Assert.Contains(Invariant($"{bucket.Count} {label}"), printed, StringComparison.Ordinal);
+            AssertLine(printed, Invariant($"{bucket.Count} {label}"));
             foreach (var path in bucket.Sample)
             {
-                Assert.Contains($"  {path}", printed, StringComparison.Ordinal);
+                AssertLine(printed, $"  {path}");
             }
         }
 
-        Assert.Contains(
-            Invariant($"  … and {changes.New.Count - changes.New.Sample.Count} more"), printed, StringComparison.Ordinal);
-        Assert.Contains(Invariant($"{failures.Failures} failure(s)"), printed, StringComparison.Ordinal);
+        AssertLine(printed, Invariant($"  … and {changes.New.Count - changes.New.Sample.Count} more"));
+        AssertLine(printed, Invariant($"{failures.Failures} failure(s)"));
 
         // The set's first run has no predecessor, and says so instead of
         // diffing against nothing.
         var firstRun = await JobsAsync(first.Id, "--changes", "--passphrase-env", _harness.PassphraseVariable);
         Assert.AreEqual(0, firstRun.ExitCode, firstRun.All);
-        Assert.Contains("the set's first backup — everything is new", firstRun.Output, StringComparison.Ordinal);
+        AssertLine(firstRun.Output, "the set's first backup — everything is new");
     }
 
     [TestMethod]
@@ -207,4 +208,13 @@ public sealed class JobsVerbServiceTests : IDisposable
             },
             _timeout.Token);
     }
+
+    private static string[] Lines(string text) =>
+        text.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    private static void AssertLine(string text, string line) =>
+        Assert.ContainsSingle(Lines(text).Where(said => said == line), text);
+
+    private static void AssertLineMatches(string text, string pattern) =>
+        Assert.ContainsSingle(Lines(text).Where(said => System.Text.RegularExpressions.Regex.IsMatch(said, pattern)), text);
 }

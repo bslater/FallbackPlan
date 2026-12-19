@@ -267,7 +267,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
 
                 var result = await client.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
                 return result switch
@@ -318,7 +318,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
                 return await work(client).ConfigureAwait(false);
             }
         }
@@ -343,9 +343,7 @@ public static class CliApplication
                 cancellationToken,
                 sessionLogger).ConfigureAwait(false);
 
-            error.WriteLine(
-                $"mode: direct — '{verb}' has no service equivalent, so this command holds the writer role for "
-                + $"'{session.StateDirectory}' itself.");
+            error.WriteLine(Strings.FormatCliApplication_ModeDirectNoEquivalent(verb, session.StateDirectory));
             return session;
         }
 
@@ -596,12 +594,11 @@ public static class CliApplication
                 using (created)
                 using (authority)
                 {
-                    output.WriteLine($"created repository {Base32.Encode(created.RepositoryId.ToArray())}");
-                    output.WriteLine(
-                        "the passphrase is the only key: it can never change, and losing it loses the backup.");
+                    output.WriteLine(Strings.FormatCliApplication_CreatedRepository(Base32.Encode(created.RepositoryId.ToArray())));
+                    output.WriteLine(Strings.CliApplication_PassphraseOnlyKey);
                 }
 
-                output.WriteLine("note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).");
+                output.WriteLine(Strings.CliApplication_FormatUnstable);
                 return 0;
             }));
         }
@@ -665,17 +662,7 @@ public static class CliApplication
                         cancellationToken).ConfigureAwait(false);
                 }
 
-                output.WriteLine($"snapshot id       {Convert.ToHexString(snapshotId).ToLowerInvariant()}");
-                output.WriteLine($"snapshot object   {Hex(published.SnapshotObjectId.ToArray())}");
-                output.WriteLine($"file version      {Hex(published.FileVersionObjectId.ToArray())}");
-                output.WriteLine($"root tree         {Hex(published.RootTreeObjectId.ToArray())}");
-                foreach (var deltaId in published.DeltaIds)
-                {
-                    output.WriteLine($"index delta       {deltaId.ToBase32()}");
-                }
-
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"segments          {published.Archive.SegmentReferences.Count} ({published.Archive.LogicalLength} bytes) in {published.Archive.Blobs.Count} data blob(s)"));
+                RecordDumps.WriteArchived(output, snapshotId, published);
                 return 0;
             }));
         }
@@ -703,19 +690,7 @@ public static class CliApplication
                     session.Store, key, metadata.Metadata!.Length, session.Repository.RepositoryId,
                     session.Repository.Keys.DeriveClassKey, deriver, cancellationToken).ConfigureAwait(false);
 
-                var envelope = reader.Envelope;
-                output.WriteLine($"blob id        {Convert.ToHexString(envelope.BlobId.ToArray()).ToLowerInvariant()}");
-                output.WriteLine($"class          {envelope.BlobClass}");
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"key generation {envelope.KeyGeneration.Value}"));
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"counter        {envelope.BlobCounter}"));
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"records        {reader.RecordTable.Count} in {metadata.Metadata.Length} bytes"));
-
-                foreach (var entry in reader.RecordTable)
-                {
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"  [{entry.Ordinal}] {entry.ObjectType,-18} offset {entry.PhysicalOffset,10} stored {entry.StoredLength,9} logical {entry.LogicalLength,10}  {Hex(entry.ObjectId.ToArray())}"));
-                }
+                RecordDumps.WriteBlob(output, reader, metadata.Metadata.Length);
 
                 return 0;
             }));
@@ -747,92 +722,7 @@ public static class CliApplication
                     throw new CliFailureException(Strings.FormatCliApplication_RecordFailedRead(read.Outcome));
                 }
 
-                output.WriteLine($"object type    {entry.ObjectType}");
-                switch (entry.ObjectType)
-                {
-                    case ObjectType.FileVersionManifest:
-                        var fileVersion = FileVersionManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine($"name           {System.Text.Encoding.UTF8.GetString(fileVersion.Name.Span)}");
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"length         {fileVersion.LogicalLength}"));
-                        // A large file's references and holes are in the runs
-                        // its manifest lists, not in the manifest (ADR-0202).
-                        if (fileVersion.ReferenceRuns.Count > 0)
-                        {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"reference runs {fileVersion.ReferenceRuns.Count}"));
-                            foreach (var listed in fileVersion.ReferenceRuns)
-                            {
-                                output.WriteLine($"run            {listed}");
-                            }
-                        }
-                        else
-                        {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"segments       {fileVersion.SegmentReferences.Count} (+{fileVersion.SparseExtents.Count} sparse extents)"));
-                        }
-
-                        output.WriteLine($"whole-file     sha256:{Hex(fileVersion.WholeFileHash)}");
-                        foreach (var diagnostic in fileVersion.CaptureDiagnostics)
-                        {
-                            output.WriteLine($"diagnostic     {diagnostic}");
-                        }
-
-                        WriteFileFlags(output, fileVersion.Metadata.FileFlags);
-                        if (fileVersion.LinkForm == LinkForm.MountPoint)
-                        {
-                            output.WriteLine("link form      mount point");
-                        }
-
-                        break;
-
-                    case ObjectType.TreeManifest:
-                        var tree = TreeManifestCodec.Decode(read.Plaintext!);
-                        WriteFileFlags(output, tree.Metadata?.FileFlags ?? FileFlagBits.None);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"entries        {tree.Entries.Count}"));
-                        foreach (var treeEntry in tree.Entries)
-                        {
-                            output.WriteLine(
-                                $"  {treeEntry.EntryKind,-10} {System.Text.Encoding.UTF8.GetString(treeEntry.Name.Span)}  {Hex(treeEntry.ObjectId.ToArray())}");
-                        }
-
-                        break;
-
-                    case ObjectType.SnapshotManifest:
-                        var snapshot = SnapshotManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine($"snapshot id    {Hex(snapshot.Manifest.SnapshotId)}");
-                        output.WriteLine($"root tree      {Hex(snapshot.Manifest.RootTree.ToArray())}");
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"generation     {snapshot.Manifest.PublicationGeneration}"));
-                        output.WriteLine($"client         {snapshot.Manifest.ClientVersion}");
-                        output.WriteLine($"consistency    {ConsistencyName(snapshot.Manifest.ConsistencyMethod)}");
-                        break;
-
-                    case ObjectType.PolicyManifest:
-                        var policy = PolicyManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"segmentation   0x{policy.SegmentationProfile:x4} (size/target {policy.SegmentSizeOrTarget})"));
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"blob targets   {policy.BlobTargetSize}/{policy.BlobMaxSize} (max {policy.BlobMaxRecordCount} records)"));
-                        break;
-
-                    case ObjectType.ReferenceRun:
-                        var run = ReferenceRunCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"stretch        {run.Start} to {run.Start + run.Length}"));
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"segments       {run.SegmentReferences.Count} (+{run.SparseExtents.Count} sparse extents)"));
-                        break;
-
-                    case ObjectType.ErrorManifest:
-                        var errors = ErrorManifestCodec.Decode(read.Plaintext!);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"failures       {errors.Failures.Count}"));
-                        break;
-
-                    default:
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                            $"length         {read.Plaintext!.Length} bytes (not a manifest type — no decoder applied)"));
-                        break;
-                }
+                RecordDumps.WriteManifest(output, entry, read);
 
                 return 0;
             }));
@@ -892,11 +782,15 @@ public static class CliApplication
 
                     if (report.Resumed)
                     {
-                        output.WriteLine("forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's");
+                        output.WriteLine(Strings.CliApplication_ForensicResumed);
                     }
 
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"forensic rebuild: {report.RecordsIndexed} records from {report.MetadataBlobsScanned} metadata + {report.DataBlobsScanned} data blob(s); target satisfied: {report.TargetSatisfied}"));
+                    var records = OperationGateway.Count(report.RecordsIndexed);
+                    var metadataBlobs = OperationGateway.Count(report.MetadataBlobsScanned);
+                    var dataBlobs = OperationGateway.Count(report.DataBlobsScanned);
+                    output.WriteLine(report.TargetSatisfied
+                        ? Strings.FormatCliApplication_ForensicRebuilt(records, metadataBlobs, dataBlobs)
+                        : Strings.FormatCliApplication_ForensicRebuiltUnsatisfied(records, metadataBlobs, dataBlobs));
                     findings = report.Findings;
                     findingsRecorded = report.FindingsRecorded;
                     targetFound = report.TargetFound;
@@ -949,8 +843,8 @@ public static class CliApplication
 
                 if (findingsRecorded > findings.Count)
                 {
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"findings: {findings.Count} shown of {findingsRecorded}; the catalogue holds every one"));
+                    output.WriteLine(Strings.FormatCliApplication_FindingsShown(
+                        OperationGateway.Count(findings.Count), OperationGateway.Count(findingsRecorded)));
                 }
 
                 output.WriteLine($"catalogue: {cataloguePath}");
@@ -990,7 +884,7 @@ public static class CliApplication
                 if (parse.GetValue(fileOption) is { } manifestIdHex)
                 {
                     using var session = await OpenSessionAsync(parse, cancellationToken).ConfigureAwait(false);
-                    error.WriteLine("mode: direct — verifying one file version has no service equivalent.");
+                    error.WriteLine(Strings.CliApplication_ModeDirectVerifyFile);
 
                     using var reader = new RepositoryReader(session.Repository.RepositoryId, session.Repository.Keys, session.Store, session.ReadAuthority);
                     await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
@@ -1009,10 +903,10 @@ public static class CliApplication
                     // (ADR-0042): still not a success — the file was NOT
                     // verified — but never reported as corrupt.
                     output.WriteLine(fileResult.Ok
-                        ? "file: OK (every segment and the whole-file hash verified)"
+                        ? Strings.CliApplication_FileVerified
                         : fileResult.NeedsRestoreGrant
-                            ? $"file: NOT CHECKED — {fileResult.Detail}"
-                            : $"file: FAILED — {fileResult.Detail}");
+                            ? Strings.FormatCliApplication_FileNotChecked(fileResult.Detail)
+                            : Strings.FormatCliApplication_FileFailed(fileResult.Detail));
                     return fileResult.Ok ? 0 : 2;
                 }
 
@@ -1116,8 +1010,7 @@ public static class CliApplication
                         stays is null ? refused : Strings.FormatCliApplication_SpoolStays(refused, Path.GetFileName(spool), stays));
                 }
 
-                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                    $"restored {result.Length} bytes to {outputPath} (whole-file hash verified)"));
+                output.WriteLine(Strings.FormatCliApplication_FileRestored(OperationGateway.Count(result.Length), outputPath));
                 var streamsWritten = await WriteBackStreamsAsync(reader, outputPath, manifest.Metadata, cancellationToken)
                     .ConfigureAwait(false);
                 WriteBackMetadata(outputPath, manifest.Metadata, capturedHere, names, streamsWritten);
@@ -1145,7 +1038,10 @@ public static class CliApplication
                 var applied = written.Applied | (streamsWritten ? CapturedMetadata.AlternateStreams : CapturedMetadata.None);
                 if (MetadataRules.NotApplied(MetadataRules.Captured(metadata), applied) is { } left)
                 {
-                    output.WriteLine($"not applied: {string.Join(", ", left)}" + (written.Detail is { } detail ? $" ({detail})" : string.Empty));
+                    var unapplied = string.Join(", ", left);
+                    output.WriteLine(written.Detail is { } detail
+                        ? Strings.FormatCliApplication_NotAppliedWhy(unapplied, detail)
+                        : Strings.FormatCliApplication_NotApplied(unapplied));
                 }
             }
 
@@ -1166,7 +1062,7 @@ public static class CliApplication
                             var read = await reader.ReadSegmentAsync(objectId, token).ConfigureAwait(false);
                             return read.Outcome == RecordReadOutcome.Ok
                                 ? (read.Plaintext, null)
-                                : ((byte[]?)null, $"its record read {read.Outcome}");
+                                : ((byte[]?)null, Strings.FormatCliApplication_StreamRecordRead(read.Outcome));
                         },
                         calls: null,
                         cancellationToken).ConfigureAwait(false) is not { } left)
@@ -1176,7 +1072,7 @@ public static class CliApplication
 
                 foreach (var why in left)
                 {
-                    output.WriteLine($"alternate stream {why}");
+                    output.WriteLine(Strings.FormatCliApplication_StreamUnkept(why));
                 }
 
                 return left.Count == 0;
@@ -1198,7 +1094,7 @@ public static class CliApplication
                     var metadataKey = session.Repository.Keys.DeriveClassKey(BlobClass.Metadata, record.KeyGeneration);
                     if (!StandaloneRecordCipher.TryOpen(record, session.Repository.RepositoryId, metadataKey, out var plaintext))
                     {
-                        error.WriteLine($"warning: {entry.Key.Value} failed authentication — skipped.");
+                        error.WriteLine(Strings.FormatCliApplication_SnapshotFailedAuthentication(entry.Key.Value));
                         continue;
                     }
 
@@ -1321,7 +1217,7 @@ public static class CliApplication
                 {
                     if (result.Snapshots.Count == 0)
                     {
-                        output.WriteLine("no snapshots known to the service.");
+                        output.WriteLine(Strings.CliApplication_NoSnapshotsService);
                         return 0;
                     }
 
@@ -1355,7 +1251,7 @@ public static class CliApplication
                 var snapshots = catalogue.EnumerateSnapshots();
                 if (snapshots.Count == 0)
                 {
-                    output.WriteLine("no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.");
+                    output.WriteLine(Strings.CliApplication_NoSnapshotsCatalogue);
                     return 0;
                 }
 
@@ -1447,19 +1343,22 @@ public static class CliApplication
                     {
                         var changes = await AskUnlockedAsync<JobChangesResult>(
                             PassphraseAsk.RunChanges, source => new JobChangesCommand(jobId!, Source: source)).ConfigureAwait(false);
-                        output.WriteLine(changes.BaselineSnapshotId is null
-                            ? "the set's first backup — everything is new"
-                            : string.Create(CultureInfo.InvariantCulture,
-                                $"vs {changes.BaselineSnapshotId}: {changes.Unchanged} unchanged"));
-                        foreach (var (label, bucket) in new[]
-                            { ("new", changes.New), ("changed", changes.Changed), ("removed", changes.Removed) })
+                        output.WriteLine(changes.BaselineSnapshotId is { } baseline
+                            ? Strings.FormatCliApplication_JobChangesVersus(baseline, OperationGateway.Count(changes.Unchanged))
+                            : Strings.CliApplication_JobChangesFirstBackup);
+                        foreach (var (count, bucket) in new (Func<object?, string>, ChangeBucketDescriptor)[]
+                        {
+                            (Strings.FormatCliApplication_JobChangesNew, changes.New),
+                            (Strings.FormatCliApplication_JobChangesChanged, changes.Changed),
+                            (Strings.FormatCliApplication_JobChangesRemoved, changes.Removed),
+                        })
                         {
                             if (bucket.Count == 0)
                             {
                                 continue;
                             }
 
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{bucket.Count} {label}"));
+                            output.WriteLine(count(OperationGateway.Count(bucket.Count)));
                             foreach (var path in bucket.Sample)
                             {
                                 output.WriteLine($"  {path}");
@@ -1467,8 +1366,7 @@ public static class CliApplication
 
                             if (bucket.Count > bucket.Sample.Count)
                             {
-                                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                    $"  … and {bucket.Count - bucket.Sample.Count} more"));
+                                output.WriteLine(Strings.FormatCliApplication_JobAndMore(OperationGateway.Count(bucket.Count - bucket.Sample.Count)));
                             }
                         }
                     }
@@ -1477,7 +1375,7 @@ public static class CliApplication
                     {
                         var failures = await AskUnlockedAsync<JobFailuresResult>(
                             PassphraseAsk.RunFailures, source => new JobFailuresCommand(jobId!, Source: source)).ConfigureAwait(false);
-                        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{failures.Failures} failure(s)"));
+                        output.WriteLine(Strings.FormatCliApplication_JobFailures(OperationGateway.Count(failures.Failures)));
                         foreach (var failure in failures.Sample)
                         {
                             output.WriteLine($"  {failure.Path}");
@@ -1486,8 +1384,7 @@ public static class CliApplication
 
                         if (failures.Failures > failures.Sample.Count)
                         {
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"  … and {failures.Failures - failures.Sample.Count} more"));
+                            output.WriteLine(Strings.FormatCliApplication_JobAndMore(OperationGateway.Count(failures.Failures - failures.Sample.Count)));
                         }
                     }
 
@@ -1500,7 +1397,7 @@ public static class CliApplication
                     {
                         if (result.Jobs.Count == 0)
                         {
-                            output.WriteLine("no jobs recorded yet.");
+                            output.WriteLine(Strings.CliApplication_NoJobs);
                             return 0;
                         }
 
@@ -1526,48 +1423,46 @@ public static class CliApplication
                     // printing invented zeroes.
                     var report = new List<string>
                     {
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"state          {row.State}"),
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"started        {DateTimeOffset.FromUnixTimeMilliseconds((long)row.StartedAt):yyyy-MM-dd HH:mm:ss}"),
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"took           {TimeSpan.FromMilliseconds(Math.Max(0, (double)(row.UpdatedAt - row.StartedAt))):hh\\:mm\\:ss}"),
+                        Strings.FormatCliApplication_JobState(row.State),
+                        Strings.FormatCliApplication_JobStarted(DateTimeOffset.FromUnixTimeMilliseconds((long)row.StartedAt)
+                            .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
+                        Strings.FormatCliApplication_JobTook(TimeSpan.FromMilliseconds(Math.Max(0, (double)(row.UpdatedAt - row.StartedAt)))
+                            .ToString("hh\\:mm\\:ss", CultureInfo.InvariantCulture)),
                     };
 
                     if (row.FilesDone is not null || row.FilesSeen is not null)
                     {
-                        var planned = row.TotalFiles is { } totalFiles
-                            ? string.Create(CultureInfo.InvariantCulture, $" of {totalFiles} planned")
-                            : string.Empty;
-                        report.Add(string.Create(CultureInfo.InvariantCulture,
-                            $"files          {row.FilesDone ?? 0}{planned} ({row.FilesReused ?? 0} unchanged, {row.FilesFailed ?? 0} failed)"));
-                        report.Add(string.Create(CultureInfo.InvariantCulture,
-                            $"bytes          {row.BytesSeen ?? 0} read, {row.BytesStored ?? 0} newly stored"));
+                        var done = OperationGateway.Count(row.FilesDone ?? 0);
+                        var reused = OperationGateway.Count(row.FilesReused ?? 0);
+                        var failed = OperationGateway.Count(row.FilesFailed ?? 0);
+                        report.Add(row.TotalFiles is { } totalFiles
+                            ? Strings.FormatCliApplication_JobFilesPlanned(done, OperationGateway.Count(totalFiles), reused, failed)
+                            : Strings.FormatCliApplication_JobFiles(done, reused, failed));
+                        report.Add(Strings.FormatCliApplication_JobBytes(
+                            OperationGateway.Count(row.BytesSeen ?? 0), OperationGateway.Count(row.BytesStored ?? 0)));
                         if (row.BytesBackedUp is { } backedUp)
                         {
                             report.Add(row.TotalBytes is { } plannedBytes
-                                ? string.Create(CultureInfo.InvariantCulture,
-                                    $"backed up      {backedUp} of {plannedBytes} planned bytes")
-                                : string.Create(CultureInfo.InvariantCulture, $"backed up      {backedUp} bytes"));
+                                ? Strings.FormatCliApplication_JobBackedUpPlanned(OperationGateway.Count(backedUp), OperationGateway.Count(plannedBytes))
+                                : Strings.FormatCliApplication_JobBackedUp(OperationGateway.Count(backedUp)));
                         }
 
                         if (row.FilesBackedUp is { } stored)
                         {
                             report.Add(row.TotalFiles is { } plannedFiles
-                                ? string.Create(CultureInfo.InvariantCulture,
-                                    $"stored         {stored} of {plannedFiles} planned files")
-                                : string.Create(CultureInfo.InvariantCulture, $"stored         {stored} files"));
+                                ? Strings.FormatCliApplication_JobStoredPlanned(OperationGateway.Count(stored), OperationGateway.Count(plannedFiles))
+                                : Strings.FormatCliApplication_JobStored(OperationGateway.Count(stored)));
                         }
                     }
                     else
                     {
-                        report.Add("record         this run predates the per-run record; only its detail survives");
+                        report.Add(Strings.CliApplication_JobPredatesRecord);
                     }
 
-                    report.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"snapshot       {row.SnapshotId ?? "none committed"}"));
-                    report.Add(string.Create(CultureInfo.InvariantCulture,
-                        $"detail         {row.Detail}"));
+                    report.Add(row.SnapshotId is { } committed
+                        ? Strings.FormatCliApplication_JobSnapshot(committed)
+                        : Strings.CliApplication_JobNoSnapshot);
+                    report.Add(Strings.FormatCliApplication_JobDetail(row.Detail));
                     foreach (var line in report)
                     {
                         output.WriteLine(line);
@@ -2300,7 +2195,7 @@ public static class CliApplication
                     {
                         case SessionResult session:
                             new SessionCache(state).Save(session);
-                            output.WriteLine($"signed in as {session.User} ({session.Role.ToLowerInvariant()})");
+                            output.WriteLine(Strings.FormatCliApplication_SignedIn(session.User, session.Role.ToLowerInvariant()));
                             return 0;
 
                         case ServiceError refusal:
@@ -2344,13 +2239,11 @@ public static class CliApplication
                 }
                 catch (CliFailureException)
                 {
-                    error.WriteLine(
-                        "note: the service could not be reached, so nothing was revoked there. The session "
-                        + "is forgotten here, and no session survives a service restart.");
+                    error.WriteLine(Strings.CliApplication_LogoutUnreached);
                 }
 
                 cache.Clear();
-                output.WriteLine(who is null ? "signed out" : $"signed out {who}");
+                output.WriteLine(who is null ? Strings.CliApplication_SignedOut : Strings.FormatCliApplication_SignedOutWho(who));
                 return 0;
             }));
 
@@ -2385,9 +2278,7 @@ public static class CliApplication
                             // (FR-USR-003); forgetting it here saves the next
                             // verb a refusal.
                             cache.Clear();
-                            output.WriteLine(
-                                "restart commanded — the service is recycling in place. This session ended "
-                                + "with it; `fallbackplan login` again once the service is back.");
+                            output.WriteLine(Strings.CliApplication_RestartCommanded);
                             return 0;
 
                         case ServiceError refusal:
@@ -2463,13 +2354,19 @@ public static class CliApplication
                 {
                     var current = await QueryLocalServiceAsync<ServiceSettingsResult>(
                         state, new GetServiceSettingsCommand(), cancellationToken).ConfigureAwait(false);
-                    output.WriteLine($"background window: {current.BackgroundWindow ?? "none"}");
-                    output.WriteLine($"background read limit: {current.BackgroundReadLimit ?? "none"}");
+                    output.WriteLine(current.BackgroundWindow is { } openWindow
+                        ? Strings.FormatCliApplication_SettingsBackgroundWindow(openWindow)
+                        : Strings.CliApplication_SettingsBackgroundWindowNone);
+                    output.WriteLine(current.BackgroundReadLimit is { } reads
+                        ? Strings.FormatCliApplication_SettingsBackgroundReadLimit(reads)
+                        : Strings.CliApplication_SettingsBackgroundReadLimitNone);
                     output.WriteLine(current.BackgroundCpuLimit is { } share
-                        ? $"background CPU limit: {share} of this machine's processors"
-                        : "background CPU limit: none");
-                    output.WriteLine($"max concurrent backups: {PoolWidth(current)}");
-                    output.WriteLine($"write-behind room: {current.WriteBehindRoom ?? "1 GiB (the default)"}");
+                        ? Strings.FormatCliApplication_SettingsBackgroundCpuLimit(share)
+                        : Strings.CliApplication_SettingsBackgroundCpuLimitNone);
+                    output.WriteLine(PoolWidth(current));
+                    output.WriteLine(current.WriteBehindRoom is { } writeBehind
+                        ? Strings.FormatCliApplication_SettingsWriteBehindRoom(writeBehind)
+                        : Strings.CliApplication_SettingsWriteBehindRoomDefault);
                     return 0;
                 }
 
@@ -2488,12 +2385,16 @@ public static class CliApplication
             // sized when the service starts.
             static string PoolWidth(ServiceSettingsResult settings)
             {
-                var stored = settings.MaxConcurrentBackups ?? 2;
-                var said = settings.MaxConcurrentBackups is null ? $"{stored} (the default)" : $"{stored}";
-                return stored == settings.EffectiveMaxConcurrentBackups
-                    ? said
-                    : $"{(settings.MaxConcurrentBackups is null ? $"{stored}, the default," : said)} "
-                        + $"(the pool runs {settings.EffectiveMaxConcurrentBackups} until the service restarts)";
+                var stored = OperationGateway.Count(settings.MaxConcurrentBackups ?? 2);
+                var running = OperationGateway.Count(settings.EffectiveMaxConcurrentBackups);
+                var runsAsStored = (settings.MaxConcurrentBackups ?? 2) == settings.EffectiveMaxConcurrentBackups;
+                return (settings.MaxConcurrentBackups is null, runsAsStored) switch
+                {
+                    (true, true) => Strings.FormatCliApplication_SettingsPoolDefault(stored),
+                    (false, true) => Strings.FormatCliApplication_SettingsPool(stored),
+                    (true, false) => Strings.FormatCliApplication_SettingsPoolDefaultUntilRestart(stored, running),
+                    (false, false) => Strings.FormatCliApplication_SettingsPoolUntilRestart(stored, running),
+                };
             }
         }
 
@@ -2567,24 +2468,34 @@ public static class CliApplication
                 if (transferLimit is null && drillDays is null && proofShare is null && rotationSample is null
                     && offlineDays is null)
                 {
-                    output.WriteLine($"transfer limit: {destination.TransferLimit ?? "none"}");
+                    output.WriteLine(destination.TransferLimit is { } limit
+                        ? Strings.FormatCliApplication_SettingsTransferLimit(limit)
+                        : Strings.CliApplication_SettingsTransferLimitNone);
                     // The scheduler's rule (ADR-0054 Amendment 3, ADR-0091,
                     // ADR-0093): only a local path has a default.
-                    output.WriteLine(destination.DrillIntervalDays is { } days
-                        ? $"drill every: {days} days"
-                        : destination.Kind == "local-path"
-                            ? "drill every: the default cadence"
-                            : $"drill every: never — a {destination.Kind} destination is drilled only on a cadence "
-                                + "written for it");
+                    output.WriteLine(destination.DrillIntervalDays switch
+                    {
+                        1 => Strings.CliApplication_SettingsDrillEveryDay,
+                        { } days => Strings.FormatCliApplication_SettingsDrillEveryDays(OperationGateway.Count(days)),
+                        null when destination.Kind == "local-path" => Strings.CliApplication_SettingsDrillDefault,
+                        null => Strings.FormatCliApplication_SettingsDrillNever(destination.Kind),
+                    });
                     output.WriteLine(destination.NewBackupProofShare is { } share
-                        ? $"proof share: {share} blobs a pass"
-                        : $"proof share: the default, {DestinationConfiguration.DefaultNewBackupProofShare} blobs a pass");
+                        ? Strings.FormatCliApplication_SettingsProofShare(OperationGateway.Count(share))
+                        : Strings.FormatCliApplication_SettingsProofShareDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultNewBackupProofShare)));
                     output.WriteLine(destination.RotationSample is { } sample
-                        ? $"rotating sample: {sample} keys a pass"
-                        : $"rotating sample: the default, {DestinationConfiguration.DefaultRotationSample} keys a pass");
-                    output.WriteLine(destination.OfflineWarningDays is { } away
-                        ? $"offline warning: after {DaysAway(away)} away"
-                        : $"offline warning: the default, after {DaysAway(DestinationConfiguration.DefaultOfflineWarningDays)} away");
+                        ? Strings.FormatCliApplication_SettingsRotationSample(OperationGateway.Count(sample))
+                        : Strings.FormatCliApplication_SettingsRotationSampleDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultRotationSample)));
+                    // The default is a week, so it is never one day.
+                    output.WriteLine(destination.OfflineWarningDays switch
+                    {
+                        1 => Strings.CliApplication_SettingsOfflineWarningDay,
+                        { } away => Strings.FormatCliApplication_SettingsOfflineWarningDays(OperationGateway.Count(away)),
+                        null => Strings.FormatCliApplication_SettingsOfflineWarningDefault(
+                            OperationGateway.Count(DestinationConfiguration.DefaultOfflineWarningDays)),
+                    });
                     return 0;
                 }
 
@@ -2788,8 +2699,8 @@ public static class CliApplication
                 using var keypair = PeerKeypairStore.Open(state);
                 var grants = PeerGrantStore.Open(state);
 
-                output.WriteLine($"this console is peer {keypair.Identity.Fingerprint}");
-                output.WriteLine($"dialling {host}:{port} …");
+                output.WriteLine(Strings.FormatCliApplication_ThisConsoleIsPeer(keypair.Identity.Fingerprint));
+                output.WriteLine(Strings.FormatCliApplication_Dialling(host, OperationGateway.Count(port)));
 
                 await using var connection = await PeerTlsConnection.DialAsync(
                     host, port, DateTimeOffset.UtcNow, cancellationToken).ConfigureAwait(false);
@@ -2798,10 +2709,10 @@ public static class CliApplication
                     connection.Stream, keypair, grants, label ?? Environment.MachineName, role,
                     (prospect, _) =>
                     {
-                        output.WriteLine($"pairing with {prospect.PeerLabel} (peer {prospect.PeerIdentity.Fingerprint})");
-                        output.WriteLine($"they will record this console as: {prospect.TheirRoleForUs}");
-                        output.WriteLine($"compare this string on both devices: {prospect.ShortAuthenticationString}");
-                        output.Write("do the strings match, and do you approve? [y/N] ");
+                        output.WriteLine(Strings.FormatCliApplication_PairingWith(prospect.PeerLabel, prospect.PeerIdentity.Fingerprint));
+                        output.WriteLine(Strings.FormatCliApplication_TheyWillRecord(DescribeRole(prospect.TheirRoleForUs)));
+                        output.WriteLine(Strings.FormatCliApplication_PairingCompareString(prospect.ShortAuthenticationString));
+                        output.Write(Strings.CliApplication_PairingApprovePrompt);
                         output.Flush();
                         var answer = Console.In.ReadLine();
                         return ValueTask.FromResult(answer is not null && answer.Trim().StartsWith('y'));
@@ -2810,11 +2721,15 @@ public static class CliApplication
 
                 if (result.Approved)
                 {
-                    output.WriteLine($"paired with {result.Grant!.Label} ({result.Grant.Identity.Fingerprint}).");
+                    output.WriteLine(Strings.FormatCliApplication_PairedWith(result.Grant!.Label, result.Grant.Identity.Fingerprint));
                     return 0;
                 }
 
-                output.WriteLine($"pairing did not complete: {result.Refusal?.Text ?? "the peer went away"}.");
+                // The refusal is the declining side's own sentence, quoted
+                // as it came rather than punctuated again.
+                output.WriteLine(result.Refusal is { } refusal
+                    ? Strings.FormatCliApplication_PairingDidNotComplete(refusal.Text)
+                    : Strings.CliApplication_PairingPeerWentAway);
                 return 1;
             }));
         }
@@ -2929,13 +2844,12 @@ public static class CliApplication
 
                 if (accepted.RepositoryIds.Count == 0)
                 {
-                    output.WriteLine("the peer accepted the claim but named no replica.");
+                    output.WriteLine(Strings.CliApplication_ClaimNamedNoReplica);
                     return 1;
                 }
 
-                output.WriteLine(
-                    $"claimed {accepted.RepositoryIds.Count} replica(s) at {host}:{port} as peer "
-                    + $"{keypair.Identity.Fingerprint}:");
+                output.WriteLine(Strings.FormatCliApplication_ClaimedReplicas(
+                    OperationGateway.Count(accepted.RepositoryIds.Count), host, OperationGateway.Count(port), keypair.Identity.Fingerprint));
                 foreach (var id in accepted.RepositoryIds)
                 {
                     output.WriteLine($"  {Convert.ToHexStringLower(id.Span)}");
@@ -3007,7 +2921,7 @@ public static class CliApplication
             await using (client.ConfigureAwait(false))
             {
                 await new SessionCache(state).PresentAsync(client, cancellationToken).ConfigureAwait(false);
-                error.WriteLine($"mode: service — the service holding the writer role for '{state}' answered this.");
+                error.WriteLine(Strings.FormatCliApplication_ModeServiceAnswered(state));
                 return await work(client).ConfigureAwait(false);
             }
         }
@@ -3384,7 +3298,7 @@ public static class CliApplication
 
                 if (listing.Archives.Count == 0)
                 {
-                    output.WriteLine($"destination '{destination}' holds no archives.");
+                    output.WriteLine(Strings.FormatCliApplication_DestinationHoldsNoArchives(destination));
                 }
 
                 foreach (var archive in listing.Archives)
@@ -3392,10 +3306,10 @@ public static class CliApplication
                     var created = DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(archive.CreatedAt, long.MaxValue))
                         .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     var owner = archive.OwnedBySet is { } set
-                        ? $"set '{set}'"
-                        : archive.SameInstallation ? "this installation, unconfigured" : "nobody yet";
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"{archive.RepositoryId}  {created}  {archive.SnapshotObjects,3} snapshot(s)  {archive.CreatedBy}  {owner}"));
+                        ? Strings.FormatCliApplication_ArchiveOwnedBySet(set)
+                        : archive.SameInstallation ? Strings.CliApplication_ArchiveThisInstallation : Strings.CliApplication_ArchiveNobodyYet;
+                    output.WriteLine(Strings.FormatCliApplication_ArchiveRow(
+                        archive.RepositoryId, created, OperationGateway.Count(archive.SnapshotObjects).PadLeft(3), archive.CreatedBy, owner));
                 }
 
                 foreach (var warning in listing.Warnings)
@@ -3525,14 +3439,15 @@ public static class CliApplication
                     var preview = await AskAsync<AdoptionPreviewResult>(
                         client, new PreviewAdoptionCommand(destination, archive.RepositoryId, envelope), cancellationToken)
                         .ConfigureAwait(false);
-                    output.WriteLine(
-                        $"archive {preview.RepositoryId} at '{destination}' records "
-                        + (preview.SetName is { } recordedName ? $"set '{recordedName}' ({preview.SetId})" : "no set name"));
+                    output.WriteLine(preview.SetName is { } recordedName
+                        ? Strings.FormatCliApplication_AdoptionRecordsSet(preview.RepositoryId, destination, recordedName, preview.SetId)
+                        : Strings.FormatCliApplication_AdoptionRecordsNoSet(preview.RepositoryId, destination));
                     foreach (var recorded in preview.Roots)
                     {
-                        output.WriteLine(
-                            $"  root      {recorded.RecordedPath}{(recorded.Label is { } label ? $"  [{label}]" : string.Empty)}"
-                            + (recorded.Resolves ? "  (on this machine)" : "  (NOT on this machine)"));
+                        var shownLabel = recorded.Label is { } label ? $"  [{label}]" : string.Empty;
+                        output.WriteLine(recorded.Resolves
+                            ? Strings.FormatCliApplication_AdoptionRootHere(recorded.RecordedPath, shownLabel)
+                            : Strings.FormatCliApplication_AdoptionRootNotHere(recorded.RecordedPath, shownLabel));
                     }
 
                     output.WriteLine($"  schedule  {preview.Schedule ?? "(manual)"}");
@@ -3546,7 +3461,7 @@ public static class CliApplication
                         output.WriteLine($"  exclude   {rule}");
                     }
 
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  history   {preview.SnapshotCount} snapshot(s)"));
+                    output.WriteLine(Strings.FormatCliApplication_AdoptionHistory(OperationGateway.Count(preview.SnapshotCount)));
                     foreach (var line in preview.Lines)
                     {
                         output.WriteLine($"  {line}");
@@ -3554,9 +3469,7 @@ public static class CliApplication
 
                     if (!parse.GetValue(confirmOption))
                     {
-                        output.WriteLine(
-                            "Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and "
-                            + "--schedule change what is adopted).");
+                        output.WriteLine(Strings.CliApplication_NothingAdopted);
                         return 2;
                     }
 
@@ -3571,17 +3484,18 @@ public static class CliApplication
                             Confirmation: preview.Confirmation),
                         cancellationToken).ConfigureAwait(false);
 
-                    output.WriteLine(
-                        $"set '{adopted.SetName}' ({adopted.SetId}) {(adopted.AlreadyAdopted ? "was already configured against" : "adopted")} "
-                        + $"archive {adopted.RepositoryId} at '{destination}'");
+                    output.WriteLine(adopted.AlreadyAdopted
+                        ? Strings.FormatCliApplication_AdoptionAlreadyConfigured(adopted.SetName, adopted.SetId, adopted.RepositoryId, destination)
+                        : Strings.FormatCliApplication_Adopted(adopted.SetName, adopted.SetId, adopted.RepositoryId, destination));
                     foreach (var root in adopted.Roots)
                     {
                         output.WriteLine($"  root      {root.Path}{(root.Label is { } label ? $"  [{label}]" : string.Empty)}");
                     }
 
                     output.WriteLine($"  schedule  {adopted.Schedule ?? "(manual)"}");
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"  history   {adopted.SnapshotCount} snapshot(s); writer identity resumed: {(adopted.WriterIdentityResumed ? "yes" : "no")}"));
+                    output.WriteLine(adopted.WriterIdentityResumed
+                        ? Strings.FormatCliApplication_AdoptedHistoryResumed(OperationGateway.Count(adopted.SnapshotCount))
+                        : Strings.FormatCliApplication_AdoptedHistoryNotResumed(OperationGateway.Count(adopted.SnapshotCount)));
                     foreach (var line in adopted.Lines)
                     {
                         output.WriteLine($"  {line}");
@@ -3688,7 +3602,7 @@ public static class CliApplication
                     // Said once, because it changes what the records mean: a
                     // paired console reads redacted, so a path is a hash here
                     // and the whole path on the machine that holds the files.
-                    error.WriteLine("mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).");
+                    error.WriteLine(Strings.CliApplication_ModeRemoteRedacted);
                 }
 
                 var first = await ReadAsync(cursor, tail).ConfigureAwait(false);
@@ -3753,10 +3667,7 @@ public static class CliApplication
                 {
                     // Said before anything is built, where the person who typed
                     // the flag is looking (architecture 10 §4).
-                    error.WriteLine(
-                        "This bundle will include plaintext paths: the folders you back up, where your destinations "
-                        + "are, the names of files in the log, and the text of errors. Path names can say more about "
-                        + "a person than the files' contents do; send it only to someone you would show those names to.");
+                    error.WriteLine(Strings.CliApplication_DiagnosticsIncludesPaths);
                 }
 
                 var request = new ExportDiagnosticsCommand(includePaths);
@@ -3809,13 +3720,16 @@ public static class CliApplication
                     await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
                 }
 
-                var leftOut = bundle.LogRecordsLeftOut > 0
-                    ? string.Create(CultureInfo.InvariantCulture, $", {bundle.LogRecordsLeftOut} older one(s) left out")
-                    : string.Empty;
-                output.WriteLine(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"wrote {file} ({bytes.Length} bytes): {bundle.LogRecords} log record(s){leftOut}; "
-                    + $"paths {(bundle.IncludesPaths ? "included" : "left out")}."));
+                var length = OperationGateway.Count(bytes.Length);
+                var records = OperationGateway.Count(bundle.LogRecords);
+                var older = OperationGateway.Count(bundle.LogRecordsLeftOut);
+                output.WriteLine((bundle.LogRecordsLeftOut > 0, bundle.IncludesPaths) switch
+                {
+                    (false, false) => Strings.FormatCliApplication_DiagnosticsWrote(file, length, records),
+                    (false, true) => Strings.FormatCliApplication_DiagnosticsWroteWithPaths(file, length, records),
+                    (true, false) => Strings.FormatCliApplication_DiagnosticsWroteLeftOut(file, length, records, older),
+                    (true, true) => Strings.FormatCliApplication_DiagnosticsWroteLeftOutWithPaths(file, length, records, older),
+                });
                 return 0;
             }));
         }
@@ -3845,8 +3759,8 @@ public static class CliApplication
                             .ToString("u", CultureInfo.InvariantCulture);
                         output.WriteLine(
                             window.Open
-                                ? $"background window {window.Text} — open, shuts {changes}"
-                                : $"background window {window.Text} — SHUT, opens {changes}");
+                                ? Strings.FormatCliApplication_StatusWindowOpen(window.Text, changes)
+                                : Strings.FormatCliApplication_StatusWindowShut(window.Text, changes));
                     }
 
                     // Beside the window, and for the same reason: a paced
@@ -3856,20 +3770,19 @@ public static class CliApplication
                     {
                         if (limits.ReadLimit is { } reads)
                         {
-                            output.WriteLine($"background reads limited to {reads.Text}");
+                            output.WriteLine(Strings.FormatCliApplication_StatusReadsLimited(reads.Text));
                         }
 
                         foreach (var transfer in limits.TransferLimits)
                         {
-                            output.WriteLine(
-                                $"background transfers to '{transfer.DestinationName}' limited to {transfer.Text}");
+                            output.WriteLine(Strings.FormatCliApplication_StatusTransfersLimited(transfer.DestinationName, transfer.Text));
                         }
 
                         // A share of the whole machine, said so (ADR-0200):
                         // a per-core reader takes "25%" for a quarter core.
                         if (limits.CpuLimit is { } cpu)
                         {
-                            output.WriteLine($"background work limited to {cpu.Text} of this machine's processors");
+                            output.WriteLine(Strings.FormatCliApplication_StatusWorkLimited(cpu.Text));
                         }
                     }
 
@@ -4017,13 +3930,11 @@ public static class CliApplication
     /// and a client that renders the two alike will one day have somebody
     /// reporting that nothing happened during the hour everything did.
     /// </remarks>
-    private static void WriteLogPage(LogRecordsResult page, TextWriter output, TextWriter error)
+    internal static void WriteLogPage(LogRecordsResult page, TextWriter output, TextWriter error)
     {
         if (page.Dropped)
         {
-            error.WriteLine(
-                "warning: records were dropped before this page — the service logged faster than this reader "
-                + "was reading. Raise ring_capacity in config.json, or read more often.");
+            error.WriteLine(Strings.CliApplication_LogRecordsDropped);
         }
 
         foreach (var record in page.Records)
@@ -4046,11 +3957,12 @@ public static class CliApplication
     /// `verified` is allowed to take (10 §1.2) — or nothing when no pass has
     /// ever proven bytes at a destination.
     /// </summary>
-    private static string DescribeVerification(FallbackPlan.Domain.Status.VerificationDetail? verification) =>
+    internal static string DescribeVerification(FallbackPlan.Domain.Status.VerificationDetail? verification) =>
         verification is { } detail
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"  verified: {detail.Coverage:P0} of objects at {DateTimeOffset.FromUnixTimeMilliseconds((long)detail.VerifiedAtUnixMilliseconds):yyyy-MM-dd HH:mm}")
+            ? Strings.FormatCliApplication_StatusVerified(
+                detail.Coverage.ToString("P0", CultureInfo.InvariantCulture),
+                DateTimeOffset.FromUnixTimeMilliseconds((long)detail.VerifiedAtUnixMilliseconds)
+                    .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
             : string.Empty;
 
     /// <summary>
@@ -4096,13 +4008,13 @@ public static class CliApplication
         {
             // A pre-1.116 service sends no mark, and its limit opens in English.
             qualifiers.Add((row.DrillContentSealed ?? limit.StartsWith(DrillLimits.SealedContentPrefix, StringComparison.Ordinal))
-                ? "as far as the sealed content"
-                : "with a limit");
+                ? Strings.CliApplication_DrillAsFarAsSealed
+                : Strings.CliApplication_DrillWithLimit);
         }
 
         if (row.DrillReadBytes is { } read)
         {
-            qualifiers.Add(string.Create(CultureInfo.InvariantCulture, $"read {read} bytes"));
+            qualifiers.Add(Strings.FormatCliApplication_DrillRead(OperationGateway.Count(read)));
         }
 
         return qualifiers.Count == 0 ? token : $"{token} ({string.Join(", ", qualifiers)})";
@@ -4162,23 +4074,33 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(row);
         if (row.FilesTotal is not { } total)
         {
-            return "nothing backed up yet";
+            return Strings.CliApplication_FilesNothingBackedUp;
         }
 
         if (row.FilesHeld is not { } held)
         {
-            return "not counted yet";
+            return Strings.CliApplication_FilesNotCounted;
         }
 
-        var files = total == 1 ? "file" : "files";
+        var of = total.ToString("N0", CultureInfo.InvariantCulture);
+        var one = total == 1;
         if (held < total)
         {
-            return string.Create(CultureInfo.InvariantCulture, $"{total - held:N0} of {total:N0} {files} not backed up");
+            var missing = (total - held).ToString("N0", CultureInfo.InvariantCulture);
+            return one
+                ? Strings.FormatCliApplication_FileNotBackedUp(missing, of)
+                : Strings.FormatCliApplication_FilesNotBackedUp(missing, of);
         }
 
-        return row.HoldsNewest
-            ? string.Create(CultureInfo.InvariantCulture, $"all {total:N0} {files} backed up")
-            : string.Create(CultureInfo.InvariantCulture, $"{held:N0} of {total:N0} {files} held, not yet the backup whole");
+        if (row.HoldsNewest)
+        {
+            return one ? Strings.FormatCliApplication_FileAllBackedUp(of) : Strings.FormatCliApplication_FilesAllBackedUp(of);
+        }
+
+        var whole = held.ToString("N0", CultureInfo.InvariantCulture);
+        return one
+            ? Strings.FormatCliApplication_FileHeldNotWhole(whole, of)
+            : Strings.FormatCliApplication_FilesHeldNotWhole(whole, of);
     }
 
     /// <summary>
@@ -4189,7 +4111,7 @@ public static class CliApplication
     internal static string? DescribeDrillLimit(DestinationStatusDescriptor row)
     {
         ThrowHelper.ThrowIfNull(row);
-        return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? $"drill limit: {limit}" : null;
+        return row is { DrilledAt: not null, DrillFailure: null, DrillLimit: { } limit } ? Strings.FormatCliApplication_DrillLimit(limit) : null;
     }
 
     /// <summary>
@@ -4204,11 +4126,8 @@ public static class CliApplication
     internal static string? DescribeDrillFailure(DestinationStatusDescriptor row)
     {
         ThrowHelper.ThrowIfNull(row);
-        return row is { DrilledAt: not null, DrillFailure: { } failure } ? $"drill failed: {failure}" : null;
+        return row is { DrilledAt: not null, DrillFailure: { } failure } ? Strings.FormatCliApplication_DrillFailed(failure) : null;
     }
-
-    private static string DaysAway(int days) =>
-        days == 1 ? "1 day" : string.Create(CultureInfo.InvariantCulture, $"{days} days");
 
     // The specification's own vocabulary (06 §6), not a friendlier
     // paraphrase: "best-effort live capture" and "application-consistent"
@@ -4216,7 +4135,15 @@ public static class CliApplication
     // person ends up trusting a database restore they should not.
     // An unassigned value is printed rather than guessed at — a future
     // writer may use one this build has never heard of.
-    private static string ConsistencyName(byte method) => method switch
+    /// <summary>The role a peer records this console as, named with what it means, as the agent names it.</summary>
+    private static string DescribeRole(PeerRole role) => role switch
+    {
+        PeerRole.StoresHere => Strings.CliApplication_RoleStoresHere,
+        PeerRole.StoresForUs => Strings.CliApplication_RoleStoresForUs,
+        _ => "both",
+    };
+
+    internal static string ConsistencyName(byte method) => method switch
     {
         1 => "live",
         2 => "vss",
@@ -4224,19 +4151,6 @@ public static class CliApplication
         4 => "application-quiesced",
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
     };
-
-    /// <summary>
-    /// The flags a manifest's metadata key 11 keeps, a file's or a folder's,
-    /// on a line of their own (ADR-0180 Amendment 3). One that names them in
-    /// a diagnostic shows them there.
-    /// </summary>
-    private static void WriteFileFlags(TextWriter output, FileFlagBits flags)
-    {
-        if (flags != FileFlagBits.None)
-        {
-            output.WriteLine($"file flags     {string.Join(", ", MetadataRules.FileFlagNamesOf(flags))}");
-        }
-    }
 
     /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)
@@ -4312,13 +4226,19 @@ public static class CliApplication
             return null;
         }
 
-        var since = asked.Since is { } began
-            ? string.Create(CultureInfo.InvariantCulture, $", counted since {DateTimeOffset.FromUnixTimeMilliseconds((long)began):yyyy-MM-dd}")
-            : string.Empty;
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"requests ({asked.Days} days{since}): {asked.Puts} put, {asked.Gets} get, {asked.Heads} head, {asked.Lists} list, "
-            + $"{asked.Deletes} delete; {asked.BytesSent} bytes sent, {asked.BytesReceived} bytes received");
+        var days = OperationGateway.Count(asked.Days);
+        var puts = OperationGateway.Count(asked.Puts);
+        var gets = OperationGateway.Count(asked.Gets);
+        var heads = OperationGateway.Count(asked.Heads);
+        var lists = OperationGateway.Count(asked.Lists);
+        var deletes = OperationGateway.Count(asked.Deletes);
+        var sent = OperationGateway.Count(asked.BytesSent);
+        var received = OperationGateway.Count(asked.BytesReceived);
+        return asked.Since is { } began
+            ? Strings.FormatCliApplication_StatusRequestsSince(
+                days, DateTimeOffset.FromUnixTimeMilliseconds((long)began).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                puts, gets, heads, lists, deletes, sent, received)
+            : Strings.FormatCliApplication_StatusRequests(days, puts, gets, heads, lists, deletes, sent, received);
     }
 
     /// <summary>
@@ -4417,13 +4337,10 @@ public static class CliApplication
             return null;
         }
 
-        var held = row.ArchivedMetadataSince is { } since
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"since {DateTimeOffset.FromUnixTimeMilliseconds((long)since):yyyy-MM-dd} the store has held {key}")
-            : $"the store holds {key}";
-        return $"nothing restores from here: {held} only in an archival tier; rehydrate it there, and keep "
-            + "everything but blobs/data/ out of the store's lifecycle rule";
+        return row.ArchivedMetadataSince is { } since
+            ? Strings.FormatCliApplication_StatusArchivedSince(
+                DateTimeOffset.FromUnixTimeMilliseconds((long)since).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key)
+            : Strings.FormatCliApplication_StatusArchived(key);
     }
 
     /// <summary>
@@ -4447,33 +4364,41 @@ public static class CliApplication
         }
 
         var through = proof.ProvenSnapshotId is { } proven
-            ? $"proven through {BackupName(proven, proof.ProvenCapturedAt)}"
+            ? Strings.FormatCliApplication_ProofProvenThrough(BackupName(proven, proof.ProvenCapturedAt))
             : null;
         if (proof.ProvingSnapshotId is not { } proving)
         {
             return through;
         }
 
+        var standing = through ?? Strings.CliApplication_ProofNoneProvenHere;
+        var name = BackupName(proving, proof.ProvingCapturedAt);
+
         // A failed proof is said as a failure, never as a proof under way
         // (contract 1.92): which backup, at which blob, and what still stands.
         if (proof.FailedBlob is { } failed)
         {
-            var counted = proof is { BlobsProven: { } provenSoFar, BlobsLeft: { } remaining }
-                ? string.Create(CultureInfo.InvariantCulture, $": {provenSoFar} of {provenSoFar + remaining} blobs proven")
-                : string.Empty;
-            return $"{BackupName(proving, proof.ProvingCapturedAt)} failed its proof at {failed}{counted}; "
-                + (through ?? "no backup proven here yet");
+            return proof is { BlobsProven: { } provenSoFar, BlobsLeft: { } remaining }
+                ? Strings.FormatCliApplication_ProofFailedCounted(
+                    name, failed, OperationGateway.Count(provenSoFar), OperationGateway.Count(provenSoFar + remaining), standing)
+                : Strings.FormatCliApplication_ProofFailed(name, failed, standing);
+        }
+
+        if (proof is not { BlobsProven: { } done, BlobsLeft: { } left })
+        {
+            return Strings.FormatCliApplication_ProvingUnderWay(name, standing);
         }
 
         // At least so many more passes at the destination's share (contract
         // 1.95); nothing where none is left to count.
-        var passes = proof.PassesLeft is { } count and > 0
-            ? string.Create(CultureInfo.InvariantCulture, $", at least {count} more {(count == 1 ? "pass" : "passes")}")
-            : string.Empty;
-        var progress = proof is { BlobsProven: { } done, BlobsLeft: { } left }
-            ? string.Create(CultureInfo.InvariantCulture, $"{done} of {done + left} blobs{passes}")
-            : "under way";
-        return $"proving {BackupName(proving, proof.ProvingCapturedAt)}: {progress}; {through ?? "no backup proven here yet"}";
+        var proved = OperationGateway.Count(done);
+        var needed = OperationGateway.Count(done + left);
+        return proof.PassesLeft switch
+        {
+            1 => Strings.FormatCliApplication_ProvingCountedOnePass(name, proved, needed, standing),
+            { } count and > 0 => Strings.FormatCliApplication_ProvingCountedPasses(name, proved, needed, OperationGateway.Count(count), standing),
+            _ => Strings.FormatCliApplication_ProvingCounted(name, proved, needed, standing),
+        };
 
     }
 
@@ -4484,10 +4409,9 @@ public static class CliApplication
     /// <param name="id">The backup's identity, hex.</param>
     /// <param name="capturedAt">When it was taken, Unix milliseconds, where known.</param>
     internal static string BackupName(string id, ulong? capturedAt) => capturedAt is { } at
-        ? string.Create(
-            CultureInfo.InvariantCulture,
-            $"the backup of {DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(at, long.MaxValue)):yyyy-MM-dd HH:mm}")
-        : $"backup {id}";
+        ? Strings.FormatCliApplication_BackupDated(
+            DateTimeOffset.FromUnixTimeMilliseconds((long)Math.Min(at, long.MaxValue)).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))
+        : Strings.FormatCliApplication_BackupUndated(id);
 
     /// <summary>
     /// When the set was last walked in full (contract 1.82, FR-SNP-012), to
@@ -4586,7 +4510,7 @@ public static class CliApplication
     /// beneath the set's own, in the service's words and order.
     /// </summary>
     internal static IReadOnlyList<string> ReadLiveLines(BackupSetStatusDescriptor set) =>
-        [.. (set.ReadLiveBecause ?? []).Select(reason => $"read live: {reason}")];
+        [.. (set.ReadLiveBecause ?? []).Select(Strings.FormatCliApplication_StatusReadLive)];
 
     private static string SweepToken(DeepSweepDescriptor? sweep) => sweep switch
     {

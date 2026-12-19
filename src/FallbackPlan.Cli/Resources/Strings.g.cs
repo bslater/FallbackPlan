@@ -1956,4 +1956,1796 @@ internal static class Strings
     /// status PARTIAL — see the error manifest
     /// </summary>
     internal static string DirectGateway_ReportPartial => Get(nameof(DirectGateway_ReportPartial));
+
+    /// <summary>
+    /// set '{0}' vs snapshot {1} captured {2}
+    /// </summary>
+    private static string ServiceGateway_ChangesSince => Get(nameof(ServiceGateway_ChangesSince));
+
+    /// <summary>
+    /// set '{0}' vs snapshot {1} captured {2}
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesSince(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesSince, arg0, arg1, arg2);
+
+    /// <summary>
+    /// set '{0}' has never backed up — everything below is new
+    /// </summary>
+    private static string ServiceGateway_ChangesNeverBackedUp => Get(nameof(ServiceGateway_ChangesNeverBackedUp));
+
+    /// <summary>
+    /// set '{0}' has never backed up — everything below is new
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNeverBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNeverBackedUp, arg0);
+
+    /// <summary>
+    /// {0} unchanged
+    /// </summary>
+    private static string ServiceGateway_ChangesUnchanged => Get(nameof(ServiceGateway_ChangesUnchanged));
+
+    /// <summary>
+    /// {0} unchanged
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUnchanged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUnchanged, arg0);
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    private static string ServiceGateway_ChangesNew => Get(nameof(ServiceGateway_ChangesNew));
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNew(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNew, arg0);
+
+    /// <summary>
+    /// {0} updated
+    /// </summary>
+    private static string ServiceGateway_ChangesUpdated => Get(nameof(ServiceGateway_ChangesUpdated));
+
+    /// <summary>
+    /// {0} updated
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUpdated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUpdated, arg0);
+
+    /// <summary>
+    /// {0} metadata-only
+    /// </summary>
+    private static string ServiceGateway_ChangesMetadataOnly => Get(nameof(ServiceGateway_ChangesMetadataOnly));
+
+    /// <summary>
+    /// {0} metadata-only
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMetadataOnly(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMetadataOnly, arg0);
+
+    /// <summary>
+    /// {0} moved
+    /// </summary>
+    private static string ServiceGateway_ChangesMoved => Get(nameof(ServiceGateway_ChangesMoved));
+
+    /// <summary>
+    /// {0} moved
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMoved, arg0);
+
+    /// <summary>
+    /// {0} deleted
+    /// </summary>
+    private static string ServiceGateway_ChangesDeleted => Get(nameof(ServiceGateway_ChangesDeleted));
+
+    /// <summary>
+    /// {0} deleted
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesDeleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesDeleted, arg0);
+
+    /// <summary>
+    /// {0} deleted — named only with --passphrase-env
+    /// </summary>
+    private static string ServiceGateway_ChangesDeletedWithheld => Get(nameof(ServiceGateway_ChangesDeletedWithheld));
+
+    /// <summary>
+    /// {0} deleted — named only with --passphrase-env
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesDeletedWithheld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesDeletedWithheld, arg0);
+
+    /// <summary>
+    /// {0} no longer included by the rules
+    /// </summary>
+    private static string ServiceGateway_ChangesNoLongerIncluded => Get(nameof(ServiceGateway_ChangesNoLongerIncluded));
+
+    /// <summary>
+    /// {0} no longer included by the rules
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNoLongerIncluded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNoLongerIncluded, arg0);
+
+    /// <summary>
+    /// {0} no longer included by the rules — named only with --passphrase-env
+    /// </summary>
+    private static string ServiceGateway_ChangesNoLongerIncludedWithheld => Get(nameof(ServiceGateway_ChangesNoLongerIncludedWithheld));
+
+    /// <summary>
+    /// {0} no longer included by the rules — named only with --passphrase-env
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNoLongerIncludedWithheld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNoLongerIncludedWithheld, arg0);
+
+    /// <summary>
+    /// {0} unreadable
+    /// </summary>
+    private static string ServiceGateway_ChangesUnreadable => Get(nameof(ServiceGateway_ChangesUnreadable));
+
+    /// <summary>
+    /// {0} unreadable
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUnreadable, arg0);
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    private static string ServiceGateway_ChangesMore => Get(nameof(ServiceGateway_ChangesMore));
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMore, arg0);
+
+    /// <summary>
+    /// No restore receipt is kept under '{0}'.
+    /// </summary>
+    private static string RestoreReceiptReport_NoneKeptUnder => Get(nameof(RestoreReceiptReport_NoneKeptUnder));
+
+    /// <summary>
+    /// No restore receipt is kept under '{0}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NoneKeptUnder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NoneKeptUnder, arg0);
+
+    /// <summary>
+    /// 1 restore receipt kept under '{0}'.
+    /// </summary>
+    private static string RestoreReceiptReport_OneKeptUnder => Get(nameof(RestoreReceiptReport_OneKeptUnder));
+
+    /// <summary>
+    /// 1 restore receipt kept under '{0}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_OneKeptUnder(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_OneKeptUnder, arg0);
+
+    /// <summary>
+    /// {0} restore receipts kept under '{1}'.
+    /// </summary>
+    private static string RestoreReceiptReport_KeptUnder => Get(nameof(RestoreReceiptReport_KeptUnder));
+
+    /// <summary>
+    /// {0} restore receipts kept under '{1}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_KeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_KeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept under '{2}'.
+    /// </summary>
+    private static string RestoreReceiptReport_NewestKeptUnder => Get(nameof(RestoreReceiptReport_NewestKeptUnder));
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept under '{2}'.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NewestKeptUnder(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NewestKeptUnder, arg0, arg1, arg2);
+
+    /// <summary>
+    /// No restore receipt is kept by the service.
+    /// </summary>
+    internal static string RestoreReceiptReport_NoneKeptByService => Get(nameof(RestoreReceiptReport_NoneKeptByService));
+
+    /// <summary>
+    /// 1 restore receipt kept by the service.
+    /// </summary>
+    internal static string RestoreReceiptReport_OneKeptByService => Get(nameof(RestoreReceiptReport_OneKeptByService));
+
+    /// <summary>
+    /// {0} restore receipts kept by the service.
+    /// </summary>
+    private static string RestoreReceiptReport_KeptByService => Get(nameof(RestoreReceiptReport_KeptByService));
+
+    /// <summary>
+    /// {0} restore receipts kept by the service.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_KeptByService(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_KeptByService, arg0);
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept by the service.
+    /// </summary>
+    private static string RestoreReceiptReport_NewestKeptByService => Get(nameof(RestoreReceiptReport_NewestKeptByService));
+
+    /// <summary>
+    /// The newest {0} of {1} restore receipts kept by the service.
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_NewestKeptByService(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_NewestKeptByService, arg0, arg1);
+
+    /// <summary>
+    /// let go the receipt of run {0} kept under '{1}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoKeptUnder => Get(nameof(RestoreReceiptReport_LetGoKeptUnder));
+
+    /// <summary>
+    /// let go the receipt of run {0} kept under '{1}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoKeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoKeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// let go the receipt of run {0} the service kept
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoServiceKept => Get(nameof(RestoreReceiptReport_LetGoServiceKept));
+
+    /// <summary>
+    /// let go the receipt of run {0} the service kept
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoServiceKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoServiceKept, arg0);
+
+    /// <summary>
+    /// let go 1 restore receipt kept under '{0}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountKeptUnderOne => Get(nameof(RestoreReceiptReport_LetGoCountKeptUnderOne));
+
+    /// <summary>
+    /// let go 1 restore receipt kept under '{0}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountKeptUnderOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountKeptUnderOne, arg0);
+
+    /// <summary>
+    /// let go {0} restore receipts kept under '{1}'
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountKeptUnder => Get(nameof(RestoreReceiptReport_LetGoCountKeptUnder));
+
+    /// <summary>
+    /// let go {0} restore receipts kept under '{1}'
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountKeptUnder(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountKeptUnder, arg0, arg1);
+
+    /// <summary>
+    /// let go 1 restore receipt the service kept
+    /// </summary>
+    internal static string RestoreReceiptReport_LetGoCountServiceKeptOne => Get(nameof(RestoreReceiptReport_LetGoCountServiceKeptOne));
+
+    /// <summary>
+    /// let go {0} restore receipts the service kept
+    /// </summary>
+    private static string RestoreReceiptReport_LetGoCountServiceKept => Get(nameof(RestoreReceiptReport_LetGoCountServiceKept));
+
+    /// <summary>
+    /// let go {0} restore receipts the service kept
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_LetGoCountServiceKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_LetGoCountServiceKept, arg0);
+
+    /// <summary>
+    /// the receipt of run {0} does not say when its run ended, so it stays
+    /// </summary>
+    private static string RestoreReceiptReport_Undated => Get(nameof(RestoreReceiptReport_Undated));
+
+    /// <summary>
+    /// the receipt of run {0} does not say when its run ended, so it stays
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Undated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Undated, arg0);
+
+    /// <summary>
+    /// 1 restore receipt whose run ended within {0} stays
+    /// </summary>
+    private static string RestoreReceiptReport_StayOne => Get(nameof(RestoreReceiptReport_StayOne));
+
+    /// <summary>
+    /// 1 restore receipt whose run ended within {0} stays
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_StayOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_StayOne, arg0);
+
+    /// <summary>
+    /// {0} restore receipts whose run ended within {1} stay
+    /// </summary>
+    private static string RestoreReceiptReport_Stay => Get(nameof(RestoreReceiptReport_Stay));
+
+    /// <summary>
+    /// {0} restore receipts whose run ended within {1} stay
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Stay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Stay, arg0, arg1);
+
+    /// <summary>
+    /// every file it was asked for was restored
+    /// </summary>
+    internal static string RestoreReceiptReport_EveryFileRestored => Get(nameof(RestoreReceiptReport_EveryFileRestored));
+
+    /// <summary>
+    /// …and {0} more
+    /// </summary>
+    private static string RestoreReceiptReport_More => Get(nameof(RestoreReceiptReport_More));
+
+    /// <summary>
+    /// …and {0} more
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_More(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_More, arg0);
+
+    /// <summary>
+    /// {0} unreadable: {1}
+    /// </summary>
+    private static string RestoreReceiptReport_Unreadable => Get(nameof(RestoreReceiptReport_Unreadable));
+
+    /// <summary>
+    /// {0} unreadable: {1}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_Unreadable(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_Unreadable, arg0, arg1);
+
+    /// <summary>
+    /// written to {0}
+    /// </summary>
+    private static string RestoreReceiptReport_WrittenTo => Get(nameof(RestoreReceiptReport_WrittenTo));
+
+    /// <summary>
+    /// written to {0}
+    /// </summary>
+    internal static string FormatRestoreReceiptReport_WrittenTo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_WrittenTo, arg0);
+
+    /// <summary>
+    /// {0} not let go: {1}
+    /// </summary>
+    private static string ServiceGateway_RunNotLetGo => Get(nameof(ServiceGateway_RunNotLetGo));
+
+    /// <summary>
+    /// {0} not let go: {1}
+    /// </summary>
+    internal static string FormatServiceGateway_RunNotLetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunNotLetGo, arg0, arg1);
+
+    /// <summary>
+    /// let go 1 restore run the service left unfinished
+    /// </summary>
+    internal static string ServiceGateway_RunsLetGoOne => Get(nameof(ServiceGateway_RunsLetGoOne));
+
+    /// <summary>
+    /// let go {0} restore runs the service left unfinished
+    /// </summary>
+    private static string ServiceGateway_RunsLetGo => Get(nameof(ServiceGateway_RunsLetGo));
+
+    /// <summary>
+    /// let go {0} restore runs the service left unfinished
+    /// </summary>
+    internal static string FormatServiceGateway_RunsLetGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsLetGo, arg0);
+
+    /// <summary>
+    /// 1 restore run begun within {0} stays
+    /// </summary>
+    private static string ServiceGateway_RunsStayOne => Get(nameof(ServiceGateway_RunsStayOne));
+
+    /// <summary>
+    /// 1 restore run begun within {0} stays
+    /// </summary>
+    internal static string FormatServiceGateway_RunsStayOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsStayOne, arg0);
+
+    /// <summary>
+    /// {0} restore runs begun within {1} stay
+    /// </summary>
+    private static string ServiceGateway_RunsStay => Get(nameof(ServiceGateway_RunsStay));
+
+    /// <summary>
+    /// {0} restore runs begun within {1} stay
+    /// </summary>
+    internal static string FormatServiceGateway_RunsStay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RunsStay, arg0, arg1);
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' answered this.
+    /// </summary>
+    private static string CliApplication_ModeServiceAnswered => Get(nameof(CliApplication_ModeServiceAnswered));
+
+    /// <summary>
+    /// mode: service — the service holding the writer role for '{0}' answered this.
+    /// </summary>
+    internal static string FormatCliApplication_ModeServiceAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ModeServiceAnswered, arg0);
+
+    /// <summary>
+    /// mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.
+    /// </summary>
+    private static string CliApplication_ModeDirectNoEquivalent => Get(nameof(CliApplication_ModeDirectNoEquivalent));
+
+    /// <summary>
+    /// mode: direct — '{0}' has no service equivalent, so this command holds the writer role for '{1}' itself.
+    /// </summary>
+    internal static string FormatCliApplication_ModeDirectNoEquivalent(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ModeDirectNoEquivalent, arg0, arg1);
+
+    /// <summary>
+    /// mode: direct — verifying one file version has no service equivalent.
+    /// </summary>
+    internal static string CliApplication_ModeDirectVerifyFile => Get(nameof(CliApplication_ModeDirectVerifyFile));
+
+    /// <summary>
+    /// mode: service (remote) — records are redacted for a paired caller (ADR-0043 §4).
+    /// </summary>
+    internal static string CliApplication_ModeRemoteRedacted => Get(nameof(CliApplication_ModeRemoteRedacted));
+
+    /// <summary>
+    /// no snapshots known to the service.
+    /// </summary>
+    internal static string CliApplication_NoSnapshotsService => Get(nameof(CliApplication_NoSnapshotsService));
+
+    /// <summary>
+    /// no snapshots known to the catalogue — run `rebuild-index` to learn them from the store.
+    /// </summary>
+    internal static string CliApplication_NoSnapshotsCatalogue => Get(nameof(CliApplication_NoSnapshotsCatalogue));
+
+    /// <summary>
+    /// no jobs recorded yet.
+    /// </summary>
+    internal static string CliApplication_NoJobs => Get(nameof(CliApplication_NoJobs));
+
+    /// <summary>
+    /// signed in as {0} ({1})
+    /// </summary>
+    private static string CliApplication_SignedIn => Get(nameof(CliApplication_SignedIn));
+
+    /// <summary>
+    /// signed in as {0} ({1})
+    /// </summary>
+    internal static string FormatCliApplication_SignedIn(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignedIn, arg0, arg1);
+
+    /// <summary>
+    /// note: the service could not be reached, so nothing was revoked there. The session is forgotten here, and no session survives a service restart.
+    /// </summary>
+    internal static string CliApplication_LogoutUnreached => Get(nameof(CliApplication_LogoutUnreached));
+
+    /// <summary>
+    /// signed out
+    /// </summary>
+    internal static string CliApplication_SignedOut => Get(nameof(CliApplication_SignedOut));
+
+    /// <summary>
+    /// signed out {0}
+    /// </summary>
+    private static string CliApplication_SignedOutWho => Get(nameof(CliApplication_SignedOutWho));
+
+    /// <summary>
+    /// signed out {0}
+    /// </summary>
+    internal static string FormatCliApplication_SignedOutWho(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SignedOutWho, arg0);
+
+    /// <summary>
+    /// restart commanded — the service is recycling in place. This session ended with it; `fallbackplan login` again once the service is back.
+    /// </summary>
+    internal static string CliApplication_RestartCommanded => Get(nameof(CliApplication_RestartCommanded));
+
+    /// <summary>
+    /// this console is peer {0}
+    /// </summary>
+    private static string CliApplication_ThisConsoleIsPeer => Get(nameof(CliApplication_ThisConsoleIsPeer));
+
+    /// <summary>
+    /// this console is peer {0}
+    /// </summary>
+    internal static string FormatCliApplication_ThisConsoleIsPeer(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ThisConsoleIsPeer, arg0);
+
+    /// <summary>
+    /// dialling {0}:{1} …
+    /// </summary>
+    private static string CliApplication_Dialling => Get(nameof(CliApplication_Dialling));
+
+    /// <summary>
+    /// dialling {0}:{1} …
+    /// </summary>
+    internal static string FormatCliApplication_Dialling(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_Dialling, arg0, arg1);
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    private static string CliApplication_PairingWith => Get(nameof(CliApplication_PairingWith));
+
+    /// <summary>
+    /// pairing with {0} (peer {1})
+    /// </summary>
+    internal static string FormatCliApplication_PairingWith(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingWith, arg0, arg1);
+
+    /// <summary>
+    /// they will record this console as: {0}
+    /// </summary>
+    private static string CliApplication_TheyWillRecord => Get(nameof(CliApplication_TheyWillRecord));
+
+    /// <summary>
+    /// they will record this console as: {0}
+    /// </summary>
+    internal static string FormatCliApplication_TheyWillRecord(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TheyWillRecord, arg0);
+
+    /// <summary>
+    /// stores-here (this console may store objects there)
+    /// </summary>
+    internal static string CliApplication_RoleStoresHere => Get(nameof(CliApplication_RoleStoresHere));
+
+    /// <summary>
+    /// stores-for-us (this console is a client or a source they store for)
+    /// </summary>
+    internal static string CliApplication_RoleStoresForUs => Get(nameof(CliApplication_RoleStoresForUs));
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    private static string CliApplication_PairingCompareString => Get(nameof(CliApplication_PairingCompareString));
+
+    /// <summary>
+    /// compare this string on both devices: {0}
+    /// </summary>
+    internal static string FormatCliApplication_PairingCompareString(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingCompareString, arg0);
+
+    /// <summary>
+    /// do the strings match, and do you approve? [y/N]
+    /// </summary>
+    internal static string CliApplication_PairingApprovePrompt => Get(nameof(CliApplication_PairingApprovePrompt));
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    private static string CliApplication_PairedWith => Get(nameof(CliApplication_PairedWith));
+
+    /// <summary>
+    /// paired with {0} ({1}).
+    /// </summary>
+    internal static string FormatCliApplication_PairedWith(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairedWith, arg0, arg1);
+
+    /// <summary>
+    /// pairing did not complete: {0}
+    /// </summary>
+    private static string CliApplication_PairingDidNotComplete => Get(nameof(CliApplication_PairingDidNotComplete));
+
+    /// <summary>
+    /// pairing did not complete: {0}
+    /// </summary>
+    internal static string FormatCliApplication_PairingDidNotComplete(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_PairingDidNotComplete, arg0);
+
+    /// <summary>
+    /// pairing did not complete: the peer went away.
+    /// </summary>
+    internal static string CliApplication_PairingPeerWentAway => Get(nameof(CliApplication_PairingPeerWentAway));
+
+    /// <summary>
+    /// the peer accepted the claim but named no replica.
+    /// </summary>
+    internal static string CliApplication_ClaimNamedNoReplica => Get(nameof(CliApplication_ClaimNamedNoReplica));
+
+    /// <summary>
+    /// claimed {0} replica(s) at {1}:{2} as peer {3}:
+    /// </summary>
+    private static string CliApplication_ClaimedReplicas => Get(nameof(CliApplication_ClaimedReplicas));
+
+    /// <summary>
+    /// claimed {0} replica(s) at {1}:{2} as peer {3}:
+    /// </summary>
+    internal static string FormatCliApplication_ClaimedReplicas(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ClaimedReplicas, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// destination '{0}' holds no archives.
+    /// </summary>
+    private static string CliApplication_DestinationHoldsNoArchives => Get(nameof(CliApplication_DestinationHoldsNoArchives));
+
+    /// <summary>
+    /// destination '{0}' holds no archives.
+    /// </summary>
+    internal static string FormatCliApplication_DestinationHoldsNoArchives(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DestinationHoldsNoArchives, arg0);
+
+    /// <summary>
+    /// {0} {1} {2} snapshot(s) {3} {4}
+    /// </summary>
+    private static string CliApplication_ArchiveRow => Get(nameof(CliApplication_ArchiveRow));
+
+    /// <summary>
+    /// {0} {1} {2} snapshot(s) {3} {4}
+    /// </summary>
+    internal static string FormatCliApplication_ArchiveRow(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ArchiveRow, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// set '{0}'
+    /// </summary>
+    private static string CliApplication_ArchiveOwnedBySet => Get(nameof(CliApplication_ArchiveOwnedBySet));
+
+    /// <summary>
+    /// set '{0}'
+    /// </summary>
+    internal static string FormatCliApplication_ArchiveOwnedBySet(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ArchiveOwnedBySet, arg0);
+
+    /// <summary>
+    /// this installation, unconfigured
+    /// </summary>
+    internal static string CliApplication_ArchiveThisInstallation => Get(nameof(CliApplication_ArchiveThisInstallation));
+
+    /// <summary>
+    /// nobody yet
+    /// </summary>
+    internal static string CliApplication_ArchiveNobodyYet => Get(nameof(CliApplication_ArchiveNobodyYet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records set '{2}' ({3})
+    /// </summary>
+    private static string CliApplication_AdoptionRecordsSet => Get(nameof(CliApplication_AdoptionRecordsSet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records set '{2}' ({3})
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRecordsSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRecordsSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// archive {0} at '{1}' records no set name
+    /// </summary>
+    private static string CliApplication_AdoptionRecordsNoSet => Get(nameof(CliApplication_AdoptionRecordsNoSet));
+
+    /// <summary>
+    /// archive {0} at '{1}' records no set name
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRecordsNoSet(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRecordsNoSet, arg0, arg1);
+
+    /// <summary>
+    /// root {0}{1} (on this machine)
+    /// </summary>
+    private static string CliApplication_AdoptionRootHere => Get(nameof(CliApplication_AdoptionRootHere));
+
+    /// <summary>
+    /// root {0}{1} (on this machine)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRootHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRootHere, arg0, arg1);
+
+    /// <summary>
+    /// root {0}{1} (NOT on this machine)
+    /// </summary>
+    private static string CliApplication_AdoptionRootNotHere => Get(nameof(CliApplication_AdoptionRootNotHere));
+
+    /// <summary>
+    /// root {0}{1} (NOT on this machine)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionRootNotHere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionRootNotHere, arg0, arg1);
+
+    /// <summary>
+    /// history {0} snapshot(s)
+    /// </summary>
+    private static string CliApplication_AdoptionHistory => Get(nameof(CliApplication_AdoptionHistory));
+
+    /// <summary>
+    /// history {0} snapshot(s)
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionHistory(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionHistory, arg0);
+
+    /// <summary>
+    /// Nothing was adopted: re-run with --confirm to adopt the set as shown (--name, --root and --schedule change what is adopted).
+    /// </summary>
+    internal static string CliApplication_NothingAdopted => Get(nameof(CliApplication_NothingAdopted));
+
+    /// <summary>
+    /// set '{0}' ({1}) adopted archive {2} at '{3}'
+    /// </summary>
+    private static string CliApplication_Adopted => Get(nameof(CliApplication_Adopted));
+
+    /// <summary>
+    /// set '{0}' ({1}) adopted archive {2} at '{3}'
+    /// </summary>
+    internal static string FormatCliApplication_Adopted(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_Adopted, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// set '{0}' ({1}) was already configured against archive {2} at '{3}'
+    /// </summary>
+    private static string CliApplication_AdoptionAlreadyConfigured => Get(nameof(CliApplication_AdoptionAlreadyConfigured));
+
+    /// <summary>
+    /// set '{0}' ({1}) was already configured against archive {2} at '{3}'
+    /// </summary>
+    internal static string FormatCliApplication_AdoptionAlreadyConfigured(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptionAlreadyConfigured, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: yes
+    /// </summary>
+    private static string CliApplication_AdoptedHistoryResumed => Get(nameof(CliApplication_AdoptedHistoryResumed));
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: yes
+    /// </summary>
+    internal static string FormatCliApplication_AdoptedHistoryResumed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptedHistoryResumed, arg0);
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: no
+    /// </summary>
+    private static string CliApplication_AdoptedHistoryNotResumed => Get(nameof(CliApplication_AdoptedHistoryNotResumed));
+
+    /// <summary>
+    /// history {0} snapshot(s); writer identity resumed: no
+    /// </summary>
+    internal static string FormatCliApplication_AdoptedHistoryNotResumed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_AdoptedHistoryNotResumed, arg0);
+
+    /// <summary>
+    /// background window: {0}
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundWindow => Get(nameof(CliApplication_SettingsBackgroundWindow));
+
+    /// <summary>
+    /// background window: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundWindow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundWindow, arg0);
+
+    /// <summary>
+    /// background window: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundWindowNone => Get(nameof(CliApplication_SettingsBackgroundWindowNone));
+
+    /// <summary>
+    /// background read limit: {0}
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundReadLimit => Get(nameof(CliApplication_SettingsBackgroundReadLimit));
+
+    /// <summary>
+    /// background read limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundReadLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundReadLimit, arg0);
+
+    /// <summary>
+    /// background read limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundReadLimitNone => Get(nameof(CliApplication_SettingsBackgroundReadLimitNone));
+
+    /// <summary>
+    /// background CPU limit: {0} of this machine's processors
+    /// </summary>
+    private static string CliApplication_SettingsBackgroundCpuLimit => Get(nameof(CliApplication_SettingsBackgroundCpuLimit));
+
+    /// <summary>
+    /// background CPU limit: {0} of this machine's processors
+    /// </summary>
+    internal static string FormatCliApplication_SettingsBackgroundCpuLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsBackgroundCpuLimit, arg0);
+
+    /// <summary>
+    /// background CPU limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsBackgroundCpuLimitNone => Get(nameof(CliApplication_SettingsBackgroundCpuLimitNone));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the default)
+    /// </summary>
+    private static string CliApplication_SettingsPoolDefault => Get(nameof(CliApplication_SettingsPoolDefault));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the default)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolDefault, arg0);
+
+    /// <summary>
+    /// max concurrent backups: {0}
+    /// </summary>
+    private static string CliApplication_SettingsPool => Get(nameof(CliApplication_SettingsPool));
+
+    /// <summary>
+    /// max concurrent backups: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPool(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPool, arg0);
+
+    /// <summary>
+    /// max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)
+    /// </summary>
+    private static string CliApplication_SettingsPoolDefaultUntilRestart => Get(nameof(CliApplication_SettingsPoolDefaultUntilRestart));
+
+    /// <summary>
+    /// max concurrent backups: {0}, the default, (the pool runs {1} until the service restarts)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolDefaultUntilRestart(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolDefaultUntilRestart, arg0, arg1);
+
+    /// <summary>
+    /// max concurrent backups: {0} (the pool runs {1} until the service restarts)
+    /// </summary>
+    private static string CliApplication_SettingsPoolUntilRestart => Get(nameof(CliApplication_SettingsPoolUntilRestart));
+
+    /// <summary>
+    /// max concurrent backups: {0} (the pool runs {1} until the service restarts)
+    /// </summary>
+    internal static string FormatCliApplication_SettingsPoolUntilRestart(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsPoolUntilRestart, arg0, arg1);
+
+    /// <summary>
+    /// write-behind room: {0}
+    /// </summary>
+    private static string CliApplication_SettingsWriteBehindRoom => Get(nameof(CliApplication_SettingsWriteBehindRoom));
+
+    /// <summary>
+    /// write-behind room: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsWriteBehindRoom(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsWriteBehindRoom, arg0);
+
+    /// <summary>
+    /// write-behind room: 1 GiB (the default)
+    /// </summary>
+    internal static string CliApplication_SettingsWriteBehindRoomDefault => Get(nameof(CliApplication_SettingsWriteBehindRoomDefault));
+
+    /// <summary>
+    /// transfer limit: {0}
+    /// </summary>
+    private static string CliApplication_SettingsTransferLimit => Get(nameof(CliApplication_SettingsTransferLimit));
+
+    /// <summary>
+    /// transfer limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_SettingsTransferLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsTransferLimit, arg0);
+
+    /// <summary>
+    /// transfer limit: none
+    /// </summary>
+    internal static string CliApplication_SettingsTransferLimitNone => Get(nameof(CliApplication_SettingsTransferLimitNone));
+
+    /// <summary>
+    /// drill every: 1 day
+    /// </summary>
+    internal static string CliApplication_SettingsDrillEveryDay => Get(nameof(CliApplication_SettingsDrillEveryDay));
+
+    /// <summary>
+    /// drill every: {0} days
+    /// </summary>
+    private static string CliApplication_SettingsDrillEveryDays => Get(nameof(CliApplication_SettingsDrillEveryDays));
+
+    /// <summary>
+    /// drill every: {0} days
+    /// </summary>
+    internal static string FormatCliApplication_SettingsDrillEveryDays(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsDrillEveryDays, arg0);
+
+    /// <summary>
+    /// drill every: the default cadence
+    /// </summary>
+    internal static string CliApplication_SettingsDrillDefault => Get(nameof(CliApplication_SettingsDrillDefault));
+
+    /// <summary>
+    /// drill every: never — a {0} destination is drilled only on a cadence written for it
+    /// </summary>
+    private static string CliApplication_SettingsDrillNever => Get(nameof(CliApplication_SettingsDrillNever));
+
+    /// <summary>
+    /// drill every: never — a {0} destination is drilled only on a cadence written for it
+    /// </summary>
+    internal static string FormatCliApplication_SettingsDrillNever(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsDrillNever, arg0);
+
+    /// <summary>
+    /// proof share: {0} blobs a pass
+    /// </summary>
+    private static string CliApplication_SettingsProofShare => Get(nameof(CliApplication_SettingsProofShare));
+
+    /// <summary>
+    /// proof share: {0} blobs a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsProofShare(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsProofShare, arg0);
+
+    /// <summary>
+    /// proof share: the default, {0} blobs a pass
+    /// </summary>
+    private static string CliApplication_SettingsProofShareDefault => Get(nameof(CliApplication_SettingsProofShareDefault));
+
+    /// <summary>
+    /// proof share: the default, {0} blobs a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsProofShareDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsProofShareDefault, arg0);
+
+    /// <summary>
+    /// rotating sample: {0} keys a pass
+    /// </summary>
+    private static string CliApplication_SettingsRotationSample => Get(nameof(CliApplication_SettingsRotationSample));
+
+    /// <summary>
+    /// rotating sample: {0} keys a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsRotationSample(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsRotationSample, arg0);
+
+    /// <summary>
+    /// rotating sample: the default, {0} keys a pass
+    /// </summary>
+    private static string CliApplication_SettingsRotationSampleDefault => Get(nameof(CliApplication_SettingsRotationSampleDefault));
+
+    /// <summary>
+    /// rotating sample: the default, {0} keys a pass
+    /// </summary>
+    internal static string FormatCliApplication_SettingsRotationSampleDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsRotationSampleDefault, arg0);
+
+    /// <summary>
+    /// offline warning: after 1 day away
+    /// </summary>
+    internal static string CliApplication_SettingsOfflineWarningDay => Get(nameof(CliApplication_SettingsOfflineWarningDay));
+
+    /// <summary>
+    /// offline warning: after {0} days away
+    /// </summary>
+    private static string CliApplication_SettingsOfflineWarningDays => Get(nameof(CliApplication_SettingsOfflineWarningDays));
+
+    /// <summary>
+    /// offline warning: after {0} days away
+    /// </summary>
+    internal static string FormatCliApplication_SettingsOfflineWarningDays(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsOfflineWarningDays, arg0);
+
+    /// <summary>
+    /// offline warning: the default, after {0} days away
+    /// </summary>
+    private static string CliApplication_SettingsOfflineWarningDefault => Get(nameof(CliApplication_SettingsOfflineWarningDefault));
+
+    /// <summary>
+    /// offline warning: the default, after {0} days away
+    /// </summary>
+    internal static string FormatCliApplication_SettingsOfflineWarningDefault(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SettingsOfflineWarningDefault, arg0);
+
+    /// <summary>
+    /// This bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors. Path names can say more about a person than the files' contents do; send it only to someone you would show those names to.
+    /// </summary>
+    internal static string CliApplication_DiagnosticsIncludesPaths => Get(nameof(CliApplication_DiagnosticsIncludesPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths left out.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWrote => Get(nameof(CliApplication_DiagnosticsWrote));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths left out.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWrote(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWrote, arg0, arg1, arg2);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths included.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteWithPaths => Get(nameof(CliApplication_DiagnosticsWroteWithPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s); paths included.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteWithPaths(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteWithPaths, arg0, arg1, arg2);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteLeftOut => Get(nameof(CliApplication_DiagnosticsWroteLeftOut));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths left out.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteLeftOut(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteLeftOut, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.
+    /// </summary>
+    private static string CliApplication_DiagnosticsWroteLeftOutWithPaths => Get(nameof(CliApplication_DiagnosticsWroteLeftOutWithPaths));
+
+    /// <summary>
+    /// wrote {0} ({1} bytes): {2} log record(s), {3} older one(s) left out; paths included.
+    /// </summary>
+    internal static string FormatCliApplication_DiagnosticsWroteLeftOutWithPaths(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DiagnosticsWroteLeftOutWithPaths, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// background window {0} — open, shuts {1}
+    /// </summary>
+    private static string CliApplication_StatusWindowOpen => Get(nameof(CliApplication_StatusWindowOpen));
+
+    /// <summary>
+    /// background window {0} — open, shuts {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusWindowOpen(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWindowOpen, arg0, arg1);
+
+    /// <summary>
+    /// background window {0} — SHUT, opens {1}
+    /// </summary>
+    private static string CliApplication_StatusWindowShut => Get(nameof(CliApplication_StatusWindowShut));
+
+    /// <summary>
+    /// background window {0} — SHUT, opens {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusWindowShut(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWindowShut, arg0, arg1);
+
+    /// <summary>
+    /// background reads limited to {0}
+    /// </summary>
+    private static string CliApplication_StatusReadsLimited => Get(nameof(CliApplication_StatusReadsLimited));
+
+    /// <summary>
+    /// background reads limited to {0}
+    /// </summary>
+    internal static string FormatCliApplication_StatusReadsLimited(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusReadsLimited, arg0);
+
+    /// <summary>
+    /// background transfers to '{0}' limited to {1}
+    /// </summary>
+    private static string CliApplication_StatusTransfersLimited => Get(nameof(CliApplication_StatusTransfersLimited));
+
+    /// <summary>
+    /// background transfers to '{0}' limited to {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusTransfersLimited(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusTransfersLimited, arg0, arg1);
+
+    /// <summary>
+    /// background work limited to {0} of this machine's processors
+    /// </summary>
+    private static string CliApplication_StatusWorkLimited => Get(nameof(CliApplication_StatusWorkLimited));
+
+    /// <summary>
+    /// background work limited to {0} of this machine's processors
+    /// </summary>
+    internal static string FormatCliApplication_StatusWorkLimited(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusWorkLimited, arg0);
+
+    /// <summary>
+    /// warning: records were dropped before this page — the service logged faster than this reader was reading. Raise ring_capacity in config.json, or read more often.
+    /// </summary>
+    internal static string CliApplication_LogRecordsDropped => Get(nameof(CliApplication_LogRecordsDropped));
+
+    /// <summary>
+    /// the set's first backup — everything is new
+    /// </summary>
+    internal static string CliApplication_JobChangesFirstBackup => Get(nameof(CliApplication_JobChangesFirstBackup));
+
+    /// <summary>
+    /// vs {0}: {1} unchanged
+    /// </summary>
+    private static string CliApplication_JobChangesVersus => Get(nameof(CliApplication_JobChangesVersus));
+
+    /// <summary>
+    /// vs {0}: {1} unchanged
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesVersus(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesVersus, arg0, arg1);
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    private static string CliApplication_JobChangesNew => Get(nameof(CliApplication_JobChangesNew));
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesNew(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesNew, arg0);
+
+    /// <summary>
+    /// {0} changed
+    /// </summary>
+    private static string CliApplication_JobChangesChanged => Get(nameof(CliApplication_JobChangesChanged));
+
+    /// <summary>
+    /// {0} changed
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesChanged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesChanged, arg0);
+
+    /// <summary>
+    /// {0} removed
+    /// </summary>
+    private static string CliApplication_JobChangesRemoved => Get(nameof(CliApplication_JobChangesRemoved));
+
+    /// <summary>
+    /// {0} removed
+    /// </summary>
+    internal static string FormatCliApplication_JobChangesRemoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobChangesRemoved, arg0);
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    private static string CliApplication_JobAndMore => Get(nameof(CliApplication_JobAndMore));
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    internal static string FormatCliApplication_JobAndMore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobAndMore, arg0);
+
+    /// <summary>
+    /// {0} failure(s)
+    /// </summary>
+    private static string CliApplication_JobFailures => Get(nameof(CliApplication_JobFailures));
+
+    /// <summary>
+    /// {0} failure(s)
+    /// </summary>
+    internal static string FormatCliApplication_JobFailures(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFailures, arg0);
+
+    /// <summary>
+    /// state {0}
+    /// </summary>
+    private static string CliApplication_JobState => Get(nameof(CliApplication_JobState));
+
+    /// <summary>
+    /// state {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobState(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobState, arg0);
+
+    /// <summary>
+    /// started {0}
+    /// </summary>
+    private static string CliApplication_JobStarted => Get(nameof(CliApplication_JobStarted));
+
+    /// <summary>
+    /// started {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobStarted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStarted, arg0);
+
+    /// <summary>
+    /// took {0}
+    /// </summary>
+    private static string CliApplication_JobTook => Get(nameof(CliApplication_JobTook));
+
+    /// <summary>
+    /// took {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobTook(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobTook, arg0);
+
+    /// <summary>
+    /// files {0} of {1} planned ({2} unchanged, {3} failed)
+    /// </summary>
+    private static string CliApplication_JobFilesPlanned => Get(nameof(CliApplication_JobFilesPlanned));
+
+    /// <summary>
+    /// files {0} of {1} planned ({2} unchanged, {3} failed)
+    /// </summary>
+    internal static string FormatCliApplication_JobFilesPlanned(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFilesPlanned, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    private static string CliApplication_JobFiles => Get(nameof(CliApplication_JobFiles));
+
+    /// <summary>
+    /// files {0} ({1} unchanged, {2} failed)
+    /// </summary>
+    internal static string FormatCliApplication_JobFiles(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobFiles, arg0, arg1, arg2);
+
+    /// <summary>
+    /// bytes {0} read, {1} newly stored
+    /// </summary>
+    private static string CliApplication_JobBytes => Get(nameof(CliApplication_JobBytes));
+
+    /// <summary>
+    /// bytes {0} read, {1} newly stored
+    /// </summary>
+    internal static string FormatCliApplication_JobBytes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBytes, arg0, arg1);
+
+    /// <summary>
+    /// backed up {0} of {1} planned bytes
+    /// </summary>
+    private static string CliApplication_JobBackedUpPlanned => Get(nameof(CliApplication_JobBackedUpPlanned));
+
+    /// <summary>
+    /// backed up {0} of {1} planned bytes
+    /// </summary>
+    internal static string FormatCliApplication_JobBackedUpPlanned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBackedUpPlanned, arg0, arg1);
+
+    /// <summary>
+    /// backed up {0} bytes
+    /// </summary>
+    private static string CliApplication_JobBackedUp => Get(nameof(CliApplication_JobBackedUp));
+
+    /// <summary>
+    /// backed up {0} bytes
+    /// </summary>
+    internal static string FormatCliApplication_JobBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobBackedUp, arg0);
+
+    /// <summary>
+    /// stored {0} of {1} planned files
+    /// </summary>
+    private static string CliApplication_JobStoredPlanned => Get(nameof(CliApplication_JobStoredPlanned));
+
+    /// <summary>
+    /// stored {0} of {1} planned files
+    /// </summary>
+    internal static string FormatCliApplication_JobStoredPlanned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStoredPlanned, arg0, arg1);
+
+    /// <summary>
+    /// stored {0} files
+    /// </summary>
+    private static string CliApplication_JobStored => Get(nameof(CliApplication_JobStored));
+
+    /// <summary>
+    /// stored {0} files
+    /// </summary>
+    internal static string FormatCliApplication_JobStored(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobStored, arg0);
+
+    /// <summary>
+    /// record this run predates the per-run record; only its detail survives
+    /// </summary>
+    internal static string CliApplication_JobPredatesRecord => Get(nameof(CliApplication_JobPredatesRecord));
+
+    /// <summary>
+    /// snapshot {0}
+    /// </summary>
+    private static string CliApplication_JobSnapshot => Get(nameof(CliApplication_JobSnapshot));
+
+    /// <summary>
+    /// snapshot {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobSnapshot(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobSnapshot, arg0);
+
+    /// <summary>
+    /// snapshot none committed
+    /// </summary>
+    internal static string CliApplication_JobNoSnapshot => Get(nameof(CliApplication_JobNoSnapshot));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    private static string CliApplication_JobDetail => Get(nameof(CliApplication_JobDetail));
+
+    /// <summary>
+    /// detail {0}
+    /// </summary>
+    internal static string FormatCliApplication_JobDetail(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_JobDetail, arg0);
+
+    /// <summary>
+    /// created repository {0}
+    /// </summary>
+    private static string CliApplication_CreatedRepository => Get(nameof(CliApplication_CreatedRepository));
+
+    /// <summary>
+    /// created repository {0}
+    /// </summary>
+    internal static string FormatCliApplication_CreatedRepository(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_CreatedRepository, arg0);
+
+    /// <summary>
+    /// the passphrase is the only key: it can never change, and losing it loses the backup.
+    /// </summary>
+    internal static string CliApplication_PassphraseOnlyKey => Get(nameof(CliApplication_PassphraseOnlyKey));
+
+    /// <summary>
+    /// note: format is UNSTABLE (phase 0) — the descriptor says so (specification 01 §3.2).
+    /// </summary>
+    internal static string CliApplication_FormatUnstable => Get(nameof(CliApplication_FormatUnstable));
+
+    /// <summary>
+    /// forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's
+    /// </summary>
+    internal static string CliApplication_ForensicResumed => Get(nameof(CliApplication_ForensicResumed));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes
+    /// </summary>
+    private static string CliApplication_ForensicRebuilt => Get(nameof(CliApplication_ForensicRebuilt));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: yes
+    /// </summary>
+    internal static string FormatCliApplication_ForensicRebuilt(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ForensicRebuilt, arg0, arg1, arg2);
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no
+    /// </summary>
+    private static string CliApplication_ForensicRebuiltUnsatisfied => Get(nameof(CliApplication_ForensicRebuiltUnsatisfied));
+
+    /// <summary>
+    /// forensic rebuild: {0} records from {1} metadata + {2} data blob(s); target satisfied: no
+    /// </summary>
+    internal static string FormatCliApplication_ForensicRebuiltUnsatisfied(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ForensicRebuiltUnsatisfied, arg0, arg1, arg2);
+
+    /// <summary>
+    /// findings: {0} shown of {1}; the catalogue holds every one
+    /// </summary>
+    private static string CliApplication_FindingsShown => Get(nameof(CliApplication_FindingsShown));
+
+    /// <summary>
+    /// findings: {0} shown of {1}; the catalogue holds every one
+    /// </summary>
+    internal static string FormatCliApplication_FindingsShown(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FindingsShown, arg0, arg1);
+
+    /// <summary>
+    /// file: OK (every segment and the whole-file hash verified)
+    /// </summary>
+    internal static string CliApplication_FileVerified => Get(nameof(CliApplication_FileVerified));
+
+    /// <summary>
+    /// file: NOT CHECKED — {0}
+    /// </summary>
+    private static string CliApplication_FileNotChecked => Get(nameof(CliApplication_FileNotChecked));
+
+    /// <summary>
+    /// file: NOT CHECKED — {0}
+    /// </summary>
+    internal static string FormatCliApplication_FileNotChecked(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileNotChecked, arg0);
+
+    /// <summary>
+    /// file: FAILED — {0}
+    /// </summary>
+    private static string CliApplication_FileFailed => Get(nameof(CliApplication_FileFailed));
+
+    /// <summary>
+    /// file: FAILED — {0}
+    /// </summary>
+    internal static string FormatCliApplication_FileFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileFailed, arg0);
+
+    /// <summary>
+    /// restored {0} bytes to {1} (whole-file hash verified)
+    /// </summary>
+    private static string CliApplication_FileRestored => Get(nameof(CliApplication_FileRestored));
+
+    /// <summary>
+    /// restored {0} bytes to {1} (whole-file hash verified)
+    /// </summary>
+    internal static string FormatCliApplication_FileRestored(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileRestored, arg0, arg1);
+
+    /// <summary>
+    /// not applied: {0}
+    /// </summary>
+    private static string CliApplication_NotApplied => Get(nameof(CliApplication_NotApplied));
+
+    /// <summary>
+    /// not applied: {0}
+    /// </summary>
+    internal static string FormatCliApplication_NotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotApplied, arg0);
+
+    /// <summary>
+    /// not applied: {0} ({1})
+    /// </summary>
+    private static string CliApplication_NotAppliedWhy => Get(nameof(CliApplication_NotAppliedWhy));
+
+    /// <summary>
+    /// not applied: {0} ({1})
+    /// </summary>
+    internal static string FormatCliApplication_NotAppliedWhy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NotAppliedWhy, arg0, arg1);
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    private static string CliApplication_StreamRecordRead => Get(nameof(CliApplication_StreamRecordRead));
+
+    /// <summary>
+    /// its record read {0}
+    /// </summary>
+    internal static string FormatCliApplication_StreamRecordRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StreamRecordRead, arg0);
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    private static string CliApplication_StreamUnkept => Get(nameof(CliApplication_StreamUnkept));
+
+    /// <summary>
+    /// alternate stream {0}
+    /// </summary>
+    internal static string FormatCliApplication_StreamUnkept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StreamUnkept, arg0);
+
+    /// <summary>
+    /// warning: {0} failed authentication — skipped.
+    /// </summary>
+    private static string CliApplication_SnapshotFailedAuthentication => Get(nameof(CliApplication_SnapshotFailedAuthentication));
+
+    /// <summary>
+    /// warning: {0} failed authentication — skipped.
+    /// </summary>
+    internal static string FormatCliApplication_SnapshotFailedAuthentication(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotFailedAuthentication, arg0);
+
+    /// <summary>
+    /// verified: {0} of objects at {1}
+    /// </summary>
+    private static string CliApplication_StatusVerified => Get(nameof(CliApplication_StatusVerified));
+
+    /// <summary>
+    /// verified: {0} of objects at {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusVerified(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusVerified, arg0, arg1);
+
+    /// <summary>
+    /// as far as the sealed content
+    /// </summary>
+    internal static string CliApplication_DrillAsFarAsSealed => Get(nameof(CliApplication_DrillAsFarAsSealed));
+
+    /// <summary>
+    /// with a limit
+    /// </summary>
+    internal static string CliApplication_DrillWithLimit => Get(nameof(CliApplication_DrillWithLimit));
+
+    /// <summary>
+    /// read {0} bytes
+    /// </summary>
+    private static string CliApplication_DrillRead => Get(nameof(CliApplication_DrillRead));
+
+    /// <summary>
+    /// read {0} bytes
+    /// </summary>
+    internal static string FormatCliApplication_DrillRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillRead, arg0);
+
+    /// <summary>
+    /// nothing backed up yet
+    /// </summary>
+    internal static string CliApplication_FilesNothingBackedUp => Get(nameof(CliApplication_FilesNothingBackedUp));
+
+    /// <summary>
+    /// not counted yet
+    /// </summary>
+    internal static string CliApplication_FilesNotCounted => Get(nameof(CliApplication_FilesNotCounted));
+
+    /// <summary>
+    /// {0} of {1} file not backed up
+    /// </summary>
+    private static string CliApplication_FileNotBackedUp => Get(nameof(CliApplication_FileNotBackedUp));
+
+    /// <summary>
+    /// {0} of {1} file not backed up
+    /// </summary>
+    internal static string FormatCliApplication_FileNotBackedUp(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileNotBackedUp, arg0, arg1);
+
+    /// <summary>
+    /// {0} of {1} files not backed up
+    /// </summary>
+    private static string CliApplication_FilesNotBackedUp => Get(nameof(CliApplication_FilesNotBackedUp));
+
+    /// <summary>
+    /// {0} of {1} files not backed up
+    /// </summary>
+    internal static string FormatCliApplication_FilesNotBackedUp(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesNotBackedUp, arg0, arg1);
+
+    /// <summary>
+    /// all {0} file backed up
+    /// </summary>
+    private static string CliApplication_FileAllBackedUp => Get(nameof(CliApplication_FileAllBackedUp));
+
+    /// <summary>
+    /// all {0} file backed up
+    /// </summary>
+    internal static string FormatCliApplication_FileAllBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileAllBackedUp, arg0);
+
+    /// <summary>
+    /// all {0} files backed up
+    /// </summary>
+    private static string CliApplication_FilesAllBackedUp => Get(nameof(CliApplication_FilesAllBackedUp));
+
+    /// <summary>
+    /// all {0} files backed up
+    /// </summary>
+    internal static string FormatCliApplication_FilesAllBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesAllBackedUp, arg0);
+
+    /// <summary>
+    /// {0} of {1} file held, not yet the backup whole
+    /// </summary>
+    private static string CliApplication_FileHeldNotWhole => Get(nameof(CliApplication_FileHeldNotWhole));
+
+    /// <summary>
+    /// {0} of {1} file held, not yet the backup whole
+    /// </summary>
+    internal static string FormatCliApplication_FileHeldNotWhole(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FileHeldNotWhole, arg0, arg1);
+
+    /// <summary>
+    /// {0} of {1} files held, not yet the backup whole
+    /// </summary>
+    private static string CliApplication_FilesHeldNotWhole => Get(nameof(CliApplication_FilesHeldNotWhole));
+
+    /// <summary>
+    /// {0} of {1} files held, not yet the backup whole
+    /// </summary>
+    internal static string FormatCliApplication_FilesHeldNotWhole(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_FilesHeldNotWhole, arg0, arg1);
+
+    /// <summary>
+    /// drill limit: {0}
+    /// </summary>
+    private static string CliApplication_DrillLimit => Get(nameof(CliApplication_DrillLimit));
+
+    /// <summary>
+    /// drill limit: {0}
+    /// </summary>
+    internal static string FormatCliApplication_DrillLimit(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillLimit, arg0);
+
+    /// <summary>
+    /// drill failed: {0}
+    /// </summary>
+    private static string CliApplication_DrillFailed => Get(nameof(CliApplication_DrillFailed));
+
+    /// <summary>
+    /// drill failed: {0}
+    /// </summary>
+    internal static string FormatCliApplication_DrillFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_DrillFailed, arg0);
+
+    /// <summary>
+    /// requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received
+    /// </summary>
+    private static string CliApplication_StatusRequests => Get(nameof(CliApplication_StatusRequests));
+
+    /// <summary>
+    /// requests ({0} days): {1} put, {2} get, {3} head, {4} list, {5} delete; {6} bytes sent, {7} bytes received
+    /// </summary>
+    internal static string FormatCliApplication_StatusRequests(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusRequests, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+
+    /// <summary>
+    /// requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received
+    /// </summary>
+    private static string CliApplication_StatusRequestsSince => Get(nameof(CliApplication_StatusRequestsSince));
+
+    /// <summary>
+    /// requests ({0} days, counted since {1}): {2} put, {3} get, {4} head, {5} list, {6} delete; {7} bytes sent, {8} bytes received
+    /// </summary>
+    internal static string FormatCliApplication_StatusRequestsSince(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5, object? arg6, object? arg7, object? arg8) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusRequestsSince, arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8);
+
+    /// <summary>
+    /// nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    private static string CliApplication_StatusArchived => Get(nameof(CliApplication_StatusArchived));
+
+    /// <summary>
+    /// nothing restores from here: the store holds {0} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    internal static string FormatCliApplication_StatusArchived(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusArchived, arg0);
+
+    /// <summary>
+    /// nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    private static string CliApplication_StatusArchivedSince => Get(nameof(CliApplication_StatusArchivedSince));
+
+    /// <summary>
+    /// nothing restores from here: since {0} the store has held {1} only in an archival tier; rehydrate it there, and keep everything but blobs/data/ out of the store's lifecycle rule
+    /// </summary>
+    internal static string FormatCliApplication_StatusArchivedSince(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusArchivedSince, arg0, arg1);
+
+    /// <summary>
+    /// read live: {0}
+    /// </summary>
+    private static string CliApplication_StatusReadLive => Get(nameof(CliApplication_StatusReadLive));
+
+    /// <summary>
+    /// read live: {0}
+    /// </summary>
+    internal static string FormatCliApplication_StatusReadLive(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusReadLive, arg0);
+
+    /// <summary>
+    /// the backup of {0}
+    /// </summary>
+    private static string CliApplication_BackupDated => Get(nameof(CliApplication_BackupDated));
+
+    /// <summary>
+    /// the backup of {0}
+    /// </summary>
+    internal static string FormatCliApplication_BackupDated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_BackupDated, arg0);
+
+    /// <summary>
+    /// backup {0}
+    /// </summary>
+    private static string CliApplication_BackupUndated => Get(nameof(CliApplication_BackupUndated));
+
+    /// <summary>
+    /// backup {0}
+    /// </summary>
+    internal static string FormatCliApplication_BackupUndated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_BackupUndated, arg0);
+
+    /// <summary>
+    /// proven through {0}
+    /// </summary>
+    private static string CliApplication_ProofProvenThrough => Get(nameof(CliApplication_ProofProvenThrough));
+
+    /// <summary>
+    /// proven through {0}
+    /// </summary>
+    internal static string FormatCliApplication_ProofProvenThrough(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofProvenThrough, arg0);
+
+    /// <summary>
+    /// no backup proven here yet
+    /// </summary>
+    internal static string CliApplication_ProofNoneProvenHere => Get(nameof(CliApplication_ProofNoneProvenHere));
+
+    /// <summary>
+    /// {0} failed its proof at {1}: {2} of {3} blobs proven; {4}
+    /// </summary>
+    private static string CliApplication_ProofFailedCounted => Get(nameof(CliApplication_ProofFailedCounted));
+
+    /// <summary>
+    /// {0} failed its proof at {1}: {2} of {3} blobs proven; {4}
+    /// </summary>
+    internal static string FormatCliApplication_ProofFailedCounted(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofFailedCounted, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} failed its proof at {1}; {2}
+    /// </summary>
+    private static string CliApplication_ProofFailed => Get(nameof(CliApplication_ProofFailed));
+
+    /// <summary>
+    /// {0} failed its proof at {1}; {2}
+    /// </summary>
+    internal static string FormatCliApplication_ProofFailed(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProofFailed, arg0, arg1, arg2);
+
+    /// <summary>
+    /// proving {0}: under way; {1}
+    /// </summary>
+    private static string CliApplication_ProvingUnderWay => Get(nameof(CliApplication_ProvingUnderWay));
+
+    /// <summary>
+    /// proving {0}: under way; {1}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingUnderWay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingUnderWay, arg0, arg1);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs; {3}
+    /// </summary>
+    private static string CliApplication_ProvingCounted => Get(nameof(CliApplication_ProvingCounted));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs; {3}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCounted(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCounted, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least 1 more pass; {3}
+    /// </summary>
+    private static string CliApplication_ProvingCountedOnePass => Get(nameof(CliApplication_ProvingCountedOnePass));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least 1 more pass; {3}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCountedOnePass(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCountedOnePass, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least {3} more passes; {4}
+    /// </summary>
+    private static string CliApplication_ProvingCountedPasses => Get(nameof(CliApplication_ProvingCountedPasses));
+
+    /// <summary>
+    /// proving {0}: {1} of {2} blobs, at least {3} more passes; {4}
+    /// </summary>
+    internal static string FormatCliApplication_ProvingCountedPasses(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ProvingCountedPasses, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// no check of it there has finished
+    /// </summary>
+    internal static string RestorePlanReport_NoCheckFinished => Get(nameof(RestorePlanReport_NoCheckFinished));
+
+    /// <summary>
+    /// its check there failed at {0}
+    /// </summary>
+    private static string RestorePlanReport_CheckFailedAt => Get(nameof(RestorePlanReport_CheckFailedAt));
+
+    /// <summary>
+    /// its check there failed at {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_CheckFailedAt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_CheckFailedAt, arg0);
+
+    /// <summary>
+    /// its check there has proven {0} of {1} blobs
+    /// </summary>
+    private static string RestorePlanReport_CheckProven => Get(nameof(RestorePlanReport_CheckProven));
+
+    /// <summary>
+    /// its check there has proven {0} of {1} blobs
+    /// </summary>
+    internal static string FormatRestorePlanReport_CheckProven(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_CheckProven, arg0, arg1);
+
+    /// <summary>
+    /// its check there is under way
+    /// </summary>
+    internal static string RestorePlanReport_CheckUnderWay => Get(nameof(RestorePlanReport_CheckUnderWay));
+
+    /// <summary>
+    /// the newest backup proven there is {0}
+    /// </summary>
+    private static string RestorePlanReport_NewestProvenThere => Get(nameof(RestorePlanReport_NewestProvenThere));
+
+    /// <summary>
+    /// the newest backup proven there is {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_NewestProvenThere(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NewestProvenThere, arg0);
+
+    /// <summary>
+    /// no backup is proven there yet
+    /// </summary>
+    internal static string RestorePlanReport_NoneProvenThere => Get(nameof(RestorePlanReport_NoneProvenThere));
+
+    /// <summary>
+    /// not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it
+    /// </summary>
+    private static string RestorePlanReport_NotProven => Get(nameof(RestorePlanReport_NotProven));
+
+    /// <summary>
+    /// not proven: this backup is not proven at {0}: {1}; {2} — the restore still checks each file as it writes it
+    /// </summary>
+    internal static string FormatRestorePlanReport_NotProven(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NotProven, arg0, arg1, arg2);
 }

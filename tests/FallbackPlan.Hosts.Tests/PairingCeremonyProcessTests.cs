@@ -88,10 +88,84 @@ public sealed class PairingCeremonyProcessTests : IDisposable
         // Both report a completed pairing, and both wrote a grant file — the
         // ceremony pinned each side to the other.
         Assert.Contains("paired with", await serviceRest, StringComparison.Ordinal);
-        Assert.Contains("paired with", await consoleOutput, StringComparison.Ordinal);
         Assert.IsTrue(File.Exists(Path.Combine(serviceState, "peers.json")));
         Assert.IsTrue(File.Exists(Path.Combine(consoleState, "peers.json")));
+
+        // The console says each step in a line of its own, the approval's
+        // answer after the question it asked on the same line.
+        var said = Lines(await consoleOutput);
+        var serviceFingerprint = Fingerprint(serviceState);
+        Assert.AreEqual($"do the strings match, and do you approve? [y/N] paired with service ({serviceFingerprint}).", said[^1], string.Join(" | ", said));
+        AssertCeremony(said, Fingerprint(consoleState), boundPort, serviceFingerprint);
     }
+
+    [TestMethod]
+    public async Task Pairing_TheConsoleDeclines_SaysThePairingDidNotComplete()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+
+        var serviceState = Path.Combine(_scratch, "service-state");
+        var consoleState = Path.Combine(_scratch, "console-state");
+        var service = Start(
+            ApphostPath("FallbackPlan.Agent"),
+            "pair", "--state", serviceState, "--remote-interface", "127.0.0.1", "--remote-port", "0", "--label", "service");
+        var port = await ReadUntilAsync(service.StandardOutput, [], line => TryParsePort(line, out _), timeout.Token);
+        Assert.IsTrue(TryParsePort(port, out var boundPort), $"the service never announced a port: {port}");
+
+        var console = Start(
+            ApphostPath("FallbackPlan.Cli"),
+            "pair", $"127.0.0.1:{boundPort}", "--state", consoleState, "--label", "console");
+        await service.StandardInput.WriteLineAsync("y");
+        await service.StandardInput.FlushAsync(timeout.Token);
+        await console.StandardInput.WriteLineAsync("n");
+        await console.StandardInput.FlushAsync(timeout.Token);
+
+        var consoleOutput = console.StandardOutput.ReadToEndAsync(timeout.Token);
+        var serviceRest = service.StandardOutput.ReadToEndAsync(timeout.Token);
+        await console.WaitForExitAsync(timeout.Token);
+        await service.WaitForExitAsync(timeout.Token);
+
+        // The refusal is the declining side's own sentence, quoted as it
+        // came. The service approved, and sends its confirmation as the
+        // console closes, so it hears the decline or the connection closing
+        // first; either is a pairing that did not complete, quoted as the
+        // protocol words it.
+        const string Answered = "do the strings match, and do you approve? [y/N] pairing did not complete: ";
+        Assert.AreEqual(1, console.ExitCode, await consoleOutput);
+        var said = Lines(await consoleOutput);
+        Assert.AreEqual(Answered + "The operator declined the pairing.", said[^1], string.Join(" | ", said));
+        CollectionAssert.Contains(
+            new[] { Answered + "The operator declined the pairing.", Answered + "The peer closed before completing the ceremony." },
+            Lines(await serviceRest)[^1],
+            await serviceRest);
+        AssertCeremony(said, Fingerprint(consoleState), boundPort, Fingerprint(serviceState));
+        Assert.IsFalse(File.Exists(Path.Combine(consoleState, "peers.json")), "a declined pairing pins nobody");
+    }
+
+    private static void AssertCeremony(string[] said, string console, int port, string service)
+    {
+        Assert.HasCount(6, said, string.Join(" | ", said));
+        Assert.AreEqual($"this console is peer {console}", said[0]);
+
+        // A pipe on Windows carries the console's code page, which has no
+        // ellipsis: the step ends in the one character it becomes there.
+        Assert.AreEqual($"dialling 127.0.0.1:{port} ", said[1][..^1], said[1]);
+        Assert.AreEqual($"pairing with service (peer {service})", said[2]);
+        Assert.IsTrue(System.Text.RegularExpressions.Regex.IsMatch(said[4], "^compare this string on both devices: .+$"), said[4]);
+
+        // The role is named with what it means, as the agent names it, not
+        // by the protocol's name for it.
+        Assert.AreEqual("they will record this console as: stores-for-us (this console is a client or a source they store for)", said[3]);
+    }
+
+    private static string Fingerprint(string state)
+    {
+        using var keypair = FallbackPlan.Protocol.PeerKeypairStore.Open(state);
+        return keypair.Identity.Fingerprint;
+    }
+
+    private static string[] Lines(string text) =>
+        text.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
     [TestMethod]
     public async Task Cleanup_AfterATestThatLeftAPairingProcessRunning_StopsIt()

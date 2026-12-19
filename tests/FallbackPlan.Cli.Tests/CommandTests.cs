@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using FallbackPlan.Application;
 using FallbackPlan.Domain;
 using FallbackPlan.Repository.Catalogue.Forensic;
@@ -296,7 +297,10 @@ public sealed class CommandTests : IDisposable
             "rebuild-index", "--forensic", "--target-snapshot", snapshot, "--target-path", "nested/two.txt");
 
         Assert.IsTrue(rebuild.ExitCode == 0, rebuild.All);
-        Assert.Contains("target satisfied: True", rebuild.Output, StringComparison.Ordinal);
+        Assert.ContainsSingle(
+            rebuild.Output.ReplaceLineEndings("\n").Split('\n').Where(line => Regex.IsMatch(
+                line, "^forensic rebuild: [1-9][0-9]* records from [1-9][0-9]* metadata \\+ [1-9][0-9]* data blob\\(s\\); target satisfied: yes$")),
+            rebuild.All);
     }
 
     [TestMethod]
@@ -330,7 +334,8 @@ public sealed class CommandTests : IDisposable
 
         Assert.AreEqual(2, rebuild.ExitCode, rebuild.All);
         Assert.AreEqual(1_000, rebuild.Output.Split('\n').Count(line => line.StartsWith("finding: ", StringComparison.Ordinal)));
-        Assert.Contains("findings: 1000 shown of 1005; the catalogue holds every one", rebuild.Output, StringComparison.Ordinal);
+        CollectionAssert.Contains(
+            rebuild.Output.ReplaceLineEndings("\n").Split('\n'), "findings: 1000 shown of 1005; the catalogue holds every one", rebuild.All);
     }
 
     [TestMethod]
@@ -355,8 +360,11 @@ public sealed class CommandTests : IDisposable
         var after = await _cli.RunAsync("rebuild-index", "--forensic");
 
         Assert.AreEqual(0, resumed.ExitCode, resumed.All);
-        Assert.Contains("forensic rebuild: resumed one cut short in this catalogue", resumed.Output, StringComparison.Ordinal);
-        Assert.Contains("target satisfied: True", resumed.Output, StringComparison.Ordinal);
+        CollectionAssert.Contains(
+            resumed.Output.ReplaceLineEndings("\n").Split('\n'),
+            "forensic rebuild: resumed one cut short in this catalogue; the counts are the whole rebuild's",
+            resumed.All);
+        Assert.Contains("; target satisfied: yes", resumed.Output, StringComparison.Ordinal);
         Assert.AreEqual(0, after.ExitCode, after.All);
         Assert.DoesNotContain("resumed", after.Output, StringComparison.Ordinal);
     }

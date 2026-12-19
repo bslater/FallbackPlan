@@ -5657,12 +5657,12 @@ internal static class Strings
     internal static string AgentHost_RoleStoresForUs => Get(nameof(AgentHost_RoleStoresForUs));
 
     /// <summary>
-    /// pairing did not complete: {0}.
+    /// pairing did not complete: {0}
     /// </summary>
     private static string AgentHost_PairingDidNotComplete => Get(nameof(AgentHost_PairingDidNotComplete));
 
     /// <summary>
-    /// pairing did not complete: {0}.
+    /// pairing did not complete: {0}
     /// </summary>
     internal static string FormatAgentHost_PairingDidNotComplete(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, AgentHost_PairingDidNotComplete, arg0);
