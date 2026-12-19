@@ -3909,4 +3909,216 @@ internal static class Strings
     /// </summary>
     internal static string FormatOperationGateway_ReadBytes(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, OperationGateway_ReadBytes, arg0);
+
+    /// <summary>
+    /// No restore in direct mode left parts under '{0}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_NoneLeft => Get(nameof(DirectRestorePartsReport_NoneLeft));
+
+    /// <summary>
+    /// No restore in direct mode left parts under '{0}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_NoneLeft(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_NoneLeft, arg0);
+
+    /// <summary>
+    /// 1 destination a restore in direct mode left unfinished keeps parts under '{0}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_KeepsPartsOne => Get(nameof(DirectRestorePartsReport_KeepsPartsOne));
+
+    /// <summary>
+    /// 1 destination a restore in direct mode left unfinished keeps parts under '{0}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeepsPartsOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeepsPartsOne, arg0);
+
+    /// <summary>
+    /// {0} destinations a restore in direct mode left unfinished keep parts under '{1}'.
+    /// </summary>
+    private static string DirectRestorePartsReport_KeepParts => Get(nameof(DirectRestorePartsReport_KeepParts));
+
+    /// <summary>
+    /// {0} destinations a restore in direct mode left unfinished keep parts under '{1}'.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeepParts(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeepParts, arg0, arg1);
+
+    /// <summary>
+    /// To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.
+    /// </summary>
+    private static string DirectRestorePartsReport_ResumeOrLetGo => Get(nameof(DirectRestorePartsReport_ResumeOrLetGo));
+
+    /// <summary>
+    /// To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_ResumeOrLetGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_ResumeOrLetGo, arg0);
+
+    /// <summary>
+    /// kept the parts under '{0}': a restore in direct mode is under way there
+    /// </summary>
+    private static string DirectRestorePartsReport_KeptUnderWay => Get(nameof(DirectRestorePartsReport_KeptUnderWay));
+
+    /// <summary>
+    /// kept the parts under '{0}': a restore in direct mode is under way there
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeptUnderWay(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeptUnderWay, arg0);
+
+    /// <summary>
+    /// kept the parts under '{0}': its run did not say when it began
+    /// </summary>
+    private static string DirectRestorePartsReport_KeptUndated => Get(nameof(DirectRestorePartsReport_KeptUndated));
+
+    /// <summary>
+    /// kept the parts under '{0}': its run did not say when it began
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_KeptUndated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_KeptUndated, arg0);
+
+    /// <summary>
+    /// let go the parts of 1 destination, {0} in all
+    /// </summary>
+    private static string DirectRestorePartsReport_LetGoOne => Get(nameof(DirectRestorePartsReport_LetGoOne));
+
+    /// <summary>
+    /// let go the parts of 1 destination, {0} in all
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_LetGoOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_LetGoOne, arg0);
+
+    /// <summary>
+    /// let go the parts of {0} destinations, {1} in all
+    /// </summary>
+    private static string DirectRestorePartsReport_LetGo => Get(nameof(DirectRestorePartsReport_LetGo));
+
+    /// <summary>
+    /// let go the parts of {0} destinations, {1} in all
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_LetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_LetGo, arg0, arg1);
+
+    /// <summary>
+    /// 1 with a run under way is kept
+    /// </summary>
+    internal static string DirectRestorePartsReport_KeptOne => Get(nameof(DirectRestorePartsReport_KeptOne));
+
+    /// <summary>
+    /// {0} with a run under way are kept
+    /// </summary>
+    private static string DirectRestorePartsReport_Kept => Get(nameof(DirectRestorePartsReport_Kept));
+
+    /// <summary>
+    /// {0} with a run under way are kept
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Kept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Kept, arg0);
+
+    /// <summary>
+    /// 1 whose run began within {0} stays
+    /// </summary>
+    private static string DirectRestorePartsReport_StaysOne => Get(nameof(DirectRestorePartsReport_StaysOne));
+
+    /// <summary>
+    /// 1 whose run began within {0} stays
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_StaysOne(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_StaysOne, arg0);
+
+    /// <summary>
+    /// {0} whose run began within {1} stay
+    /// </summary>
+    private static string DirectRestorePartsReport_Stay => Get(nameof(DirectRestorePartsReport_Stay));
+
+    /// <summary>
+    /// {0} whose run began within {1} stay
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Stay(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Stay, arg0, arg1);
+
+    /// <summary>
+    /// let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled
+    /// </summary>
+    private static string DirectRestorePartsReport_PartsLetGo => Get(nameof(DirectRestorePartsReport_PartsLetGo));
+
+    /// <summary>
+    /// let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_PartsLetGo(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_PartsLetGo, arg0, arg1);
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    private static string DirectRestorePartsReport_Holding => Get(nameof(DirectRestorePartsReport_Holding));
+
+    /// <summary>
+    /// holding {0} it had assembled
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Holding(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Holding, arg0);
+
+    /// <summary>
+    /// holding nothing
+    /// </summary>
+    internal static string DirectRestorePartsReport_HoldingNothing => Get(nameof(DirectRestorePartsReport_HoldingNothing));
+
+    /// <summary>
+    /// what its run restored was not kept
+    /// </summary>
+    internal static string DirectRestorePartsReport_RunNotKept => Get(nameof(DirectRestorePartsReport_RunNotKept));
+
+    /// <summary>
+    /// a run there is under way
+    /// </summary>
+    internal static string DirectRestorePartsReport_UnderWay => Get(nameof(DirectRestorePartsReport_UnderWay));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    private static string DirectRestorePartsReport_PartsOfSet => Get(nameof(DirectRestorePartsReport_PartsOfSet));
+
+    /// <summary>
+    /// {0} snapshot {1} of set '{2}' to {3}
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_PartsOfSet(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_PartsOfSet, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    private static string DirectRestorePartsReport_Parts => Get(nameof(DirectRestorePartsReport_Parts));
+
+    /// <summary>
+    /// {0} snapshot {1} to {2}
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Parts(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Parts, arg0, arg1, arg2);
+
+    /// <summary>
+    /// where its files came from
+    /// </summary>
+    internal static string DirectRestorePartsReport_ToWhereItsFilesCameFrom => Get(nameof(DirectRestorePartsReport_ToWhereItsFilesCameFrom));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    private static string DirectRestorePartsReport_Existing => Get(nameof(DirectRestorePartsReport_Existing));
+
+    /// <summary>
+    /// {0} where a file is in the way
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Existing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Existing, arg0);
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    private static string DirectRestorePartsReport_Begun => Get(nameof(DirectRestorePartsReport_Begun));
+
+    /// <summary>
+    /// begun {0} UTC
+    /// </summary>
+    internal static string FormatDirectRestorePartsReport_Begun(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectRestorePartsReport_Begun, arg0);
 }

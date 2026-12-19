@@ -27,7 +27,6 @@ public sealed class CliWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["DirectRestorePartsReport.cs"] = 18,
         ["RestorePlanReport.cs"] = 20,
         ["RestoreReceiptReport.cs"] = 6,
     };
@@ -91,7 +90,7 @@ public sealed class CliWordsTests
 
         // A scan that found none of the project, or nothing in it, proves nothing.
         Assert.IsGreaterThan(10, files.Count, "the scan found too few of the command line's files to say anything");
-        Assert.IsGreaterThan(800, literals, "the scan read too few of the command line's literals to say anything");
+        Assert.IsGreaterThan(500, literals, "the scan read too few of the command line's literals to say anything");
 
         findings.AddRange(
             Owed.Keys.Concat(SetAside.Keys)

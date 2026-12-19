@@ -1351,4 +1351,70 @@
   <data name="OperationGateway_ReadBytes" xml:space="preserve">
     <value>read: {0} byte(s)</value>
   </data>
+  <data name="DirectRestorePartsReport_NoneLeft" xml:space="preserve">
+    <value>No restore in direct mode left parts under '{0}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeepsPartsOne" xml:space="preserve">
+    <value>1 destination a restore in direct mode left unfinished keeps parts under '{0}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeepParts" xml:space="preserve">
+    <value>{0} destinations a restore in direct mode left unfinished keep parts under '{1}'.</value>
+  </data>
+  <data name="DirectRestorePartsReport_ResumeOrLetGo" xml:space="preserve">
+    <value>To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{0}' --forget &lt;name&gt;, or --forget-all to let every one's go.</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptUnderWay" xml:space="preserve">
+    <value>kept the parts under '{0}': a restore in direct mode is under way there</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptUndated" xml:space="preserve">
+    <value>kept the parts under '{0}': its run did not say when it began</value>
+  </data>
+  <data name="DirectRestorePartsReport_LetGoOne" xml:space="preserve">
+    <value>let go the parts of 1 destination, {0} in all</value>
+  </data>
+  <data name="DirectRestorePartsReport_LetGo" xml:space="preserve">
+    <value>let go the parts of {0} destinations, {1} in all</value>
+  </data>
+  <data name="DirectRestorePartsReport_KeptOne" xml:space="preserve">
+    <value>1 with a run under way is kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_Kept" xml:space="preserve">
+    <value>{0} with a run under way are kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_StaysOne" xml:space="preserve">
+    <value>1 whose run began within {0} stays</value>
+  </data>
+  <data name="DirectRestorePartsReport_Stay" xml:space="preserve">
+    <value>{0} whose run began within {1} stay</value>
+  </data>
+  <data name="DirectRestorePartsReport_PartsLetGo" xml:space="preserve">
+    <value>let go the parts kept under '{0}', {1} of the files a restore in direct mode had assembled</value>
+  </data>
+  <data name="DirectRestorePartsReport_Holding" xml:space="preserve">
+    <value>holding {0} it had assembled</value>
+  </data>
+  <data name="DirectRestorePartsReport_HoldingNothing" xml:space="preserve">
+    <value>holding nothing</value>
+  </data>
+  <data name="DirectRestorePartsReport_RunNotKept" xml:space="preserve">
+    <value>what its run restored was not kept</value>
+  </data>
+  <data name="DirectRestorePartsReport_UnderWay" xml:space="preserve">
+    <value>a run there is under way</value>
+  </data>
+  <data name="DirectRestorePartsReport_PartsOfSet" xml:space="preserve">
+    <value>{0}  snapshot {1} of set '{2}' to {3}</value>
+  </data>
+  <data name="DirectRestorePartsReport_Parts" xml:space="preserve">
+    <value>{0}  snapshot {1} to {2}</value>
+  </data>
+  <data name="DirectRestorePartsReport_ToWhereItsFilesCameFrom" xml:space="preserve">
+    <value>where its files came from</value>
+  </data>
+  <data name="DirectRestorePartsReport_Existing" xml:space="preserve">
+    <value>{0} where a file is in the way</value>
+  </data>
+  <data name="DirectRestorePartsReport_Begun" xml:space="preserve">
+    <value>begun {0} UTC</value>
+  </data>
 </root>

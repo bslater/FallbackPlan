@@ -295,8 +295,15 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
         var older = listed.Output.IndexOf($"to {Destination},", StringComparison.Ordinal);
         Assert.IsGreaterThanOrEqualTo(0, newer, listed.All);
         Assert.IsGreaterThan(newer, older, "the newest is listed first");
-        Assert.Contains("2 destinations a restore in direct mode left unfinished keep parts under", listed.Output, StringComparison.Ordinal);
-        Assert.Contains("--forget <name>, or --forget-all to let every one's go", listed.Output, StringComparison.Ordinal);
+        Assert.Contains(
+            $"2 destinations a restore in direct mode left unfinished keep parts under '{DirectRestoreParts.RootUnder(_cli.StatePath)}'.",
+            listed.Output,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "To restore what is left of one, run its restore again with --resume. To let one's parts go, run "
+            + $"restore-parts --state '{_cli.StatePath}' --forget <name>, or --forget-all to let every one's go.",
+            listed.Output,
+            StringComparison.Ordinal);
     }
 
     [TestMethod]

@@ -3105,6 +3105,67 @@ Where the run lands fills the first clause's hole: a folder as named, or "where 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the three files `ArchitectureTests/CliWordsTests` names as owed: 44 literals.
+
+  > **Done for a direct restore's parts 2026-12** ([Amendment 93](#amendment-93-2026-12--the-listing-and-letting-go-of-a-direct-restores-parts-are-resources)): the listing and letting go of a direct restore's parts are resources, 18 of the 44, and 26 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 93 (2026-12) — the listing and letting go of a direct restore's parts are resources
+
+**What was found.** Of the 44 literals [Amendment 92](#amendment-92-2026-12--an-unfinished-restore-runs-line-and-what-a-restore-says-it-read-are-resources) left owed, 18 are in `Cli/DirectRestorePartsReport`. They are everything `restore-parts` says:
+
+- **Each destination a restore in direct mode left unfinished** is named with its run's snapshot and set, where it lands and how, when the run began and what its parts hold. Where its run said nothing, the line says only what the parts hold. Either line says whether a run is under way there.
+- **How many destinations keep parts**, and how to resume one or let its parts go; or that none does.
+- **A destination's parts let go**, or kept because a run is under way there or because its run did not say when it began.
+- **The summary of letting every destination go**: how many went and what they held, how many a run kept, and how many stay by age. It chose "destination" or "destinations", "is" or "are", and "stays" or "stay" inside the sentence.
+
+**Decision.**
+
+- **Each count has a sentence for one and a sentence for several.**
+- **Each clause of the summary, and of a destination's line, is a resource.** The clauses are parted by semicolons and commas, as before.
+- **A destination's line is built like the run line in Amendment 92.** Where the destination lands fills the first clause, and the policy is said as the value the command line takes. This report says the line in resources of its own. The two report different runs, so their words may come to differ.
+- **The summary and a destination's line can be read alone.** Both now stand as functions of their own, read without a state directory.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**The reading's floor.** Since [Amendment 72](#amendment-72-2026-12--a-jobs-state-a-notice-that-names-nothing-and-a-kept-plans-refusal-are-resources-and-the-command-lines-words-are-counted) counted the command line's words, the words test has refused a scan that reads 800 of its literals or fewer. With the words moved out, the command line holds 792. The floor is now 500, still far above what a scan that read nothing would find.
+
+**What moved.**
+
+- Eighteen literals became 22 entries in the command line's resx. The resx went from 432 to 454: 2 744 in all.
+- A person reads no change.
+- `ArchitectureTests/CliWordsTests` no longer names `Cli/DirectRestorePartsReport`. It owes 26 literals in two files.
+
+- **Each sentence is read whole.**
+  - The new `Cli.Tests/RestorePartsSentencesTests` reads a destination's line in four shapes:
+    - of a set, with a policy, holding parts, with a run under way;
+    - of no set, landing where its files came from, holding nothing;
+    - parts whose run said nothing, holding something;
+    - parts whose run said nothing, holding nothing, with a run under way.
+  - It also reads each choice of the summary, and a state directory with no parts.
+  - Its red was the summary's function, not yet written. Once the summary stood alone with its old words, every other test passed against them.
+  - `Cli.Tests/RestoreWithinAFileDirectTests` now reads whole how many destinations keep parts, and how to resume or let go.
+- **No sentence is read only by the words test.** The words test's red was the 18 literals counted where none should be.
+
+  Fourteen mutants put back a fault each:
+  - one destination let go said as several;
+  - one a run kept left unsaid;
+  - several a run kept said as one;
+  - one that stays by age left unsaid;
+  - one that stays by age said as several;
+  - the summary's clauses parted by commas;
+  - parts whose run said nothing said to hold nothing;
+  - a run under way left unsaid beside a known run;
+  - a destination's set left unsaid;
+  - a destination's policy left unsaid;
+  - how to let parts go said otherwise;
+  - several destinations said to keep parts as one does;
+  - none left written back inline;
+  - holding nothing written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the two files `ArchitectureTests/CliWordsTests` names as owed: 26 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -3205,3 +3266,4 @@ Where the run lands fills the first clause's hole: a folder as named, or "where 
 | 2026-12 | Accepted | Amendment 90: where a destination's proof of new backups stands, and what a plan says of a backup not proven, are resources, held by `Cli.Tests/StatusNewBackupProofLineTests` and `Cli.Tests/NotProvenLineTests`; 2 703 messages; `ArchitectureTests/CliWordsTests` owes 7 in `Cli/CliApplication` and 20 in `Cli/RestorePlanReport`, 58 in all |
 | 2026-12 | Accepted | Amendment 91: the run a kept plan names and a destination credential's refusals are resources, held by `Cli.Tests/KeptPlanAndCredentialSentencesTests`; 2 711 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/CliApplication`, and owes 51 in four files |
 | 2026-12 | Accepted | Amendment 92: an unfinished restore run's line and what a restore says it read are resources, held by `Cli.Tests/UnfinishedRunAndReadLinesTests` and `Cli.Tests/GatewayRestoreReportTests`; 2 722 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/OperationGateway`, and owes 44 in three files |
+| 2026-12 | Accepted | Amendment 93: the listing and letting go of a direct restore's parts are resources, held by `Cli.Tests/RestorePartsSentencesTests`; 2 744 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/DirectRestorePartsReport`, owes 26 in two files, and reads at least 500 literals |

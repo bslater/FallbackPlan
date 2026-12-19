@@ -22,7 +22,7 @@ internal static class DirectRestorePartsReport
         var kept = DirectRestoreParts.ReadKept(stateDirectory);
         if (kept.Count == 0)
         {
-            output.WriteLine($"No restore in direct mode left parts under '{root}'.");
+            output.WriteLine(Strings.FormatDirectRestorePartsReport_NoneLeft(root));
             return;
         }
 
@@ -32,10 +32,9 @@ internal static class DirectRestorePartsReport
         }
 
         output.WriteLine(kept.Count == 1
-            ? $"1 destination a restore in direct mode left unfinished keeps parts under '{root}'."
-            : string.Create(CultureInfo.InvariantCulture, $"{kept.Count} destinations a restore in direct mode left unfinished keep parts under '{root}'."));
-        output.WriteLine(
-            $"To restore what is left of one, run its restore again with --resume. To let one's parts go, run restore-parts --state '{stateDirectory}' --forget <name>, or --forget-all to let every one's go.");
+            ? Strings.FormatDirectRestorePartsReport_KeepsPartsOne(root)
+            : Strings.FormatDirectRestorePartsReport_KeepParts(OperationGateway.Count(kept.Count), root));
+        output.WriteLine(Strings.FormatDirectRestorePartsReport_ResumeOrLetGo(stateDirectory));
     }
 
     /// <summary>
@@ -101,7 +100,7 @@ internal static class DirectRestorePartsReport
 
         if (outcomes.Count == 0)
         {
-            output.WriteLine($"No restore in direct mode left parts under '{root}'.");
+            output.WriteLine(Strings.FormatDirectRestorePartsReport_NoneLeft(root));
             return;
         }
 
@@ -110,11 +109,11 @@ internal static class DirectRestorePartsReport
             var parts = Path.Combine(root, outcome.Name);
             if (outcome.UnderWay)
             {
-                output.WriteLine($"kept the parts under '{parts}': a restore in direct mode is under way there");
+                output.WriteLine(Strings.FormatDirectRestorePartsReport_KeptUnderWay(parts));
             }
             else if (outcome.Undated)
             {
-                output.WriteLine($"kept the parts under '{parts}': its run did not say when it began");
+                output.WriteLine(Strings.FormatDirectRestorePartsReport_KeptUndated(parts));
             }
             else if (outcome.Younger)
             {
@@ -129,24 +128,12 @@ internal static class DirectRestorePartsReport
         var letGo = outcomes
             .Where(outcome => !outcome.UnderWay && !outcome.Undated && !outcome.Younger && outcome.Problem is null)
             .ToList();
-        var kept = outcomes.Count(outcome => outcome.UnderWay);
-        var younger = outcomes.Count(outcome => outcome.Younger);
-        var summary = string.Create(
-            CultureInfo.InvariantCulture,
-            $"let go the parts of {letGo.Count} {(letGo.Count == 1 ? "destination" : "destinations")}, {RestoreSpace.Bytes((ulong)letGo.Sum(outcome => outcome.Held))} in all");
-        if (kept > 0)
-        {
-            summary = string.Create(CultureInfo.InvariantCulture, $"{summary}; {kept} with a run under way {(kept == 1 ? "is" : "are")} kept");
-        }
-
-        if (olderThanDays is { } within && younger > 0)
-        {
-            summary = string.Create(
-                CultureInfo.InvariantCulture,
-                $"{summary}; {younger} whose run began within {OlderThanDays.Days(within)} {(younger == 1 ? "stays" : "stay")}");
-        }
-
-        output.WriteLine(summary);
+        output.WriteLine(LetGoSummary(
+            letGo.Count,
+            letGo.Sum(outcome => outcome.Held),
+            outcomes.Count(outcome => outcome.UnderWay),
+            olderThanDays,
+            outcomes.Count(outcome => outcome.Younger)));
 
         var failed = outcomes.Where(outcome => outcome.Problem is not null).ToList();
         if (failed.Count > 0)
@@ -156,25 +143,63 @@ internal static class DirectRestorePartsReport
         }
     }
 
+    /// <summary>
+    /// What a letting go of every destination's parts did: how many went and
+    /// what they held, how many a run under way kept, and how many stay
+    /// because their run began within <paramref name="olderThanDays"/> days.
+    /// </summary>
+    internal static string LetGoSummary(int letGo, long held, int kept, int? olderThanDays, int younger)
+    {
+        var bytes = RestoreSpace.Bytes((ulong)held);
+        string?[] clauses =
+        [
+            letGo == 1
+                ? Strings.FormatDirectRestorePartsReport_LetGoOne(bytes)
+                : Strings.FormatDirectRestorePartsReport_LetGo(OperationGateway.Count(letGo), bytes),
+            kept switch
+            {
+                0 => null,
+                1 => Strings.DirectRestorePartsReport_KeptOne,
+                _ => Strings.FormatDirectRestorePartsReport_Kept(OperationGateway.Count(kept)),
+            },
+            olderThanDays is { } within && younger > 0
+                ? younger == 1
+                    ? Strings.FormatDirectRestorePartsReport_StaysOne(OlderThanDays.Days(within))
+                    : Strings.FormatDirectRestorePartsReport_Stay(OperationGateway.Count(younger), OlderThanDays.Days(within))
+                : null,
+        ];
+        return string.Join("; ", clauses.OfType<string>());
+    }
+
     private static string LetGoLine(string parts, long held) =>
-        $"let go the parts kept under '{parts}', {RestoreSpace.Bytes((ulong)held)} of the files a restore in direct mode had assembled";
+        Strings.FormatDirectRestorePartsReport_PartsLetGo(parts, RestoreSpace.Bytes((ulong)held));
 
     /// <summary>A destination left unfinished, as a person chooses whether to resume it or let it go.</summary>
-    private static string Describe(KeptDirectRestoreParts kept)
+    internal static string Describe(KeptDirectRestoreParts kept)
     {
-        var holding = kept.Held > 0 ? $"holding {RestoreSpace.Bytes((ulong)kept.Held)} it had assembled" : null;
-        var underWay = kept.UnderWay ? "; a run there is under way" : string.Empty;
+        var holding = kept.Held > 0
+            ? Strings.FormatDirectRestorePartsReport_Holding(RestoreSpace.Bytes((ulong)kept.Held))
+            : null;
+        var underWay = kept.UnderWay ? Strings.DirectRestorePartsReport_UnderWay : null;
         if (kept.Run is not { } run)
         {
-            return $"{kept.Name}  {holding ?? "holding nothing"}; what its run restored was not kept{underWay}";
+            string?[] unaccounted = [holding ?? Strings.DirectRestorePartsReport_HoldingNothing, Strings.DirectRestorePartsReport_RunNotKept, underWay];
+            return $"{kept.Name}  {string.Join("; ", unaccounted.OfType<string>())}";
         }
 
-        var began = DateTimeOffset.FromUnixTimeMilliseconds((long)run.BeganAt).UtcDateTime;
-        var of = run.Set is { } set ? $" of set '{set}'" : string.Empty;
-        var to = run.OutputDirectory ?? "where its files came from";
-        var how = run.Existing is { } existing ? $", {existing} where a file is in the way" : string.Empty;
-        var held = holding is null ? string.Empty : $", {holding}";
-        return string.Create(
-            CultureInfo.InvariantCulture, $"{kept.Name}  snapshot {run.SnapshotId}{of} to {to}{how}, begun {began:yyyy-MM-dd HH:mm} UTC{held}{underWay}");
+        var began = DateTimeOffset.FromUnixTimeMilliseconds((long)run.BeganAt).UtcDateTime
+            .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        var to = run.OutputDirectory ?? Strings.DirectRestorePartsReport_ToWhereItsFilesCameFrom;
+        string?[] clauses =
+        [
+            run.Set is { } set
+                ? Strings.FormatDirectRestorePartsReport_PartsOfSet(kept.Name, run.SnapshotId, set, to)
+                : Strings.FormatDirectRestorePartsReport_Parts(kept.Name, run.SnapshotId, to),
+            run.Existing is { } existing ? Strings.FormatDirectRestorePartsReport_Existing(existing) : null,
+            Strings.FormatDirectRestorePartsReport_Begun(began),
+            holding,
+        ];
+        var line = string.Join(", ", clauses.OfType<string>());
+        return underWay is null ? line : $"{line}; {underWay}";
     }
 }
