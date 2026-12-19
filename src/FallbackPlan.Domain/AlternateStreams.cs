@@ -1,6 +1,7 @@
 using Bodu;
 using System.Text;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -92,31 +93,31 @@ public static class AlternateStreams
         }
         catch (DecoderFallbackException)
         {
-            why = "the name is not UTF-8";
+            why = Strings.AlternateStreams_NameNotUtf8;
             return false;
         }
 
         if (decoded.Length == 0)
         {
-            why = "the name is empty";
+            why = Strings.AlternateStreams_NameEmpty;
             return false;
         }
 
         if (decoded.Length > MostNameUnits)
         {
-            why = $"the name is longer than the {MostNameUnits} UTF-16 units Windows holds in a stream's name";
+            why = Strings.FormatAlternateStreams_NameTooLong(MostNameUnits);
             return false;
         }
 
         if (decoded.AsSpan().IndexOfAny(@"\/:" + "\0") >= 0)
         {
-            why = "the name holds a separator, a colon or a NUL, so joined to the file's path it names something else";
+            why = Strings.AlternateStreams_NameSeparator;
             return false;
         }
 
         if (decoded.EndsWith(' ') || decoded.EndsWith('.'))
         {
-            why = "the name ends in a space or a period, which Windows strips from a path";
+            why = Strings.AlternateStreams_NameTrailing;
             return false;
         }
 
@@ -158,20 +159,20 @@ public static class AlternateStreams
         {
             if (!TryName(stream.Name.Span, out var name, out var refused))
             {
-                left.Add($"'{Encoding.UTF8.GetString(stream.Name.Span)}' was not written back: {refused}");
+                left.Add(Strings.FormatAlternateStreams_NotWrittenBack(Encoding.UTF8.GetString(stream.Name.Span), refused));
                 continue;
             }
 
             var (content, unread) = await read(stream.ObjectId, cancellationToken).ConfigureAwait(false);
             if (content is null)
             {
-                left.Add($"'{name}' was not written back: {unread}");
+                left.Add(Strings.FormatAlternateStreams_NotWrittenBack(name, unread));
                 continue;
             }
 
             if (calls.Write(file, name, content) is { } why)
             {
-                left.Add($"'{name}' was not written back: {why}");
+                left.Add(Strings.FormatAlternateStreams_NotWrittenBack(name, why));
             }
         }
 
@@ -215,26 +216,26 @@ public static class AlternateStreams
                 ?? MetadataRules.StreamTooLargeForAttribute(stream.Name.Length, stream.Length, limits.MaxNameBytes, limits.MaxValueBytes))
                 is { } refused)
             {
-                left.Add($"'{name}' was not kept as an attribute: {refused}");
+                left.Add(Strings.FormatAlternateStreams_NotKept(name, refused));
                 continue;
             }
 
             if (metadata.ExtendedAttributes.Any(attribute => attribute.Name.Span.SequenceEqual(stream.Name.Span)))
             {
-                left.Add($"'{name}' was not kept as an attribute: the file's own captured attribute has its name");
+                left.Add(Strings.FormatAlternateStreams_NotKeptNameTaken(name));
                 continue;
             }
 
             var (content, unread) = await read(stream.ObjectId, cancellationToken).ConfigureAwait(false);
             if (content is null)
             {
-                left.Add($"'{name}' was not kept as an attribute: {unread}");
+                left.Add(Strings.FormatAlternateStreams_NotKept(name, unread));
                 continue;
             }
 
             if (!ExtendedAttributes.TrySet(file, stream.Name.Span, content))
             {
-                left.Add($"'{name}' was not kept as an attribute: the volume refused it");
+                left.Add(Strings.FormatAlternateStreams_NotKeptRefused(name));
             }
         }
 
@@ -320,7 +321,7 @@ public static class AlternateStreams
 
             if (!OperatingSystem.IsWindows())
             {
-                return "alternate data streams are kept only on Windows";
+                return Strings.AlternateStreams_OnlyOnWindows;
             }
 
             try

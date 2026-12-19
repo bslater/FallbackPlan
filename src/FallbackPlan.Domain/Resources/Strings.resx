@@ -175,4 +175,34 @@
   <data name="PathRuleSet_ExcludeRefused" xml:space="preserve">
     <value>exclude rule '{0}': {1}</value>
   </data>
+  <data name="AlternateStreams_NameNotUtf8" xml:space="preserve">
+    <value>the name is not UTF-8</value>
+  </data>
+  <data name="AlternateStreams_NameEmpty" xml:space="preserve">
+    <value>the name is empty</value>
+  </data>
+  <data name="AlternateStreams_NameTooLong" xml:space="preserve">
+    <value>the name is longer than the {0} UTF-16 units Windows holds in a stream's name</value>
+  </data>
+  <data name="AlternateStreams_NameSeparator" xml:space="preserve">
+    <value>the name holds a separator, a colon or a NUL, so joined to the file's path it names something else</value>
+  </data>
+  <data name="AlternateStreams_NameTrailing" xml:space="preserve">
+    <value>the name ends in a space or a period, which Windows strips from a path</value>
+  </data>
+  <data name="AlternateStreams_NotWrittenBack" xml:space="preserve">
+    <value>'{0}' was not written back: {1}</value>
+  </data>
+  <data name="AlternateStreams_NotKept" xml:space="preserve">
+    <value>'{0}' was not kept as an attribute: {1}</value>
+  </data>
+  <data name="AlternateStreams_NotKeptNameTaken" xml:space="preserve">
+    <value>'{0}' was not kept as an attribute: the file's own captured attribute has its name</value>
+  </data>
+  <data name="AlternateStreams_NotKeptRefused" xml:space="preserve">
+    <value>'{0}' was not kept as an attribute: the volume refused it</value>
+  </data>
+  <data name="AlternateStreams_OnlyOnWindows" xml:space="preserve">
+    <value>alternate data streams are kept only on Windows</value>
+  </data>
 </root>
