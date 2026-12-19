@@ -262,4 +262,22 @@
   <data name="CapturePolicy_UnverifiedDedupUnacknowledged" xml:space="preserve">
     <value>The repository-unverified trust domain reuses other writers' segments without reading them, so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled without acknowledging that risk (FR-DED-004).</value>
   </data>
+  <data name="Target_Refused" xml:space="preserve">
+    <value>refused by the target</value>
+  </data>
+  <data name="Target_RefusedWithError" xml:space="preserve">
+    <value>refused by the target (error {0})</value>
+  </data>
+  <data name="FileCompression_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform keeps no compression</value>
+  </data>
+  <data name="MountPoints_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform makes no junction</value>
+  </data>
+  <data name="MountPoints_NameTaken" xml:space="preserve">
+    <value>something already stands at its name</value>
+  </data>
+  <data name="SpecialFiles_NotOnThisPlatform" xml:space="preserve">
+    <value>this platform makes no FIFOs</value>
+  </data>
 </root>

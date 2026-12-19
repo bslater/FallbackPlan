@@ -177,8 +177,11 @@ internal static partial class MessageSites
     private static partial Regex Words();
 
     // A LoggerMessage attribute's template is the log's text, as a log call's
-    // arguments are; a debug assertion's message is the debugger's.
-    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage|\bDebug\.Assert)\s*$")]
+    // arguments are; a debug assertion's message is the debugger's. A
+    // fail-fast message goes to the system's event log as the process dies,
+    // where a resource lookup could load a satellite assembly on the very
+    // thread whose state the process is dying of, so it stays a constant.
+    [GeneratedRegex(@"(?:\bLog\.\w+|\.Log[A-Z]\w*|\bnew\s+LogLabel|\[\s*LoggerMessage|\bDebug\.Assert|\bEnvironment\.FailFast)\s*$")]
     private static partial Regex LogCallee();
 
     // A lane's job description, its first argument, is read only by the log:

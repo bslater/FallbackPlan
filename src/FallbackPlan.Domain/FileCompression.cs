@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using FallbackPlan.Domain.Resources;
 using Microsoft.Win32.SafeHandles;
 
 namespace FallbackPlan.Domain;
@@ -60,7 +61,7 @@ public static partial class FileCompression
         SafeFileHandle device, uint code, ref ushort input, uint inputSize, nint output, uint outputSize, out uint returned, nint overlapped);
 
     private static string Refused() =>
-        string.Create(CultureInfo.InvariantCulture, $"refused by the target (error {Marshal.GetLastPInvokeError()})");
+        Strings.FormatTarget_RefusedWithError(Marshal.GetLastPInvokeError().ToString(CultureInfo.InvariantCulture));
 
     private sealed class Platform : IFileCompression
     {
@@ -68,7 +69,7 @@ public static partial class FileCompression
         {
             if (!OperatingSystem.IsWindows())
             {
-                return "this platform keeps no compression";
+                return Strings.FileCompression_NotOnThisPlatform;
             }
 
             try
@@ -80,7 +81,7 @@ public static partial class FileCompression
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                return "refused by the target";
+                return Strings.Target_Refused;
             }
 
             // Backup semantics is what lets a folder be opened at all.

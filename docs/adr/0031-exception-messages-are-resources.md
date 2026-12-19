@@ -1127,6 +1127,45 @@ Two of the messages were joined from parts in the code. Two set the value refuse
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the nine files `ArchitectureTests/DomainWordsTests` names as owed: 57 literals.
+
+  > **Done for four 2026-12** ([Amendment 37](#amendment-37-2026-12--what-a-target-refuses-for-a-fifo-a-junction-or-compression-is-resources-and-a-fail-fast-message-is-set-aside)): what a target refuses for a FIFO, a junction or compression is resources, a fail-fast message is set aside, and five files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 37 (2026-12) — what a target refuses for a FIFO, a junction or compression is resources, and a fail-fast message is set aside
+
+**What was found.** Three files of the domain project's say why a target did not make what a restore asked of it:
+
+- `Domain/SpecialFiles` (2 worded literals): a FIFO;
+- `Domain/MountPoints` (3): a junction;
+- `Domain/FileCompression` (3): a file's or a folder's compression.
+
+Each says that the platform makes or keeps no such thing, or, for a junction, that something already stands at its name. The target's own refusal was written in all three with its error code set into it, and once more without one.
+
+The fourth file, `Domain/WindowsPrivileges` (1), holds one message: the one `Environment.FailFast` is given when a thread cannot drop the token it enabled a privilege in.
+
+**Decision.** Each reason is a whole clause of the domain project's own. The target's refusal is one resource shared by all three files, with the error code in a hole and written invariantly, as it was. One more resource is the refusal with no code.
+
+A fail-fast message is set aside with a log's, as [Amendment 31](#amendment-31-2026-12--why-a-record-will-not-read-a-file-will-not-assemble-or-a-copy-will-not-repair-is-resources-and-the-repository-project-owes-nothing) set a debug assertion's aside. It goes to the system's event log as the process dies, and is read there by whoever looks into the crash, as a log is. Looking a resource up at that point could load a satellite assembly on the very thread whose state the process is dying of, so the message stays a constant. `ArchitectureTests/MessageSites` no longer counts one. The four files owe nothing.
+
+**What moved.** The 8 literals became 6 entries in the domain project's resx, which went from 69 to 75: 2 165 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/TargetRefusalSentencesTests` reads:
+  - on POSIX, the platform's refusal of compression and of a junction, and a FIFO the target refuses with its error code;
+  - on Windows, the platform's refusal of a FIFO, a junction where something already stands, and compression the target refuses.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 9 literals once the four files left its list. Seven mutants, run on POSIX, put back a fault each:
+  - one platform's refusal said as another's;
+  - the target's refusal without its error code;
+  - a word changed or added;
+  - words written back inline;
+  - a fail-fast message counted again.
+
+  Each failed a test. The Windows paths are read by the Windows job. The target's refusal with an error code is one resource, read through the FIFO, so the junction's and compression's use of it is held by the same words.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the five files `ArchitectureTests/DomainWordsTests` names as owed: 48 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1172,3 +1211,4 @@ Two of the messages were joined from parts in the code. Two set the value refuse
 | 2026-12 | Accepted | Amendment 34: why a stream's captured name is no stream's, and why a stream was not written back or not kept as an attribute, 13 literals, moved to the domain project's resx as 10 whole clauses and sentences, held by `Domain.Tests/AlternateStreamsSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 79 in fourteen files |
 | 2026-12 | Accepted | Amendment 35: the defects a new repository's key-derivation costs, compression settings, creation settings and blob-write profile are refused for, 13 literals, moved to the domain project's resx as 13 whole sentences with their codes unchanged, held by `Domain.Tests/Configuration/SettingsDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 66 in ten files |
 | 2026-12 | Accepted | Amendment 36: the defects a capture policy is refused for, 9 literals, two of them joined from parts, moved to the domain project's resx as 6 whole messages with their codes unchanged, held by `Domain.Tests/Configuration/CapturePolicyDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 57 in nine files |
+| 2026-12 | Accepted | Amendment 37: why a target did not make a FIFO, a junction or a file's compression, 8 literals, moved to the domain project's resx as 6 whole clauses, the target's refusal one shared resource, held by `Domain.Tests/TargetRefusalSentencesTests`; a fail-fast message set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts one; `ArchitectureTests/DomainWordsTests` owes 48 in five files |

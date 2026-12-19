@@ -582,4 +582,40 @@ internal static class Strings
     /// The repository-unverified trust domain reuses other writers' segments without reading them, so a faulty or hostile writer can corrupt this device's backups. It cannot be enabled without acknowledging that risk (FR-DED-004).
     /// </summary>
     internal static string CapturePolicy_UnverifiedDedupUnacknowledged => Get(nameof(CapturePolicy_UnverifiedDedupUnacknowledged));
+
+    /// <summary>
+    /// refused by the target
+    /// </summary>
+    internal static string Target_Refused => Get(nameof(Target_Refused));
+
+    /// <summary>
+    /// refused by the target (error {0})
+    /// </summary>
+    private static string Target_RefusedWithError => Get(nameof(Target_RefusedWithError));
+
+    /// <summary>
+    /// refused by the target (error {0})
+    /// </summary>
+    internal static string FormatTarget_RefusedWithError(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, Target_RefusedWithError, arg0);
+
+    /// <summary>
+    /// this platform keeps no compression
+    /// </summary>
+    internal static string FileCompression_NotOnThisPlatform => Get(nameof(FileCompression_NotOnThisPlatform));
+
+    /// <summary>
+    /// this platform makes no junction
+    /// </summary>
+    internal static string MountPoints_NotOnThisPlatform => Get(nameof(MountPoints_NotOnThisPlatform));
+
+    /// <summary>
+    /// something already stands at its name
+    /// </summary>
+    internal static string MountPoints_NameTaken => Get(nameof(MountPoints_NameTaken));
+
+    /// <summary>
+    /// this platform makes no FIFOs
+    /// </summary>
+    internal static string SpecialFiles_NotOnThisPlatform => Get(nameof(SpecialFiles_NotOnThisPlatform));
 }
