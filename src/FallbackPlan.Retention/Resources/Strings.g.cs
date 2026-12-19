@@ -101,4 +101,59 @@ internal static class Strings
     /// </summary>
     internal static string FormatRetentionPlanner_FirstWithoutDeletedFiles(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RetentionPlanner_FirstWithoutDeletedFiles, arg0);
+
+    /// <summary>
+    /// compaction would reclaim {0} byte(s) here, and this set is at format {1}: relocating a sealed record is a format-3 property, and below it a rewrite needs a content key this service does not hold. Run upgrade_set_format to make the next pass able to do it.
+    /// </summary>
+    private static string CompactionPolicy_UpgradeOffered => Get(nameof(CompactionPolicy_UpgradeOffered));
+
+    /// <summary>
+    /// compaction would reclaim {0} byte(s) here, and this set is at format {1}: relocating a sealed record is a format-3 property, and below it a rewrite needs a content key this service does not hold. Run upgrade_set_format to make the next pass able to do it.
+    /// </summary>
+    internal static string FormatCompactionPolicy_UpgradeOffered(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CompactionPolicy_UpgradeOffered, arg0, arg1);
+
+    /// <summary>
+    /// compaction would rewrite: {0} blob(s), reclaiming {1} byte(s)
+    /// </summary>
+    private static string CompactionPolicy_WouldRewrite => Get(nameof(CompactionPolicy_WouldRewrite));
+
+    /// <summary>
+    /// compaction would rewrite: {0} blob(s), reclaiming {1} byte(s)
+    /// </summary>
+    internal static string FormatCompactionPolicy_WouldRewrite(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CompactionPolicy_WouldRewrite, arg0, arg1);
+
+    /// <summary>
+    /// {0} blob(s) left whole: another writer's entries would outrank the rewrite, and the next pass would undo it
+    /// </summary>
+    private static string CompactionPolicy_HeldForAnotherWriter => Get(nameof(CompactionPolicy_HeldForAnotherWriter));
+
+    /// <summary>
+    /// {0} blob(s) left whole: another writer's entries would outrank the rewrite, and the next pass would undo it
+    /// </summary>
+    internal static string FormatCompactionPolicy_HeldForAnotherWriter(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CompactionPolicy_HeldForAnotherWriter, arg0);
+
+    /// <summary>
+    /// {0} blob(s) left whole: below the threshold ({1} dead and {2} byte(s) reclaimed), or past this pass's budget of {3} byte(s) read
+    /// </summary>
+    private static string CompactionPolicy_BelowThreshold => Get(nameof(CompactionPolicy_BelowThreshold));
+
+    /// <summary>
+    /// {0} blob(s) left whole: below the threshold ({1} dead and {2} byte(s) reclaimed), or past this pass's budget of {3} byte(s) read
+    /// </summary>
+    internal static string FormatCompactionPolicy_BelowThreshold(object? arg0, object? arg1, object? arg2, object? arg3) =>
+        string.Format(CultureInfo.CurrentCulture, CompactionPolicy_BelowThreshold, arg0, arg1, arg2, arg3);
+
+    /// <summary>
+    /// {0} metadata blob(s) left whole: compaction rewrites data blobs only, and the collector condemns a metadata blob once nothing in it is live
+    /// </summary>
+    private static string CompactionPolicy_MetadataLeftWhole => Get(nameof(CompactionPolicy_MetadataLeftWhole));
+
+    /// <summary>
+    /// {0} metadata blob(s) left whole: compaction rewrites data blobs only, and the collector condemns a metadata blob once nothing in it is live
+    /// </summary>
+    internal static string FormatCompactionPolicy_MetadataLeftWhole(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CompactionPolicy_MetadataLeftWhole, arg0);
 }

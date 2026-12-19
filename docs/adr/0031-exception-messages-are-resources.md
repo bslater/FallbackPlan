@@ -1812,6 +1812,40 @@ The reason for the first backup without a deleted file was built from the other 
 **What remains, and why this record stays Partly built.**
 
 - **The retention project's other words**, in the five files `ArchitectureTests/RetentionWordsTests` names as owed: 42 literals.
+
+  > **Done for compaction's lines 2026-12** ([Amendment 56](#amendment-56-2026-12--what-a-retention-pass-says-of-compaction-is-resources)): 11 of the 42, and 31 remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 56 (2026-12) — what a retention pass says of compaction is resources
+
+**What was found.** `Retention/CompactionPolicy` wrote 11 of the 42 literals [Amendment 55](#amendment-55-2026-12--why-a-dry-run-keeps-a-backup-is-resources-and-the-retention-projects-words-are-counted) left owed, in five lines of a retention pass's report, with or without apply:
+
+- what compaction would rewrite, and the bytes it would reclaim;
+- three sub-lines on the blobs it leaves whole: those another writer's entries would outrank, those below the threshold or past the pass's budget, and the metadata blobs it never rewrites;
+- the offer to a set below format 3 of the upgrade that would let the next pass rewrite.
+
+Each line was built from two or three literals joined, with its numbers written by an interpolation the code had made invariant.
+
+**Decision.** Each line is one whole sentence of the retention project's own, with its numbers in holes, written invariantly before they reach it. A sub-line's indent is the report's layout, not its words, so it stays in the code and out of the resource. `Retention/CompactionPolicy` owes nothing.
+
+**What moved.** The 11 literals became 5 entries in the retention project's resx, which went from 10 to 15: 2 311 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with these cases:
+
+- **The numbers stay invariant under any culture.** `Retention.Tests/CompactionLineSentencesTests` reads each line whole, and reads the report and the offer again under three cultures whose separators differ from the invariant culture's.
+- **What compaction selects is held where it was.** `Retention.Tests/CompactionPolicyTests` still holds which blobs a pass would rewrite, and why.
+
+  The red was `ArchitectureTests/RetentionWordsTests` naming the policy's 11 literals. Nine mutants put back a fault each:
+  - a number written in the process's culture, twice;
+  - one number or count said as another, three times;
+  - a sub-line not indented;
+  - a clause lost, twice;
+  - a line written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The retention project's other words**, in the four files `ArchitectureTests/RetentionWordsTests` names as owed: 31 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool, the local file system, the repository's parts and retention.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1876,3 +1910,4 @@ The reason for the first backup without a deleted file was built from the other 
 | 2026-12 | Accepted | Amendment 53: why a repository's descriptor is refused, 16 literals, moved to the format project's resx as 12 whole resources with their numbers written invariantly, the format not read as two whole sentences, held by `Repository.Tests/Format/DescriptorRefusalSentencesTests` and `Repository.Tests/Format/RepositoryDescriptorCodecTests`; `ArchitectureTests/RepositoryPartsWordsTests` owes 10 in three files |
 | 2026-12 | Accepted | Amendment 54: why a forensic rebuild reports damage, 8 findings, moved to the catalogue's resx as 7 whole resources, held by `Repository.Tests/EndToEnd/ForensicRebuildTests`, `Repository.Tests/EndToEnd/ReferenceRunReachTests` and `Repository.Tests/EndToEnd/ForensicResumeTests`; the catalogue's log label made where it is chosen, and `Repository.Catalogue/CatalogueSchema` set aside by count; `ArchitectureTests/RepositoryPartsWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 55: `ArchitectureTests/RetentionWordsTests` counts the retention project's words, 42 owed in five files; why a dry run keeps a backup, 5 literals, moved to the retention project's resx as whole resources, held by `Retention.Tests/ImplausibleCaptureTimeTests`, `Retention.Tests/SnapshotDeletionPlanTests` and `Retention.Tests/DeletedFileHistoryTests` |
+| 2026-12 | Accepted | Amendment 56: what a retention pass says of compaction, 11 literals in `Retention/CompactionPolicy`, moved to the retention project's resx as 5 whole resources with invariant numbers, held by `Retention.Tests/CompactionLineSentencesTests`; `ArchitectureTests/RetentionWordsTests` owes 31 in four files |

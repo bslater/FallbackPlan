@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Retention.Resources;
 using Bodu;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -119,10 +120,8 @@ public sealed record CompactionPolicy(double DeadFraction, long MinimumReclaim, 
         return new CompactionSelection(
             [],
             [
-                $"compaction would reclaim {reclaimable} byte(s) here, and this set is at format "
-                + $"{effectiveFormatVersion.ToString(CultureInfo.InvariantCulture)}: relocating a sealed record "
-                + "is a format-3 property, and below it a rewrite needs a content key this service does not "
-                + "hold. Run upgrade_set_format to make the next pass able to do it.",
+                Strings.FormatCompactionPolicy_UpgradeOffered(
+                    reclaimable, effectiveFormatVersion.ToString(CultureInfo.InvariantCulture)),
             ]);
     }
 
@@ -179,9 +178,8 @@ public sealed record CompactionPolicy(double DeadFraction, long MinimumReclaim, 
         var reclaim = candidates.Sum(blob => blob.DeadBytes);
         var lines = new List<string>
         {
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"compaction would rewrite: {candidates.Count} blob(s), reclaiming {reclaim:N0} byte(s)"),
+            Strings.FormatCompactionPolicy_WouldRewrite(
+                candidates.Count.ToString(CultureInfo.InvariantCulture), reclaim.ToString("N0", CultureInfo.InvariantCulture)),
         };
 
         // A metadata blob is never a candidate, whatever its bounds say, so
@@ -190,31 +188,29 @@ public sealed record CompactionPolicy(double DeadFraction, long MinimumReclaim, 
         var waiting = backlog.Count - candidates.Count - metadata - held;
         if (held > 0)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"  {held} blob(s) left whole: another writer's entries would outrank the rewrite, and the "
-                + $"next pass would undo it"));
+            lines.Add(SubLine + Strings.FormatCompactionPolicy_HeldForAnotherWriter(held.ToString(CultureInfo.InvariantCulture)));
         }
 
         if (waiting > 0)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"  {waiting} blob(s) left whole: below the threshold ({DeadFraction:P0} dead and "
-                + $"{MinimumReclaim:N0} byte(s) reclaimed), or past this pass's budget of "
-                + $"{ByteBudget:N0} byte(s) read"));
+            lines.Add(SubLine + Strings.FormatCompactionPolicy_BelowThreshold(
+                waiting.ToString(CultureInfo.InvariantCulture),
+                DeadFraction.ToString("P0", CultureInfo.InvariantCulture),
+                MinimumReclaim.ToString("N0", CultureInfo.InvariantCulture),
+                ByteBudget.ToString("N0", CultureInfo.InvariantCulture)));
         }
 
         if (metadata > 0)
         {
-            lines.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"  {metadata} metadata blob(s) left whole: compaction rewrites data blobs only, and the "
-                + $"collector condemns a metadata blob once nothing in it is live"));
+            lines.Add(SubLine + Strings.FormatCompactionPolicy_MetadataLeftWhole(metadata.ToString(CultureInfo.InvariantCulture)));
         }
 
         return lines;
     }
+
+    // A sub-line's indent is the report's layout, not its words, so it stays
+    // out of the resource a translation replaces.
+    private const string SubLine = "  ";
 
     private bool Eligible(CompactableBlob blob)
     {

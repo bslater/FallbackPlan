@@ -85,4 +85,19 @@
   <data name="RetentionPlanner_FirstWithoutDeletedFiles" xml:space="preserve">
     <value>deleted files until {0} (first without them)</value>
   </data>
+  <data name="CompactionPolicy_UpgradeOffered" xml:space="preserve">
+    <value>compaction would reclaim {0} byte(s) here, and this set is at format {1}: relocating a sealed record is a format-3 property, and below it a rewrite needs a content key this service does not hold. Run upgrade_set_format to make the next pass able to do it.</value>
+  </data>
+  <data name="CompactionPolicy_WouldRewrite" xml:space="preserve">
+    <value>compaction would rewrite: {0} blob(s), reclaiming {1} byte(s)</value>
+  </data>
+  <data name="CompactionPolicy_HeldForAnotherWriter" xml:space="preserve">
+    <value>{0} blob(s) left whole: another writer's entries would outrank the rewrite, and the next pass would undo it</value>
+  </data>
+  <data name="CompactionPolicy_BelowThreshold" xml:space="preserve">
+    <value>{0} blob(s) left whole: below the threshold ({1} dead and {2} byte(s) reclaimed), or past this pass's budget of {3} byte(s) read</value>
+  </data>
+  <data name="CompactionPolicy_MetadataLeftWhole" xml:space="preserve">
+    <value>{0} metadata blob(s) left whole: compaction rewrites data blobs only, and the collector condemns a metadata blob once nothing in it is live</value>
+  </data>
 </root>
