@@ -4275,4 +4275,361 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestoreReceiptReport_ReadBlobsFrom(object? arg0, object? arg1) =>
         string.Format(CultureInfo.CurrentCulture, RestoreReceiptReport_ReadBlobsFrom, arg0, arg1);
+
+    /// <summary>
+    /// plan: {0} file(s) to {1}, {2} byte(s) written
+    /// </summary>
+    private static string RestorePlanReport_PlanTo => Get(nameof(RestorePlanReport_PlanTo));
+
+    /// <summary>
+    /// plan: {0} file(s) to {1}, {2} byte(s) written
+    /// </summary>
+    internal static string FormatRestorePlanReport_PlanTo(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_PlanTo, arg0, arg1, arg2);
+
+    /// <summary>
+    /// plan: {0} file(s) back where they were captured, {1} byte(s) written
+    /// </summary>
+    private static string RestorePlanReport_PlanBackWhereCaptured => Get(nameof(RestorePlanReport_PlanBackWhereCaptured));
+
+    /// <summary>
+    /// plan: {0} file(s) back where they were captured, {1} byte(s) written
+    /// </summary>
+    internal static string FormatRestorePlanReport_PlanBackWhereCaptured(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_PlanBackWhereCaptured, arg0, arg1);
+
+    /// <summary>
+    /// {0} byte(s) read
+    /// </summary>
+    private static string RestorePlanReport_PlanRead => Get(nameof(RestorePlanReport_PlanRead));
+
+    /// <summary>
+    /// {0} byte(s) read
+    /// </summary>
+    internal static string FormatRestorePlanReport_PlanRead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_PlanRead, arg0);
+
+    /// <summary>
+    /// read from: {0} of {1} blob(s) from the store this plan reads, {2}
+    /// </summary>
+    private static string RestorePlanReport_ReadFrom => Get(nameof(RestorePlanReport_ReadFrom));
+
+    /// <summary>
+    /// read from: {0} of {1} blob(s) from the store this plan reads, {2}
+    /// </summary>
+    internal static string FormatRestorePlanReport_ReadFrom(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_ReadFrom, arg0, arg1, arg2);
+
+    /// <summary>
+    /// read from: {0} of {1} blob(s) ({2} of {3} byte(s)) from the store this plan reads, {4}
+    /// </summary>
+    private static string RestorePlanReport_ReadFromSized => Get(nameof(RestorePlanReport_ReadFromSized));
+
+    /// <summary>
+    /// read from: {0} of {1} blob(s) ({2} of {3} byte(s)) from the store this plan reads, {4}
+    /// </summary>
+    internal static string FormatRestorePlanReport_ReadFromSized(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_ReadFromSized, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    private static string RestorePlanReport_ReadFromCopy => Get(nameof(RestorePlanReport_ReadFromCopy));
+
+    /// <summary>
+    /// {0} from {1}
+    /// </summary>
+    internal static string FormatRestorePlanReport_ReadFromCopy(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_ReadFromCopy, arg0, arg1);
+
+    /// <summary>
+    /// {0} ({1} byte(s)) from {2}
+    /// </summary>
+    private static string RestorePlanReport_ReadFromCopyBytes => Get(nameof(RestorePlanReport_ReadFromCopyBytes));
+
+    /// <summary>
+    /// {0} ({1} byte(s)) from {2}
+    /// </summary>
+    internal static string FormatRestorePlanReport_ReadFromCopyBytes(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_ReadFromCopyBytes, arg0, arg1, arg2);
+
+    /// <summary>
+    /// resume: {0} file(s) already landed at their length; the resume checks each by its hash and leaves it as it stands
+    /// </summary>
+    private static string RestorePlanReport_Resume => Get(nameof(RestorePlanReport_Resume));
+
+    /// <summary>
+    /// resume: {0} file(s) already landed at their length; the resume checks each by its hash and leaves it as it stands
+    /// </summary>
+    internal static string FormatRestorePlanReport_Resume(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Resume, arg0);
+
+    /// <summary>
+    /// room: {0} needs {1} byte(s)
+    /// </summary>
+    private static string RestorePlanReport_Room => Get(nameof(RestorePlanReport_Room));
+
+    /// <summary>
+    /// room: {0} needs {1} byte(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_Room(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Room, arg0, arg1);
+
+    /// <summary>
+    /// room: {0} needs {1} byte(s) to assemble its files one at a time
+    /// </summary>
+    private static string RestorePlanReport_RoomWorking => Get(nameof(RestorePlanReport_RoomWorking));
+
+    /// <summary>
+    /// room: {0} needs {1} byte(s) to assemble its files one at a time
+    /// </summary>
+    internal static string FormatRestorePlanReport_RoomWorking(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_RoomWorking, arg0, arg1);
+
+    /// <summary>
+    /// {0} free
+    /// </summary>
+    private static string RestorePlanReport_RoomFree => Get(nameof(RestorePlanReport_RoomFree));
+
+    /// <summary>
+    /// {0} free
+    /// </summary>
+    internal static string FormatRestorePlanReport_RoomFree(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_RoomFree, arg0);
+
+    /// <summary>
+    /// free space unknown
+    /// </summary>
+    internal static string RestorePlanReport_RoomFreeUnknown => Get(nameof(RestorePlanReport_RoomFreeUnknown));
+
+    /// <summary>
+    /// the restore would not fit; --ignore-free-space restores anyway
+    /// </summary>
+    internal static string RestorePlanReport_RoomShort => Get(nameof(RestorePlanReport_RoomShort));
+
+    /// <summary>
+    /// missing: {0} file(s) need content no copy holds, and would fail:
+    /// </summary>
+    private static string RestorePlanReport_Missing => Get(nameof(RestorePlanReport_Missing));
+
+    /// <summary>
+    /// missing: {0} file(s) need content no copy holds, and would fail:
+    /// </summary>
+    internal static string FormatRestorePlanReport_Missing(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Missing, arg0);
+
+    /// <summary>
+    /// archived: {0} file(s) are held only in an archival tier, and would fail until the store rehydrates them:
+    /// </summary>
+    private static string RestorePlanReport_Archived => Get(nameof(RestorePlanReport_Archived));
+
+    /// <summary>
+    /// archived: {0} file(s) are held only in an archival tier, and would fail until the store rehydrates them:
+    /// </summary>
+    internal static string FormatRestorePlanReport_Archived(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Archived, arg0);
+
+    /// <summary>
+    /// earlier: {0} file(s) restore the version backed up before, since their backup could not fetch the one on the device:
+    /// </summary>
+    private static string RestorePlanReport_Earlier => Get(nameof(RestorePlanReport_Earlier));
+
+    /// <summary>
+    /// earlier: {0} file(s) restore the version backed up before, since their backup could not fetch the one on the device:
+    /// </summary>
+    internal static string FormatRestorePlanReport_Earlier(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Earlier, arg0);
+
+    /// <summary>
+    /// conflicts: {0}
+    /// </summary>
+    private static string RestorePlanReport_Conflicts => Get(nameof(RestorePlanReport_Conflicts));
+
+    /// <summary>
+    /// conflicts: {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_Conflicts(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_Conflicts, arg0);
+
+    /// <summary>
+    /// proven there: to restore the newest backup proven at {0} instead, run restore {1} with the same paths and --from {0}
+    /// </summary>
+    private static string RestorePlanReport_ProvenThere => Get(nameof(RestorePlanReport_ProvenThere));
+
+    /// <summary>
+    /// proven there: to restore the newest backup proven at {0} instead, run restore {1} with the same paths and --from {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_ProvenThere(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_ProvenThere, arg0, arg1);
+
+    /// <summary>
+    /// wider access: {0} would be opened wider than they were, so the restore would be refused; --acknowledge-wider-access restores anyway
+    /// </summary>
+    private static string RestorePlanReport_WiderAccess => Get(nameof(RestorePlanReport_WiderAccess));
+
+    /// <summary>
+    /// wider access: {0} would be opened wider than they were, so the restore would be refused; --acknowledge-wider-access restores anyway
+    /// </summary>
+    internal static string FormatRestorePlanReport_WiderAccess(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_WiderAccess, arg0);
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    private static string RestorePlanReport_OpenedFiles => Get(nameof(RestorePlanReport_OpenedFiles));
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_OpenedFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_OpenedFiles, arg0);
+
+    /// <summary>
+    /// {0} folder(s)
+    /// </summary>
+    private static string RestorePlanReport_OpenedFolders => Get(nameof(RestorePlanReport_OpenedFolders));
+
+    /// <summary>
+    /// {0} folder(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_OpenedFolders(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_OpenedFolders, arg0);
+
+    /// <summary>
+    /// {0} file(s) and {1} folder(s)
+    /// </summary>
+    private static string RestorePlanReport_OpenedFilesAndFolders => Get(nameof(RestorePlanReport_OpenedFilesAndFolders));
+
+    /// <summary>
+    /// {0} file(s) and {1} folder(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_OpenedFilesAndFolders(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_OpenedFilesAndFolders, arg0, arg1);
+
+    /// <summary>
+    /// plan kept in {0}
+    /// </summary>
+    private static string RestorePlanReport_PlanKept => Get(nameof(RestorePlanReport_PlanKept));
+
+    /// <summary>
+    /// plan kept in {0}
+    /// </summary>
+    internal static string FormatRestorePlanReport_PlanKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_PlanKept, arg0);
+
+    /// <summary>
+    /// nothing was restored: this was a plan
+    /// </summary>
+    internal static string RestorePlanReport_NothingRestored => Get(nameof(RestorePlanReport_NothingRestored));
+
+    /// <summary>
+    /// plan: as kept in {0}: {1} file(s), {2} missing, {3} archived, {4} conflict(s)
+    /// </summary>
+    private static string RestorePlanReport_AsKept => Get(nameof(RestorePlanReport_AsKept));
+
+    /// <summary>
+    /// plan: as kept in {0}: {1} file(s), {2} missing, {3} archived, {4} conflict(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_AsKept(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_AsKept, arg0, arg1, arg2, arg3, arg4);
+
+    /// <summary>
+    /// plan: as kept in {0}, planned {1} UTC: {2} file(s), {3} missing, {4} archived, {5} conflict(s)
+    /// </summary>
+    private static string RestorePlanReport_AsKeptPlanned => Get(nameof(RestorePlanReport_AsKeptPlanned));
+
+    /// <summary>
+    /// plan: as kept in {0}, planned {1} UTC: {2} file(s), {3} missing, {4} archived, {5} conflict(s)
+    /// </summary>
+    internal static string FormatRestorePlanReport_AsKeptPlanned(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_AsKeptPlanned, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// plan: no longer as kept in {0}:
+    /// </summary>
+    private static string RestorePlanReport_NoLongerAsKept => Get(nameof(RestorePlanReport_NoLongerAsKept));
+
+    /// <summary>
+    /// plan: no longer as kept in {0}:
+    /// </summary>
+    internal static string FormatRestorePlanReport_NoLongerAsKept(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NoLongerAsKept, arg0);
+
+    /// <summary>
+    /// plan: no longer as kept in {0}, planned {1} UTC:
+    /// </summary>
+    private static string RestorePlanReport_NoLongerAsKeptPlanned => Get(nameof(RestorePlanReport_NoLongerAsKeptPlanned));
+
+    /// <summary>
+    /// plan: no longer as kept in {0}, planned {1} UTC:
+    /// </summary>
+    internal static string FormatRestorePlanReport_NoLongerAsKeptPlanned(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanReport_NoLongerAsKeptPlanned, arg0, arg1);
+
+    /// <summary>
+    /// nothing was restored: the plan has changed since it was kept; plan the restore again
+    /// </summary>
+    internal static string RestorePlanReport_PlanChanged => Get(nameof(RestorePlanReport_PlanChanged));
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeComplete => Get(nameof(RestoreReceiptReport_OutcomeComplete));
+
+    /// <summary>
+    /// partial
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomePartial => Get(nameof(RestoreReceiptReport_OutcomePartial));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeFailed => Get(nameof(RestoreReceiptReport_OutcomeFailed));
+
+    /// <summary>
+    /// cancelled
+    /// </summary>
+    internal static string RestoreReceiptReport_OutcomeCancelled => Get(nameof(RestoreReceiptReport_OutcomeCancelled));
+
+    /// <summary>
+    /// restored
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemRestored => Get(nameof(RestoreReceiptReport_ItemRestored));
+
+    /// <summary>
+    /// skipped
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemSkipped => Get(nameof(RestoreReceiptReport_ItemSkipped));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemFailed => Get(nameof(RestoreReceiptReport_ItemFailed));
+
+    /// <summary>
+    /// degraded
+    /// </summary>
+    internal static string RestoreReceiptReport_ItemDegraded => Get(nameof(RestoreReceiptReport_ItemDegraded));
+
+    /// <summary>
+    /// restore {0}: {1} file(s) to {2}; {3} failure(s), {4} skipped, {5} degraded
+    /// </summary>
+    private static string DirectGateway_Restored => Get(nameof(DirectGateway_Restored));
+
+    /// <summary>
+    /// restore {0}: {1} file(s) to {2}; {3} failure(s), {4} skipped, {5} degraded
+    /// </summary>
+    internal static string FormatDirectGateway_Restored(object? arg0, object? arg1, object? arg2, object? arg3, object? arg4, object? arg5) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_Restored, arg0, arg1, arg2, arg3, arg4, arg5);
+
+    /// <summary>
+    /// receipt: {0}
+    /// </summary>
+    private static string DirectGateway_Receipt => Get(nameof(DirectGateway_Receipt));
+
+    /// <summary>
+    /// receipt: {0}
+    /// </summary>
+    internal static string FormatDirectGateway_Receipt(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, DirectGateway_Receipt, arg0);
 }

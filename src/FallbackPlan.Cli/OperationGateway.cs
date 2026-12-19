@@ -1979,15 +1979,20 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         List<string> lines = [];
         foreach (var item in receipt.Items.Where(item => item.Outcome is "failed" or "skipped" or "degraded"))
         {
-            lines.Add($"{item.Outcome} {item.Path}: {item.Detail}");
+            lines.Add($"{RestoreReceiptReport.ItemOutcomeWord(item.Outcome)} {item.Path}: {item.Detail}");
         }
 
-        lines.Add(string.Create(CultureInfo.InvariantCulture,
-            $"restore {receipt.Outcome}: {restored} file(s) to {receipt.WrittenTo}; {failed} failure(s), {skipped} skipped, {degraded} degraded"));
+        lines.Add(Strings.FormatDirectGateway_Restored(
+            RestoreReceiptReport.OutcomeWord(receipt.Outcome.ToString()),
+            OperationGateway.Count(restored),
+            receipt.WrittenTo,
+            OperationGateway.Count(failed),
+            OperationGateway.Count(skipped),
+            OperationGateway.Count(degraded)));
 
         // Kept as the service keeps one, so the claim outlives the terminal
         // it was printed in (FR-RST-004).
-        lines.Add($"receipt: {receipt.Keep(session.ReceiptsDirectory, options.RunId)}");
+        lines.Add(Strings.FormatDirectGateway_Receipt(receipt.Keep(session.ReceiptsDirectory, options.RunId)));
 
         var foundInPlace = receipt.Items.Count(item => item.FoundInPlace);
         if (foundInPlace > 0)

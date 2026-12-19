@@ -419,8 +419,8 @@ internal static class RestoreReceiptReport
             foreach (var item in read.Items)
             {
                 output.WriteLine(item.Detail is { } why
-                    ? $"  {item.Outcome}  {item.Path} — {why}"
-                    : $"  {item.Outcome}  {item.Path}");
+                    ? $"  {ItemOutcomeWord(item.Outcome)}  {item.Path} — {why}"
+                    : $"  {ItemOutcomeWord(item.Outcome)}  {item.Path}");
             }
 
             if (read.Unlisted > 0)
@@ -467,11 +467,39 @@ internal static class RestoreReceiptReport
     {
         var ended = DateTimeOffset.FromUnixTimeMilliseconds((long)endedAt).ToString("u", CultureInfo.InvariantCulture);
         output.WriteLine(set is { } name
-            ? Strings.FormatRestoreReceiptReport_HeadOfSet(run, outcome, ended, snapshotId, name)
-            : Strings.FormatRestoreReceiptReport_Head(run, outcome, ended, snapshotId));
+            ? Strings.FormatRestoreReceiptReport_HeadOfSet(run, OutcomeWord(outcome), ended, snapshotId, name)
+            : Strings.FormatRestoreReceiptReport_Head(run, OutcomeWord(outcome), ended, snapshotId));
         output.WriteLine($"  {counts}");
         output.WriteLine(Strings.FormatRestoreReceiptReport_WrittenTo(writtenTo));
     }
+
+    /// <summary>
+    /// The word a restore's outcome is said in, whether the receipt was kept
+    /// here, naming it as <see cref="RestoreOutcome"/> does, or described by
+    /// the service; one no word is known for is said as it was recorded.
+    /// </summary>
+    internal static string OutcomeWord(string? recorded) =>
+        recorded is not null && OutcomeWords.TryGetValue(recorded, out var word) ? word() : recorded ?? string.Empty;
+
+    /// <summary>The word an item's outcome is said in; one no word is known for is said as it was recorded.</summary>
+    internal static string ItemOutcomeWord(string recorded) =>
+        ItemOutcomeWords.TryGetValue(recorded, out var word) ? word() : recorded;
+
+    private static readonly Dictionary<string, Func<string>> OutcomeWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [nameof(RestoreOutcome.Complete)] = () => Strings.RestoreReceiptReport_OutcomeComplete,
+        [nameof(RestoreOutcome.Partial)] = () => Strings.RestoreReceiptReport_OutcomePartial,
+        [nameof(RestoreOutcome.Failed)] = () => Strings.RestoreReceiptReport_OutcomeFailed,
+        [nameof(RestoreOutcome.Cancelled)] = () => Strings.RestoreReceiptReport_OutcomeCancelled,
+    };
+
+    private static readonly Dictionary<string, Func<string>> ItemOutcomeWords = new(StringComparer.Ordinal)
+    {
+        ["restored"] = () => Strings.RestoreReceiptReport_ItemRestored,
+        ["skipped"] = () => Strings.RestoreReceiptReport_ItemSkipped,
+        ["failed"] = () => Strings.RestoreReceiptReport_ItemFailed,
+        ["degraded"] = () => Strings.RestoreReceiptReport_ItemDegraded,
+    };
 
     private static async Task<TResult> AskAsync<TResult>(
         IFallbackPlanClient client, ServiceCommand command, CancellationToken cancellationToken)

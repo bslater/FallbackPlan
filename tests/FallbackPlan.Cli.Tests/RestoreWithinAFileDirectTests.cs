@@ -151,7 +151,7 @@ public sealed class RestoreWithinAFileDirectTests : IDisposable
 
         var restored = await _cli.RunAsync("restore", snapshot, "--output", Destination);
 
-        Assert.Contains("restore Partial", restored.All, StringComparison.Ordinal);
+        Assert.Contains("restore partial: ", restored.All, StringComparison.Ordinal);
         Assert.DoesNotContain("--resume", restored.All, StringComparison.Ordinal);
         Assert.IsFalse(Directory.Exists(Parts), "a run that skipped only what the target cannot hold is finished");
     }

@@ -27,7 +27,6 @@ public sealed class CliWordsTests
 {
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["RestorePlanReport.cs"] = 20,
     };
 
     private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)

@@ -186,7 +186,7 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
         Assert.IsGreaterThanOrEqualTo(0, firstAt, listed.Output);
         Assert.IsGreaterThanOrEqualTo(0, secondAt, listed.Output);
         Assert.IsLessThan(firstAt, secondAt, "the newest is listed first");
-        Assert.Contains("Complete", listed.Output, StringComparison.Ordinal);
+        Assert.Contains("  complete  ended ", listed.Output, StringComparison.Ordinal);
         Assert.Contains($"snapshot {snapshot}", listed.Output, StringComparison.Ordinal);
         Assert.DoesNotContain($"snapshot {snapshot} of", listed.Output, StringComparison.Ordinal, "a run that knew no set names none");
         Assert.Contains($"written to {Path.Combine(_cli.WorkPath, "a")}", listed.Output, StringComparison.Ordinal);
@@ -222,7 +222,7 @@ public sealed class RestoreReceiptsVerbTests : IDisposable
 
         Assert.AreEqual(0, listed.ExitCode, listed.All);
         Assert.Contains(
-            $"0123456789abcdef  Partial  ended 2023-11-14 22:13:20Z  snapshot {new string('e', 32)} of docs",
+            $"0123456789abcdef  partial  ended 2023-11-14 22:13:20Z  snapshot {new string('e', 32)} of docs",
             listed.Output,
             StringComparison.Ordinal);
         Assert.Contains(

@@ -3226,8 +3226,182 @@ The outcome stands as the receipt records it, as the item lines under the head s
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the one file `ArchitectureTests/CliWordsTests` names as owed: 20 literals.
+
+  > **Done for a plan's writing, reading and room 2026-12** ([Amendment 95](#amendment-95-2026-12--what-a-restores-plan-says-of-what-it-writes-reads-and-needs-is-resources)): what a restore's plan says of what it writes, reads and needs is resources, 11 of the 20, and 9 remain.
 - **The outcome words a run and its receipt record** (complete, partial and the like). A receipt's head, its item lines and a direct restore's summary say them as recorded.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 95 (2026-12) — what a restore's plan says of what it writes, reads and needs is resources
+
+**What was found.** The 20 literals [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) left owed are all in `Cli/RestorePlanReport`. Eleven of them say what a plan writes, reads and needs:
+
+- **Its first line** counts the files it lands, to a folder or back where they were captured, what it writes and, where the plan counts it, what it reads.
+- **What it reads from the set's other copies**: the store's own share of the blobs, and of the bytes where every copy counts them, then each copy's.
+- **What a resume leaves** as it stands.
+- **The room each volume needs**, to land the files or to assemble them one at a time; what is free there, or that it is not known; and whether the run would fit.
+- **The files it counts** as missing, held archived and restored as an earlier version, each counted before the files it names, and the conflicts.
+
+The clauses of the first line and of a volume's room were chosen inside the line. The other lines were sentences the code wrote whole.
+
+**Decision.**
+
+- **Each line is a resource, or clauses that are.** The first line is a sentence for a folder and one for where the files were captured, with what it reads as a clause after them. What it reads from other copies is a sentence with the bytes and one without, each copy a clause filling its hole.
+- **A volume's room is clauses.** What it needs, to land or to assemble; what is free, or that it is not known; and the shortfall where the run would not fit. They are parted as before.
+- **The counted lines are a sentence each.** The conflicts' line is a label and its count.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Eleven literals became 17 entries in the command line's resx. The resx went from 468 to 485: 2 775 in all.
+- A person reads no change.
+- `ArchitectureTests/CliWordsTests` owes 9 in `Cli/RestorePlanReport` where it owed 20.
+
+- **Each report is read whole.**
+  - The new `Cli.Tests/RestorePlanSentencesTests` reads a plan's lines:
+    - to a folder, with what it writes and reads;
+    - back where the files were captured;
+    - reading from other copies, with their bytes and without;
+    - a resume's;
+    - a volume's room, landing and assembling, free, short and unknown;
+    - the files counted missing, archived, earlier and in conflict, each before the files it names.
+  - `Cli.Tests/GatewayRestoreReportTests` reads parts of the same lines through the gateway.
+  - Each passed against the old words.
+- **No line is read only by the words test.** The words test's red was the 11 literals counted where none should be.
+
+  Fourteen mutants put back a fault each:
+  - a plan back where the files were captured said as one to a folder;
+  - the bytes a plan reads left unsaid;
+  - the store's share of the bytes said as the whole;
+  - a copy's bytes left unsaid;
+  - a plan counting every copy's bytes said as one counting none;
+  - what a resume leaves said without leaving it as it stands;
+  - the room to assemble files said as the room to land them;
+  - free space unknown said as none free;
+  - a run that would not fit left unsaid;
+  - the files missing miscounted;
+  - the files held archived said to fail for good;
+  - the files restored earlier miscounted;
+  - the conflicts' label changed;
+  - free space unknown written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the one file `ArchitectureTests/CliWordsTests` names as owed: 9 literals.
+
+  > **Done 2026-12** ([Amendment 96](#amendment-96-2026-12--what-a-restores-plan-holds-back-keeps-and-is-held-to-is-resources-and-the-command-line-owes-nothing)): what a restore's plan holds back, keeps and is held to is resources, the last 9, and the command line owes nothing.
+- **The outcome words a run and its receipt record**, as [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) names them.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 96 (2026-12) — what a restore's plan holds back, keeps and is held to is resources, and the command line owes nothing
+
+**What was found.** The 9 literals [Amendment 95](#amendment-95-2026-12--what-a-restores-plan-says-of-what-it-writes-reads-and-needs-is-resources) left owed, the command line's last, are all in `Cli/RestorePlanReport`:
+
+- **The backup proven where the plan reads**, and how to restore it instead.
+- **The files and folders the run would open wider** than they were, and that the restore would be refused unless told to go on. The files and the folders were counted in words the code joined.
+- **The file the plan was kept in**, and that nothing was restored because this was a plan.
+- **A plan held to a kept one**: still as kept, with what it counts, or no longer as kept, with what changed and that nothing was restored. Either names when the kept plan was planned, where the file says.
+
+**Decision.**
+
+- **Each line is a resource.** The plan held to a kept one has a sentence with when it was planned and one without, for still as kept and for no longer as kept.
+- **What would be opened wider fills the refusal's hole**: the files, the folders, or both, a resource each.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**The command line owes nothing.**
+
+- `ArchitectureTests/CliWordsTests` names no file as owed. It holds the command line to owing none, as [Amendment 72](#amendment-72-2026-12--a-jobs-state-a-notice-that-names-nothing-and-a-kept-plans-refusal-are-resources-and-the-command-lines-words-are-counted) set it to.
+- The command line's help stays set aside by the reading, as [Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading) set it.
+- An engineering verb's dump of a record stays set aside by count, as [Amendment 82](#amendment-82-2026-12--an-engineering-verbs-dump-of-a-record-is-set-aside-as-a-diagnostic-record) set it.
+
+**What moved.**
+
+- Nine literals became 12 entries in the command line's resx. The resx went from 485 to 497: 2 787 in all.
+- A person reads no change.
+
+- **Each line is read whole.**
+  - `Cli.Tests/RestorePlanSentencesTests` now also reads:
+    - a backup not proven, with the backup proven there named for a run of it;
+    - files, folders, and both, opened wider;
+    - the file a plan was kept in;
+    - a plan held to one kept with when it was planned, still as kept;
+    - one kept without that time, still as kept;
+    - one that has changed.
+  - `Cli.Tests/RestoreAsPlannedCommandTests` reads parts of the held plan's lines through a run.
+  - Each passed against the old words.
+- **No line is read only by the words test.** The words test's red was the 9 literals counted where none should be.
+
+  Twelve mutants put back a fault each:
+  - the backup proven there named as the one planned;
+  - the backup proven there named without where to read it;
+  - files and folders opened wider said as files alone;
+  - folders opened wider said as files;
+  - the file a plan was kept in left unsaid;
+  - that nothing was restored said without why;
+  - a plan still as kept said without when it was planned;
+  - a plan no longer as kept said without when it was planned;
+  - a changed plan said without what to do;
+  - when a plan was kept said without its time;
+  - what opening wider costs said without how to go on;
+  - that nothing was restored written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The outcome words a run and its receipt record**, as [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) names them.
+
+  > **Done 2026-12** ([Amendment 97](#amendment-97-2026-12--a-restores-outcome-and-its-items-outcomes-are-said-in-words-of-their-own-alike-wherever-a-receipt-was-kept)): a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 97 (2026-12) — a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept
+
+**What was found.** [Amendment 94](#amendment-94-2026-12--how-a-kept-restore-receipt-is-headed-is-resources) left the outcome words a run and its receipt record as they were recorded. They are said in three places:
+
+- **A kept receipt's head** names its run's outcome.
+- **A receipt's item lines** name each item's outcome.
+- **A direct restore's summary** names its outcome, and its item lines name each item's.
+
+None was a resource. The words test did not count them, since each is one word filled into a line. They also disagreed. A receipt kept here was listed in its record's spelling ("Partial"), and so was a direct restore's summary ("restore Partial"). The service describes the same receipt in lowercase ("partial"), and that is how a receipt it keeps was listed.
+
+**Decision.**
+
+- **Each outcome is a word, a resource of its own**: complete, partial, failed and cancelled for a run; restored, skipped, failed and degraded for an item.
+- **The word fills the hole the line leaves for it**, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let.
+- **An outcome is matched to its word whatever its case.** A receipt kept here and one the service describes are therefore said alike.
+- **An outcome no word is known for is said as it was recorded**, as a service newer than the command line may record one.
+- **A direct restore's summary and the line naming its receipt are resources.** The summary has a hole for the outcome's word.
+- **The record keeps its spelling.** A receipt's file says the outcome as `RestoreOutcome` names it, as before.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Ten entries joined the command line's resx: the eight words, the summary and the receipt's line. The resx went from 497 to 507: 2 797 in all.
+- **A person reads one change.** A receipt kept here, and a direct restore's summary, say the outcome as the service's listing does: "partial", not "Partial".
+- `ArchitectureTests/CliWordsTests` still holds the command line to owing none.
+
+- **Each word is read.**
+  - The new `Cli.Tests/RestoreOutcomeWordsTests` reads each run outcome's word, from a receipt kept here and as the service describes it. It also reads each item outcome's word, an outcome no word is known for, and a direct restore's whole summary.
+  - Its red was the words' functions, not yet written.
+  - Four tests had held the old spelling: `Cli.Tests/RestoreReceiptsVerbTests` twice, `Cli.Tests/RestoreWithinAFileDirectTests` and `Hosts.Tests/RestoreReceiptsServiceTests`. Each now holds the one spelling, and failed against the old.
+  - `Cli.Tests/ReceiptHeadSentencesTests` and `Hosts.Tests/RestoreReceiptsRemoteTests` passed unchanged.
+
+  Ten mutants put back a fault each:
+  - a receipt kept here headed in its record's spelling;
+  - a partial run said to be complete;
+  - a cancelled run's word misspelt;
+  - an outcome no word is known for left unsaid;
+  - a failed item said to be skipped;
+  - an item's outcome no word is known for left unsaid;
+  - a direct restore's outcome said in its record's spelling;
+  - a direct restore's summary said without what was degraded;
+  - the receipt's line said without its colon;
+  - a cancelled run's word written back inline.
+
+  Each failed a test. Two faults were not run, because English cannot tell them from the code as it stands. One matches an outcome to its word in one case only: the service's lowercase name then passes through as recorded, which reads the same in English. The other writes an item's word back inline: one word, which the words reading does not count. The pseudo-localised run is what tells them apart.
+
+**What remains, and why this record stays Partly built.** The pseudo-localised run, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
 
@@ -3329,3 +3503,6 @@ The outcome stands as the receipt records it, as the item lines under the head s
 | 2026-12 | Accepted | Amendment 92: an unfinished restore run's line and what a restore says it read are resources, held by `Cli.Tests/UnfinishedRunAndReadLinesTests` and `Cli.Tests/GatewayRestoreReportTests`; 2 722 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/OperationGateway`, and owes 44 in three files |
 | 2026-12 | Accepted | Amendment 93: the listing and letting go of a direct restore's parts are resources, held by `Cli.Tests/RestorePartsSentencesTests`; 2 744 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/DirectRestorePartsReport`, owes 26 in two files, and reads at least 500 literals |
 | 2026-12 | Accepted | Amendment 94: how a kept restore receipt is headed is resources, held by `Cli.Tests/ReceiptHeadSentencesTests`; 2 758 messages; `ArchitectureTests/CliWordsTests` no longer names `Cli/RestoreReceiptReport`, and owes 20 in one file |
+| 2026-12 | Accepted | Amendment 95: what a restore's plan says of what it writes, reads and needs is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 775 messages; `ArchitectureTests/CliWordsTests` owes 9 in `Cli/RestorePlanReport` |
+| 2026-12 | Accepted | Amendment 96: what a restore's plan holds back, keeps and is held to is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 787 messages; `ArchitectureTests/CliWordsTests` holds the command line to owing none |
+| 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |
