@@ -87,6 +87,28 @@ public sealed class DurableSinkRefusalTests : IDisposable
     }
 
     [TestMethod]
+    public void Provider_WhenTheDirectoryCannotBeOpened_SaysWhereWhyAndWhatStillHolds()
+    {
+        // The refusal names the directory, carries the file system's own
+        // reason after a colon, and closes on what still works (NFR-UX-002,
+        // ADR-0031 Amendment 68). The reason is the platform's, so only the
+        // words around it are read.
+        using var logging = LoggingComposition.Create(new LoggingOptions
+        {
+            Default = LogLevel.Trace,
+            Directory = UnopenableDirectory,
+        });
+
+        var refusal = logging.DurableSinkRefusal;
+        Assert.IsNotNull(refusal);
+        Assert.StartsWith($"diagnostics are not being written to '{UnopenableDirectory}': ", refusal, StringComparison.Ordinal);
+        Assert.EndsWith(
+            " Records are still captured in memory and readable through the diagnostics verbs.",
+            refusal,
+            StringComparison.Ordinal);
+    }
+
+    [TestMethod]
     public void Provider_WhenTheDirectoryOpens_RefusesNothing()
     {
         // The anti-vacuity half: a refusal that is always present says nothing
