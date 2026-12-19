@@ -35,8 +35,6 @@ public sealed class SmallProjectsWordsTests
 
     private static readonly Dictionary<string, int> Owed = new(StringComparer.Ordinal)
     {
-        ["Api/RestorePlanFile.cs"] = 2,
-        ["Api/ServiceInterfaces.cs"] = 1,
         ["Diagnostics/FallbackPlanLoggerProvider.cs"] = 2,
         ["Diagnostics/LoggingOptions.cs"] = 1,
     };
@@ -46,6 +44,8 @@ public sealed class SmallProjectsWordsTests
         ["Api/DrillLimits.cs"] =
             (1, "the opening an older service's drill limit is told by, which a client compares and never writes"),
         ["Api/InstallationDefaults.cs"] = (1, "the machine's root on macOS, a path"),
+        ["Api/ServiceInterfaces.cs"] =
+            (1, "how a log line names a local caller the platform did not identify, a log's words"),
         ["SnapshotHelper/VssBackupComponents.cs"] =
             (2, "the name of the COM call a shadow copy failed in and the call it waited on, Windows interfaces' names"),
     };

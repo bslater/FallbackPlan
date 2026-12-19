@@ -145,4 +145,28 @@
   <data name="LocalServiceClient_NotTheServiceNoOwner" xml:space="preserve">
     <value>The pipe '{0}' names no owner, so it was not taken for the service.</value>
   </data>
+  <data name="RestorePlanFile_FilesChanged" xml:space="preserve">
+    <value>files: {0} kept, {1} now</value>
+  </data>
+  <data name="RestorePlanFile_ConflictsChanged" xml:space="preserve">
+    <value>conflicts: {0} kept, {1} now</value>
+  </data>
+  <data name="RestorePlanFile_MissingNow" xml:space="preserve">
+    <value>missing now: {0}</value>
+  </data>
+  <data name="RestorePlanFile_MissingNoLonger" xml:space="preserve">
+    <value>missing no longer: {0}</value>
+  </data>
+  <data name="RestorePlanFile_ArchivedNow" xml:space="preserve">
+    <value>archived now: {0}</value>
+  </data>
+  <data name="RestorePlanFile_ArchivedNoLonger" xml:space="preserve">
+    <value>archived no longer: {0}</value>
+  </data>
+  <data name="RestorePlanFile_ReadsFromNow" xml:space="preserve">
+    <value>reads from now: {0}</value>
+  </data>
+  <data name="RestorePlanFile_ReadsFromNoLonger" xml:space="preserve">
+    <value>reads from no longer: {0}</value>
+  </data>
 </root>

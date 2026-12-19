@@ -303,4 +303,92 @@ internal static class Strings
     /// </summary>
     internal static string FormatLocalServiceClient_NotTheServiceNoOwner(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, LocalServiceClient_NotTheServiceNoOwner, arg0);
+
+    /// <summary>
+    /// files: {0} kept, {1} now
+    /// </summary>
+    private static string RestorePlanFile_FilesChanged => Get(nameof(RestorePlanFile_FilesChanged));
+
+    /// <summary>
+    /// files: {0} kept, {1} now
+    /// </summary>
+    internal static string FormatRestorePlanFile_FilesChanged(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_FilesChanged, arg0, arg1);
+
+    /// <summary>
+    /// conflicts: {0} kept, {1} now
+    /// </summary>
+    private static string RestorePlanFile_ConflictsChanged => Get(nameof(RestorePlanFile_ConflictsChanged));
+
+    /// <summary>
+    /// conflicts: {0} kept, {1} now
+    /// </summary>
+    internal static string FormatRestorePlanFile_ConflictsChanged(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_ConflictsChanged, arg0, arg1);
+
+    /// <summary>
+    /// missing now: {0}
+    /// </summary>
+    private static string RestorePlanFile_MissingNow => Get(nameof(RestorePlanFile_MissingNow));
+
+    /// <summary>
+    /// missing now: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_MissingNow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_MissingNow, arg0);
+
+    /// <summary>
+    /// missing no longer: {0}
+    /// </summary>
+    private static string RestorePlanFile_MissingNoLonger => Get(nameof(RestorePlanFile_MissingNoLonger));
+
+    /// <summary>
+    /// missing no longer: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_MissingNoLonger(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_MissingNoLonger, arg0);
+
+    /// <summary>
+    /// archived now: {0}
+    /// </summary>
+    private static string RestorePlanFile_ArchivedNow => Get(nameof(RestorePlanFile_ArchivedNow));
+
+    /// <summary>
+    /// archived now: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_ArchivedNow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_ArchivedNow, arg0);
+
+    /// <summary>
+    /// archived no longer: {0}
+    /// </summary>
+    private static string RestorePlanFile_ArchivedNoLonger => Get(nameof(RestorePlanFile_ArchivedNoLonger));
+
+    /// <summary>
+    /// archived no longer: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_ArchivedNoLonger(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_ArchivedNoLonger, arg0);
+
+    /// <summary>
+    /// reads from now: {0}
+    /// </summary>
+    private static string RestorePlanFile_ReadsFromNow => Get(nameof(RestorePlanFile_ReadsFromNow));
+
+    /// <summary>
+    /// reads from now: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_ReadsFromNow(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_ReadsFromNow, arg0);
+
+    /// <summary>
+    /// reads from no longer: {0}
+    /// </summary>
+    private static string RestorePlanFile_ReadsFromNoLonger => Get(nameof(RestorePlanFile_ReadsFromNoLonger));
+
+    /// <summary>
+    /// reads from no longer: {0}
+    /// </summary>
+    internal static string FormatRestorePlanFile_ReadsFromNoLonger(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RestorePlanFile_ReadsFromNoLonger, arg0);
 }

@@ -2216,6 +2216,36 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The smaller projects' other words**, in the four files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 6 literals.
+
+  > **Done for two files 2026-12** ([Amendment 67](#amendment-67-2026-12--what-changed-since-a-restore-plan-was-kept-is-resources-and-a-logs-name-for-a-local-caller-is-set-aside)): 3 of the 6, one of them set aside, and 3 remain.
+- **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 67 (2026-12) — what changed since a restore plan was kept is resources, and a log's name for a local caller is set aside
+
+**What was found.** Of the 6 literals [Amendment 66](#amendment-66-2026-12--a-listings-refusal-is-said-of-the-bucket-or-the-container-and-a-pipe-that-names-no-owner-is-said-so) left owed in the smaller projects, 3 are these:
+
+- **What changed since a restore plan was kept,** in `Api/RestorePlanFile` (2): the lines the command line and the console both print when a plan made now differs from a kept one (ADR-0118). Each was built from a word for what changed and a clause for which way, "missing" with "now" or "no longer".
+- **How a local caller the platform did not identify is named,** in `Api/ServiceInterfaces` (1): a rendering for a log line.
+
+**Decision.** Each change is one whole sentence of the API project's own, one for each kind and each way: a count of files or of conflicts as kept and as now, and a name missing, archived or read from, now or no longer. The name stays a hole, and the counts are written invariantly. The caller's rendering is set aside by count, with why, as [Amendment 38](#amendment-38-2026-12--an-instruments-description-is-set-aside-with-a-logs) set aside an instrument's description with a log's: only a log line names it.
+
+**What moved.** The 2 literals, with the line for each count, became 8 entries in the API project's resx, which went from 30 to 38: 2 396 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each was already read whole.** `Api.Tests/RestorePlanFileTests` reads each kind of change each way, whole, as both clients print it, and passes as it did.
+
+  The red was `ArchitectureTests/SmallProjectsWordsTests` naming the 2 literals. Eight mutants put back a fault each:
+  - one change said as another (four times);
+  - the counts swapped;
+  - words changed;
+  - a line written back inline;
+  - a worded literal added where the caller's rendering is set aside.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The smaller projects' other words**, in the two files `ArchitectureTests/SmallProjectsWordsTests` names as owed: 3 literals.
 - **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -2291,3 +2321,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 64: `ArchitectureTests/SmallProjectsWordsTests` counts the smaller projects' words, 17 owed in eleven files and 3 set aside; a contract mismatch, a remote binding's defects and a key that will not unwrap, 5 literals in `Api/ContractVersion`, `Api/Transport/RemoteBindingOptions` and `Repository.Crypto/KeyUnwrapFailedException`, moved to their projects' resx, held by `Api.Tests/ContractVersionTests`, `Api.Tests/LocalBindingTests` and `Repository.Tests/Crypto/KeyUnwrapSentenceTests` |
 | 2026-12 | Accepted | Amendment 65: a deletion's outcome line, 4 literals in `Api/Results`, and a helper's silent exit, 1 in `SnapshotHelper/HelperCommands`, moved to their projects' resx, held by `Api.Tests/SnapshotDeletionOutcomeTests` and `SnapshotHelper.Tests/ProcessCommandsTests`; the copier's fallback name in `Replication/StoreToStoreCopier` made inline in its log label; the drill limit's opening in `Api/DrillLimits` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 9 in seven files |
 | 2026-12 | Accepted | Amendment 66: a listing's refusal said of the bucket or the container, and a pipe that names no owner said so, 3 literals in `Storage.S3/S3ObjectStore`, `Storage.AzureBlob/AzureBlobObjectStore` and `Api/Transport/LocalServiceClient` that filled a hole with words, now 7 whole resources; a listing never refused as archived; held by `Storage.ContractTests/S3ObjectStoreTests`, `Storage.ContractTests/AzureBlobObjectStoreTests` and `Api.Tests/LocalBindingTests`; `ArchitectureTests/SmallProjectsWordsTests` owes 6 in four files |
+| 2026-12 | Accepted | Amendment 67: what changed since a restore plan was kept, 2 literals in `Api/RestorePlanFile`, now 8 whole resources held by `Api.Tests/RestorePlanFileTests`; a log's name for a local caller in `Api/ServiceInterfaces` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 3 in two files |
