@@ -1956,4 +1956,147 @@ internal static class Strings
     /// status PARTIAL — see the error manifest
     /// </summary>
     internal static string DirectGateway_ReportPartial => Get(nameof(DirectGateway_ReportPartial));
+
+    /// <summary>
+    /// set '{0}' vs snapshot {1} captured {2}
+    /// </summary>
+    private static string ServiceGateway_ChangesSince => Get(nameof(ServiceGateway_ChangesSince));
+
+    /// <summary>
+    /// set '{0}' vs snapshot {1} captured {2}
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesSince(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesSince, arg0, arg1, arg2);
+
+    /// <summary>
+    /// set '{0}' has never backed up — everything below is new
+    /// </summary>
+    private static string ServiceGateway_ChangesNeverBackedUp => Get(nameof(ServiceGateway_ChangesNeverBackedUp));
+
+    /// <summary>
+    /// set '{0}' has never backed up — everything below is new
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNeverBackedUp(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNeverBackedUp, arg0);
+
+    /// <summary>
+    /// {0} unchanged
+    /// </summary>
+    private static string ServiceGateway_ChangesUnchanged => Get(nameof(ServiceGateway_ChangesUnchanged));
+
+    /// <summary>
+    /// {0} unchanged
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUnchanged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUnchanged, arg0);
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    private static string ServiceGateway_ChangesNew => Get(nameof(ServiceGateway_ChangesNew));
+
+    /// <summary>
+    /// {0} new
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNew(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNew, arg0);
+
+    /// <summary>
+    /// {0} updated
+    /// </summary>
+    private static string ServiceGateway_ChangesUpdated => Get(nameof(ServiceGateway_ChangesUpdated));
+
+    /// <summary>
+    /// {0} updated
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUpdated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUpdated, arg0);
+
+    /// <summary>
+    /// {0} metadata-only
+    /// </summary>
+    private static string ServiceGateway_ChangesMetadataOnly => Get(nameof(ServiceGateway_ChangesMetadataOnly));
+
+    /// <summary>
+    /// {0} metadata-only
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMetadataOnly(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMetadataOnly, arg0);
+
+    /// <summary>
+    /// {0} moved
+    /// </summary>
+    private static string ServiceGateway_ChangesMoved => Get(nameof(ServiceGateway_ChangesMoved));
+
+    /// <summary>
+    /// {0} moved
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMoved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMoved, arg0);
+
+    /// <summary>
+    /// {0} deleted
+    /// </summary>
+    private static string ServiceGateway_ChangesDeleted => Get(nameof(ServiceGateway_ChangesDeleted));
+
+    /// <summary>
+    /// {0} deleted
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesDeleted(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesDeleted, arg0);
+
+    /// <summary>
+    /// {0} deleted — named only with --passphrase-env
+    /// </summary>
+    private static string ServiceGateway_ChangesDeletedWithheld => Get(nameof(ServiceGateway_ChangesDeletedWithheld));
+
+    /// <summary>
+    /// {0} deleted — named only with --passphrase-env
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesDeletedWithheld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesDeletedWithheld, arg0);
+
+    /// <summary>
+    /// {0} no longer included by the rules
+    /// </summary>
+    private static string ServiceGateway_ChangesNoLongerIncluded => Get(nameof(ServiceGateway_ChangesNoLongerIncluded));
+
+    /// <summary>
+    /// {0} no longer included by the rules
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNoLongerIncluded(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNoLongerIncluded, arg0);
+
+    /// <summary>
+    /// {0} no longer included by the rules — named only with --passphrase-env
+    /// </summary>
+    private static string ServiceGateway_ChangesNoLongerIncludedWithheld => Get(nameof(ServiceGateway_ChangesNoLongerIncludedWithheld));
+
+    /// <summary>
+    /// {0} no longer included by the rules — named only with --passphrase-env
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesNoLongerIncludedWithheld(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesNoLongerIncludedWithheld, arg0);
+
+    /// <summary>
+    /// {0} unreadable
+    /// </summary>
+    private static string ServiceGateway_ChangesUnreadable => Get(nameof(ServiceGateway_ChangesUnreadable));
+
+    /// <summary>
+    /// {0} unreadable
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesUnreadable, arg0);
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    private static string ServiceGateway_ChangesMore => Get(nameof(ServiceGateway_ChangesMore));
+
+    /// <summary>
+    /// … and {0} more
+    /// </summary>
+    internal static string FormatServiceGateway_ChangesMore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_ChangesMore, arg0);
 }

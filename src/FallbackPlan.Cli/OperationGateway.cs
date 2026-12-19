@@ -1122,40 +1122,51 @@ internal sealed class ServiceGateway(
         var lines = new List<string>
         {
             result.BaselineSnapshotId is { } baseline
-                ? string.Create(CultureInfo.InvariantCulture,
-                    $"set '{result.SetName}' vs snapshot {baseline} captured {DateTimeOffset.FromUnixTimeMilliseconds((long)(result.BaselineCapturedAt ?? 0)):u}")
-                : $"set '{result.SetName}' has never backed up — everything below is new",
-            string.Create(CultureInfo.InvariantCulture, $"{result.Unchanged} unchanged"),
+                ? Strings.FormatServiceGateway_ChangesSince(
+                    result.SetName,
+                    baseline,
+                    DateTimeOffset.FromUnixTimeMilliseconds((long)(result.BaselineCapturedAt ?? 0)).ToString("u", CultureInfo.InvariantCulture))
+                : Strings.FormatServiceGateway_ChangesNeverBackedUp(result.SetName),
+            Strings.FormatServiceGateway_ChangesUnchanged(OperationGateway.Count(result.Unchanged)),
         };
 
-        AppendBucket(lines, "new", result.New);
-        AppendBucket(lines, "updated", result.Updated);
-        AppendBucket(lines, "metadata-only", result.MetadataOnly);
-        AppendBucket(lines, "moved", result.Moved);
-        AppendBucket(lines, "deleted", result.Deleted, result.NamesWithheld);
-        AppendBucket(lines, "no longer included by the rules", result.NoLongerIncluded, result.NamesWithheld);
+        AppendBucket(lines, result.New, Strings.FormatServiceGateway_ChangesNew);
+        AppendBucket(lines, result.Updated, Strings.FormatServiceGateway_ChangesUpdated);
+        AppendBucket(lines, result.MetadataOnly, Strings.FormatServiceGateway_ChangesMetadataOnly);
+        AppendBucket(lines, result.Moved, Strings.FormatServiceGateway_ChangesMoved);
+        AppendBucket(
+            lines,
+            result.Deleted,
+            result.NamesWithheld ? Strings.FormatServiceGateway_ChangesDeletedWithheld : Strings.FormatServiceGateway_ChangesDeleted,
+            sample: !result.NamesWithheld);
+        AppendBucket(
+            lines,
+            result.NoLongerIncluded,
+            result.NamesWithheld
+                ? Strings.FormatServiceGateway_ChangesNoLongerIncludedWithheld
+                : Strings.FormatServiceGateway_ChangesNoLongerIncluded,
+            sample: !result.NamesWithheld);
         if (result.Failures > 0)
         {
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{result.Failures} unreadable"));
+            lines.Add(Strings.FormatServiceGateway_ChangesUnreadable(OperationGateway.Count(result.Failures)));
         }
 
         return new OperationReport(true, lines);
 
-        static void AppendBucket(List<string> lines, string label, ChangeBucketDescriptor bucket, bool withheld = false)
+        // A kind whose names only the passphrase reveals is counted and no more.
+        static void AppendBucket(List<string> lines, ChangeBucketDescriptor bucket, Func<string, string> said, bool sample = true)
         {
             if (bucket.Count == 0)
             {
                 return;
             }
 
-            if (withheld)
+            lines.Add(said(OperationGateway.Count(bucket.Count)));
+            if (!sample)
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"{bucket.Count} {label} — named only with --passphrase-env"));
                 return;
             }
 
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{bucket.Count} {label}"));
             foreach (var path in bucket.Sample)
             {
                 lines.Add($"  {path}");
@@ -1163,8 +1174,7 @@ internal sealed class ServiceGateway(
 
             if (bucket.Count > bucket.Sample.Count)
             {
-                lines.Add(string.Create(CultureInfo.InvariantCulture,
-                    $"  … and {bucket.Count - bucket.Sample.Count} more"));
+                lines.Add(Strings.FormatServiceGateway_ChangesMore(OperationGateway.Count(bucket.Count - bucket.Sample.Count)));
             }
         }
     }

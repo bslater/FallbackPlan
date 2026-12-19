@@ -2543,6 +2543,29 @@ The lines beside them held few or no words: through the service, the job, its st
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 238 literals.
+
+  > **Done for a change preview 2026-12** ([Amendment 79](#amendment-79-2026-12--what-a-change-preview-says-is-resources)): what a change preview says is resources, 5 of the 238, and 233 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 79 (2026-12) — what a change preview says is resources
+
+**What was found.** Of the 238 literals [Amendment 78](#amendment-78-2026-12--what-a-backups-report-says-is-resources) left owed, 15 are in `Cli/OperationGateway`. Five are what a change preview says through the service:
+
+- what the set is compared with, or that it has never backed up;
+- each kind of change it found;
+- that a kind's names are said only with the passphrase.
+
+Each kind of change was a label, "new", "deleted" or "no longer included by the rules", that a helper put after a count. "— named only with --passphrase-env" went after that, where the names were withheld. A translator handed "{0} {1}" and a list of labels could not agree a label with its count.
+
+**Decision.** Each kind of change has a line of its own, with the count as a placeholder. A kind whose names are withheld has a second line that says so. The helper is handed the line, not a label. The comparison's two openings, how many files are unchanged and would not read, and "… and {0} more" become resources too. A count is written in invariant digits and the baseline's capture time in the universal form, as they were. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.** Thirteen lines became thirteen entries in the command line's resx, which went from 225 to 238: 2 528 in all. A person reads no change. `ArchitectureTests/CliWordsTests` owes 10 in `Cli/OperationGateway` where it owed 15: 233 literals in five files in all.
+
+- **Each line is read whole.** The new `Cli.Tests/ChangePreviewSentencesTests` reads two previews line by line. One is against a backup, with names withheld, a sample cut short and a file that would not read. The other is of a set never backed up, with every kind it may name sampled. Each passed against the old words. The words test's red was the five literals counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 233 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2629,3 +2652,4 @@ The lines beside them held few or no words: through the service, the job, its st
 | 2026-12 | Accepted | Amendment 76: a restore's report lines through either gateway and the mode line are resources, held by `Cli.Tests/GatewayRestoreReportTests` and `Cli.Tests/GatewayModeLineTests`; 2 488 messages; `ArchitectureTests/CliWordsTests` owes 33 in `Cli/OperationGateway`, 256 in all |
 | 2026-12 | Accepted | Amendment 77: what a verification and a check say is resources, the lines both gateways say said once by `Cli/OperationGateway`, held by `Cli.Tests/VerifyAndCheckSentencesTests`; 2 502 messages; `ArchitectureTests/CliWordsTests` owes 24 in `Cli/OperationGateway`, 247 in all |
 | 2026-12 | Accepted | Amendment 78: what a backup's report says through either gateway is resources, held by `Cli.Tests/BackupReportSentencesTests`; 2 515 messages; `ArchitectureTests/CliWordsTests` owes 15 in `Cli/OperationGateway`, 238 in all |
+| 2026-12 | Accepted | Amendment 79: what a change preview says is resources, each kind of change a line of its own, held by `Cli.Tests/ChangePreviewSentencesTests`; 2 528 messages; `ArchitectureTests/CliWordsTests` owes 10 in `Cli/OperationGateway`, 233 in all |

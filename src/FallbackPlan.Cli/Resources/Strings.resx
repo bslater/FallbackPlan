@@ -730,4 +730,43 @@
   <data name="DirectGateway_ReportPartial" xml:space="preserve">
     <value>status         PARTIAL — see the error manifest</value>
   </data>
+  <data name="ServiceGateway_ChangesSince" xml:space="preserve">
+    <value>set '{0}' vs snapshot {1} captured {2}</value>
+  </data>
+  <data name="ServiceGateway_ChangesNeverBackedUp" xml:space="preserve">
+    <value>set '{0}' has never backed up — everything below is new</value>
+  </data>
+  <data name="ServiceGateway_ChangesUnchanged" xml:space="preserve">
+    <value>{0} unchanged</value>
+  </data>
+  <data name="ServiceGateway_ChangesNew" xml:space="preserve">
+    <value>{0} new</value>
+  </data>
+  <data name="ServiceGateway_ChangesUpdated" xml:space="preserve">
+    <value>{0} updated</value>
+  </data>
+  <data name="ServiceGateway_ChangesMetadataOnly" xml:space="preserve">
+    <value>{0} metadata-only</value>
+  </data>
+  <data name="ServiceGateway_ChangesMoved" xml:space="preserve">
+    <value>{0} moved</value>
+  </data>
+  <data name="ServiceGateway_ChangesDeleted" xml:space="preserve">
+    <value>{0} deleted</value>
+  </data>
+  <data name="ServiceGateway_ChangesDeletedWithheld" xml:space="preserve">
+    <value>{0} deleted — named only with --passphrase-env</value>
+  </data>
+  <data name="ServiceGateway_ChangesNoLongerIncluded" xml:space="preserve">
+    <value>{0} no longer included by the rules</value>
+  </data>
+  <data name="ServiceGateway_ChangesNoLongerIncludedWithheld" xml:space="preserve">
+    <value>{0} no longer included by the rules — named only with --passphrase-env</value>
+  </data>
+  <data name="ServiceGateway_ChangesUnreadable" xml:space="preserve">
+    <value>{0} unreadable</value>
+  </data>
+  <data name="ServiceGateway_ChangesMore" xml:space="preserve">
+    <value>  … and {0} more</value>
+  </data>
 </root>
