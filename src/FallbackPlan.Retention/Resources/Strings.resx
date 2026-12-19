@@ -100,4 +100,43 @@
   <data name="CompactionPolicy_MetadataLeftWhole" xml:space="preserve">
     <value>{0} metadata blob(s) left whole: compaction rewrites data blobs only, and the collector condemns a metadata blob once nothing in it is live</value>
   </data>
+  <data name="CollectionPlanner_ListingEventual" xml:space="preserve">
+    <value>the store does not promise that a listing reflects what it holds (listing consistency: eventual), and every condemnation in this pass rests on an object's absence from one</value>
+  </data>
+  <data name="CollectionPlanner_ListingUnstated" xml:space="preserve">
+    <value>the store does not promise that a listing reflects what it holds (listing consistency: unstated), and every condemnation in this pass rests on an object's absence from one</value>
+  </data>
+  <data name="CollectionPlanner_SnapshotUndecodable" xml:space="preserve">
+    <value>snapshot object would not decode: {0}</value>
+  </data>
+  <data name="CollectionPlanner_ClosureUnwalkable" xml:space="preserve">
+    <value>protected closure would not walk: {0}</value>
+  </data>
+  <data name="CollectionPlanner_BlobUnopened" xml:space="preserve">
+    <value>blob would not open: {0} — {1}</value>
+  </data>
+  <data name="CollectionPlanner_Protected" xml:space="preserve">
+    <value>protected: {0} snapshot(s)</value>
+  </data>
+  <data name="CollectionPlanner_Keep" xml:space="preserve">
+    <value>keep {0}… — {1}</value>
+  </data>
+  <data name="CollectionPlanner_HeldAwaiting" xml:space="preserve">
+    <value>held {0}… — awaiting {1}</value>
+  </data>
+  <data name="CollectionPlanner_HeldPastDeferral" xml:space="preserve">
+    <value>held {0}… — awaiting {1} (deferral bound exceeded — needs action)</value>
+  </data>
+  <data name="CollectionPlanner_HeldForDeletion" xml:space="preserve">
+    <value>held {0}… — deletion requested, awaiting {1} to converge</value>
+  </data>
+  <data name="CollectionPlanner_WouldDelete" xml:space="preserve">
+    <value>would delete: {0} snapshot object(s), {1} blob(s)</value>
+  </data>
+  <data name="CollectionPlanner_KeptWhole" xml:space="preserve">
+    <value>kept whole for a live minority: {0} blob(s), {1} dead byte(s) in them</value>
+  </data>
+  <data name="CollectionPlanner_NoDeletion" xml:space="preserve">
+    <value>NO DELETION — {0}</value>
+  </data>
 </root>

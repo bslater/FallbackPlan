@@ -5,6 +5,7 @@ using FallbackPlan.Repository;
 using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Retention.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Retention;
@@ -105,39 +106,7 @@ public static class CollectionPlanner
         ThrowHelper.ThrowIfNull(unwalkable);
         ThrowHelper.ThrowIfNull(intents);
 
-        var vetoes = new List<string>();
-
-        // Every condemnation below rests on absence: a blob is garbage
-        // because nothing reachable names it, and what is reachable is what
-        // the survey could enumerate. A store whose listings may lag cannot
-        // distinguish "there is no such snapshot" from "I cannot see it yet",
-        // so absence is not a fact there and this pass has no authority to
-        // act on it (architecture 05 §1; ADR-0012). The plan is still built
-        // and still reported — the dry run is worth having, because it says
-        // what a strongly-consistent store would have collected — and nothing
-        // may be deleted from it.
-        if (listingConsistency != ListingConsistency.Strong)
-        {
-            var promise = listingConsistency == ListingConsistency.Eventual ? "eventual" : "unstated";
-            vetoes.Add(
-                $"the store does not promise that a listing reflects what it holds (listing consistency: {promise}), "
-                + "and every condemnation in this pass rests on an object's absence from one");
-        }
-
-        foreach (var undecodable in survey.Undecodable)
-        {
-            vetoes.Add($"snapshot object would not decode: {undecodable}");
-        }
-
-        foreach (var failure in unwalkable)
-        {
-            vetoes.Add($"protected closure would not walk: {failure}");
-        }
-
-        foreach (var skipped in reader.SkippedBlobs)
-        {
-            vetoes.Add($"blob would not open: {skipped.Key} — {skipped.Reason}");
-        }
+        var vetoes = Vetoes(listingConsistency, survey.Undecodable, unwalkable, reader.SkippedBlobs);
 
         // Only snapshots BOTH expired by policy AND released by the gate go;
         // a held snapshot's whole closure was already marked reachable by the
@@ -224,6 +193,61 @@ public static class CollectionPlanner
             && present.Contains(winner);
     }
 
+    /// <summary>
+    /// The conditions that force a pass to delete nothing at all, each one
+    /// line of the report and of the log.
+    /// </summary>
+    /// <param name="listingConsistency">What the store promises about listing freshness.</param>
+    /// <param name="undecodable">Snapshot objects that would not parse or authenticate.</param>
+    /// <param name="unwalkable">Objects the mark could not read.</param>
+    /// <param name="skipped">Blobs the reader had to skip.</param>
+    /// <returns>The vetoes, none when the pass may delete.</returns>
+    public static IReadOnlyList<string> Vetoes(
+        ListingConsistency listingConsistency,
+        IReadOnlyList<string> undecodable,
+        IReadOnlyList<string> unwalkable,
+        IReadOnlyList<SkippedBlob> skipped)
+    {
+        ThrowHelper.ThrowIfNull(undecodable);
+        ThrowHelper.ThrowIfNull(unwalkable);
+        ThrowHelper.ThrowIfNull(skipped);
+
+        var vetoes = new List<string>();
+
+        // Every condemnation rests on absence: a blob is garbage because
+        // nothing reachable names it, and what is reachable is what the
+        // survey could enumerate. A store whose listings may lag cannot
+        // distinguish "there is no such snapshot" from "I cannot see it yet",
+        // so absence is not a fact there and a pass has no authority to act
+        // on it (architecture 05 §1; ADR-0012). The plan is still built and
+        // still reported — the dry run is worth having, because it says what
+        // a strongly-consistent store would have collected — and nothing may
+        // be deleted from it.
+        if (listingConsistency != ListingConsistency.Strong)
+        {
+            vetoes.Add(listingConsistency == ListingConsistency.Eventual
+                ? Strings.CollectionPlanner_ListingEventual
+                : Strings.CollectionPlanner_ListingUnstated);
+        }
+
+        foreach (var name in undecodable)
+        {
+            vetoes.Add(Strings.FormatCollectionPlanner_SnapshotUndecodable(name));
+        }
+
+        foreach (var failure in unwalkable)
+        {
+            vetoes.Add(Strings.FormatCollectionPlanner_ClosureUnwalkable(failure));
+        }
+
+        foreach (var blob in skipped)
+        {
+            vetoes.Add(Strings.FormatCollectionPlanner_BlobUnopened(blob.Key, blob.Reason));
+        }
+
+        return vetoes;
+    }
+
     /// <summary>The dry-run report, in the order a human reads it (FR-GC-005).</summary>
     /// <param name="plan">The plan to describe.</param>
     /// <param name="held">The gate's held snapshots, laggards named.</param>
@@ -235,34 +259,43 @@ public static class CollectionPlanner
 
         var lines = new List<string>
         {
-            $"protected: {plan.ProtectedSnapshots.Count} snapshot(s)",
+            Strings.FormatCollectionPlanner_Protected(Count(plan.ProtectedSnapshots.Count)),
         };
 
         foreach (var keep in plan.ProtectedSnapshots)
         {
-            lines.Add($"  keep {keep.Snapshot.SnapshotId[..12]}… — {string.Join(", ", keep.Reasons)}");
+            lines.Add(SubLine + Strings.FormatCollectionPlanner_Keep(Short(keep.Snapshot), string.Join(", ", keep.Reasons)));
         }
 
         foreach (var holding in held)
         {
-            lines.Add(holding.DeletionPending
-                ? $"  held {holding.Snapshot.SnapshotId[..12]}… — deletion requested, awaiting "
-                    + $"{string.Join(", ", holding.AwaitingDestinations)} to converge"
-                : $"  held {holding.Snapshot.SnapshotId[..12]}… — awaiting {string.Join(", ", holding.AwaitingDestinations)}"
-                    + (holding.DeferralExceeded ? " (deferral bound exceeded — needs action)" : string.Empty));
+            var awaiting = string.Join(", ", holding.AwaitingDestinations);
+            lines.Add(SubLine + (holding.DeletionPending
+                ? Strings.FormatCollectionPlanner_HeldForDeletion(Short(holding.Snapshot), awaiting)
+                : holding.DeferralExceeded
+                    ? Strings.FormatCollectionPlanner_HeldPastDeferral(Short(holding.Snapshot), awaiting)
+                    : Strings.FormatCollectionPlanner_HeldAwaiting(Short(holding.Snapshot), awaiting)));
         }
 
-        lines.Add($"would delete: {plan.ExpiredSnapshotKeys.Count} snapshot object(s), {plan.DeletableBlobs.Count} blob(s)");
-        lines.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"kept whole for a live minority: {plan.PartlyLiveBlobs.Count} blob(s), "
-            + $"{plan.PartlyLiveBlobs.Sum(blob => blob.DeadBytes):N0} dead byte(s) in them"));
+        lines.Add(Strings.FormatCollectionPlanner_WouldDelete(
+            Count(plan.ExpiredSnapshotKeys.Count), Count(plan.DeletableBlobs.Count)));
+        lines.Add(Strings.FormatCollectionPlanner_KeptWhole(
+            Count(plan.PartlyLiveBlobs.Count),
+            plan.PartlyLiveBlobs.Sum(blob => blob.DeadBytes).ToString("N0", CultureInfo.InvariantCulture)));
 
         foreach (var veto in plan.Vetoes)
         {
-            lines.Add($"NO DELETION — {veto}");
+            lines.Add(Strings.FormatCollectionPlanner_NoDeletion(veto));
         }
 
         return lines;
     }
+
+    // A sub-line's indent is the report's layout, not its words, so it stays
+    // out of the resource a translation replaces.
+    private const string SubLine = "  ";
+
+    private static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
+
+    private static string Short(SnapshotFact snapshot) => snapshot.SnapshotId[..12];
 }
