@@ -690,7 +690,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> VerifyAsync(string level, CancellationToken cancellationToken)
     {
         var result = await SendAsync<VerificationResult>(
-            new VerifyCommand(level), "a verification", cancellationToken).ConfigureAwait(false);
+            new VerifyCommand(level), cancellationToken).ConfigureAwait(false);
 
         List<string> lines =
         [
@@ -710,7 +710,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> CheckAsync(string level, CancellationToken cancellationToken)
     {
         var result = await SendAsync<CheckResult>(
-            new CheckCommand(level), "a check", cancellationToken).ConfigureAwait(false);
+            new CheckCommand(level), cancellationToken).ConfigureAwait(false);
 
         List<string> lines = [.. result.Findings.Select(finding => $"finding: {finding}")];
         lines.Add(result.Findings.Count == 0
@@ -746,7 +746,6 @@ internal sealed class ServiceGateway(
                     Target: request.Target, Existing: request.Existing, InPlace: request.InPlace,
                     IgnoreFreeSpace: request.IgnoreFreeSpace, Resume: request.Resume ? request.ResumedRun : null,
                     AcknowledgeWiderAccess: request.AcknowledgeWiderAccess),
-                "a restore",
                 cancellationToken).ConfigureAwait(false);
 
             return Restored(result, run => $"to restore what is left, run it again with --resume {run}");
@@ -761,7 +760,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> RestoreRunsAsync(CancellationToken cancellationToken)
     {
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         if (listed.Runs.Count == 0)
         {
             return new OperationReport(true, [Strings.ServiceGateway_NoRestoreRunUnfinished]);
@@ -779,7 +778,7 @@ internal sealed class ServiceGateway(
         // Which snapshot the run restores is the service's to say, and a run
         // it does not name is refused before the passphrase is asked.
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         var named = listed.Runs.FirstOrDefault(candidate => string.Equals(candidate.Run, run, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
@@ -789,7 +788,7 @@ internal sealed class ServiceGateway(
         try
         {
             var result = await SendAsync<RestoreResult>(
-                new ResumeRestoreCommand(run, source, ignoreFreeSpace, acknowledgeWiderAccess), "a restore", cancellationToken)
+                new ResumeRestoreCommand(run, source, ignoreFreeSpace, acknowledgeWiderAccess), cancellationToken)
                 .ConfigureAwait(false);
             return Restored(result, again => $"to restore what is left, run restore-resume {again}");
         }
@@ -807,7 +806,7 @@ internal sealed class ServiceGateway(
         // As the resume asks it: the snapshot is the service's to say, and a
         // run it does not name is refused before the passphrase is asked.
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         var named = listed.Runs.FirstOrDefault(candidate => string.Equals(candidate.Run, run, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoSuchRestoreRun(run));
 
@@ -817,7 +816,7 @@ internal sealed class ServiceGateway(
         try
         {
             var plan = await SendAsync<RestorePlanResult>(
-                new PlanResumeRestoreCommand(run, source), "a restore's plan", cancellationToken).ConfigureAwait(false);
+                new PlanResumeRestoreCommand(run, source), cancellationToken).ConfigureAwait(false);
             return RestorePlanReport.Describe(
                 plan,
                 new RestoreRequest(
@@ -836,7 +835,7 @@ internal sealed class ServiceGateway(
         ThrowHelper.ThrowIfNullOrWhiteSpace(run);
 
         await SendAsync<AcknowledgedResult>(
-            new ForgetRestoreRunCommand(run), "letting a restore run go", cancellationToken).ConfigureAwait(false);
+            new ForgetRestoreRunCommand(run), cancellationToken).ConfigureAwait(false);
         return new OperationReport(true, [Strings.FormatServiceGateway_RestoreRunLetGo(run)]);
     }
 
@@ -844,7 +843,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> ForgetRestoreRunsAsync(int? olderThanDays, CancellationToken cancellationToken)
     {
         var listed = await SendAsync<RestoreRunsResult>(
-            new ListRestoreRunsCommand(), "the restore runs left unfinished", cancellationToken).ConfigureAwait(false);
+            new ListRestoreRunsCommand(), cancellationToken).ConfigureAwait(false);
         if (listed.Runs.Count == 0)
         {
             return new OperationReport(true, [Strings.ServiceGateway_NoRestoreRunUnfinished]);
@@ -861,7 +860,7 @@ internal sealed class ServiceGateway(
             try
             {
                 await SendAsync<AcknowledgedResult>(
-                    new ForgetRestoreRunCommand(run.Run), "letting a restore run go", cancellationToken).ConfigureAwait(false);
+                    new ForgetRestoreRunCommand(run.Run), cancellationToken).ConfigureAwait(false);
                 lines.Add(Strings.FormatServiceGateway_RestoreRunLetGo(run.Run));
                 letGo++;
             }
@@ -984,7 +983,6 @@ internal sealed class ServiceGateway(
                     request.SnapshotId, request.Path, Source: source, Paths: request.Paths,
                     OutputDirectory: request.OutputDirectory, Target: request.Target, Existing: request.Existing,
                     InPlace: request.InPlace, Resume: request.Resume ? request.ResumedRun : null),
-                "a restore's plan",
                 cancellationToken).ConfigureAwait(false);
             return RestorePlanReport.Describe(plan, request);
         }
@@ -999,7 +997,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, bool full, bool probe, CancellationToken cancellationToken)
     {
         var result = await SendAsync<VerifyDestinationResult>(
-            new VerifyDestinationCommand(setName, destinationName, full, probe), "a destination verification",
+            new VerifyDestinationCommand(setName, destinationName, full, probe),
             cancellationToken).ConfigureAwait(false);
 
         // Unlike a sync, this one CAN fail: damaged objects are a finding, and
@@ -1012,7 +1010,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, CancellationToken cancellationToken)
     {
         var result = await SendAsync<DrillResult>(
-            new RunDrillCommand(setName, destinationName), "a restore drill", cancellationToken).ConfigureAwait(false);
+            new RunDrillCommand(setName, destinationName), cancellationToken).ConfigureAwait(false);
 
         // A pair nothing was drilled at has proved nothing, so it is not a
         // success either; the counts say so without anyone parsing the prose.
@@ -1023,7 +1021,7 @@ internal sealed class ServiceGateway(
     public async ValueTask<OperationReport> NoticeNamesAsync(string noticeId, CancellationToken cancellationToken)
     {
         var listed = await SendAsync<NoticesResult>(
-            new ListNoticesCommand(IncludeAcknowledged: true), "the notices", cancellationToken).ConfigureAwait(false);
+            new ListNoticesCommand(IncludeAcknowledged: true), cancellationToken).ConfigureAwait(false);
         var notice = listed.Notices.FirstOrDefault(candidate => string.Equals(candidate.Id, noticeId, StringComparison.Ordinal))
             ?? throw new CliFailureException(Strings.FormatServiceGateway_NoNoticeRecord(noticeId));
 
@@ -1040,7 +1038,7 @@ internal sealed class ServiceGateway(
         try
         {
             var named = await SendAsync<NoticeNamesResult>(
-                new NoticeNamesCommand(noticeId, source.SourceId), "a notice's files", cancellationToken)
+                new NoticeNamesCommand(noticeId, source.SourceId), cancellationToken)
                 .ConfigureAwait(false);
             return new OperationReport(true, named.Names);
         }
@@ -1054,7 +1052,7 @@ internal sealed class ServiceGateway(
         string? setName, string? destinationName, CancellationToken cancellationToken)
     {
         var result = await SendAsync<SyncResult>(
-            new SyncCommand(setName, destinationName), "a sync", cancellationToken).ConfigureAwait(false);
+            new SyncCommand(setName, destinationName), cancellationToken).ConfigureAwait(false);
 
         return new OperationReport(true, result.Lines);
     }
@@ -1073,7 +1071,7 @@ internal sealed class ServiceGateway(
             if (name is null)
             {
                 var sets = await SendAsync<BackupSetsResult>(
-                    new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+                    new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
                 name = sets.Sets.Count > 0 ? sets.Sets[0].Name : null;
             }
 
@@ -1086,7 +1084,7 @@ internal sealed class ServiceGateway(
         try
         {
             result = await SendAsync<SetChangePreviewResult>(
-                new PreviewSetChangesCommand(setName, SampleLimit: sampleLimit, Source: source), "a change preview",
+                new PreviewSetChangesCommand(setName, SampleLimit: sampleLimit, Source: source),
                 cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -1152,7 +1150,7 @@ internal sealed class ServiceGateway(
     {
         var grants = apply ? await ReclaimGrantsAsync(cancellationToken).ConfigureAwait(false) : null;
         var result = await SendAsync<RetentionResult>(
-            new RetentionCommand(apply, ReclaimGrants: grants), "a retention pass", cancellationToken)
+            new RetentionCommand(apply, ReclaimGrants: grants), cancellationToken)
             .ConfigureAwait(false);
 
         return new OperationReport(true, result.Lines);
@@ -1163,7 +1161,7 @@ internal sealed class ServiceGateway(
         string setName, IReadOnlyList<string> snapshotIds, bool apply, CancellationToken cancellationToken)
     {
         var sets = await SendAsync<BackupSetsResult>(
-            new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+            new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
         var set = sets.Sets.FirstOrDefault(candidate =>
                 string.Equals(candidate.Name, setName, StringComparison.Ordinal)
                 || string.Equals(candidate.Id, setName, StringComparison.OrdinalIgnoreCase))
@@ -1180,7 +1178,7 @@ internal sealed class ServiceGateway(
         }
 
         var result = await SendAsync<DeleteSnapshotsResult>(
-            new DeleteSnapshotsCommand(set.Id, snapshotIds, apply, grant), "a snapshot deletion", cancellationToken)
+            new DeleteSnapshotsCommand(set.Id, snapshotIds, apply, grant), cancellationToken)
             .ConfigureAwait(false);
 
         List<string> lines = [.. result.Snapshots.Select(outcome => outcome.Describe()), .. result.Lines];
@@ -1205,9 +1203,9 @@ internal sealed class ServiceGateway(
         CancellationToken cancellationToken)
     {
         var description = await SendAsync<ServiceDescriptionResult>(
-            new DescribeServiceCommand(), "a description of the service", cancellationToken).ConfigureAwait(false);
+            new DescribeServiceCommand(), cancellationToken).ConfigureAwait(false);
         var sets = await SendAsync<BackupSetsResult>(
-            new ListBackupSetsCommand(), "listing the backup sets", cancellationToken).ConfigureAwait(false);
+            new ListBackupSetsCommand(), cancellationToken).ConfigureAwait(false);
 
         (string Salt, Argon2Parameters Parameters, string SealingPublicKey)? installation = description is
             {
@@ -1286,7 +1284,7 @@ internal sealed class ServiceGateway(
     public ValueTask DisposeAsync() => owned.DisposeAsync();
 
     /// <summary>Sends one command and insists on the result type it should answer with.</summary>
-    private async ValueTask<T> SendAsync<T>(ServiceCommand command, string what, CancellationToken cancellationToken)
+    private async ValueTask<T> SendAsync<T>(ServiceCommand command, CancellationToken cancellationToken)
         where T : ServiceResult
     {
         var result = await client.ExecuteAsync(command, cancellationToken).ConfigureAwait(false);
@@ -1294,10 +1292,40 @@ internal sealed class ServiceGateway(
         return result switch
         {
             T expected => expected,
-            ServiceError error => throw new CliFailureException(Strings.FormatServiceGateway_ServiceRefused(what, error.Message)),
-            _ => throw new CliFailureException(Strings.FormatServiceGateway_ServiceAnsweredWith(what, result.GetType().Name)),
+            ServiceError error => throw new CliFailureException(Refused(command, error.Message)),
+            _ => throw new CliFailureException(
+                Strings.FormatServiceGateway_ServiceAnsweredWith(command.GetType().Name, result.GetType().Name)),
         };
     }
+
+    /// <summary>What the command line says when the service refuses one of its requests.</summary>
+    /// <param name="command">The request the service refused.</param>
+    /// <param name="reason">The service's own words for why.</param>
+    /// <returns>A sentence naming what was refused, ending in the service's reason.</returns>
+    /// <remarks>
+    /// A request not named here is named by its type: a refusal is never
+    /// lost for want of words, and the type is what a report of it needs.
+    /// </remarks>
+    internal static string Refused(ServiceCommand command, string reason) => command switch
+    {
+        VerifyCommand => Strings.FormatServiceGateway_RefusedVerification(reason),
+        CheckCommand => Strings.FormatServiceGateway_RefusedCheck(reason),
+        RunRestoreCommand or ResumeRestoreCommand => Strings.FormatServiceGateway_RefusedRestore(reason),
+        PlanRestoreCommand or PlanResumeRestoreCommand => Strings.FormatServiceGateway_RefusedRestorePlan(reason),
+        ListRestoreRunsCommand => Strings.FormatServiceGateway_RefusedRestoreRuns(reason),
+        ForgetRestoreRunCommand => Strings.FormatServiceGateway_RefusedLettingRunGo(reason),
+        VerifyDestinationCommand => Strings.FormatServiceGateway_RefusedDestinationVerification(reason),
+        RunDrillCommand => Strings.FormatServiceGateway_RefusedDrill(reason),
+        ListNoticesCommand => Strings.FormatServiceGateway_RefusedNotices(reason),
+        NoticeNamesCommand => Strings.FormatServiceGateway_RefusedNoticeNames(reason),
+        SyncCommand => Strings.FormatServiceGateway_RefusedSync(reason),
+        ListBackupSetsCommand => Strings.FormatServiceGateway_RefusedBackupSets(reason),
+        PreviewSetChangesCommand => Strings.FormatServiceGateway_RefusedChangePreview(reason),
+        RetentionCommand => Strings.FormatServiceGateway_RefusedRetention(reason),
+        DeleteSnapshotsCommand => Strings.FormatServiceGateway_RefusedSnapshotDeletion(reason),
+        DescribeServiceCommand => Strings.FormatServiceGateway_RefusedDescription(reason),
+        _ => Strings.FormatServiceGateway_ServiceRefused(command.GetType().Name, reason),
+    };
 
     /// <summary>A finished job's state, as the status line of its report says it.</summary>
     /// <param name="state">The state the job ended in.</param>

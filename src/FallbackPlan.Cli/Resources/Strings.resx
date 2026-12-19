@@ -544,4 +544,52 @@
   <data name="RestorePlanExport_FileExists" xml:space="preserve">
     <value>'{0}' already exists. A plan is kept in a new file and leaves that one alone; name another.</value>
   </data>
+  <data name="ServiceGateway_RefusedVerification" xml:space="preserve">
+    <value>The service refused the verification: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedCheck" xml:space="preserve">
+    <value>The service refused the check: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestore" xml:space="preserve">
+    <value>The service refused the restore: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestorePlan" xml:space="preserve">
+    <value>The service refused the restore's plan: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRestoreRuns" xml:space="preserve">
+    <value>The service refused to list the restore runs left unfinished: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedLettingRunGo" xml:space="preserve">
+    <value>The service refused to let the restore run go: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDestinationVerification" xml:space="preserve">
+    <value>The service refused the destination's verification: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDrill" xml:space="preserve">
+    <value>The service refused the restore drill: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedNotices" xml:space="preserve">
+    <value>The service refused to list the notices: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedNoticeNames" xml:space="preserve">
+    <value>The service refused to name the notice's files: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedSync" xml:space="preserve">
+    <value>The service refused the sync: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedBackupSets" xml:space="preserve">
+    <value>The service refused to list the backup sets: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedChangePreview" xml:space="preserve">
+    <value>The service refused the change preview: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedRetention" xml:space="preserve">
+    <value>The service refused the retention pass: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedSnapshotDeletion" xml:space="preserve">
+    <value>The service refused the snapshot deletion: {0}</value>
+  </data>
+  <data name="ServiceGateway_RefusedDescription" xml:space="preserve">
+    <value>The service refused to describe itself: {0}</value>
+  </data>
 </root>

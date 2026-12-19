@@ -2426,6 +2426,23 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 292 literals.
+
+  > **Done for a refusal 2026-12** ([Amendment 74](#amendment-74-2026-12--a-refusal-names-the-request-the-service-refused)): each request the service refuses is named in a sentence of its own, 23 of the 292, and 269 remain.
+- **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 74 (2026-12) — a refusal names the request the service refused
+
+**What was found.** Of the 292 literals [Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading) left owed, 23 were in `Cli/OperationGateway`, and none was a sentence. They were what the command line called each request it sends the service: "a verification", "listing the backup sets", "letting a restore run go". When the service refused, the phrase was dropped into "The service refused {0}: {1}". When it answered with the wrong kind of result, the phrase went into "The service answered {0} with {1}." A translator handed "The service refused {0}" cannot know that {0} is sometimes a noun phrase and sometimes a gerund, so cannot choose an article, a case or a word order for it. "The service refused the restore runs left unfinished" did not read in English either.
+
+**Decision.** Each request the command line sends has a refusal sentence of its own: "The service refused the verification: {0}", "The service refused to list the backup sets: {0}". The service's reason follows unchanged. `Cli/OperationGateway`'s `ServiceGateway.Refused` chooses the sentence by the request's type. A request it does not name is named by its type in the old sentence, so a refusal is never lost for want of words. An answer of the wrong kind names the request and the answer by their types: it reports a defect between two builds, not something the person did, and the types are what that report needs.
+
+**What moved.** The 23 phrases are gone. The sixteen sentences are entries in the command line's resx, which went from 163 to 179: 2 469 in all. `ArchitectureTests/CliWordsTests` owes 45 in `Cli/OperationGateway` where it owed 68: 269 literals in five files in all.
+
+- **Each refusal is read whole.** The new `Cli.Tests/ServiceRefusalSentencesTests` reads the refusal of each of the eighteen requests the command line sends, and of one it does not name. It reads a verification and a list of restore runs refused through the gateway, and an answer of the wrong kind. Against the old code it did not compile, for want of `ServiceGateway.Refused`. The words test's red was the 23 phrases counted where none should be.
+
+**What remains, and why this record stays Partly built.**
+
+- **The command line's own words**, in the five files `ArchitectureTests/CliWordsTests` names as owed: 269 literals.
 - **The pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2507,3 +2524,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 71: a credential request's defects, a password's checklist and a passphrase's advice, 22 literals in `Web/WebConsoleHost`, moved to the web project's resx as 20 whole resources, held by `Web.Tests/ConsoleAdviceSentencesTests`; the console's help set aside by count; `ArchitectureTests/WebWordsTests` owes nothing |
 | 2026-12 | Accepted | Amendment 72: `ArchitectureTests/CliWordsTests` counts the command line's words, 567 owed in five files; a job's state, a notice that names nothing and a kept plan's refusal, 6 literals in `Cli/OperationGateway` and `Cli/RestorePlanExport`, moved to the command line's resx, held by `Cli.Tests/JobStateAndPlanFileSentencesTests` and `Cli.Tests/NoticeNamesVerbTests` |
 | 2026-12 | Accepted | Amendment 73: the reading sets the command line's help aside where it stands, a command's construction or an initializer's `Description`, held by `ArchitectureTests/WordsReadingTests`; `ArchitectureTests/CliWordsTests` owes 149 in `Cli/CliApplication`, 292 in all |
+| 2026-12 | Accepted | Amendment 74: each request the service refuses is named in a sentence of its own, chosen by `Cli/OperationGateway`'s `ServiceGateway.Refused` and held by `Cli.Tests/ServiceRefusalSentencesTests`; 2 469 messages; `ArchitectureTests/CliWordsTests` owes 45 in `Cli/OperationGateway`, 269 in all |

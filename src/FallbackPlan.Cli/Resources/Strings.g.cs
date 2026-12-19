@@ -1370,4 +1370,180 @@ internal static class Strings
     /// </summary>
     internal static string FormatRestorePlanExport_FileExists(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, RestorePlanExport_FileExists, arg0);
+
+    /// <summary>
+    /// The service refused the verification: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedVerification => Get(nameof(ServiceGateway_RefusedVerification));
+
+    /// <summary>
+    /// The service refused the verification: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedVerification(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedVerification, arg0);
+
+    /// <summary>
+    /// The service refused the check: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedCheck => Get(nameof(ServiceGateway_RefusedCheck));
+
+    /// <summary>
+    /// The service refused the check: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedCheck(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedCheck, arg0);
+
+    /// <summary>
+    /// The service refused the restore: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestore => Get(nameof(ServiceGateway_RefusedRestore));
+
+    /// <summary>
+    /// The service refused the restore: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestore(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestore, arg0);
+
+    /// <summary>
+    /// The service refused the restore's plan: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestorePlan => Get(nameof(ServiceGateway_RefusedRestorePlan));
+
+    /// <summary>
+    /// The service refused the restore's plan: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestorePlan(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestorePlan, arg0);
+
+    /// <summary>
+    /// The service refused to list the restore runs left unfinished: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRestoreRuns => Get(nameof(ServiceGateway_RefusedRestoreRuns));
+
+    /// <summary>
+    /// The service refused to list the restore runs left unfinished: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRestoreRuns(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRestoreRuns, arg0);
+
+    /// <summary>
+    /// The service refused to let the restore run go: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedLettingRunGo => Get(nameof(ServiceGateway_RefusedLettingRunGo));
+
+    /// <summary>
+    /// The service refused to let the restore run go: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedLettingRunGo(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedLettingRunGo, arg0);
+
+    /// <summary>
+    /// The service refused the destination's verification: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDestinationVerification => Get(nameof(ServiceGateway_RefusedDestinationVerification));
+
+    /// <summary>
+    /// The service refused the destination's verification: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDestinationVerification(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDestinationVerification, arg0);
+
+    /// <summary>
+    /// The service refused the restore drill: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDrill => Get(nameof(ServiceGateway_RefusedDrill));
+
+    /// <summary>
+    /// The service refused the restore drill: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDrill(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDrill, arg0);
+
+    /// <summary>
+    /// The service refused to list the notices: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedNotices => Get(nameof(ServiceGateway_RefusedNotices));
+
+    /// <summary>
+    /// The service refused to list the notices: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedNotices(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedNotices, arg0);
+
+    /// <summary>
+    /// The service refused to name the notice's files: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedNoticeNames => Get(nameof(ServiceGateway_RefusedNoticeNames));
+
+    /// <summary>
+    /// The service refused to name the notice's files: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedNoticeNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedNoticeNames, arg0);
+
+    /// <summary>
+    /// The service refused the sync: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedSync => Get(nameof(ServiceGateway_RefusedSync));
+
+    /// <summary>
+    /// The service refused the sync: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedSync(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedSync, arg0);
+
+    /// <summary>
+    /// The service refused to list the backup sets: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedBackupSets => Get(nameof(ServiceGateway_RefusedBackupSets));
+
+    /// <summary>
+    /// The service refused to list the backup sets: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedBackupSets(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedBackupSets, arg0);
+
+    /// <summary>
+    /// The service refused the change preview: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedChangePreview => Get(nameof(ServiceGateway_RefusedChangePreview));
+
+    /// <summary>
+    /// The service refused the change preview: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedChangePreview(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedChangePreview, arg0);
+
+    /// <summary>
+    /// The service refused the retention pass: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedRetention => Get(nameof(ServiceGateway_RefusedRetention));
+
+    /// <summary>
+    /// The service refused the retention pass: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedRetention(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedRetention, arg0);
+
+    /// <summary>
+    /// The service refused the snapshot deletion: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedSnapshotDeletion => Get(nameof(ServiceGateway_RefusedSnapshotDeletion));
+
+    /// <summary>
+    /// The service refused the snapshot deletion: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedSnapshotDeletion(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedSnapshotDeletion, arg0);
+
+    /// <summary>
+    /// The service refused to describe itself: {0}
+    /// </summary>
+    private static string ServiceGateway_RefusedDescription => Get(nameof(ServiceGateway_RefusedDescription));
+
+    /// <summary>
+    /// The service refused to describe itself: {0}
+    /// </summary>
+    internal static string FormatServiceGateway_RefusedDescription(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ServiceGateway_RefusedDescription, arg0);
 }
