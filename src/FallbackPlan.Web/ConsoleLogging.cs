@@ -1,3 +1,4 @@
+using FallbackPlan.Web.Resources;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -64,7 +65,7 @@ internal static class ConsoleLogging
             case "none" or "off": level = LogLevel.None; break;
             default:
                 level = LogLevel.Warning;
-                refusal = $"{source} '{named}' is not a log level — the levels are {string.Join(", ", LevelNames)}.";
+                refusal = Strings.FormatConsoleLogging_NotALevel(source, named, string.Join(", ", LevelNames));
                 return false;
         }
 

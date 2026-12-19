@@ -109,4 +109,43 @@
   <data name="WebConsoleOptions_StateDirectoryMissing" xml:space="preserve">
     <value>The state directory '{0}' does not exist. It is created by the service, not the console — start the service first, or check the path.</value>
   </data>
+  <data name="ConsoleRestoreGate_RecipientKeyUnusable" xml:space="preserve">
+    <value>The service's grant-recipient key is not a usable 32-byte hex key — restart the service and try again ({0}).</value>
+  </data>
+  <data name="ConsoleRestoreGate_PassphraseDoesNotReproduceKeys" xml:space="preserve">
+    <value>That passphrase does not reproduce this archive's keys.</value>
+  </data>
+  <data name="ConsoleRestoreGate_DescriptorUnreadable" xml:space="preserve">
+    <value>This set's repository descriptor does not read: {0}</value>
+  </data>
+  <data name="ConsoleRestoreGate_ArchiveFactsUnparsed" xml:space="preserve">
+    <value>Archive '{0}' was listed with derivation facts that do not parse — run discovery again.</value>
+  </data>
+  <data name="ConsoleRestoreGate_ArchiveSaltLength" xml:space="preserve">
+    <value>Archive '{0}' was listed with a salt of {1} bytes; {2} are expected.</value>
+  </data>
+  <data name="ConsoleRestoreGate_PassphraseNotTheArchives" xml:space="preserve">
+    <value>The passphrase does not reproduce this archive's sealing key — it is not the passphrase this backup was written with. Nothing was sent.</value>
+  </data>
+  <data name="ConsoleRestoreGate_NothingToRetain" xml:space="preserve">
+    <value>No backup set has an archive yet, so there is nothing to apply retention to.</value>
+  </data>
+  <data name="ConsoleRestoreGate_NothingToUnlock" xml:space="preserve">
+    <value>No backup set has anything to unlock yet.</value>
+  </data>
+  <data name="ConsoleRestoreGate_SetFactsUnparsed" xml:space="preserve">
+    <value>Set '{0}' was listed with derivation facts that do not parse.</value>
+  </data>
+  <data name="ConsoleRestoreGate_SetSaltLength" xml:space="preserve">
+    <value>Set '{0}' was listed with a salt of {1} bytes; {2} are expected.</value>
+  </data>
+  <data name="ConsoleRestoreGate_SetParametersRefused" xml:space="preserve">
+    <value>Set '{0}' was listed with derivation parameters this console will not use: {1}</value>
+  </data>
+  <data name="ConsoleRestoreGate_PassphraseOpensNoSet" xml:space="preserve">
+    <value>That passphrase does not open any backup set here — it does not reproduce a sealing key the service publishes. Nothing was sent.</value>
+  </data>
+  <data name="ConsoleLogging_NotALevel" xml:space="preserve">
+    <value>{0} '{1}' is not a log level — the levels are {2}.</value>
+  </data>
 </root>

@@ -159,4 +159,117 @@ internal static class Strings
     /// </summary>
     internal static string FormatWebConsoleOptions_StateDirectoryMissing(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, WebConsoleOptions_StateDirectoryMissing, arg0);
+
+    /// <summary>
+    /// The service's grant-recipient key is not a usable 32-byte hex key — restart the service and try again ({0}).
+    /// </summary>
+    private static string ConsoleRestoreGate_RecipientKeyUnusable => Get(nameof(ConsoleRestoreGate_RecipientKeyUnusable));
+
+    /// <summary>
+    /// The service's grant-recipient key is not a usable 32-byte hex key — restart the service and try again ({0}).
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_RecipientKeyUnusable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_RecipientKeyUnusable, arg0);
+
+    /// <summary>
+    /// That passphrase does not reproduce this archive's keys.
+    /// </summary>
+    internal static string ConsoleRestoreGate_PassphraseDoesNotReproduceKeys => Get(nameof(ConsoleRestoreGate_PassphraseDoesNotReproduceKeys));
+
+    /// <summary>
+    /// This set's repository descriptor does not read: {0}
+    /// </summary>
+    private static string ConsoleRestoreGate_DescriptorUnreadable => Get(nameof(ConsoleRestoreGate_DescriptorUnreadable));
+
+    /// <summary>
+    /// This set's repository descriptor does not read: {0}
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_DescriptorUnreadable(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_DescriptorUnreadable, arg0);
+
+    /// <summary>
+    /// Archive '{0}' was listed with derivation facts that do not parse — run discovery again.
+    /// </summary>
+    private static string ConsoleRestoreGate_ArchiveFactsUnparsed => Get(nameof(ConsoleRestoreGate_ArchiveFactsUnparsed));
+
+    /// <summary>
+    /// Archive '{0}' was listed with derivation facts that do not parse — run discovery again.
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_ArchiveFactsUnparsed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_ArchiveFactsUnparsed, arg0);
+
+    /// <summary>
+    /// Archive '{0}' was listed with a salt of {1} bytes; {2} are expected.
+    /// </summary>
+    private static string ConsoleRestoreGate_ArchiveSaltLength => Get(nameof(ConsoleRestoreGate_ArchiveSaltLength));
+
+    /// <summary>
+    /// Archive '{0}' was listed with a salt of {1} bytes; {2} are expected.
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_ArchiveSaltLength(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_ArchiveSaltLength, arg0, arg1, arg2);
+
+    /// <summary>
+    /// The passphrase does not reproduce this archive's sealing key — it is not the passphrase this backup was written with. Nothing was sent.
+    /// </summary>
+    internal static string ConsoleRestoreGate_PassphraseNotTheArchives => Get(nameof(ConsoleRestoreGate_PassphraseNotTheArchives));
+
+    /// <summary>
+    /// No backup set has an archive yet, so there is nothing to apply retention to.
+    /// </summary>
+    internal static string ConsoleRestoreGate_NothingToRetain => Get(nameof(ConsoleRestoreGate_NothingToRetain));
+
+    /// <summary>
+    /// No backup set has anything to unlock yet.
+    /// </summary>
+    internal static string ConsoleRestoreGate_NothingToUnlock => Get(nameof(ConsoleRestoreGate_NothingToUnlock));
+
+    /// <summary>
+    /// Set '{0}' was listed with derivation facts that do not parse.
+    /// </summary>
+    private static string ConsoleRestoreGate_SetFactsUnparsed => Get(nameof(ConsoleRestoreGate_SetFactsUnparsed));
+
+    /// <summary>
+    /// Set '{0}' was listed with derivation facts that do not parse.
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_SetFactsUnparsed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_SetFactsUnparsed, arg0);
+
+    /// <summary>
+    /// Set '{0}' was listed with a salt of {1} bytes; {2} are expected.
+    /// </summary>
+    private static string ConsoleRestoreGate_SetSaltLength => Get(nameof(ConsoleRestoreGate_SetSaltLength));
+
+    /// <summary>
+    /// Set '{0}' was listed with a salt of {1} bytes; {2} are expected.
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_SetSaltLength(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_SetSaltLength, arg0, arg1, arg2);
+
+    /// <summary>
+    /// Set '{0}' was listed with derivation parameters this console will not use: {1}
+    /// </summary>
+    private static string ConsoleRestoreGate_SetParametersRefused => Get(nameof(ConsoleRestoreGate_SetParametersRefused));
+
+    /// <summary>
+    /// Set '{0}' was listed with derivation parameters this console will not use: {1}
+    /// </summary>
+    internal static string FormatConsoleRestoreGate_SetParametersRefused(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleRestoreGate_SetParametersRefused, arg0, arg1);
+
+    /// <summary>
+    /// That passphrase does not open any backup set here — it does not reproduce a sealing key the service publishes. Nothing was sent.
+    /// </summary>
+    internal static string ConsoleRestoreGate_PassphraseOpensNoSet => Get(nameof(ConsoleRestoreGate_PassphraseOpensNoSet));
+
+    /// <summary>
+    /// {0} '{1}' is not a log level — the levels are {2}.
+    /// </summary>
+    private static string ConsoleLogging_NotALevel => Get(nameof(ConsoleLogging_NotALevel));
+
+    /// <summary>
+    /// {0} '{1}' is not a log level — the levels are {2}.
+    /// </summary>
+    internal static string FormatConsoleLogging_NotALevel(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, ConsoleLogging_NotALevel, arg0, arg1, arg2);
 }

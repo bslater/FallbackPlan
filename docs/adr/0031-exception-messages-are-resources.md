@@ -2274,6 +2274,43 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 **What remains, and why this record stays Partly built.**
 
 - **The projects whose words no test counts yet**: the web console's, as [Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted) lists.
+
+  > **Done 2026-12** ([Amendment 69](#amendment-69-2026-12--the-passphrase-gates-refusals-are-resources-and-the-web-consoles-words-are-counted)): the web console's words are counted, and its host's own remain owed.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 69 (2026-12) — the passphrase gate's refusals are resources, and the web console's words are counted
+
+**What was found.** The web console was the last project whose words no test counted ([Amendment 64](#amendment-64-2026-12--a-contract-mismatch-a-remote-bindings-defects-and-a-key-that-will-not-unwrap-are-resources-and-the-smaller-projects-words-are-counted)). Counted, it writes 72 worded literals in three of its nine files:
+
+- **Moved here:**
+  - `Web/ConsoleRestoreGate` (18): why the passphrase gate mints nothing. A recipient key the service publishes that is not one is said in five places. The others are facts a set or an archive is listed with that do not parse or do not fit, parameters the console will not derive under, nothing to judge, a passphrase that opens nothing or does not reproduce an archive's keys, and a descriptor that does not read.
+  - `Web/ConsoleLogging` (1): a log level the flag or the variable named that is not one.
+- **Owed:** `Web/WebConsoleHost` (53): the host's answers to a browser.
+
+**Decision.** `ArchitectureTests/WebWordsTests` holds the web project to the same reading as the protocol project, naming the file still owed with its count. Each moved message is one whole sentence of the project's own:
+
+- **The recipient key's refusal is one sentence.** Its hole names the record each ceremony answers to, as the five places named it: ADR-0042, ADR-0044, or ADR-0091 with ADR-0093.
+- **The counts are written invariantly.**
+- **A fault's own words stay a hole after a colon.**
+
+**What moved.** The 19 literals became 13 entries in the web project's resx, which went from 18 to 31: 2 411 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each is read whole.**
+  - The new `Web.Tests/RestoreGateRefusalSentencesTests` reads each refusal the gate's pure ceremonies give, and a level refused as the console's host says it.
+  - `Web.Tests/WriteOnlyCeremonyTests` now reads the recipient key's refusal whole, a wrong passphrase at provisioning, and the words before a damaged descriptor's own.
+
+  Each passed against the old words. The red was `ArchitectureTests/WebWordsTests` naming the 19 literals. Twelve mutants put back a fault each:
+  - one refusal said as another (six times);
+  - a record cited wrongly;
+  - counts or holes swapped (twice);
+  - words changed;
+  - a refusal written back inline (twice).
+
+  Each failed a test. Two were rewritten because they did not build as first written.
+
+**What remains, and why this record stays Partly built.**
+
+- **The web console's host's own words**, in `Web/WebConsoleHost`, which `ArchitectureTests/WebWordsTests` names as owed: 53 literals.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -2350,3 +2387,4 @@ A refusal crosses the wire and the peer shows it, so it is said in the refusing 
 | 2026-12 | Accepted | Amendment 66: a listing's refusal said of the bucket or the container, and a pipe that names no owner said so, 3 literals in `Storage.S3/S3ObjectStore`, `Storage.AzureBlob/AzureBlobObjectStore` and `Api/Transport/LocalServiceClient` that filled a hole with words, now 7 whole resources; a listing never refused as archived; held by `Storage.ContractTests/S3ObjectStoreTests`, `Storage.ContractTests/AzureBlobObjectStoreTests` and `Api.Tests/LocalBindingTests`; `ArchitectureTests/SmallProjectsWordsTests` owes 6 in four files |
 | 2026-12 | Accepted | Amendment 67: what changed since a restore plan was kept, 2 literals in `Api/RestorePlanFile`, now 8 whole resources held by `Api.Tests/RestorePlanFileTests`; a log's name for a local caller in `Api/ServiceInterfaces` set aside by count; `ArchitectureTests/SmallProjectsWordsTests` owes 3 in two files |
 | 2026-12 | Accepted | Amendment 68: the diagnostics' refusal and a log level's defect, 3 literals in `Diagnostics/FallbackPlanLoggerProvider` and `Diagnostics/LoggingOptions`, moved to the diagnostics project's new resx, held by `Diagnostics.Tests/DurableSinkRefusalTests` and `Diagnostics.Tests/LevelResolutionTests`; `ArchitectureTests/SmallProjectsWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 69: `ArchitectureTests/WebWordsTests` counts the web console's words, 53 owed in `Web/WebConsoleHost`; the passphrase gate's refusals and a refused log level, 19 literals in `Web/ConsoleRestoreGate` and `Web/ConsoleLogging`, moved to the web project's resx, held by `Web.Tests/RestoreGateRefusalSentencesTests` and `Web.Tests/WriteOnlyCeremonyTests` |
