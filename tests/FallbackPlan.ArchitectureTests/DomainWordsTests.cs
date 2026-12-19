@@ -29,8 +29,6 @@ public sealed class DomainWordsTests
     {
         ["MetadataRules.cs"] = 12,
         ["MetadataWriter.cs"] = 12,
-        ["PosixAclTranslation.cs"] = 6,
-        ["WindowsDescriptorTranslation.cs"] = 8,
     };
 
     [TestMethod]

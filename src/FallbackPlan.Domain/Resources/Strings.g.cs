@@ -618,4 +618,228 @@ internal static class Strings
     /// this platform makes no FIFOs
     /// </summary>
     internal static string SpecialFiles_NotOnThisPlatform => Get(nameof(SpecialFiles_NotOnThisPlatform));
+
+    /// <summary>
+    /// account {0}
+    /// </summary>
+    private static string AccountName_Account => Get(nameof(AccountName_Account));
+
+    /// <summary>
+    /// account {0}
+    /// </summary>
+    internal static string FormatAccountName_Account(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AccountName_Account, arg0);
+
+    /// <summary>
+    /// group {0}
+    /// </summary>
+    private static string AccountName_Group => Get(nameof(AccountName_Group));
+
+    /// <summary>
+    /// group {0}
+    /// </summary>
+    internal static string FormatAccountName_Group(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AccountName_Group, arg0);
+
+    /// <summary>
+    /// names accounts by number, and this installation did not capture the snapshot
+    /// </summary>
+    internal static string PosixAcl_NotCapturedHere => Get(nameof(PosixAcl_NotCapturedHere));
+
+    /// <summary>
+    /// names accounts by number, and its folder's names for them could not be used: {0}
+    /// </summary>
+    private static string PosixAcl_NamesUnread => Get(nameof(PosixAcl_NamesUnread));
+
+    /// <summary>
+    /// names accounts by number, and its folder's names for them could not be used: {0}
+    /// </summary>
+    internal static string FormatPosixAcl_NamesUnread(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_NamesUnread, arg0);
+
+    /// <summary>
+    /// names {0} by number, which its folder does not name
+    /// </summary>
+    private static string PosixAcl_Unnamed => Get(nameof(PosixAcl_Unnamed));
+
+    /// <summary>
+    /// names {0} by number, which its folder does not name
+    /// </summary>
+    internal static string FormatPosixAcl_Unnamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_Unnamed, arg0);
+
+    /// <summary>
+    /// names {0}, which this machine does not have
+    /// </summary>
+    private static string PosixAcl_Unresolved => Get(nameof(PosixAcl_Unresolved));
+
+    /// <summary>
+    /// names {0}, which this machine does not have
+    /// </summary>
+    internal static string FormatPosixAcl_Unresolved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_Unresolved, arg0);
+
+    /// <summary>
+    /// names {0} by two numbers, which are one account on this machine
+    /// </summary>
+    private static string PosixAcl_OneAccountByTwoNumbers => Get(nameof(PosixAcl_OneAccountByTwoNumbers));
+
+    /// <summary>
+    /// names {0} by two numbers, which are one account on this machine
+    /// </summary>
+    internal static string FormatPosixAcl_OneAccountByTwoNumbers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_OneAccountByTwoNumbers, arg0);
+
+    /// <summary>
+    /// names {0} by two numbers, which are one group on this machine
+    /// </summary>
+    private static string PosixAcl_OneGroupByTwoNumbers => Get(nameof(PosixAcl_OneGroupByTwoNumbers));
+
+    /// <summary>
+    /// names {0} by two numbers, which are one group on this machine
+    /// </summary>
+    internal static string FormatPosixAcl_OneGroupByTwoNumbers(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_OneGroupByTwoNumbers, arg0);
+
+    /// <summary>
+    /// names {0}, which are one account on this machine
+    /// </summary>
+    private static string PosixAcl_OneAccount => Get(nameof(PosixAcl_OneAccount));
+
+    /// <summary>
+    /// names {0}, which are one account on this machine
+    /// </summary>
+    internal static string FormatPosixAcl_OneAccount(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_OneAccount, arg0);
+
+    /// <summary>
+    /// names {0}, which are one group on this machine
+    /// </summary>
+    private static string PosixAcl_OneGroup => Get(nameof(PosixAcl_OneGroup));
+
+    /// <summary>
+    /// names {0}, which are one group on this machine
+    /// </summary>
+    internal static string FormatPosixAcl_OneGroup(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PosixAcl_OneGroup, arg0);
+
+    /// <summary>
+    /// it does not read as one
+    /// </summary>
+    internal static string WindowsDescriptor_Unread => Get(nameof(WindowsDescriptor_Unread));
+
+    /// <summary>
+    /// it names accounts this machine does not know, and with this machine's accounts one of its lists would be larger than a list may be
+    /// </summary>
+    internal static string WindowsDescriptor_TooLarge => Get(nameof(WindowsDescriptor_TooLarge));
+
+    /// <summary>
+    /// it names accounts this machine does not know, and its folder's names for them could not be used: {0}
+    /// </summary>
+    private static string WindowsDescriptor_NamesUnread => Get(nameof(WindowsDescriptor_NamesUnread));
+
+    /// <summary>
+    /// it names accounts this machine does not know, and its folder's names for them could not be used: {0}
+    /// </summary>
+    internal static string FormatWindowsDescriptor_NamesUnread(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_NamesUnread, arg0);
+
+    /// <summary>
+    /// it names {0}, which this machine does not know
+    /// </summary>
+    private static string WindowsDescriptor_NoNames => Get(nameof(WindowsDescriptor_NoNames));
+
+    /// <summary>
+    /// it names {0}, which this machine does not know
+    /// </summary>
+    internal static string FormatWindowsDescriptor_NoNames(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_NoNames, arg0);
+
+    /// <summary>
+    /// it names {0}, which this machine does not know and its folder does not name
+    /// </summary>
+    private static string WindowsDescriptor_Unnamed => Get(nameof(WindowsDescriptor_Unnamed));
+
+    /// <summary>
+    /// it names {0}, which this machine does not know and its folder does not name
+    /// </summary>
+    internal static string FormatWindowsDescriptor_Unnamed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_Unnamed, arg0);
+
+    /// <summary>
+    /// it names {0}, which this machine does not have
+    /// </summary>
+    private static string WindowsDescriptor_Unresolved => Get(nameof(WindowsDescriptor_Unresolved));
+
+    /// <summary>
+    /// it names {0}, which this machine does not have
+    /// </summary>
+    internal static string FormatWindowsDescriptor_Unresolved(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_Unresolved, arg0);
+
+    /// <summary>
+    /// it names {0} by two SIDs, which are one account on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneAccountByTwoSids => Get(nameof(WindowsDescriptor_OneAccountByTwoSids));
+
+    /// <summary>
+    /// it names {0} by two SIDs, which are one account on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneAccountByTwoSids(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneAccountByTwoSids, arg0);
+
+    /// <summary>
+    /// it names {0} by two SIDs, which are one group on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneGroupByTwoSids => Get(nameof(WindowsDescriptor_OneGroupByTwoSids));
+
+    /// <summary>
+    /// it names {0} by two SIDs, which are one group on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneGroupByTwoSids(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneGroupByTwoSids, arg0);
+
+    /// <summary>
+    /// it names {0} by {1} SIDs, which are one account on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneAccountBySids => Get(nameof(WindowsDescriptor_OneAccountBySids));
+
+    /// <summary>
+    /// it names {0} by {1} SIDs, which are one account on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneAccountBySids(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneAccountBySids, arg0, arg1);
+
+    /// <summary>
+    /// it names {0} by {1} SIDs, which are one group on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneGroupBySids => Get(nameof(WindowsDescriptor_OneGroupBySids));
+
+    /// <summary>
+    /// it names {0} by {1} SIDs, which are one group on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneGroupBySids(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneGroupBySids, arg0, arg1);
+
+    /// <summary>
+    /// it names {0}, which are one account on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneAccount => Get(nameof(WindowsDescriptor_OneAccount));
+
+    /// <summary>
+    /// it names {0}, which are one account on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneAccount(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneAccount, arg0);
+
+    /// <summary>
+    /// it names {0}, which are one group on this machine
+    /// </summary>
+    private static string WindowsDescriptor_OneGroup => Get(nameof(WindowsDescriptor_OneGroup));
+
+    /// <summary>
+    /// it names {0}, which are one group on this machine
+    /// </summary>
+    internal static string FormatWindowsDescriptor_OneGroup(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneGroup, arg0);
 }

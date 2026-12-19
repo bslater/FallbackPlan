@@ -1187,6 +1187,48 @@ Each failed a test.
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the four files `ArchitectureTests/DomainWordsTests` names as owed: 38 literals.
+
+  > **Done for two 2026-12** ([Amendment 39](#amendment-39-2026-12--why-a-posix-acl-or-a-windows-descriptor-is-held-back-is-resources)): why a POSIX ACL or a Windows descriptor is held back is resources, and two files remain.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 39 (2026-12) — why a POSIX ACL or a Windows descriptor is held back is resources
+
+**What was found.** Two files of the domain project's say why a restore holds back a captured access list that names accounts by number or by SID instead of translating it:
+
+- `Domain/PosixAclTranslation` (6 worded literals), for a POSIX ACL;
+- `Domain/WindowsDescriptorTranslation` (8), for a Windows security descriptor.
+
+The reasons are a descriptor that does not read, a folder whose names could not be used or that names none, an account it names that the folder or this machine does not, one too large once translated, and several that are one account or group here. Their sentences were built from parts in three ways:
+
+- Each account was named with the word "account" or "group" set before it.
+- A list of them was ended with "and".
+- The account or group they are one of here was a word filled into the sentence, as was "two" or the number of SIDs.
+
+**Decision.** Each reason is a whole clause of the domain project's own. Where accounts are one here, there is one clause for an account and one for a group. For a single name, the Windows descriptor has one clause for two SIDs and one for more, with their number in a hole. A named account is one of two resources, "account {0}" or "group {0}", the kind beside its name. It is one item of a list, as the restore plan names it.
+
+The names in a list are parted by commas alone, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) parts a backup's holders: a conjunction is a language's, and its place in a list is too. A person reads that one change, "account ana, account ben" where it read "account ana and account ben". The two files owe nothing.
+
+**What moved.** The 14 literals, the kinds' words and the list's "and" became 22 entries in the domain project's resx, which went from 75 to 97: 2 187 in all. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/AclTranslationTests` and `Domain.Tests/DescriptorTranslationTests` already read each reason whole. Nine of their sentences named a list ending in "and". They were changed first to the comma, and failed against the code before the change. Three tests were added:
+  - two numbers the folder gives one name, for an account and a group;
+  - three SIDs the folder gives one name, for an account and a group;
+  - two groups whose names are one group here.
+
+  The red was those nine and `ArchitectureTests/DomainWordsTests` naming the 14 literals once the two files left its list. Eighteen mutants put back a fault each:
+  - one reason said as another;
+  - an account said as a group, or a group as an account, in a clause or a list;
+  - two SIDs said by their number, or more said as two;
+  - a list ended with "and" again;
+  - a word changed;
+  - words written back inline.
+
+  Seventeen failed a test at first. The eighteenth, a group of several names said as an account, failed once the test of two groups that are one group here was added.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the two files `ArchitectureTests/DomainWordsTests` names as owed: 24 literals.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
@@ -1234,3 +1276,4 @@ Each failed a test.
 | 2026-12 | Accepted | Amendment 36: the defects a capture policy is refused for, 9 literals, two of them joined from parts, moved to the domain project's resx as 6 whole messages with their codes unchanged, held by `Domain.Tests/Configuration/CapturePolicyDefectSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 57 in nine files |
 | 2026-12 | Accepted | Amendment 37: why a target did not make a FIFO, a junction or a file's compression, 8 literals, moved to the domain project's resx as 6 whole clauses, the target's refusal one shared resource, held by `Domain.Tests/TargetRefusalSentencesTests`; a fail-fast message set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts one; `ArchitectureTests/DomainWordsTests` owes 48 in five files |
 | 2026-12 | Accepted | Amendment 38: an instrument's description, 10 literals of the engine's OpenTelemetry surface, set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts the arguments an instrument is created with; `ArchitectureTests/DomainWordsTests` owes 38 in four files |
+| 2026-12 | Accepted | Amendment 39: why a POSIX ACL or a Windows security descriptor is held back, 14 literals built with the kinds' words, the list's "and" and the number of SIDs, moved to the domain project's resx as 22 whole clauses and named-account items, names now parted by commas alone, held by `Domain.Tests/AclTranslationTests` and `Domain.Tests/DescriptorTranslationTests`; `ArchitectureTests/DomainWordsTests` owes 24 in two files |

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using Bodu;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain;
 
@@ -93,7 +94,7 @@ public sealed record AclTranslation
 public static class PosixAclTranslation
 {
     /// <summary>What a restore says of an ACL naming accounts by number that it has no names for.</summary>
-    internal const string NotCapturedHere = "names accounts by number, and this installation did not capture the snapshot";
+    internal static string NotCapturedHere => Strings.PosixAcl_NotCapturedHere;
 
     /// <summary>
     /// <paramref name="acl"/> translated by <paramref name="names"/> into the
@@ -121,7 +122,7 @@ public static class PosixAclTranslation
         if (names.Unreadable is { } unreadable)
         {
             return AclTranslation.HeldBack(
-                AclNotTranslated.NamesUnread, $"names accounts by number, and its folder's names for them could not be used: {unreadable}");
+                AclNotTranslated.NamesUnread, Strings.FormatPosixAcl_NamesUnread(unreadable));
         }
 
         if (!names.NamesAny)
@@ -162,13 +163,13 @@ public static class PosixAclTranslation
         if (unnamed.Count > 0)
         {
             List<string> numbers = [.. unnamed.Select(account => Describe(account.Kind, account.Number.ToString(CultureInfo.InvariantCulture)))];
-            return AclTranslation.HeldBack(AclNotTranslated.Unnamed, $"names {Joined(numbers)} by number, which its folder does not name", numbers);
+            return AclTranslation.HeldBack(AclNotTranslated.Unnamed, Strings.FormatPosixAcl_Unnamed(Joined(numbers)), numbers);
         }
 
         if (unresolved.Count > 0)
         {
             List<string> missing = [.. unresolved.Select(account => Describe(account.Kind, account.Name))];
-            return AclTranslation.HeldBack(AclNotTranslated.Unresolved, $"names {Joined(missing)}, which this machine does not have", missing);
+            return AclTranslation.HeldBack(AclNotTranslated.Unresolved, Strings.FormatPosixAcl_Unresolved(Joined(missing)), missing);
         }
 
         // Stable, so an entry the kernel would refuse for its place keeps it
@@ -208,12 +209,12 @@ public static class PosixAclTranslation
                 .Distinct(StringComparer.Ordinal)
                 .Select(name => Describe(kind, name)),
         ];
-        var one = kind == AccountNameKind.LinuxAccount ? "account" : "group";
+        var account = kind == AccountNameKind.LinuxAccount;
         return AclTranslation.HeldBack(
             AclNotTranslated.Shared,
             named.Count == 1
-                ? $"names {named[0]} by two numbers, which are one {one} on this machine"
-                : $"names {Joined(named)}, which are one {one} on this machine",
+                ? account ? Strings.FormatPosixAcl_OneAccountByTwoNumbers(named[0]) : Strings.FormatPosixAcl_OneGroupByTwoNumbers(named[0])
+                : account ? Strings.FormatPosixAcl_OneAccount(Joined(named)) : Strings.FormatPosixAcl_OneGroup(Joined(named)),
             named);
     }
 
@@ -226,11 +227,11 @@ public static class PosixAclTranslation
     };
 
     private static string Describe(AccountNameKind kind, string named) =>
-        (kind == AccountNameKind.LinuxAccount ? "account " : "group ") + named;
+        kind == AccountNameKind.LinuxAccount ? Strings.FormatAccountName_Account(named) : Strings.FormatAccountName_Group(named);
 
     /// <summary>"a", "a and b", "a, b and c".</summary>
-    private static string Joined(List<string> parts) =>
-        parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} and {parts[^1]}";
+    // Names are parted by punctuation alone: a conjunction is a language's.
+    private static string Joined(List<string> parts) => string.Join(", ", parts);
 
     /// <summary>One entry of an ACL, its id the target's where it names an account.</summary>
     /// <param name="Tag">What it grants to.</param>
