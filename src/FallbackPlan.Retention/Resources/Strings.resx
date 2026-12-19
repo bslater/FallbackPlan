@@ -139,4 +139,28 @@
   <data name="CollectionPlanner_NoDeletion" xml:space="preserve">
     <value>NO DELETION — {0}</value>
   </data>
+  <data name="RetentionRunner_Tombstoned" xml:space="preserve">
+    <value>tombstoned: {0} object(s), eligible after the next publication</value>
+  </data>
+  <data name="RetentionRunner_Swept" xml:space="preserve">
+    <value>swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared</value>
+  </data>
+  <data name="RetentionRunner_SweptDeferred" xml:space="preserve">
+    <value>swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed)</value>
+  </data>
+  <data name="RetentionRunner_SweptHeldBehind" xml:space="preserve">
+    <value>swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} blob(s) held behind them ({4} byte(s) not reclaimed)</value>
+  </data>
+  <data name="RetentionRunner_SweptDeferredAndHeldBehind" xml:space="preserve">
+    <value>swept: {0} deleted, {1} awaiting grace, {2} tombstone(s) cleared, {3} deferred ({4} byte(s) not reclaimed), {5} blob(s) held behind them ({6} byte(s) not reclaimed)</value>
+  </data>
+  <data name="RetentionRunner_HeldBesideWrites" xml:space="preserve">
+    <value>held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while write intent {2} is in flight; the next pass takes them up</value>
+  </data>
+  <data name="RetentionRunner_HeldBesideBackup" xml:space="preserve">
+    <value>held beside a backup: {0} blob(s) not tombstoned, {1} not deleted while a backup of the set is queued, running or parked; the next pass takes them up</value>
+  </data>
+  <data name="RetentionRunner_HeldBesideRestore" xml:space="preserve">
+    <value>held beside a restore: {0} blob(s) not tombstoned, {1} not deleted while a restore of the set is under way; the next pass takes them up</value>
+  </data>
 </root>

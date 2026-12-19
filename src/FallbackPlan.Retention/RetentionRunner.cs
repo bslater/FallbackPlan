@@ -5,6 +5,7 @@ using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index.Journal;
+using FallbackPlan.Retention.Resources;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Domain.Identifiers;
 using Microsoft.Extensions.Logging;
@@ -147,7 +148,7 @@ public static class RetentionRunner
         IObjectStore? readFrom = null)
     {
         var log = logger ?? NullLogger.Instance;
-        var set = setName ?? "the set";
+        var set = new LogLabel(setName ?? "the set");
         var margin = clockSkewMargin ?? TimeSpan.FromHours(ClientConfiguration.DefaultClockSkewMarginHours);
 
         ThrowHelper.ThrowIfNull(store);
@@ -181,11 +182,11 @@ public static class RetentionRunner
 
         var intents = IntentSurveyor.Survey(
             records, unparseable, sealingGeneration, nowUnixMilliseconds, (ulong)margin.TotalMilliseconds);
-        Log.IntentsSurveyed(log, new LogLabel(set), intents.LiveIntents.Count, sealingGeneration, margin);
+        Log.IntentsSurveyed(log, set, intents.LiveIntents.Count, sealingGeneration, margin);
 
         var survey = await StagingMark.SurveyAsync(store, repository, cancellationToken).ConfigureAwait(false);
 
-        Log.PlanningRetention(log, new LogLabel(set), survey.Snapshots.Count);
+        Log.PlanningRetention(log, set, survey.Snapshots.Count);
 
         using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, readFrom ?? store);
         await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
@@ -255,7 +256,7 @@ public static class RetentionRunner
             store.Capabilities.ListingConsistency, resolveLocation);
         var lines = new List<string>(CollectionPlanner.Describe(plan, gate.Held));
 
-        Log.RetentionPlanned(log, new LogLabel(set), selection.Keep.Count, selection.Expire.Count);
+        Log.RetentionPlanned(log, set, selection.Keep.Count, selection.Expire.Count);
 
         // A veto stops the whole pass, not part of it: damage means the object
         // graph cannot be trusted to say what is garbage, and a collector that
@@ -265,7 +266,7 @@ public static class RetentionRunner
         if (!plan.Deletable)
         {
             var vetoes = string.Join("; ", plan.Vetoes);
-            Log.RetentionHeld(log, new LogLabel(set), vetoes);
+            Log.RetentionHeld(log, set, vetoes);
         }
 
         // Compaction is planned either way and never done here: a vetoed
@@ -306,7 +307,7 @@ public static class RetentionRunner
                 store, repository, writerId, plan, survey, publicationSequence, nowUnixMilliseconds,
                 cancellationToken, reclaim, holdBlobs)
                 .ConfigureAwait(false);
-            lines.Add($"tombstoned: {written} object(s), eligible after the next publication");
+            lines.Add(Strings.FormatRetentionRunner_Tombstoned(Count(written)));
         }
 
         // The sweep acts only on tombstones whose grace has run — this
@@ -316,40 +317,14 @@ public static class RetentionRunner
             store, repository, plan, survey, publicationSequence, cancellationToken, reclaim, requestsOnly,
             reader, holdBlobs)
             .ConfigureAwait(false);
-        lines.Add(
-            $"swept: {swept.Deleted} deleted, {swept.NotYetEligible} awaiting grace, "
-            + $"{swept.TombstonesCleared} tombstone(s) cleared"
-            + (swept.Deferred > 0
-                ? string.Create(
-                    CultureInfo.InvariantCulture,
-                    $", {swept.Deferred} deferred ({swept.DeferredBytes:N0} byte(s) not reclaimed)")
-                : string.Empty)
-            + (swept.HeldForStanding > 0
-                ? string.Create(
-                    CultureInfo.InvariantCulture,
-                    $", {swept.HeldForStanding} blob(s) held behind them ({swept.HeldForStandingBytes:N0} byte(s) not reclaimed)")
-                : string.Empty));
+        lines.Add(DescribeSweep(swept));
         lines.AddRange(swept.Findings);
-
-        if (holdBlobs)
-        {
-            var notTombstoned = plan.Deletable ? plan.DeletableBlobs.Count : 0;
-            var held = $"{notTombstoned} blob(s) not tombstoned, {swept.HeldBlobs} not deleted ";
-            if (besideABackup)
-            {
-                lines.Add(
-                    $"held beside a backup: {held}"
-                    + (inFlight.Count > 0
-                        ? $"while write intent {string.Join(", ", inFlight.Select(intent => intent.Sequence))} is in flight; "
-                        : "while a backup of the set is queued, running or parked; ")
-                    + "the next pass takes them up");
-            }
-
-            if (restoreInFlight)
-            {
-                lines.Add($"held beside a restore: {held}while a restore of the set is under way; the next pass takes them up");
-            }
-        }
+        lines.AddRange(DescribeHolds(
+            plan.Deletable ? plan.DeletableBlobs.Count : 0,
+            swept.HeldBlobs,
+            [.. inFlight.Select(intent => intent.Sequence)],
+            besideABackup,
+            restoreInFlight));
 
         Log.CollectionComplete(log, swept.Deleted, swept.NotYetEligible, swept.TombstonesCleared);
 
@@ -359,4 +334,79 @@ public static class RetentionRunner
             ClosureWouldNotWalk = closureWouldNotWalk,
         };
     }
+
+    /// <summary>
+    /// What a pass that applied says of its sweep, in one line: what it
+    /// deleted and cleared, and what it deferred or held behind a delete
+    /// that did not happen (FR-GC-005, ADR-0171 Amendment 6).
+    /// </summary>
+    /// <param name="swept">The sweep's outcome.</param>
+    /// <returns>The report's line.</returns>
+    public static string DescribeSweep(SweepOutcome swept)
+    {
+        ThrowHelper.ThrowIfNull(swept);
+        var deleted = Count(swept.Deleted);
+        var waiting = Count(swept.NotYetEligible);
+        var cleared = Count(swept.TombstonesCleared);
+        return (swept.Deferred > 0, swept.HeldForStanding > 0) switch
+        {
+            (false, false) => Strings.FormatRetentionRunner_Swept(deleted, waiting, cleared),
+            (true, false) => Strings.FormatRetentionRunner_SweptDeferred(
+                deleted, waiting, cleared, Count(swept.Deferred), Bytes(swept.DeferredBytes)),
+            (false, true) => Strings.FormatRetentionRunner_SweptHeldBehind(
+                deleted, waiting, cleared, Count(swept.HeldForStanding), Bytes(swept.HeldForStandingBytes)),
+            (true, true) => Strings.FormatRetentionRunner_SweptDeferredAndHeldBehind(
+                deleted,
+                waiting,
+                cleared,
+                Count(swept.Deferred),
+                Bytes(swept.DeferredBytes),
+                Count(swept.HeldForStanding),
+                Bytes(swept.HeldForStandingBytes)),
+        };
+    }
+
+    /// <summary>
+    /// What a pass says of the blobs it held beside a backup or a restore of
+    /// the set, one line for each it was beside (ADR-0009 Amendment 8,
+    /// ADR-0172 Amendment 3).
+    /// </summary>
+    /// <param name="notTombstoned">The blobs the plan condemned that the pass did not tombstone.</param>
+    /// <param name="notDeleted">The blobs whose grace had run that the pass did not delete.</param>
+    /// <param name="writesInFlight">The sequences of the write intents in flight, if any.</param>
+    /// <param name="besideABackup">Whether a backup of the set was queued, running, parked or publishing.</param>
+    /// <param name="besideARestore">Whether a restore of the set was under way.</param>
+    /// <returns>The report's lines, none when the pass was beside neither.</returns>
+    public static IReadOnlyList<string> DescribeHolds(
+        int notTombstoned,
+        int notDeleted,
+        IReadOnlyList<ulong> writesInFlight,
+        bool besideABackup,
+        bool besideARestore)
+    {
+        ThrowHelper.ThrowIfNull(writesInFlight);
+        var lines = new List<string>();
+        var tombstoned = Count(notTombstoned);
+        var deleted = Count(notDeleted);
+        if (besideABackup)
+        {
+            lines.Add(writesInFlight.Count > 0
+                ? Strings.FormatRetentionRunner_HeldBesideWrites(
+                    tombstoned,
+                    deleted,
+                    string.Join(", ", writesInFlight.Select(sequence => sequence.ToString(CultureInfo.InvariantCulture))))
+                : Strings.FormatRetentionRunner_HeldBesideBackup(tombstoned, deleted));
+        }
+
+        if (besideARestore)
+        {
+            lines.Add(Strings.FormatRetentionRunner_HeldBesideRestore(tombstoned, deleted));
+        }
+
+        return lines;
+    }
+
+    private static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
+
+    private static string Bytes(long bytes) => bytes.ToString("N0", CultureInfo.InvariantCulture);
 }
