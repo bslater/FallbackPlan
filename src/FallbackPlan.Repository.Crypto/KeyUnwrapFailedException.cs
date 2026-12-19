@@ -1,3 +1,5 @@
+using FallbackPlan.Repository.Crypto.Resources;
+
 namespace FallbackPlan.Repository.Crypto;
 
 /// <summary>
@@ -10,8 +12,7 @@ namespace FallbackPlan.Repository.Crypto;
 /// </summary>
 public sealed class KeyUnwrapFailedException : Exception
 {
-    private const string IndistinguishableMessage =
-        "The passphrase does not reproduce this repository's keys. Either the passphrase is wrong or the descriptor has been altered; the two are deliberately indistinguishable (specification 03 §9.3).";
+    private static string IndistinguishableMessage => Strings.KeyUnwrapFailedException_Indistinguishable;
 
     /// <summary>Creates the exception with the single indistinguishable message.</summary>
     public KeyUnwrapFailedException()

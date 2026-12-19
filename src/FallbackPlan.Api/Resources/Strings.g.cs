@@ -210,4 +210,31 @@ internal static class Strings
     /// The service refused the connection without saying why.
     /// </summary>
     internal static string LocalServiceClient_RefusedWithoutReason => Get(nameof(LocalServiceClient_RefusedWithoutReason));
+
+    /// <summary>
+    /// The client speaks contract {0} and the service speaks {1}. These are incompatible; upgrade whichever is older rather than retrying.
+    /// </summary>
+    private static string ContractVersion_Mismatch => Get(nameof(ContractVersion_Mismatch));
+
+    /// <summary>
+    /// The client speaks contract {0} and the service speaks {1}. These are incompatible; upgrade whichever is older rather than retrying.
+    /// </summary>
+    internal static string FormatContractVersion_Mismatch(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ContractVersion_Mismatch, arg0, arg1);
+
+    /// <summary>
+    /// The remote binding must name the interface it binds; it is never inferred.
+    /// </summary>
+    internal static string RemoteBindingOptions_InterfaceUnnamed => Get(nameof(RemoteBindingOptions_InterfaceUnnamed));
+
+    /// <summary>
+    /// The remote binding port {0} is not a port number.
+    /// </summary>
+    private static string RemoteBindingOptions_PortInvalid => Get(nameof(RemoteBindingOptions_PortInvalid));
+
+    /// <summary>
+    /// The remote binding port {0} is not a port number.
+    /// </summary>
+    internal static string FormatRemoteBindingOptions_PortInvalid(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, RemoteBindingOptions_PortInvalid, arg0);
 }

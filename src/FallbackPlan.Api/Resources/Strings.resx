@@ -118,4 +118,13 @@
   <data name="LocalServiceClient_RefusedWithoutReason" xml:space="preserve">
     <value>The service refused the connection without saying why.</value>
   </data>
+  <data name="ContractVersion_Mismatch" xml:space="preserve">
+    <value>The client speaks contract {0} and the service speaks {1}. These are incompatible; upgrade whichever is older rather than retrying.</value>
+  </data>
+  <data name="RemoteBindingOptions_InterfaceUnnamed" xml:space="preserve">
+    <value>The remote binding must name the interface it binds; it is never inferred.</value>
+  </data>
+  <data name="RemoteBindingOptions_PortInvalid" xml:space="preserve">
+    <value>The remote binding port {0} is not a port number.</value>
+  </data>
 </root>

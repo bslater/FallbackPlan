@@ -1,3 +1,6 @@
+using System.Globalization;
+using FallbackPlan.Api.Resources;
+
 namespace FallbackPlan.Api.Transport;
 
 /// <summary>
@@ -51,13 +54,13 @@ public sealed record RemoteBindingOptions
 
         if (string.IsNullOrWhiteSpace(Interface))
         {
-            reason = "The remote binding must name the interface it binds; it is never inferred.";
+            reason = Strings.RemoteBindingOptions_InterfaceUnnamed;
             return false;
         }
 
         if (Port is <= 0 or > 65535)
         {
-            reason = $"The remote binding port {Port} is not a port number.";
+            reason = Strings.FormatRemoteBindingOptions_PortInvalid(Port.ToString(CultureInfo.InvariantCulture));
             return false;
         }
 

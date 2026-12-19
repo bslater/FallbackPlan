@@ -427,12 +427,12 @@ public sealed class LocalBindingTests : IDisposable
         // on?" must be answerable from configuration (FR-SVC-003).
         var unnamed = new RemoteBindingOptions { Enabled = true, Port = 8443 };
         Assert.IsFalse(unnamed.TryValidate(out var unnamedReason));
-        Assert.Contains("name the interface", unnamedReason!, StringComparison.Ordinal);
+        Assert.AreEqual("The remote binding must name the interface it binds; it is never inferred.", unnamedReason);
 
         // A bad port is refused.
         var badPort = new RemoteBindingOptions { Enabled = true, Interface = "0.0.0.0", Port = 0 };
         Assert.IsFalse(badPort.TryValidate(out var portReason));
-        Assert.Contains("port", portReason!, StringComparison.Ordinal);
+        Assert.AreEqual("The remote binding port 0 is not a port number.", portReason);
 
         // Well-formed is now honoured: the pairing that stands behind the
         // binding is a separate act, no longer a reason to refuse the options.

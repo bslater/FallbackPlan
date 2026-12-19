@@ -154,4 +154,7 @@
   <data name="RecordKeyDeriver_RecordKeySeedLength" xml:space="preserve">
     <value>A record-key seed is exactly 32 bytes.</value>
   </data>
+  <data name="KeyUnwrapFailedException_Indistinguishable" xml:space="preserve">
+    <value>The passphrase does not reproduce this repository's keys. Either the passphrase is wrong or the descriptor has been altered; the two are deliberately indistinguishable (specification 03 §9.3).</value>
+  </data>
 </root>
