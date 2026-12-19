@@ -842,4 +842,157 @@ internal static class Strings
     /// </summary>
     internal static string FormatWindowsDescriptor_OneGroup(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, WindowsDescriptor_OneGroup, arg0);
+
+    /// <summary>
+    /// Linux keeps no access control list on a symlink
+    /// </summary>
+    internal static string MetadataRules_NoAclOnSymlink => Get(nameof(MetadataRules_NoAclOnSymlink));
+
+    /// <summary>
+    /// Linux keeps no user attributes on a symlink
+    /// </summary>
+    internal static string MetadataRules_NoUserAttributesOnSymlink => Get(nameof(MetadataRules_NoUserAttributesOnSymlink));
+
+    /// <summary>
+    /// no POSIX access control lists on this target
+    /// </summary>
+    internal static string MetadataRules_NoPosixAcls => Get(nameof(MetadataRules_NoPosixAcls));
+
+    /// <summary>
+    /// writable only by root
+    /// </summary>
+    internal static string MetadataRules_WritableOnlyByRoot => Get(nameof(MetadataRules_WritableOnlyByRoot));
+
+    /// <summary>
+    /// file flag(s) not applied: {0}
+    /// </summary>
+    private static string MetadataRules_FileFlagsNotApplied => Get(nameof(MetadataRules_FileFlagsNotApplied));
+
+    /// <summary>
+    /// file flag(s) not applied: {0}
+    /// </summary>
+    internal static string FormatMetadataRules_FileFlagsNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataRules_FileFlagsNotApplied, arg0);
+
+    /// <summary>
+    /// made as a symbolic link: this target makes no junction
+    /// </summary>
+    internal static string MetadataRules_JunctionMadeAsALink => Get(nameof(MetadataRules_JunctionMadeAsALink));
+
+    /// <summary>
+    /// it has no name in the user namespace, the only one Linux gives a file's own attributes
+    /// </summary>
+    internal static string MetadataRules_StreamOutsideUserNamespace => Get(nameof(MetadataRules_StreamOutsideUserNamespace));
+
+    /// <summary>
+    /// its name is longer than the {0} bytes an attribute's name may have here
+    /// </summary>
+    private static string MetadataRules_StreamNameTooLong => Get(nameof(MetadataRules_StreamNameTooLong));
+
+    /// <summary>
+    /// its name is longer than the {0} bytes an attribute's name may have here
+    /// </summary>
+    internal static string FormatMetadataRules_StreamNameTooLong(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataRules_StreamNameTooLong, arg0);
+
+    /// <summary>
+    /// it is larger than the {0} bytes an attribute may hold here
+    /// </summary>
+    private static string MetadataRules_StreamTooLarge => Get(nameof(MetadataRules_StreamTooLarge));
+
+    /// <summary>
+    /// it is larger than the {0} bytes an attribute may hold here
+    /// </summary>
+    internal static string FormatMetadataRules_StreamTooLarge(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataRules_StreamTooLarge, arg0);
+
+    /// <summary>
+    /// only Linux's kernel reads it, so it is not kept as a stream
+    /// </summary>
+    internal static string MetadataRules_WithheldAsStream => Get(nameof(MetadataRules_WithheldAsStream));
+
+    /// <summary>
+    /// the file was captured with a stream of that name
+    /// </summary>
+    internal static string MetadataRules_StreamNameCaptured => Get(nameof(MetadataRules_StreamNameCaptured));
+
+    /// <summary>
+    /// another of the file's attributes has that name, as Windows compares names
+    /// </summary>
+    internal static string MetadataRules_AttributeNameTaken => Get(nameof(MetadataRules_AttributeNameTaken));
+
+    /// <summary>
+    /// compression not applied ({0})
+    /// </summary>
+    private static string MetadataWriter_CompressionNotApplied => Get(nameof(MetadataWriter_CompressionNotApplied));
+
+    /// <summary>
+    /// compression not applied ({0})
+    /// </summary>
+    internal static string FormatMetadataWriter_CompressionNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_CompressionNotApplied, arg0);
+
+    /// <summary>
+    /// security descriptor not applied: {0}
+    /// </summary>
+    private static string MetadataWriter_DescriptorNotApplied => Get(nameof(MetadataWriter_DescriptorNotApplied));
+
+    /// <summary>
+    /// security descriptor not applied: {0}
+    /// </summary>
+    internal static string FormatMetadataWriter_DescriptorNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_DescriptorNotApplied, arg0);
+
+    /// <summary>
+    /// security descriptor's audit list not applied: {0}; its owner, group and access control list were
+    /// </summary>
+    private static string MetadataWriter_AuditListNotTranslated => Get(nameof(MetadataWriter_AuditListNotTranslated));
+
+    /// <summary>
+    /// security descriptor's audit list not applied: {0}; its owner, group and access control list were
+    /// </summary>
+    internal static string FormatMetadataWriter_AuditListNotTranslated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_AuditListNotTranslated, arg0);
+
+    /// <summary>
+    /// security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, which the account does not hold; its owner, group and access control list were
+    /// </summary>
+    internal static string MetadataWriter_AuditListNeedsPrivilege => Get(nameof(MetadataWriter_AuditListNeedsPrivilege));
+
+    /// <summary>
+    /// security descriptor's owner and group not applied (refused by the target); its access control list was
+    /// </summary>
+    internal static string MetadataWriter_OwnerAndGroupRefused => Get(nameof(MetadataWriter_OwnerAndGroupRefused));
+
+    /// <summary>
+    /// security descriptor's owner and group not applied (refused by the target), nor its audit list; its access control list was
+    /// </summary>
+    internal static string MetadataWriter_OwnerGroupAndAuditListRefused => Get(nameof(MetadataWriter_OwnerGroupAndAuditListRefused));
+
+    /// <summary>
+    /// security descriptor not applied (refused by the target)
+    /// </summary>
+    internal static string MetadataWriter_DescriptorRefused => Get(nameof(MetadataWriter_DescriptorRefused));
+
+    /// <summary>
+    /// file attribute(s) not applied: {0} (not set by a restore)
+    /// </summary>
+    private static string MetadataWriter_FileAttributesNotApplied => Get(nameof(MetadataWriter_FileAttributesNotApplied));
+
+    /// <summary>
+    /// file attribute(s) not applied: {0} (not set by a restore)
+    /// </summary>
+    internal static string FormatMetadataWriter_FileAttributesNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_FileAttributesNotApplied, arg0);
+
+    /// <summary>
+    /// extended attribute(s) not applied: {0}
+    /// </summary>
+    private static string MetadataWriter_ExtendedAttributesNotApplied => Get(nameof(MetadataWriter_ExtendedAttributesNotApplied));
+
+    /// <summary>
+    /// extended attribute(s) not applied: {0}
+    /// </summary>
+    internal static string FormatMetadataWriter_ExtendedAttributesNotApplied(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, MetadataWriter_ExtendedAttributesNotApplied, arg0);
 }

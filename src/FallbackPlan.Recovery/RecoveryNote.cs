@@ -1,5 +1,6 @@
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
+using FallbackPlan.Recovery.Resources;
 using FallbackPlan.Storage.Abstractions;
 
 namespace FallbackPlan.Recovery;
@@ -73,22 +74,22 @@ public sealed record RecoveryNote(
     string? Reason = null,
     string? Detail = null)
 {
-    private const string RootTree = "<root tree>";
+    private static string RootTree => Strings.RecoveryNote_RootTree;
 
     /// <summary>The note as the operator's terminal has always shown it.</summary>
     public override string ToString() => Kind switch
     {
-        RecoveryNoteKind.BlobSkipped => $"blob '{Blob?.Value}' skipped: {Detail}",
-        RecoveryNoteKind.Refused => $"FAILED {Path}: refused — {Reason}",
-        RecoveryNoteKind.SkippedSpecial => $"skipped {Path}: {Outcome} materialisation is the full client's job",
-        RecoveryNoteKind.SegmentMissing => $"FAILED {Path}: segment {Record} is in no readable blob",
-        RecoveryNoteKind.SegmentUnreadable => $"FAILED {Path}: segment read {Outcome} — {Detail}",
-        RecoveryNoteKind.HashMismatch => $"FAILED {Path}: the whole-file hash does not verify (FR-RST-002)",
-        RecoveryNoteKind.RecordMissing => $"FAILED {Path ?? RootTree}: metadata record {Record} is in no readable blob",
-        RecoveryNoteKind.RecordUnreadable => $"FAILED {Path ?? RootTree}: record read {Outcome} — {Detail}",
-        RecoveryNoteKind.WriteFailed => $"FAILED {Path}: the output would not take it — {Detail}",
-        RecoveryNoteKind.NotLinked => $"{Path}: restored as a file of its own, not linked to its group — {Reason}",
-        RecoveryNoteKind.StreamNotWritten => $"{Path}: alternate stream {Reason}",
+        RecoveryNoteKind.BlobSkipped => Strings.FormatRecoveryNote_BlobSkipped(Blob?.Value, Detail),
+        RecoveryNoteKind.Refused => Strings.FormatRecoveryNote_Refused(Path, Reason),
+        RecoveryNoteKind.SkippedSpecial => Strings.FormatRecoveryNote_SkippedSpecial(Path, Outcome),
+        RecoveryNoteKind.SegmentMissing => Strings.FormatRecoveryNote_SegmentMissing(Path, Record),
+        RecoveryNoteKind.SegmentUnreadable => Strings.FormatRecoveryNote_SegmentUnreadable(Path, Outcome, Detail),
+        RecoveryNoteKind.HashMismatch => Strings.FormatRecoveryNote_HashMismatch(Path),
+        RecoveryNoteKind.RecordMissing => Strings.FormatRecoveryNote_RecordMissing(Path ?? RootTree, Record),
+        RecoveryNoteKind.RecordUnreadable => Strings.FormatRecoveryNote_RecordUnreadable(Path ?? RootTree, Outcome, Detail),
+        RecoveryNoteKind.WriteFailed => Strings.FormatRecoveryNote_WriteFailed(Path, Detail),
+        RecoveryNoteKind.NotLinked => Strings.FormatRecoveryNote_NotLinked(Path, Reason),
+        RecoveryNoteKind.StreamNotWritten => Strings.FormatRecoveryNote_StreamNotWritten(Path, Reason),
         RecoveryNoteKind.FlagsNotApplied => $"{Path}: {Reason}",
         RecoveryNoteKind.JunctionMadeAsALink => $"{Path}: {MetadataRules.JunctionMadeAsALink}",
         _ => Kind.ToString(),

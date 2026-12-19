@@ -346,4 +346,67 @@
   <data name="WindowsDescriptor_OneGroup" xml:space="preserve">
     <value>it names {0}, which are one group on this machine</value>
   </data>
+  <data name="MetadataRules_NoAclOnSymlink" xml:space="preserve">
+    <value>Linux keeps no access control list on a symlink</value>
+  </data>
+  <data name="MetadataRules_NoUserAttributesOnSymlink" xml:space="preserve">
+    <value>Linux keeps no user attributes on a symlink</value>
+  </data>
+  <data name="MetadataRules_NoPosixAcls" xml:space="preserve">
+    <value>no POSIX access control lists on this target</value>
+  </data>
+  <data name="MetadataRules_WritableOnlyByRoot" xml:space="preserve">
+    <value>writable only by root</value>
+  </data>
+  <data name="MetadataRules_FileFlagsNotApplied" xml:space="preserve">
+    <value>file flag(s) not applied: {0}</value>
+  </data>
+  <data name="MetadataRules_JunctionMadeAsALink" xml:space="preserve">
+    <value>made as a symbolic link: this target makes no junction</value>
+  </data>
+  <data name="MetadataRules_StreamOutsideUserNamespace" xml:space="preserve">
+    <value>it has no name in the user namespace, the only one Linux gives a file's own attributes</value>
+  </data>
+  <data name="MetadataRules_StreamNameTooLong" xml:space="preserve">
+    <value>its name is longer than the {0} bytes an attribute's name may have here</value>
+  </data>
+  <data name="MetadataRules_StreamTooLarge" xml:space="preserve">
+    <value>it is larger than the {0} bytes an attribute may hold here</value>
+  </data>
+  <data name="MetadataRules_WithheldAsStream" xml:space="preserve">
+    <value>only Linux's kernel reads it, so it is not kept as a stream</value>
+  </data>
+  <data name="MetadataRules_StreamNameCaptured" xml:space="preserve">
+    <value>the file was captured with a stream of that name</value>
+  </data>
+  <data name="MetadataRules_AttributeNameTaken" xml:space="preserve">
+    <value>another of the file's attributes has that name, as Windows compares names</value>
+  </data>
+  <data name="MetadataWriter_CompressionNotApplied" xml:space="preserve">
+    <value>compression not applied ({0})</value>
+  </data>
+  <data name="MetadataWriter_DescriptorNotApplied" xml:space="preserve">
+    <value>security descriptor not applied: {0}</value>
+  </data>
+  <data name="MetadataWriter_AuditListNotTranslated" xml:space="preserve">
+    <value>security descriptor's audit list not applied: {0}; its owner, group and access control list were</value>
+  </data>
+  <data name="MetadataWriter_AuditListNeedsPrivilege" xml:space="preserve">
+    <value>security descriptor's audit list not applied: writing it needs SeSecurityPrivilege, which the account does not hold; its owner, group and access control list were</value>
+  </data>
+  <data name="MetadataWriter_OwnerAndGroupRefused" xml:space="preserve">
+    <value>security descriptor's owner and group not applied (refused by the target); its access control list was</value>
+  </data>
+  <data name="MetadataWriter_OwnerGroupAndAuditListRefused" xml:space="preserve">
+    <value>security descriptor's owner and group not applied (refused by the target), nor its audit list; its access control list was</value>
+  </data>
+  <data name="MetadataWriter_DescriptorRefused" xml:space="preserve">
+    <value>security descriptor not applied (refused by the target)</value>
+  </data>
+  <data name="MetadataWriter_FileAttributesNotApplied" xml:space="preserve">
+    <value>file attribute(s) not applied: {0} (not set by a restore)</value>
+  </data>
+  <data name="MetadataWriter_ExtendedAttributesNotApplied" xml:space="preserve">
+    <value>extended attribute(s) not applied: {0}</value>
+  </data>
 </root>

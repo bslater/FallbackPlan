@@ -1229,7 +1229,122 @@ The names in a list are parted by commas alone, as [Amendment 17](#amendment-17-
 **What remains, and why this record stays Partly built.**
 
 - **The domain project's other words**, in the two files `ArchitectureTests/DomainWordsTests` names as owed: 24 literals.
+
+  > **Done for one 2026-12** ([Amendment 40](#amendment-40-2026-12--why-one-piece-of-an-items-metadata-is-not-kept-is-resources)): why one piece of an item's metadata is not kept is resources, and one file remains.
 - **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 40 (2026-12) — why one piece of an item's metadata is not kept is resources
+
+**What was found.** `Domain/MetadataRules` (12 worded literals) says why a restore does not keep one piece of an item's metadata:
+
+- an access control list or a user attribute on a symlink, which Linux does not keep;
+- a POSIX ACL on a target with none;
+- an attribute only root may write;
+- the file flags a target did not set, and a junction made as a symbolic link;
+- a stream not kept as an attribute: outside the user namespace, its name too long, or it too large;
+- an attribute not kept as a stream: only Linux's kernel reads it, or the file already has a stream or another attribute of that name.
+
+Two limits' numbers were set into their sentences, and the flags' names were joined into theirs.
+
+**Decision.** Each reason is a whole clause of the domain project's own, with a limit's number in a hole and written invariantly, as it was, or the flags' names in a hole, parted by commas. The two constants other projects read, the junction's sentence and the one PosixAclTranslation's names fall back to, are properties over their resources. `Domain/MetadataRules` owes nothing.
+
+**What moved.** The 12 literals became 12 entries in the domain project's resx, which went from 97 to 109: 2 199 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Domain.Tests/MetadataRulesSentencesTests` reads:
+  - why a stream is not kept as an attribute, and why an attribute is not kept as a stream;
+  - the file flags not applied, and a junction made as a link;
+  - on Linux, what a symlink cannot keep and an attribute only root may write, through the metadata writer's own sentence;
+  - on macOS, a POSIX ACL.
+
+  It held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 12 literals once the file left its list. Eleven mutants put back a fault each:
+  - one reason said as another;
+  - a name too long said as too large;
+  - the flags' names parted with "and";
+  - a word or a clause lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The domain project's other words**, in the one file `ArchitectureTests/DomainWordsTests` names as owed: 12 literals.
+
+  > **Done 2026-12** ([Amendment 41](#amendment-41-2026-12--what-a-restore-says-of-metadata-it-did-not-apply-is-resources-and-the-domain-project-owes-nothing)): what a restore says of metadata it did not apply is resources, and the domain project owes nothing.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 41 (2026-12) — what a restore says of metadata it did not apply is resources, and the domain project owes nothing
+
+**What was found.** `Domain/MetadataWriter` (12 worded literals) says what a restore did not apply of an item's metadata:
+
+- its compression, with the target's reason;
+- its security descriptor: one that did not translate, an audit list held back for an account it names or for a privilege the account does not hold, an owner and group the target refused, or the whole descriptor refused;
+- the file attributes a restore does not set;
+- the extended attributes it held back, by reason.
+
+Where the target refused a descriptor's owner and group, a clause was added for its audit list where it had one. One reason, an attribute the target refused, was the literal the target's other refusals are a resource for.
+
+**Decision.** Each is one whole sentence of the domain project's own, with a reason from elsewhere or the names in a hole. A descriptor whose owner and group the target refused is one of two sentences, by whether it held an audit list. An attribute the target refused takes the target's refusal of [Amendment 37](#amendment-37-2026-12--what-a-target-refuses-for-a-fifo-a-junction-or-compression-is-resources-and-a-fail-fast-message-is-set-aside). The extended attributes' names stand in their hole parted by punctuation, each reason after its names in brackets. `Domain/MetadataWriter` owes nothing, so `ArchitectureTests/DomainWordsTests` owes nothing.
+
+**What moved.** The 12 literals became 9 entries in the domain project's resx, which went from 109 to 118: 2 208 in all. A person reads no change. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.**
+  - `Domain.Tests/MetadataWriterSentencesTests` reads a compression the target refuses, on every platform, and on Linux the extended attributes not applied, their names grouped by reason.
+  - `Domain.Tests/SecurityDescriptorWriteBackTests` named only parts of a descriptor's sentences. On Windows it now reads each whole: an audit list held back for a privilege or for an account, and an owner and group refused with and without an audit list.
+
+  They held the same words against the code before the change. The red was `ArchitectureTests/DomainWordsTests` naming the 12 literals once the file left its list. Seven mutants, run on Linux, put back a fault each:
+  - a reason dropped;
+  - one sentence said as another, or one reason as another;
+  - the reasons parted by commas;
+  - a word changed or lost;
+  - words written back inline.
+
+  Each failed a test. The descriptor's sentences are read by the Windows job.
+
+**What remains, and why this record stays Partly built.**
+
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them.
+
+  > **Done for the recovery tool 2026-12** ([Amendment 42](#amendment-42-2026-12--the-recovery-tools-notes-are-resources-and-the-recovery-projects-words-are-counted)): its words are counted, and the rest of the list remains.
+- **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
+
+## Amendment 42 (2026-12) — the recovery tool's notes are resources, and the recovery project's words are counted
+
+**What was found.** The recovery tool was one of the projects whose words no test counted ([Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted)). Counted, it writes 58 worded literals in five files:
+
+- `Recovery/RecoveryBundle` (23);
+- `Recovery/RecoveryHost` (14);
+- `Recovery/RecoveryNote` (10): the notes the tool leaves on what it could not recover, or recovered differently;
+- `Recovery/RecoverySession` (10);
+- `Recovery/ConsoleLogging` (1): the refusal of a log level that is none.
+
+One of the notes wrote "alternate stream" and then the domain's whole sentence on why a stream was not written back, so the two read as one sentence built from parts. The note for a record that will not read named the root tree, where it has no path, with a stand-in of the code's.
+
+**Decision.** `ArchitectureTests/RecoveryWordsTests` holds the recovery project to the same reading as the domain's, and names the three files still owed with their counts. Each note is one whole sentence of the recovery project's own, with the path, the blob, the record, the outcome and a reason from elsewhere in holes. The root tree's stand-in is a resource. An alternate stream's note sets the domain's sentence after a dash, as the tool's other notes set a reason from elsewhere. A person reads that one change, "alternate stream — 'Zone.Identifier' was not written back: …" where it read "alternate stream 'Zone.Identifier' was not written back: …". The log level's refusal is one whole sentence, with the flag or variable that named it, the level named and the levels a person may name in holes. `Recovery/RecoveryNote` and `Recovery/ConsoleLogging` owe nothing.
+
+**What moved.** The 11 literals became 13 entries in the recovery project's resx, which went from 11 to 24: 2 221 in all. [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held, with this case:
+
+- **Each choice is held by its whole words.** `Hosts.Tests/RecoveryNoteSentencesTests`, which sees the recovery project's internals, reads:
+  - each note of an item that failed;
+  - a record that will not read, at the root tree and below it;
+  - each note of an item that came back differently;
+  - a log level that is none.
+
+  The note of an alternate stream failed against the code before the change, for its dash; the rest held the same words. The red was that note and `ArchitectureTests/RecoveryWordsTests` naming the 11 literals the two files held. Eleven mutants put back a fault each:
+  - one note said as another;
+  - two holes the other way round;
+  - a reason or the root tree dropped;
+  - a stream's note without its kind;
+  - a word lost;
+  - words written back inline.
+
+  Each failed a test.
+
+**What remains, and why this record stays Partly built.**
+
+- **The recovery project's other words**, in the three files `ArchitectureTests/RecoveryWordsTests` names as owed: 47 literals.
+- **The projects whose words no test counts yet**, as [Amendment 32](#amendment-32-2026-12--why-a-restored-path-is-refused-is-resources-and-the-domain-projects-words-are-counted) lists them, but for the recovery tool.
 - **The command line's own fragments, and the pseudo-localised run**, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
 ## Status history
@@ -1277,3 +1392,6 @@ The names in a list are parted by commas alone, as [Amendment 17](#amendment-17-
 | 2026-12 | Accepted | Amendment 37: why a target did not make a FIFO, a junction or a file's compression, 8 literals, moved to the domain project's resx as 6 whole clauses, the target's refusal one shared resource, held by `Domain.Tests/TargetRefusalSentencesTests`; a fail-fast message set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts one; `ArchitectureTests/DomainWordsTests` owes 48 in five files |
 | 2026-12 | Accepted | Amendment 38: an instrument's description, 10 literals of the engine's OpenTelemetry surface, set aside with a log's, so `ArchitectureTests/MessageSites` no longer counts the arguments an instrument is created with; `ArchitectureTests/DomainWordsTests` owes 38 in four files |
 | 2026-12 | Accepted | Amendment 39: why a POSIX ACL or a Windows security descriptor is held back, 14 literals built with the kinds' words, the list's "and" and the number of SIDs, moved to the domain project's resx as 22 whole clauses and named-account items, names now parted by commas alone, held by `Domain.Tests/AclTranslationTests` and `Domain.Tests/DescriptorTranslationTests`; `ArchitectureTests/DomainWordsTests` owes 24 in two files |
+| 2026-12 | Accepted | Amendment 40: why a restore does not keep one piece of an item's metadata, 12 literals, moved to the domain project's resx as 12 whole clauses, held by `Domain.Tests/MetadataRulesSentencesTests`; `ArchitectureTests/DomainWordsTests` owes 12 in one file |
+| 2026-12 | Accepted | Amendment 41: what a restore says of metadata it did not apply, 12 literals with a descriptor's clause added for its audit list, moved to the domain project's resx as 9 whole sentences, held by `Domain.Tests/MetadataWriterSentencesTests` and, on Windows, `Domain.Tests/SecurityDescriptorWriteBackTests`; `ArchitectureTests/DomainWordsTests` owes nothing |
+| 2026-12 | Accepted | Amendment 42: the recovery project's words counted by the new `ArchitectureTests/RecoveryWordsTests`, which owes 47 in three files; the recovery tool's notes and a log level's refusal, 11 literals, moved to the recovery project's resx as 13 whole sentences and the root tree's stand-in, held by `Hosts.Tests/RecoveryNoteSentencesTests` |

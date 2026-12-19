@@ -88,4 +88,43 @@
   <data name="RecoverySession_RepositoryHoldsNoData" xml:space="preserve">
     <value>A repository holds no data class key (specification 03 §9.2).</value>
   </data>
+  <data name="RecoveryNote_BlobSkipped" xml:space="preserve">
+    <value>blob '{0}' skipped: {1}</value>
+  </data>
+  <data name="RecoveryNote_Refused" xml:space="preserve">
+    <value>FAILED {0}: refused — {1}</value>
+  </data>
+  <data name="RecoveryNote_SkippedSpecial" xml:space="preserve">
+    <value>skipped {0}: {1} materialisation is the full client's job</value>
+  </data>
+  <data name="RecoveryNote_SegmentMissing" xml:space="preserve">
+    <value>FAILED {0}: segment {1} is in no readable blob</value>
+  </data>
+  <data name="RecoveryNote_SegmentUnreadable" xml:space="preserve">
+    <value>FAILED {0}: segment read {1} — {2}</value>
+  </data>
+  <data name="RecoveryNote_HashMismatch" xml:space="preserve">
+    <value>FAILED {0}: the whole-file hash does not verify (FR-RST-002)</value>
+  </data>
+  <data name="RecoveryNote_RecordMissing" xml:space="preserve">
+    <value>FAILED {0}: metadata record {1} is in no readable blob</value>
+  </data>
+  <data name="RecoveryNote_RecordUnreadable" xml:space="preserve">
+    <value>FAILED {0}: record read {1} — {2}</value>
+  </data>
+  <data name="RecoveryNote_WriteFailed" xml:space="preserve">
+    <value>FAILED {0}: the output would not take it — {1}</value>
+  </data>
+  <data name="RecoveryNote_NotLinked" xml:space="preserve">
+    <value>{0}: restored as a file of its own, not linked to its group — {1}</value>
+  </data>
+  <data name="RecoveryNote_StreamNotWritten" xml:space="preserve">
+    <value>{0}: alternate stream — {1}</value>
+  </data>
+  <data name="ConsoleLogging_NotALevel" xml:space="preserve">
+    <value>{0} '{1}' is not a log level — the levels are {2}.</value>
+  </data>
+  <data name="RecoveryNote_RootTree" xml:space="preserve">
+    <value>&lt;root tree&gt;</value>
+  </data>
 </root>
