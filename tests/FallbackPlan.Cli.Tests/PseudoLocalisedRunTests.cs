@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using FallbackPlan.Domain;
+using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Cli.Tests;
 
@@ -37,14 +37,6 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
 {
     private static readonly string[] Owed = [];
 
-    /// <summary>
-    /// The receipt's vocabulary, which names a piece of metadata as a restore
-    /// receipt's JSON does, for a script to read (ADR-0031 Amendment 98).
-    /// </summary>
-    private static readonly Regex ReceiptVocabulary = new(
-        string.Join("|", MetadataRules.Vocabulary.Select(entry => $@"\b{Regex.Escape(entry.Name)}\b")),
-        RegexOptions.CultureInvariant);
-
     private readonly CliHarness _cli = new();
 
     [TestMethod]
@@ -53,50 +45,17 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
         var said = await RunAsync();
         Assert.IsGreaterThan(40, said.Count, "the run said too little to read");
 
-        var scratch = new Regex(Regex.Escape(Path.GetDirectoryName(_cli.WorkPath)!) + @"[^\s'\u27e6\u27e7,;]*");
-        var verbNames = new Regex(
-            "'(?:" + string.Join("|", said.Select(entry => Regex.Escape(entry.Verb.Split(' ')[0])).Distinct()) + ")'",
-            RegexOptions.CultureInvariant);
-        var cut = new List<string>();
-        var english = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var (verb, line) in said.Where(entry => !LogLine().IsMatch(entry.Line)))
-        {
-            if (!Balanced(line))
-            {
-                cut.Add($"{verb}: {line}");
-            }
-
-            var bare = verbNames.Replace(ReceiptVocabulary.Replace(Value().Replace(scratch.Replace(line, " "), " "), " "), " ");
-            foreach (Match word in Word().Matches(bare))
-            {
-                english.Add($"{verb}: {word.Value}");
-            }
-        }
-
+        var cut = PseudoLocalisedReading.CutShort(said);
         Assert.IsEmpty(cut, "messages cut short: " + string.Join(" | ", cut));
+        var english = PseudoLocalisedReading.EnglishWords(
+            said, Path.GetDirectoryName(_cli.WorkPath)!, ["one.txt", "two.txt", "nested"]);
         CollectionAssert.AreEqual(
             Owed,
-            english.ToArray(),
+            english,
             "the words the code writes itself: " + string.Join(", ", english.Select(word => $"\"{word}\"")));
     }
 
     public void Dispose() => _cli.Dispose();
-
-    /// <summary>Whether each bracket the line opens it closes, in order.</summary>
-    private static bool Balanced(string line)
-    {
-        var depth = 0;
-        foreach (var glyph in line)
-        {
-            depth += glyph == '\u27e6' ? 1 : glyph == '\u27e7' ? -1 : 0;
-            if (depth < 0)
-            {
-                return false;
-            }
-        }
-
-        return depth == 0;
-    }
 
     /// <summary>Every line the script's verbs write, each with its verb, in the pseudo-localised culture.</summary>
     private async Task<List<(string Verb, string Line)>> RunAsync()
@@ -139,15 +98,6 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
 
         return said;
     }
-
-    [GeneratedRegex(@"^\d+\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}Z\s+(trace|debug|information|warning|error|critical)\s")]
-    private static partial Regex LogLine();
-
-    [GeneratedRegex(@"\b[0-9a-f]{16,}\b|\b[a-z2-7]{26}\b|\d+|\bone\.txt\b|\btwo\.txt\b|\bnested\b")]
-    private static partial Regex Value();
-
-    [GeneratedRegex("[A-Za-z]{2,}")]
-    private static partial Regex Word();
 
     [GeneratedRegex(@"\b[0-9a-f]{32}\b")]
     private static partial Regex SnapshotId();

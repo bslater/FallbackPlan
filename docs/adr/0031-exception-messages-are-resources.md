@@ -3642,7 +3642,56 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 **What remains, and why this record stays Partly built.**
 
 - **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+
+  > **Done 2026-12 for the service's answers** ([Amendment 102](#amendment-102-2026-12--the-pseudo-localised-run-reaches-the-service)): a run against a service reads them and names the words they owe; the agent's notices and mail, and the web console, remain.
 - **A peer role no word is known for**, which neither the run nor the words reading reaches.
+
+## Amendment 102 (2026-12) — the pseudo-localised run reaches the service
+
+**What was found.** [Amendment 98](#amendment-98-2026-12--the-pseudo-localised-run)'s run reads the command line in direct mode only. Every amendment since has named what it does not reach, first among it the service's answers through a gateway. A person who runs a service, as most do, reads those answers more than anything the command line says in direct mode.
+
+**Decision.**
+
+- **The reading is shared.** It moves into `TestSupport/PseudoLocalisedReading`, so both runs read alike. It reads one more thing as a value, not as English: an identity cut short, such as a snapshot's first twelve hexadecimal digits or a notice's key. The run supplies those, and they differ each run.
+- **A run against the service.** `Hosts.Tests/ServicePseudoLocalisedRunTests` starts a service in the test's process, inside the pseudo culture. The culture flows into every task the service starts, so its answers are said in the culture too. The script is the verbs a person runs against their own service:
+  - the status matrix, before and after a backup;
+  - a backup of the configured set;
+  - its snapshots, once the backup's copy is proven at the destination, so the listing says the same each run;
+  - the jobs;
+  - a verification and a check;
+  - a sync, the changes since the backup, and a retention pass asked;
+  - the settings, the log and the receipts.
+- **What it found is owed**, each word by the verb that says it. The list is exact, as the first run's is. Names the run gave its set and its destination are not the code's.
+
+**What the run found.** No answer was cut short. The service's answers, and what the command line says of them, still carry 18 words of the code's own, in three verbs:
+
+- a job's state, as the service names it, in `jobs` ("Complete");
+- a snapshot's state at a destination, as FR-SNP-003 spells it, in `snapshots` ("verified");
+- in `status`, a destination row's kind, state, failure domain and proof ("local-path", "behind", "in-sync", "same-volume", "proven", "unproven");
+- in `status`, the matrix's tokens: a drill, a sweep, the changes waiting, and a set's full walks ("drill:never", "sweep:never", "waiting", "full-walk@", "next-full-walk@").
+
+**What moved.**
+
+- No message moved: 2 839 messages, as before. A person reads no change.
+- `Cli.Tests/PseudoLocalisedRunTests` reads through the shared reading and still owes nothing.
+
+- **The run reads the service whole.**
+  - Its red is the build without the satellites: the run then reads every word of every answer as the code's.
+  - Run beside `Hosts.Tests/ClientModeTests`, it once listed the snapshots before the backup's copy was proven ("durable"). It now waits for the proof, and passed six runs of six beside them.
+
+  Four mutants put back a fault each:
+  - a service's answer cut short;
+  - a word joined onto a line of the jobs a service answers;
+  - an owed word put right without leaving the list;
+  - a service's pseudo-localised answer left in English.
+
+  Each failed the run.
+
+**What remains, and why this record stays Partly built.**
+
+- **The 18 words the service run owes.**
+- **What neither run reaches yet**: the agent's notices and mail, and the web console.
+- **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
 
 ## Status history
 
@@ -3751,3 +3800,4 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 | 2026-12 | Accepted | Amendment 99: the status matrix's words and the labels a line is written after are resources, held by `Cli.Tests/StatusMatrixWordsTests`; the pseudo-localised run owes seven words; 2 812 messages |
 | 2026-12 | Accepted | Amendment 100: the snapshot listing's words, the kinds ls lists and a verification's level are resources, held by `Cli.Tests/ListingWordsTests`; the pseudo-localised run owes nothing; 2 830 messages |
 | 2026-12 | Accepted | Amendment 101: a catalogue rebuild's report is resources, held by `Cli.Tests/RebuildReportWordsTests`, and the pseudo-localised run reads it; 2 839 messages |
+| 2026-12 | Accepted | Amendment 102: the pseudo-localised run reaches the service, `Hosts.Tests/ServicePseudoLocalisedRunTests` reading its answers through `TestSupport/PseudoLocalisedReading` and owing 18 words in three verbs |
