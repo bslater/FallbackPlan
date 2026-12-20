@@ -47,7 +47,9 @@ public static partial class PseudoLocalisedReading
     /// <param name="scratchRoot">The folder every path the run supplied lies under.</param>
     /// <param name="names">
     /// The names the run gave its files, its sets and its destinations, and
-    /// any spelling of the configuration's that a line prints as written.
+    /// any spelling of the configuration's that a line prints as written. Each
+    /// is set aside whole wherever it stands apart from a longer word, its
+    /// ends a letter or a mark alike.
     /// </param>
     /// <returns>The words, sorted and each once.</returns>
     public static string[] EnglishWords(
@@ -56,7 +58,7 @@ public static partial class PseudoLocalisedReading
         ArgumentNullException.ThrowIfNull(said);
         var scratch = new Regex(Regex.Escape(scratchRoot) + @"[^\s'\u27e6\u27e7,;]*", RegexOptions.CultureInvariant);
         var supplied = new Regex(
-            string.Join("|", names.Select(name => $@"\b{Regex.Escape(name)}\b").DefaultIfEmpty("(?!)")),
+            string.Join("|", names.Select(name => $@"(?<!\w){Regex.Escape(name)}(?!\w)").DefaultIfEmpty("(?!)")),
             RegexOptions.CultureInvariant);
         var verbNames = new Regex(
             "'(?:" + string.Join("|", said.Select(entry => Regex.Escape(entry.Verb.Split(' ')[0])).Distinct()) + ")'",
