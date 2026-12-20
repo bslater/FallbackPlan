@@ -35,16 +35,7 @@ namespace FallbackPlan.Hosts.Tests;
 [TestClass]
 public sealed class ServicePseudoLocalisedRunTests : IDisposable
 {
-    private static readonly string[] Owed =
-    [
-        "status: drill",
-        "status: full",
-        "status: never",
-        "status: next",
-        "status: sweep",
-        "status: waiting",
-        "status: walk",
-    ];
+    private static readonly string[] Owed = [];
 
     /// <summary>
     /// How the configuration spells a destination's kind and its failure

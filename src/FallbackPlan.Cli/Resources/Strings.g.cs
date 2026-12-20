@@ -5059,4 +5059,164 @@ internal static class Strings
     /// stale
     /// </summary>
     internal static string CliApplication_ProofStale => Get(nameof(CliApplication_ProofStale));
+
+    /// <summary>
+    /// drill:never
+    /// </summary>
+    internal static string CliApplication_TokenDrillNever => Get(nameof(CliApplication_TokenDrillNever));
+
+    /// <summary>
+    /// drill:ok@{0}
+    /// </summary>
+    private static string CliApplication_TokenDrillPassed => Get(nameof(CliApplication_TokenDrillPassed));
+
+    /// <summary>
+    /// drill:ok@{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenDrillPassed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenDrillPassed, arg0);
+
+    /// <summary>
+    /// drill:FAILED@{0}
+    /// </summary>
+    private static string CliApplication_TokenDrillFailed => Get(nameof(CliApplication_TokenDrillFailed));
+
+    /// <summary>
+    /// drill:FAILED@{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenDrillFailed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenDrillFailed, arg0);
+
+    /// <summary>
+    /// sweep:STALLED
+    /// </summary>
+    internal static string CliApplication_TokenSweepStalled => Get(nameof(CliApplication_TokenSweepStalled));
+
+    /// <summary>
+    /// sweep:partial@{0}
+    /// </summary>
+    private static string CliApplication_TokenSweepPartial => Get(nameof(CliApplication_TokenSweepPartial));
+
+    /// <summary>
+    /// sweep:partial@{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenSweepPartial(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenSweepPartial, arg0);
+
+    /// <summary>
+    /// sweep:ok@{0}
+    /// </summary>
+    private static string CliApplication_TokenSweepClosed => Get(nameof(CliApplication_TokenSweepClosed));
+
+    /// <summary>
+    /// sweep:ok@{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenSweepClosed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenSweepClosed, arg0);
+
+    /// <summary>
+    /// sweep:under-way
+    /// </summary>
+    internal static string CliApplication_TokenSweepUnderWay => Get(nameof(CliApplication_TokenSweepUnderWay));
+
+    /// <summary>
+    /// sweep:manual
+    /// </summary>
+    internal static string CliApplication_TokenSweepManual => Get(nameof(CliApplication_TokenSweepManual));
+
+    /// <summary>
+    /// sweep:never
+    /// </summary>
+    internal static string CliApplication_TokenSweepNever => Get(nameof(CliApplication_TokenSweepNever));
+
+    /// <summary>
+    /// full-walk@{0}Z
+    /// </summary>
+    private static string CliApplication_TokenFullWalk => Get(nameof(CliApplication_TokenFullWalk));
+
+    /// <summary>
+    /// full-walk@{0}Z
+    /// </summary>
+    internal static string FormatCliApplication_TokenFullWalk(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenFullWalk, arg0);
+
+    /// <summary>
+    /// full-walk-due
+    /// </summary>
+    internal static string CliApplication_TokenFullWalkDue => Get(nameof(CliApplication_TokenFullWalkDue));
+
+    /// <summary>
+    /// next-full-walk@{0}Z
+    /// </summary>
+    private static string CliApplication_TokenNextFullWalk => Get(nameof(CliApplication_TokenNextFullWalk));
+
+    /// <summary>
+    /// next-full-walk@{0}Z
+    /// </summary>
+    internal static string FormatCliApplication_TokenNextFullWalk(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenNextFullWalk, arg0);
+
+    /// <summary>
+    /// waiting:{0}
+    /// </summary>
+    private static string CliApplication_TokenWaiting => Get(nameof(CliApplication_TokenWaiting));
+
+    /// <summary>
+    /// waiting:{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenWaiting(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenWaiting, arg0);
+
+    /// <summary>
+    /// waiting:full-walk
+    /// </summary>
+    internal static string CliApplication_TokenWaitingFullWalk => Get(nameof(CliApplication_TokenWaitingFullWalk));
+
+    /// <summary>
+    /// to-fetch:{0}
+    /// </summary>
+    private static string CliApplication_TokenToFetch => Get(nameof(CliApplication_TokenToFetch));
+
+    /// <summary>
+    /// to-fetch:{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenToFetch(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenToFetch, arg0);
+
+    /// <summary>
+    /// not-fetched:{0}
+    /// </summary>
+    private static string CliApplication_TokenNotFetched => Get(nameof(CliApplication_TokenNotFetched));
+
+    /// <summary>
+    /// not-fetched:{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenNotFetched(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenNotFetched, arg0);
+
+    /// <summary>
+    /// not-listed:{0}
+    /// </summary>
+    private static string CliApplication_TokenNotListed => Get(nameof(CliApplication_TokenNotListed));
+
+    /// <summary>
+    /// not-listed:{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenNotListed(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenNotListed, arg0);
+
+    /// <summary>
+    /// online-only:left-to-provider
+    /// </summary>
+    internal static string CliApplication_TokenLeftToProvider => Get(nameof(CliApplication_TokenLeftToProvider));
+
+    /// <summary>
+    /// capture:volume-snapshot
+    /// </summary>
+    internal static string CliApplication_TokenVolumeSnapshot => Get(nameof(CliApplication_TokenVolumeSnapshot));
+
+    /// <summary>
+    /// read-live
+    /// </summary>
+    internal static string CliApplication_TokenReadLive => Get(nameof(CliApplication_TokenReadLive));
 }

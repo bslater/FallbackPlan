@@ -3901,12 +3901,12 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(row);
         if (row.DrilledAt is not { } drilled)
         {
-            return "drill:never";
+            return Strings.CliApplication_TokenDrillNever;
         }
 
-        var token = string.Create(
-            CultureInfo.InvariantCulture,
-            $"drill:{(row.DrillFailure is null ? "ok" : "FAILED")}@{DateTimeOffset.FromUnixTimeMilliseconds((long)drilled):yyyy-MM-dd}");
+        var token = row.DrillFailure is null
+            ? Strings.FormatCliApplication_TokenDrillPassed(TokenDay(drilled))
+            : Strings.FormatCliApplication_TokenDrillFailed(TokenDay(drilled));
         if (row.DrillFailure is not null)
         {
             return token;
@@ -4616,9 +4616,7 @@ public static class CliApplication
     /// </summary>
     internal static string DescribeFullWalk(BackupSetStatusDescriptor set) =>
         set.LastFullWalkAt is { } walked
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"full-walk@{DateTimeOffset.FromUnixTimeMilliseconds((long)walked):yyyy-MM-dd'T'HH:mm}Z")
+            ? Strings.FormatCliApplication_TokenFullWalk(TokenMinute(walked))
             : string.Empty;
 
     /// <summary>
@@ -4631,10 +4629,8 @@ public static class CliApplication
         set.NextFullWalkAt switch
         {
             null => string.Empty,
-            { } due when due <= observedAt => "full-walk-due",
-            { } due => string.Create(
-                CultureInfo.InvariantCulture,
-                $"next-full-walk@{DateTimeOffset.FromUnixTimeMilliseconds((long)due):yyyy-MM-dd'T'HH:mm}Z"),
+            { } due when due <= observedAt => Strings.CliApplication_TokenFullWalkDue,
+            { } due => Strings.FormatCliApplication_TokenNextFullWalk(TokenMinute(due)),
         };
 
     /// <summary>
@@ -4646,8 +4642,8 @@ public static class CliApplication
     internal static string DescribePending(BackupSetStatusDescriptor set) => set.PendingChanges switch
     {
         null => string.Empty,
-        { Files: { } files } => string.Create(CultureInfo.InvariantCulture, $"waiting:{files}"),
-        _ => "waiting:full-walk",
+        { Files: { } files } => Strings.FormatCliApplication_TokenWaiting(files.ToString(CultureInfo.InvariantCulture)),
+        _ => Strings.CliApplication_TokenWaitingFullWalk,
     };
 
     /// <summary>
@@ -4656,7 +4652,7 @@ public static class CliApplication
     /// none must, where nothing was counted, and from an older service.
     /// </summary>
     internal static string DescribeToFetch(BackupSetStatusDescriptor set) => set.PendingChanges is { FilesToFetch: > 0 and var files }
-        ? string.Create(CultureInfo.InvariantCulture, $"to-fetch:{files}")
+        ? Strings.FormatCliApplication_TokenToFetch(files.ToString(CultureInfo.InvariantCulture))
         : string.Empty;
 
     /// <summary>
@@ -4665,7 +4661,7 @@ public static class CliApplication
     /// where it fetched every one, though it missed folders.
     /// </summary>
     internal static string DescribeNotFetched(BackupSetStatusDescriptor set) => set.NotFetched is { Files: > 0 } missed
-        ? string.Create(CultureInfo.InvariantCulture, $"not-fetched:{missed.Files}")
+        ? Strings.FormatCliApplication_TokenNotFetched(missed.Files.ToString(CultureInfo.InvariantCulture))
         : string.Empty;
 
     /// <summary>
@@ -4674,7 +4670,7 @@ public static class CliApplication
     /// nothing where it listed every one and from an older service.
     /// </summary>
     internal static string DescribeNotListed(BackupSetStatusDescriptor set) => set.NotFetched is { Folders: > 0 and var folders }
-        ? string.Create(CultureInfo.InvariantCulture, $"not-listed:{folders}")
+        ? Strings.FormatCliApplication_TokenNotListed(folders.ToString(CultureInfo.InvariantCulture))
         : string.Empty;
 
     /// <summary>
@@ -4683,7 +4679,7 @@ public static class CliApplication
     /// them and from an older service.
     /// </summary>
     internal static string DescribeLeavesOnlineOnly(BackupSetStatusDescriptor set) =>
-        set.LeavesOnlineOnly == true ? "online-only:left-to-provider" : string.Empty;
+        set.LeavesOnlineOnly == true ? Strings.CliApplication_TokenLeftToProvider : string.Empty;
 
     /// <summary>
     /// The token of a set that asks that its backups capture through a volume
@@ -4691,7 +4687,7 @@ public static class CliApplication
     /// ask and from an older service.
     /// </summary>
     internal static string DescribeCapturesThroughVolumeSnapshot(BackupSetStatusDescriptor set) =>
-        set.CapturesThroughVolumeSnapshot == true ? "capture:volume-snapshot" : string.Empty;
+        set.CapturesThroughVolumeSnapshot == true ? Strings.CliApplication_TokenVolumeSnapshot : string.Empty;
 
     /// <summary>
     /// The token of a set whose last backup read a root live for a reason
@@ -4699,7 +4695,7 @@ public static class CliApplication
     /// older service. The reasons are <see cref="ReadLiveLines"/>.
     /// </summary>
     internal static string DescribeReadLive(BackupSetStatusDescriptor set) =>
-        set.ReadLiveBecause is { Count: > 0 } ? "read-live" : string.Empty;
+        set.ReadLiveBecause is { Count: > 0 } ? Strings.CliApplication_TokenReadLive : string.Empty;
 
     /// <summary>
     /// Each reason the set's last backup read a root live, as a line printed
@@ -4711,15 +4707,19 @@ public static class CliApplication
     private static string SweepToken(DeepSweepDescriptor? sweep) => sweep switch
     {
         null => string.Empty,
-        { Stalls: > 0 } => "sweep:STALLED",
-        { CircuitClosedAt: { } partial, CircuitArchived: > 0 } => string.Create(
-            CultureInfo.InvariantCulture,
-            $"sweep:partial@{DateTimeOffset.FromUnixTimeMilliseconds((long)partial):yyyy-MM-dd}"),
-        { CircuitClosedAt: { } closed } => string.Create(
-            CultureInfo.InvariantCulture,
-            $"sweep:ok@{DateTimeOffset.FromUnixTimeMilliseconds((long)closed):yyyy-MM-dd}"),
-        { LastReadAt: not null } => "sweep:under-way",
-        { IntervalDays: null } => "sweep:manual",
-        _ => "sweep:never",
+        { Stalls: > 0 } => Strings.CliApplication_TokenSweepStalled,
+        { CircuitClosedAt: { } partial, CircuitArchived: > 0 } => Strings.FormatCliApplication_TokenSweepPartial(TokenDay(partial)),
+        { CircuitClosedAt: { } closed } => Strings.FormatCliApplication_TokenSweepClosed(TokenDay(closed)),
+        { LastReadAt: not null } => Strings.CliApplication_TokenSweepUnderWay,
+        { IntervalDays: null } => Strings.CliApplication_TokenSweepManual,
+        _ => Strings.CliApplication_TokenSweepNever,
     };
+
+    /// <summary>The day a token names, as every culture writes it in a token: year, month, day.</summary>
+    private static string TokenDay(ulong unixMilliseconds) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)unixMilliseconds).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>The minute a token names, in UTC, written as the day is, with the time after a T.</summary>
+    private static string TokenMinute(ulong unixMilliseconds) =>
+        DateTimeOffset.FromUnixTimeMilliseconds((long)unixMilliseconds).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
 }

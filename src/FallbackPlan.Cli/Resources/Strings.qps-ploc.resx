@@ -1751,4 +1751,64 @@
   <data name="CliApplication_ProofStale" xml:space="preserve">
     <value>⟦šťáĺé⟧</value>
   </data>
+  <data name="CliApplication_TokenDrillNever" xml:space="preserve">
+    <value>⟦ďŕíĺĺ:ñéṽéŕ⟧</value>
+  </data>
+  <data name="CliApplication_TokenDrillPassed" xml:space="preserve">
+    <value>⟦ďŕíĺĺ:óķ@{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenDrillFailed" xml:space="preserve">
+    <value>⟦ďŕíĺĺ:ƑÁÍĹÉĎ@{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepStalled" xml:space="preserve">
+    <value>⟦šŵééþ:ŠŤÁĹĹÉĎ⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepPartial" xml:space="preserve">
+    <value>⟦šŵééþ:þáŕťíáĺ@{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepClosed" xml:space="preserve">
+    <value>⟦šŵééþ:óķ@{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepUnderWay" xml:space="preserve">
+    <value>⟦šŵééþ:úñďéŕ-ŵáý⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepManual" xml:space="preserve">
+    <value>⟦šŵééþ:ɱáñúáĺ⟧</value>
+  </data>
+  <data name="CliApplication_TokenSweepNever" xml:space="preserve">
+    <value>⟦šŵééþ:ñéṽéŕ⟧</value>
+  </data>
+  <data name="CliApplication_TokenFullWalk" xml:space="preserve">
+    <value>⟦ƒúĺĺ-ŵáĺķ@{0}Ž⟧</value>
+  </data>
+  <data name="CliApplication_TokenFullWalkDue" xml:space="preserve">
+    <value>⟦ƒúĺĺ-ŵáĺķ-ďúé⟧</value>
+  </data>
+  <data name="CliApplication_TokenNextFullWalk" xml:space="preserve">
+    <value>⟦ñéẋť-ƒúĺĺ-ŵáĺķ@{0}Ž⟧</value>
+  </data>
+  <data name="CliApplication_TokenWaiting" xml:space="preserve">
+    <value>⟦ŵáíťíñĝ:{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenWaitingFullWalk" xml:space="preserve">
+    <value>⟦ŵáíťíñĝ:ƒúĺĺ-ŵáĺķ⟧</value>
+  </data>
+  <data name="CliApplication_TokenToFetch" xml:space="preserve">
+    <value>⟦ťó-ƒéťçĥ:{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenNotFetched" xml:space="preserve">
+    <value>⟦ñóť-ƒéťçĥéď:{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenNotListed" xml:space="preserve">
+    <value>⟦ñóť-ĺíšťéď:{0}⟧</value>
+  </data>
+  <data name="CliApplication_TokenLeftToProvider" xml:space="preserve">
+    <value>⟦óñĺíñé-óñĺý:ĺéƒť-ťó-þŕóṽíďéŕ⟧</value>
+  </data>
+  <data name="CliApplication_TokenVolumeSnapshot" xml:space="preserve">
+    <value>⟦çáþťúŕé:ṽóĺúɱé-šñáþšĥóť⟧</value>
+  </data>
+  <data name="CliApplication_TokenReadLive" xml:space="preserve">
+    <value>⟦ŕéáď-ĺíṽé⟧</value>
+  </data>
 </root>

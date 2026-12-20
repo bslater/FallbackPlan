@@ -3743,6 +3743,47 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 **What remains, and why this record stays Partly built.**
 
 - **The 7 words the service run owes**: the status matrix's tokens.
+
+  > **Done 2026-12** ([Amendment 104](#amendment-104-2026-12--the-status-matrixs-tokens-are-resources-and-the-service-run-owes-nothing)): each token is a resource, and the service run owes nothing.
+- **What neither run reaches yet**: the agent's notices and mail, and the web console.
+- **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
+
+## Amendment 104 (2026-12) — the status matrix's tokens are resources, and the service run owes nothing
+
+**What was found.** After [Amendment 103](#amendment-103-2026-12--a-jobs-state-a-snapshots-state-at-a-destination-and-a-destination-rows-state-and-proof-are-words), the run against a service owes 7 words, all in `status`. They are the matrix's tokens: a drill's, a sweep's, the changes waiting and a set's full walks ("drill:never", "sweep:never", "waiting:full-walk", "full-walk@", "next-full-walk@"). Each is a short key and its value, which a person scans and a script can read. The reading of the code passes them over, as it passes over any single word, so only the run found them.
+
+**Decision.**
+
+- **Each token is a resource**, its date or count a placeholder. There are 20:
+  - a drill's three: never drilled, passed and failed;
+  - a sweep's six: stalled, closed past archived blobs, closed, under way, only asked for, and never closed;
+  - a set's three full-walk tokens: its last full walk, a full walk due, and its next;
+  - the changes waiting, by count or as a full walk;
+  - the files the next backup must fetch, the files the last could not fetch, and the folders it could not list;
+  - a set's three flags: online-only files left to their provider, a capture through a volume snapshot, and a root read live.
+- **In English each reads as it did.** The suite for each token holds that, unchanged. A translation may keep a token as it is or say it otherwise. That is a translator's choice, not the code's.
+- **A date or a count is written as every culture writes it in a token**: a day as year, month and day; a minute in UTC after a T; a count without separators.
+
+**What moved.**
+
+- 20 entries joined the command line's resx. The resx went from 578 to 598: 2 888 in all.
+- The service run owes nothing.
+
+**What holds it.**
+
+- The new `Cli.Tests/StatusTokenWordsTests` reads each of the 20 in the pseudo culture as that culture's own, its date or count kept. Against the old code each read as the code wrote it, and the service run listed the seven words it owed.
+- **Ten mutants put back a fault each**, and each failed a test:
+  - a destination never drilled, a full walk waiting and a root read live were each said in the code's words, in three;
+  - the next full walk was said in the code's words;
+  - a passed drill was said as failed;
+  - a sweep closed past archived blobs was said as closed, and one never closed as only asked for;
+  - a full walk's minute was written without its T;
+  - the changes waiting were said without their count;
+  - the folders not listed were said as files not fetched.
+
+**What remains, and why this record stays Partly built.**
+
+- **The snapshot listing's tokens**: a capture's clock, which `Domain/ObservedClockSkewText` writes for the recovery tool too, and a capture time retention keeps a snapshot on account of. Neither run reaches them, since no capture in either has a clock reading or a time out of step.
 - **What neither run reaches yet**: the agent's notices and mail, and the web console.
 - **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
 
@@ -3855,3 +3896,4 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 | 2026-12 | Accepted | Amendment 101: a catalogue rebuild's report is resources, held by `Cli.Tests/RebuildReportWordsTests`, and the pseudo-localised run reads it; 2 839 messages |
 | 2026-12 | Accepted | Amendment 102: the pseudo-localised run reaches the service, `Hosts.Tests/ServicePseudoLocalisedRunTests` reading its answers through `TestSupport/PseudoLocalisedReading` and owing 18 words in three verbs |
 | 2026-12 | Accepted | Amendment 103: a job's state, a snapshot's state at a destination and a destination row's state and proof are words, held by `Cli.Tests/ServiceStateWordsTests`; the service run owes 7 words; 2 868 messages |
+| 2026-12 | Accepted | Amendment 104: the status matrix's tokens are resources, held by `Cli.Tests/StatusTokenWordsTests`; the service run owes nothing; 2 888 messages |
