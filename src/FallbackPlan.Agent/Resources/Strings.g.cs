@@ -8291,4 +8291,48 @@ internal static class Strings
     /// both (this device may store objects there, and is a client or a source they store for)
     /// </summary>
     internal static string AgentHost_RoleBoth => Get(nameof(AgentHost_RoleBoth));
+
+    /// <summary>
+    /// error: {0}
+    /// </summary>
+    private static string AgentHost_ErrorLine => Get(nameof(AgentHost_ErrorLine));
+
+    /// <summary>
+    /// error: {0}
+    /// </summary>
+    internal static string FormatAgentHost_ErrorLine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_ErrorLine, arg0);
+
+    /// <summary>
+    /// warning: {0}
+    /// </summary>
+    private static string AgentHost_WarningLine => Get(nameof(AgentHost_WarningLine));
+
+    /// <summary>
+    /// warning: {0}
+    /// </summary>
+    internal static string FormatAgentHost_WarningLine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_WarningLine, arg0);
+
+    /// <summary>
+    /// acknowledged {0}.
+    /// </summary>
+    private static string AgentHost_Acknowledged => Get(nameof(AgentHost_Acknowledged));
+
+    /// <summary>
+    /// acknowledged {0}.
+    /// </summary>
+    internal static string FormatAgentHost_Acknowledged(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_Acknowledged, arg0);
+
+    /// <summary>
+    /// owner {0}
+    /// </summary>
+    private static string AgentHost_OwnerCreated => Get(nameof(AgentHost_OwnerCreated));
+
+    /// <summary>
+    /// owner {0}
+    /// </summary>
+    internal static string FormatAgentHost_OwnerCreated(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, AgentHost_OwnerCreated, arg0);
 }

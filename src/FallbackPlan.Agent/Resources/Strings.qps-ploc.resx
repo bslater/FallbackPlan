@@ -2747,4 +2747,16 @@
   <data name="AgentHost_RoleBoth" xml:space="preserve">
     <value>⟦ƀóťĥ (ťĥíš ďéṽíçé ɱáý šťóŕé óƀĵéçťš ťĥéŕé, áñď íš á çĺíéñť óŕ á šóúŕçé ťĥéý šťóŕé ƒóŕ)⟧</value>
   </data>
+  <data name="AgentHost_ErrorLine" xml:space="preserve">
+    <value>⟦éŕŕóŕ: {0}⟧</value>
+  </data>
+  <data name="AgentHost_WarningLine" xml:space="preserve">
+    <value>⟦ŵáŕñíñĝ: {0}⟧</value>
+  </data>
+  <data name="AgentHost_Acknowledged" xml:space="preserve">
+    <value>⟦áçķñóŵĺéďĝéď {0}.⟧</value>
+  </data>
+  <data name="AgentHost_OwnerCreated" xml:space="preserve">
+    <value>⟦óŵñéŕ          {0}⟧</value>
+  </data>
 </root>

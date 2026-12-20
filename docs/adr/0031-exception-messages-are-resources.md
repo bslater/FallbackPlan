@@ -3891,6 +3891,46 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 **What remains, and why this record stays Partly built.**
 
 - **The word the agent's run owes**, and the agent's other labels written in the code: a warning, and what an acknowledgement acknowledged.
+
+  > **Done 2026-12** ([Amendment 108](#amendment-108-2026-12--the-agents-labels-are-resources-and-the-agents-run-owes-nothing)): each label is a resource, and the agent's run owes nothing.
+- **What no run reaches yet**: the agent's mail, and the web console.
+
+## Amendment 108 (2026-12) — the agent's labels are resources, and the agent's run owes nothing
+
+**What was found.** [Amendment 107](#amendment-107-2026-12--the-pseudo-localised-run-reaches-the-agent)'s run of the agent owes one word: "error", the label the agent writes before a refusal. `AgentHost` writes four labels in the code:
+
+- an error, before a refusal or a failure (18 lines);
+- a warning, when the log's durable sink refused;
+- what an acknowledgement acknowledged (2 lines);
+- the first account a setup creates.
+
+The reading of the code passes over each, as it passes over any single word.
+
+**Decision.**
+
+- **Each label is a resource**, with the line's words as a placeholder: "error: {0}", "warning: {0}", "acknowledged {0}." and "owner          {0}". In English each reads as before.
+- **The agent's run acknowledges its notice**, and lists the notices once more, so it reads the acknowledgement too.
+
+**What moved.**
+
+- 4 entries joined the agent's resx (910 → 914): 2 909 in all.
+- The agent's run owes nothing.
+
+**What holds it.**
+
+- `Hosts.Tests/AgentHostWordsTests` reads each label's line whole. Its red was the build without them, which does not compile.
+- Against the old labels, the agent's run listed "error" on the upgrade's refusal and "acknowledged" on the acknowledgement.
+- No run reaches the warning or the first account's line. A mutant writing either back in the code would pass every test, which holds only their English.
+- **Six mutants put back a fault each**, and each failed a test:
+  - the upgrade's refusal labelled in the code's words;
+  - an acknowledgement said in the code's words;
+  - an error said without its label, and a warning likewise;
+  - an acknowledgement said without what it acknowledged;
+  - the first account said without its column.
+
+**What remains, and why this record stays Partly built.**
+
+- **The agent's listing of its pairings** names a role as the code does ("StoresHere"). No run reaches it, since neither run pairs.
 - **What no run reaches yet**: the agent's mail, and the web console.
 
 ## Status history
@@ -4006,3 +4046,4 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 | 2026-12 | Accepted | Amendment 105: the snapshot listing's tokens are resources, the clock's in `Domain/ObservedClockSkewText`, held by `Cli.Tests/SnapshotTokenWordsTests`; 2 903 messages |
 | 2026-12 | Accepted | Amendment 106: a peer recorded both ways is named with what it means and a role never heard of by its number, held by `Cli.Tests/PeerRoleWordsTests` and `Hosts.Tests/AgentHostWordsTests`; 2 905 messages |
 | 2026-12 | Accepted | Amendment 107: the pseudo-localised run reaches the agent, `Hosts.Tests/AgentPseudoLocalisedRunTests` reading its verbs and a notice the service raises and owing one word |
+| 2026-12 | Accepted | Amendment 108: the agent's labels are resources, held by `Hosts.Tests/AgentHostWordsTests`; the agent's run owes nothing; 2 909 messages |
