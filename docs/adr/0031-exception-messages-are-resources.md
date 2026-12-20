@@ -3995,6 +3995,7 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 **What holds it.**
 
 - The red was the build without the satellites. Each run then read every word of the mail and of the notices as the code's.
+- **The reading takes a quoted name whole, whatever its ends.** Windows ends its words for a refused connection with a full stop, after which no word boundary falls, so the reading's first form missed them there. A name is now set aside wherever it stands apart from a longer word. `Cli.Tests/PseudoLocalisedReadingTests` holds both halves.
 - **Eight mutants put back a fault each**, and each failed a test:
   - the subject of two away, and the subject of one, each in the code's words;
   - a span's days in the code's words, a single word the reading of the code passes over;
