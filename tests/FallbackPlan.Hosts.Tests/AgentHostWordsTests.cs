@@ -1,5 +1,6 @@
 using System.Globalization;
 using FallbackPlan.Agent;
+using Resources = FallbackPlan.Agent.Resources;
 using FallbackPlan.Protocol;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -57,6 +58,16 @@ public sealed class AgentHostWordsTests
     [TestMethod]
     public void ARoleThisBuildHasNeverHeardOf_IsSaidAsItsNumber() =>
         Assert.AreEqual("9", AgentHost.DescribeRole((PeerRole)9));
+
+    [TestMethod]
+    public void ALineTheAgentLabels_IsSaidWhole_ItsLabelAWordOfTheMessage()
+    {
+        // ADR-0031 Amendment 108: a label is a word a translation says too.
+        Assert.AreEqual("error: the reason", Resources.Strings.FormatAgentHost_ErrorLine("the reason"));
+        Assert.AreEqual("warning: the reason", Resources.Strings.FormatAgentHost_WarningLine("the reason"));
+        Assert.AreEqual("acknowledged 1b8abb44.", Resources.Strings.FormatAgentHost_Acknowledged("1b8abb44"));
+        Assert.AreEqual("owner          ben", Resources.Strings.FormatAgentHost_OwnerCreated("ben"));
+    }
 
     [TestMethod]
     public void APairingThatDidNotComplete_SaysWhy_OrThatThePeerWentAway()

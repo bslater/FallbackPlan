@@ -120,7 +120,7 @@ public static class AgentHost
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            error.WriteLine($"error: {exception.Message}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
             return 1;
         }
 
@@ -169,7 +169,7 @@ public static class AgentHost
                 out var logLevel,
                 out var levelRefusal))
         {
-            error.WriteLine($"error: {levelRefusal}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(levelRefusal));
             return 1;
         }
 
@@ -199,7 +199,7 @@ public static class AgentHost
         // stopping for — the verb below runs either way.
         if (logging.DurableSinkRefusal is { } sinkRefusal)
         {
-            error.WriteLine($"warning: {sinkRefusal}");
+            error.WriteLine(Strings.FormatAgentHost_WarningLine(sinkRefusal));
         }
 
         // `notices` lists what awaits a human, or acknowledges one entry —
@@ -384,7 +384,7 @@ public static class AgentHost
 
                 if (result is Api.ServiceError failure)
                 {
-                    error.WriteLine($"error: {failure.Message}");
+                    error.WriteLine(Strings.FormatAgentHost_ErrorLine(failure.Message));
                     return 2;
                 }
 
@@ -396,12 +396,12 @@ public static class AgentHost
                 // A running service, or a CLI holding the writer role, is
                 // refused by name (FR-SVC-002) — the command surface of that
                 // service is the way in while it runs.
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
                 return 1;
             }
             catch (RepositoryOpenException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
                 return 1;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -411,7 +411,7 @@ public static class AgentHost
                 // refusal, never a stack trace. Surfaced here since the paths
                 // gained defaults: an unusable EXPLICIT path used to die on
                 // the usage check instead of reaching the verb.
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
                 return 1;
             }
         }
@@ -519,7 +519,7 @@ public static class AgentHost
                 return 2;
             }
 
-            output.WriteLine($"owner          {created.User!.Name}");
+            output.WriteLine(Strings.FormatAgentHost_OwnerCreated(created.User!.Name));
             return 0;
         }
 
@@ -576,7 +576,7 @@ public static class AgentHost
                         return CreateFirstAccount(firstUser, firstPassword);
 
                     case Api.ServiceError refusal:
-                        error.WriteLine($"error: {refusal.Message}");
+                        error.WriteLine(Strings.FormatAgentHost_ErrorLine(refusal.Message));
                         return 2;
 
                     default:
@@ -586,7 +586,7 @@ public static class AgentHost
             }
             catch (ClientStateException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
                 return 1;
             }
         }
@@ -806,7 +806,7 @@ public static class AgentHost
 
         if (!remoteBinding.TryValidate(out var bindingReason))
         {
-            error.WriteLine($"error: {bindingReason}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(bindingReason));
             return 1;
         }
 
@@ -1113,12 +1113,12 @@ public static class AgentHost
             // This is where a second service, or a CLI holding the writer role,
             // is refused by name rather than proceeding into a shared sequence
             // space (FR-SVC-002).
-            error.WriteLine($"error: {exception.Message}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
             return 1;
         }
         catch (RepositoryOpenException exception)
         {
-            error.WriteLine($"error: {exception.Message}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
             return 1;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -1126,7 +1126,7 @@ public static class AgentHost
             // An unusable state directory or archives root is a stated
             // refusal, never a stack trace — same mapping as the one-shot
             // verbs above.
-            error.WriteLine($"error: {exception.Message}");
+            error.WriteLine(Strings.FormatAgentHost_ErrorLine(exception.Message));
             return 1;
         }
     }
@@ -1340,11 +1340,11 @@ public static class AgentHost
                     new AcknowledgeNoticeCommand(acknowledgeId), cancellationToken).ConfigureAwait(false);
                 if (result is ServiceError refusal)
                 {
-                    error.WriteLine($"error: {refusal.Message}");
+                    error.WriteLine(Strings.FormatAgentHost_ErrorLine(refusal.Message));
                     return 1;
                 }
 
-                output.WriteLine($"acknowledged {acknowledgeId}.");
+                output.WriteLine(Strings.FormatAgentHost_Acknowledged(acknowledgeId));
                 return 0;
             }
 
@@ -1375,7 +1375,7 @@ public static class AgentHost
                 return 1;
             }
 
-            output.WriteLine($"acknowledged {acknowledgeId}.");
+            output.WriteLine(Strings.FormatAgentHost_Acknowledged(acknowledgeId));
             return 0;
         }
 
@@ -1429,7 +1429,7 @@ public static class AgentHost
                 return 0;
 
             case ServiceError refusal:
-                error.WriteLine($"error: {refusal.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(refusal.Message));
                 return 1;
 
             default:
@@ -1470,7 +1470,7 @@ public static class AgentHost
                 // The service's socket wants a signed-in owner and this verb
                 // carries no session. Said plainly, with the two honest ways
                 // on — and never the file, which is the race above.
-                error.WriteLine($"error: {gate.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(gate.Message));
                 error.WriteLine(
                     Strings.AgentHost_OwnerOnlyReattribute);
                 return 1;
@@ -1499,7 +1499,7 @@ public static class AgentHost
                 return 0;
 
             case ServiceError refusal:
-                error.WriteLine($"error: {refusal.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(refusal.Message));
                 return 1;
 
             default:
@@ -1535,7 +1535,7 @@ public static class AgentHost
 
             if (result is ServiceError { Reason: ServiceErrorReason.Refused, SessionRefusal: SessionRefusal.NotSignedIn } gate)
             {
-                error.WriteLine($"error: {gate.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(gate.Message));
                 error.WriteLine(
                     Strings.AgentHost_OwnerOnlyAcknowledgeClaim);
                 return 1;
@@ -1563,7 +1563,7 @@ public static class AgentHost
                 return 0;
 
             case ServiceError refusal:
-                error.WriteLine($"error: {refusal.Message}");
+                error.WriteLine(Strings.FormatAgentHost_ErrorLine(refusal.Message));
                 return 1;
 
             default:

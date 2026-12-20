@@ -22,8 +22,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// archive: a notice every run raises. The script is what a person reads of
 /// the agent: the status matrix, which opens the set and shows the notice;
 /// the notices; an upgrade of the set's format, which the service refuses
-/// because the set already writes the newest; the notices again; then the
-/// pairings and the receipts.
+/// because the set already writes the newest; the notices again; the notice
+/// acknowledged, and the notices once more; then the pairings and the
+/// receipts.
 /// </para>
 /// <para>
 /// The words the code still writes are owed, each by the verb that says it.
@@ -33,10 +34,7 @@ namespace FallbackPlan.Hosts.Tests;
 [TestClass]
 public sealed class AgentPseudoLocalisedRunTests : IDisposable
 {
-    private static readonly string[] Owed =
-    [
-        "upgrade-format: error",
-    ];
+    private static readonly string[] Owed = [];
 
     private static readonly string[] ConfigurationSpellings =
         [.. SpellingsOf<DestinationKind>(), .. SpellingsOf<FailureDomain>()];
@@ -52,7 +50,7 @@ public sealed class AgentPseudoLocalisedRunTests : IDisposable
         Assert.HasCount(
             2,
             said.Where(entry => entry.Verb == "notices" && entry.Line.StartsWith('[')),
-            "the premise: each listing of the notices lists the set's notice");
+            "the premise: each listing of the notices before the acknowledgement lists the set's notice");
 
         var cut = PseudoLocalisedReading.CutShort(said);
         Assert.IsEmpty(cut, "messages cut short: " + string.Join(" | ", cut));
@@ -95,6 +93,8 @@ public sealed class AgentPseudoLocalisedRunTests : IDisposable
             Heard("status", (await CliAsync("status", "--state", state)).All);
             Heard("notices", await AgentAsync("notices", "--state", state));
             Heard("upgrade-format", await AgentAsync("upgrade-format", "--set", "docs", "--state", state));
+            Heard("notices", await AgentAsync("notices", "--state", state));
+            Heard("notices --ack", await AgentAsync("notices", "--ack", runtime.Notices.Unacknowledged[0].Id, "--state", state));
             Heard("notices", await AgentAsync("notices", "--state", state));
             Heard("pairings", await AgentAsync("pairings", "--state", state));
             Heard("receipts", await AgentAsync("receipts", "--state", state));

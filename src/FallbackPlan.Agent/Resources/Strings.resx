@@ -2785,4 +2785,16 @@
   <data name="AgentHost_RoleBoth" xml:space="preserve">
     <value>both (this device may store objects there, and is a client or a source they store for)</value>
   </data>
+  <data name="AgentHost_ErrorLine" xml:space="preserve">
+    <value>error: {0}</value>
+  </data>
+  <data name="AgentHost_WarningLine" xml:space="preserve">
+    <value>warning: {0}</value>
+  </data>
+  <data name="AgentHost_Acknowledged" xml:space="preserve">
+    <value>acknowledged {0}.</value>
+  </data>
+  <data name="AgentHost_OwnerCreated" xml:space="preserve">
+    <value>owner          {0}</value>
+  </data>
 </root>
