@@ -1576,4 +1576,103 @@
   <data name="DirectGateway_Receipt" xml:space="preserve">
     <value>receipt: {0}</value>
   </data>
+  <data name="CliApplication_ErrorLine" xml:space="preserve">
+    <value>error: {0}</value>
+  </data>
+  <data name="CliApplication_WarningLine" xml:space="preserve">
+    <value>warning: {0}</value>
+  </data>
+  <data name="CliApplication_NoticeLine" xml:space="preserve">
+    <value>notice: {0}</value>
+  </data>
+  <data name="CliApplication_ModeRemoteAnswered" xml:space="preserve">
+    <value>mode: service (remote) — the paired service on {0} answered this.</value>
+  </data>
+  <data name="CliApplication_StatusNext" xml:space="preserve">
+    <value>next: {0}</value>
+  </data>
+  <data name="CliApplication_StatusLastNext" xml:space="preserve">
+    <value>last: {0}  next: {1}</value>
+  </data>
+  <data name="CliApplication_StatusNeverProtected" xml:space="preserve">
+    <value>never</value>
+  </data>
+  <data name="CliApplication_StatusManual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="CliApplication_StatusDefaultSet" xml:space="preserve">
+    <value>(default)</value>
+  </data>
+  <data name="CliApplication_StateNeverBackedUp" xml:space="preserve">
+    <value>Never backed up</value>
+  </data>
+  <data name="CliApplication_StateCaptured" xml:space="preserve">
+    <value>Captured</value>
+  </data>
+  <data name="CliApplication_StateProtected" xml:space="preserve">
+    <value>Protected</value>
+  </data>
+  <data name="CliApplication_StateVerified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="CliApplication_StateDegraded" xml:space="preserve">
+    <value>Degraded</value>
+  </data>
+  <data name="CliApplication_StateUnrecoverable" xml:space="preserve">
+    <value>Unrecoverable</value>
+  </data>
+  <data name="CliApplication_CaptureComplete" xml:space="preserve">
+    <value>complete</value>
+  </data>
+  <data name="CliApplication_CapturePartial" xml:space="preserve">
+    <value>partial</value>
+  </data>
+  <data name="CliApplication_SignatureVerified" xml:space="preserve">
+    <value>verified</value>
+  </data>
+  <data name="CliApplication_SignatureBad" xml:space="preserve">
+    <value>BAD-SIG</value>
+  </data>
+  <data name="CliApplication_SignatureUnverified" xml:space="preserve">
+    <value>unverified</value>
+  </data>
+  <data name="CliApplication_ConsistencyLive" xml:space="preserve">
+    <value>live</value>
+  </data>
+  <data name="CliApplication_ConsistencyVss" xml:space="preserve">
+    <value>vss</value>
+  </data>
+  <data name="CliApplication_ConsistencyFilesystemSnapshot" xml:space="preserve">
+    <value>filesystem-snapshot</value>
+  </data>
+  <data name="CliApplication_ConsistencyApplicationQuiesced" xml:space="preserve">
+    <value>application-quiesced</value>
+  </data>
+  <data name="CliApplication_ConsistencyUnknown" xml:space="preserve">
+    <value>unknown({0})</value>
+  </data>
+  <data name="CliApplication_SnapshotFiles" xml:space="preserve">
+    <value>{0} file(s)</value>
+  </data>
+  <data name="CliApplication_KindDirectory" xml:space="preserve">
+    <value>dir</value>
+  </data>
+  <data name="CliApplication_KindLink" xml:space="preserve">
+    <value>link</value>
+  </data>
+  <data name="CliApplication_KindSpecial" xml:space="preserve">
+    <value>spec</value>
+  </data>
+  <data name="CliApplication_KindFile" xml:space="preserve">
+    <value>file</value>
+  </data>
+  <data name="OperationGateway_LevelLocator" xml:space="preserve">
+    <value>locator</value>
+  </data>
+  <data name="OperationGateway_LevelDigest" xml:space="preserve">
+    <value>digest</value>
+  </data>
+  <data name="OperationGateway_LevelRecords" xml:space="preserve">
+    <value>records</value>
+  </data>
 </root>

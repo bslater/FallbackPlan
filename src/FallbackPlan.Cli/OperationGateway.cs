@@ -617,7 +617,22 @@ public static class OperationGateway
     /// <param name="failures">The blobs that failed.</param>
     /// <returns>The line.</returns>
     internal static string Verified(long blobs, string level, long failures) =>
-        Strings.FormatOperationGateway_Verified(Count(blobs), level, Count(failures));
+        Strings.FormatOperationGateway_Verified(Count(blobs), LevelWord(level), Count(failures));
+
+    /// <summary>
+    /// A verification's level in the word a line says it in, named as
+    /// <c>--level</c> names it, alike through either gateway; one this build
+    /// has never heard of is said as it came.
+    /// </summary>
+    /// <param name="level">The level as <c>--level</c> or a service names it.</param>
+    /// <returns>The word.</returns>
+    internal static string LevelWord(string level) => level.ToUpperInvariant() switch
+    {
+        "LOCATOR" => Strings.OperationGateway_LevelLocator,
+        "DIGEST" => Strings.OperationGateway_LevelDigest,
+        "RECORDS" => Strings.OperationGateway_LevelRecords,
+        _ => level,
+    };
 
     /// <summary>
     /// The line saying how many sealed records a verification could check
@@ -1698,7 +1713,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         // Direct mode names the blob that failed. The contract carries only a
         // count, so this is one of the places the two paths legitimately differ
         // in what they can say.
-        lines.Add(OperationGateway.Verified(blobs, parsed.ToString(), failures));
+        lines.Add(OperationGateway.Verified(blobs, level, failures));
         if (sealedRecords > 0)
         {
             lines.Add(OperationGateway.VerifiedSealed(sealedRecords));
@@ -1733,7 +1748,7 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
                 sealedRecords += result.RecordsSealed;
             }
 
-            lines.Add(Strings.FormatDirectGateway_CheckBlobs(OperationGateway.Count(blobs), parsed.ToString()));
+            lines.Add(Strings.FormatDirectGateway_CheckBlobs(OperationGateway.Count(blobs), OperationGateway.LevelWord(level)));
             if (sealedRecords > 0)
             {
                 lines.Add(Strings.FormatDirectGateway_CheckSealed(OperationGateway.Count(sealedRecords)));

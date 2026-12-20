@@ -63,7 +63,7 @@ public sealed class VerifyAndCheckSentencesTests : IDisposable
         var verify = await _cli.RunAsync("verify");
 
         Assert.AreEqual(0, verify.ExitCode, verify.All);
-        CollectionAssert.Contains(Lines(verify.Output), "verified 0 blob(s) at level FooterAndDigest; 0 failure(s)", verify.All);
+        CollectionAssert.Contains(Lines(verify.Output), "verified 0 blob(s) at level digest; 0 failure(s)", verify.All);
     }
 
     [TestMethod]
@@ -77,7 +77,7 @@ public sealed class VerifyAndCheckSentencesTests : IDisposable
         CollectionAssert.AreEqual(
             new[]
             {
-                "blobs      0 verified at FooterAndDigest",
+                "blobs      0 verified at digest",
                 "journal    0 record(s), 0 unparseable, 0 live intent(s); skew margin 24 h",
                 "catalogue  absent (rebuildable cache — run `rebuild-index` to materialise it)",
                 "check: OK",

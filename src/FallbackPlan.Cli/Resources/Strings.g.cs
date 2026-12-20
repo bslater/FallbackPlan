@@ -4632,4 +4632,217 @@ internal static class Strings
     /// </summary>
     internal static string FormatDirectGateway_Receipt(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, DirectGateway_Receipt, arg0);
+
+    /// <summary>
+    /// error: {0}
+    /// </summary>
+    private static string CliApplication_ErrorLine => Get(nameof(CliApplication_ErrorLine));
+
+    /// <summary>
+    /// error: {0}
+    /// </summary>
+    internal static string FormatCliApplication_ErrorLine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ErrorLine, arg0);
+
+    /// <summary>
+    /// warning: {0}
+    /// </summary>
+    private static string CliApplication_WarningLine => Get(nameof(CliApplication_WarningLine));
+
+    /// <summary>
+    /// warning: {0}
+    /// </summary>
+    internal static string FormatCliApplication_WarningLine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_WarningLine, arg0);
+
+    /// <summary>
+    /// notice: {0}
+    /// </summary>
+    private static string CliApplication_NoticeLine => Get(nameof(CliApplication_NoticeLine));
+
+    /// <summary>
+    /// notice: {0}
+    /// </summary>
+    internal static string FormatCliApplication_NoticeLine(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_NoticeLine, arg0);
+
+    /// <summary>
+    /// mode: service (remote) — the paired service on {0} answered this.
+    /// </summary>
+    private static string CliApplication_ModeRemoteAnswered => Get(nameof(CliApplication_ModeRemoteAnswered));
+
+    /// <summary>
+    /// mode: service (remote) — the paired service on {0} answered this.
+    /// </summary>
+    internal static string FormatCliApplication_ModeRemoteAnswered(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ModeRemoteAnswered, arg0);
+
+    /// <summary>
+    /// next: {0}
+    /// </summary>
+    private static string CliApplication_StatusNext => Get(nameof(CliApplication_StatusNext));
+
+    /// <summary>
+    /// next: {0}
+    /// </summary>
+    internal static string FormatCliApplication_StatusNext(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusNext, arg0);
+
+    /// <summary>
+    /// last: {0} next: {1}
+    /// </summary>
+    private static string CliApplication_StatusLastNext => Get(nameof(CliApplication_StatusLastNext));
+
+    /// <summary>
+    /// last: {0} next: {1}
+    /// </summary>
+    internal static string FormatCliApplication_StatusLastNext(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_StatusLastNext, arg0, arg1);
+
+    /// <summary>
+    /// never
+    /// </summary>
+    internal static string CliApplication_StatusNeverProtected => Get(nameof(CliApplication_StatusNeverProtected));
+
+    /// <summary>
+    /// manual
+    /// </summary>
+    internal static string CliApplication_StatusManual => Get(nameof(CliApplication_StatusManual));
+
+    /// <summary>
+    /// (default)
+    /// </summary>
+    internal static string CliApplication_StatusDefaultSet => Get(nameof(CliApplication_StatusDefaultSet));
+
+    /// <summary>
+    /// Never backed up
+    /// </summary>
+    internal static string CliApplication_StateNeverBackedUp => Get(nameof(CliApplication_StateNeverBackedUp));
+
+    /// <summary>
+    /// Captured
+    /// </summary>
+    internal static string CliApplication_StateCaptured => Get(nameof(CliApplication_StateCaptured));
+
+    /// <summary>
+    /// Protected
+    /// </summary>
+    internal static string CliApplication_StateProtected => Get(nameof(CliApplication_StateProtected));
+
+    /// <summary>
+    /// Verified
+    /// </summary>
+    internal static string CliApplication_StateVerified => Get(nameof(CliApplication_StateVerified));
+
+    /// <summary>
+    /// Degraded
+    /// </summary>
+    internal static string CliApplication_StateDegraded => Get(nameof(CliApplication_StateDegraded));
+
+    /// <summary>
+    /// Unrecoverable
+    /// </summary>
+    internal static string CliApplication_StateUnrecoverable => Get(nameof(CliApplication_StateUnrecoverable));
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string CliApplication_CaptureComplete => Get(nameof(CliApplication_CaptureComplete));
+
+    /// <summary>
+    /// partial
+    /// </summary>
+    internal static string CliApplication_CapturePartial => Get(nameof(CliApplication_CapturePartial));
+
+    /// <summary>
+    /// verified
+    /// </summary>
+    internal static string CliApplication_SignatureVerified => Get(nameof(CliApplication_SignatureVerified));
+
+    /// <summary>
+    /// BAD-SIG
+    /// </summary>
+    internal static string CliApplication_SignatureBad => Get(nameof(CliApplication_SignatureBad));
+
+    /// <summary>
+    /// unverified
+    /// </summary>
+    internal static string CliApplication_SignatureUnverified => Get(nameof(CliApplication_SignatureUnverified));
+
+    /// <summary>
+    /// live
+    /// </summary>
+    internal static string CliApplication_ConsistencyLive => Get(nameof(CliApplication_ConsistencyLive));
+
+    /// <summary>
+    /// vss
+    /// </summary>
+    internal static string CliApplication_ConsistencyVss => Get(nameof(CliApplication_ConsistencyVss));
+
+    /// <summary>
+    /// filesystem-snapshot
+    /// </summary>
+    internal static string CliApplication_ConsistencyFilesystemSnapshot => Get(nameof(CliApplication_ConsistencyFilesystemSnapshot));
+
+    /// <summary>
+    /// application-quiesced
+    /// </summary>
+    internal static string CliApplication_ConsistencyApplicationQuiesced => Get(nameof(CliApplication_ConsistencyApplicationQuiesced));
+
+    /// <summary>
+    /// unknown({0})
+    /// </summary>
+    private static string CliApplication_ConsistencyUnknown => Get(nameof(CliApplication_ConsistencyUnknown));
+
+    /// <summary>
+    /// unknown({0})
+    /// </summary>
+    internal static string FormatCliApplication_ConsistencyUnknown(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ConsistencyUnknown, arg0);
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    private static string CliApplication_SnapshotFiles => Get(nameof(CliApplication_SnapshotFiles));
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    internal static string FormatCliApplication_SnapshotFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotFiles, arg0);
+
+    /// <summary>
+    /// dir
+    /// </summary>
+    internal static string CliApplication_KindDirectory => Get(nameof(CliApplication_KindDirectory));
+
+    /// <summary>
+    /// link
+    /// </summary>
+    internal static string CliApplication_KindLink => Get(nameof(CliApplication_KindLink));
+
+    /// <summary>
+    /// spec
+    /// </summary>
+    internal static string CliApplication_KindSpecial => Get(nameof(CliApplication_KindSpecial));
+
+    /// <summary>
+    /// file
+    /// </summary>
+    internal static string CliApplication_KindFile => Get(nameof(CliApplication_KindFile));
+
+    /// <summary>
+    /// locator
+    /// </summary>
+    internal static string OperationGateway_LevelLocator => Get(nameof(OperationGateway_LevelLocator));
+
+    /// <summary>
+    /// digest
+    /// </summary>
+    internal static string OperationGateway_LevelDigest => Get(nameof(OperationGateway_LevelDigest));
+
+    /// <summary>
+    /// records
+    /// </summary>
+    internal static string OperationGateway_LevelRecords => Get(nameof(OperationGateway_LevelRecords));
 }

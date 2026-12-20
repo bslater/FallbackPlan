@@ -133,7 +133,7 @@ public static class CliApplication
                 out var levelRefusal,
                 fallback: LogLevel.Warning))
         {
-            error.WriteLine($"error: {levelRefusal}");
+            error.WriteLine(Strings.FormatCliApplication_ErrorLine(levelRefusal));
             return 1;
         }
 
@@ -295,7 +295,7 @@ public static class CliApplication
         {
             if (ResolveRemote(parse, direct: false, consoleState) is { } target)
             {
-                error.WriteLine($"mode: service (remote) — {target.Host}:{target.Port}");
+                error.WriteLine(Strings.FormatOperationGateway_ModeRemote(target.Host, target.Port));
                 await using var connection = await RemotePeer.ConnectAsync(
                     target.Host, target.Port, target.State, target.Fingerprint, "fallbackplan-cli", cancellationToken)
                     .ConfigureAwait(false);
@@ -397,29 +397,29 @@ public static class CliApplication
             }
             catch (CliFailureException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
             catch (ClientStateException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
             catch (NewerFormatException exception)
             {
                 // A write into a repository a newer build upgraded: the
                 // operator's to resolve with that build, never a bug.
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
             catch (FormatException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
             catch (IOException exception)
             {
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
             catch (UnauthorizedAccessException exception)
@@ -427,7 +427,7 @@ public static class CliApplication
                 // The platform's refusal, a flag's or a folder's permissions,
                 // is the operator's to resolve, as an I/O fault is (ADR-0180
                 // Amendment 9).
-                error.WriteLine($"error: {exception.Message}");
+                error.WriteLine(Strings.FormatCliApplication_ErrorLine(exception.Message));
                 return 1;
             }
         }
@@ -1231,7 +1231,7 @@ public static class CliApplication
 
                 if (ResolveRemote(parse, direct: false) is { } target)
                 {
-                    error.WriteLine($"mode: service (remote) — {target.Host}:{target.Port}");
+                    error.WriteLine(Strings.FormatOperationGateway_ModeRemote(target.Host, target.Port));
                     return RenderServiceSnapshots(await QueryRemoteAsync<SnapshotsResult>(
                         target, new ListSnapshotsCommand(), cancellationToken).ConfigureAwait(false));
                 }
@@ -1259,11 +1259,11 @@ public static class CliApplication
                 {
                     var when = DateTimeOffset.FromUnixTimeMilliseconds((long)snapshot.CapturedAt)
                         .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                    var status = snapshot.CaptureStatus == 1 ? "complete" : "partial";
-                    var signature = snapshot.SignatureState == 1 ? "verified" : snapshot.SignatureState == 2 ? "BAD-SIG" : "unverified";
+                    var status = CaptureWord(snapshot.CaptureStatus);
+                    var signature = SignatureWord(snapshot.SignatureState);
                     output.WriteLine(
                         $"{Hex(snapshot.SnapshotId)}  {when}  {status,-8}  {signature,-10}  " +
-                        ConsistencyName(snapshot.ConsistencyMethod) +
+                        ConsistencyWord(snapshot.ConsistencyMethod) +
                         (DescribeClock(snapshot.ObservedClockSkewMs) is { } clock ? $"  {clock}" : string.Empty));
                 }
 
@@ -1477,7 +1477,7 @@ public static class CliApplication
 
                 if (ResolveRemote(parse, direct: false) is { } target)
                 {
-                    error.WriteLine($"mode: service (remote) — {target.Host}:{target.Port}");
+                    error.WriteLine(Strings.FormatOperationGateway_ModeRemote(target.Host, target.Port));
                     return Render(await QueryRemoteAsync<JobsResult>(target, ask, cancellationToken).ConfigureAwait(false));
                 }
 
@@ -1529,13 +1529,7 @@ public static class CliApplication
                     // only for files, as on the local path.
                     foreach (var entry in result.Entries)
                     {
-                        var entryKind = entry.Kind switch
-                        {
-                            "directory" => "dir ",
-                            "symlink" => "link",
-                            "special" => "spec",
-                            _ => "file",
-                        };
+                        var entryKind = KindColumn(entry.Kind);
                         var entrySize = entry.Kind == "file"
                             ? entry.Length.ToString(CultureInfo.InvariantCulture)
                             : string.Empty;
@@ -1575,13 +1569,7 @@ public static class CliApplication
 
                 foreach (var entry in entries)
                 {
-                    var kind = entry.EntryKind switch
-                    {
-                        EntryKind.DirectoryPlaceholder => "dir ",
-                        EntryKind.Symlink => "link",
-                        EntryKind.Special => "spec",
-                        _ => "file",
-                    };
+                    var kind = KindColumn(entry.EntryKind);
                     var size = entry.LogicalLength is { } length
                         ? length.ToString(CultureInfo.InvariantCulture)
                         : string.Empty;
@@ -2907,7 +2895,7 @@ public static class CliApplication
                 await using var connection = await RemotePeer.ConnectAsync(
                     target.Host, target.Port, target.State, target.Fingerprint, "fallbackplan-cli", cancellationToken)
                     .ConfigureAwait(false);
-                error.WriteLine($"mode: service (remote) — {target.Host}:{target.Port}");
+                error.WriteLine(Strings.FormatOperationGateway_ModeRemote(target.Host, target.Port));
                 return await work(connection.Client).ConfigureAwait(false);
             }
 
@@ -3320,7 +3308,7 @@ public static class CliApplication
 
                 foreach (var warning in listing.Warnings)
                 {
-                    error.WriteLine($"warning: {warning}");
+                    error.WriteLine(Strings.FormatCliApplication_WarningLine(warning));
                 }
 
                 return 0;
@@ -3748,87 +3736,13 @@ public static class CliApplication
 
             command.SetAction((parse, cancellationToken) => GuardAsync(async () =>
             {
-                // One rendering for every service-answered status, local or
-                // remote — the matrix beneath the roll-up (ADR-0028 §8), and
-                // a verification claim always a coverage and a date, never a
-                // bare tick (10 §1.2).
-                void RenderServiceStatus(StatusResult result)
-                {
-                    // Above the matrix, because it governs every row below it:
-                    // a shut window is why a set that reads "due" is not
-                    // running (ADR-0069). Omitted entirely when there is no
-                    // window, which is also what an older service says.
-                    if (result.BackgroundWindow is { } window)
-                    {
-                        var changes = DateTimeOffset.FromUnixTimeMilliseconds((long)window.ChangesAt)
-                            .ToLocalTime()
-                            .ToString("u", CultureInfo.InvariantCulture);
-                        output.WriteLine(
-                            window.Open
-                                ? Strings.FormatCliApplication_StatusWindowOpen(window.Text, changes)
-                                : Strings.FormatCliApplication_StatusWindowShut(window.Text, changes));
-                    }
-
-                    // Beside the window, and for the same reason: a paced
-                    // transfer reads as a slow one (contract 1.43, ADR-0074).
-                    // Omitted entirely when nothing is limited.
-                    if (result.BackgroundLimits is { } limits)
-                    {
-                        if (limits.ReadLimit is { } reads)
-                        {
-                            output.WriteLine(Strings.FormatCliApplication_StatusReadsLimited(reads.Text));
-                        }
-
-                        foreach (var transfer in limits.TransferLimits)
-                        {
-                            output.WriteLine(Strings.FormatCliApplication_StatusTransfersLimited(transfer.DestinationName, transfer.Text));
-                        }
-
-                        // A share of the whole machine, said so (ADR-0200):
-                        // a per-core reader takes "25%" for a quarter core.
-                        if (limits.CpuLimit is { } cpu)
-                        {
-                            output.WriteLine(Strings.FormatCliApplication_StatusWorkLimited(cpu.Text));
-                        }
-                    }
-
-                    foreach (var notice in result.Notices)
-                    {
-                        output.WriteLine($"notice: {notice}");
-                    }
-
-                    foreach (var set in result.Sets)
-                    {
-                        output.WriteLine(
-                            $"{set.SetName,-20} {set.Status.State,-14} next: {set.NextRun ?? "manual"}{DescribeVerification(set.Status.Verification)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, result.ObservedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}{(DescribeCapturesThroughVolumeSnapshot(set) is { Length: > 0 } asks ? $"  {asks}" : string.Empty)}{(DescribeReadLive(set) is { Length: > 0 } live ? $"  {live}" : string.Empty)}");
-
-                        // Under the set's own line, as offline status prints
-                        // them: the state says what, the warnings say why
-                        // and what to do (10 §1, NFR-OPS-002).
-                        foreach (var warning in set.Status.Warnings)
-                        {
-                            output.WriteLine($"{string.Empty,-20} warning: {warning}");
-                        }
-
-                        foreach (var line in ReadLiveLines(set))
-                        {
-                            output.WriteLine($"{string.Empty,-20} {line}");
-                        }
-
-                        foreach (var row in set.Destinations)
-                        {
-                            WriteDestinationRow(output, row);
-                        }
-                    }
-                }
-
                 if (ResolveRemote(parse, direct: false) is { } target)
                 {
                     var result = await QueryRemoteAsync<StatusResult>(
                         target, new GetStatusCommand(), cancellationToken).ConfigureAwait(false);
 
-                    error.WriteLine($"mode: service (remote) — {result.MachineName}");
-                    RenderServiceStatus(result);
+                    error.WriteLine(Strings.FormatCliApplication_ModeRemoteAnswered(result.MachineName));
+                    WriteServiceStatus(output, result);
                     return 0;
                 }
 
@@ -3836,7 +3750,7 @@ public static class CliApplication
                 // default installation (FR-SVC-016).
                 if (parse.GetValue(repoOption) is not { Length: > 0 })
                 {
-                    RenderServiceStatus(await QueryLocalServiceAsync<StatusResult>(
+                    WriteServiceStatus(output, await QueryLocalServiceAsync<StatusResult>(
                         parse.GetValue(stateOption), new GetStatusCommand(), cancellationToken).ConfigureAwait(false));
                     return 0;
                 }
@@ -3857,7 +3771,7 @@ public static class CliApplication
                     ? configuration.BackupSets
                     : [new BackupSetConfiguration
                        {
-                           Id = Hex(session.BackupSetId), Name = "(default)", Roots = [],
+                           Id = Hex(session.BackupSetId), Name = Strings.CliApplication_StatusDefaultSet, Roots = [],
                        }];
 
                 foreach (var set in sets)
@@ -3894,12 +3808,7 @@ public static class CliApplication
                         RequiredObjectsMissing = requiredMissing,
                     });
 
-                    var lastProtected = latest is null
-                        ? "never"
-                        : DateTimeOffset.FromUnixTimeMilliseconds((long)latest.CapturedAt)
-                            .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-
-                    string nextRun = "manual";
+                    string? nextRun = null;
                     if (!string.IsNullOrWhiteSpace(set.Schedule) &&
                         FallbackPlan.Application.Schedule.TryParse(set.Schedule!, out var schedule, out _))
                     {
@@ -3908,12 +3817,7 @@ public static class CliApplication
                             .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
                     }
 
-                    output.WriteLine(
-                        $"{set.Name,-20} {status.State,-14} last: {lastProtected}  next: {nextRun}{DescribeVerification(status.Verification)}");
-                    foreach (var warning in status.Warnings)
-                    {
-                        output.WriteLine($"{string.Empty,-20} warning: {warning}");
-                    }
+                    WriteLocalSetStatus(output, set.Name, status, latest?.CapturedAt, nextRun);
                 }
 
                 return 0;
@@ -4024,6 +3928,143 @@ public static class CliApplication
         }
 
         return qualifiers.Count == 0 ? token : $"{token} ({string.Join(", ", qualifiers)})";
+    }
+
+    /// <summary>
+    /// A set's derived state in the word a person reads (architecture 10
+    /// §1.1), as the web console labels it.
+    /// </summary>
+    /// <remarks>
+    /// A state this build has never heard of is printed as its number rather
+    /// than guessed at: a newer service may derive one.
+    /// </remarks>
+    internal static string StateWord(ProtectionState state) => state switch
+    {
+        ProtectionState.NeverBackedUp => Strings.CliApplication_StateNeverBackedUp,
+        ProtectionState.Captured => Strings.CliApplication_StateCaptured,
+        ProtectionState.Protected => Strings.CliApplication_StateProtected,
+        ProtectionState.Verified => Strings.CliApplication_StateVerified,
+        ProtectionState.Degraded => Strings.CliApplication_StateDegraded,
+        ProtectionState.Unrecoverable => Strings.CliApplication_StateUnrecoverable,
+        _ => ((int)state).ToString(CultureInfo.InvariantCulture),
+    };
+
+    /// <summary>
+    /// A service-answered <c>status</c>, local or remote: what governs every
+    /// row, then the notices, then the matrix beneath the roll-up (ADR-0028
+    /// §8), a verification claim always a coverage and a date, never a bare
+    /// tick (10 §1.2).
+    /// </summary>
+    internal static void WriteServiceStatus(TextWriter output, StatusResult result)
+    {
+        ThrowHelper.ThrowIfNull(output);
+        ThrowHelper.ThrowIfNull(result);
+
+        // Above the matrix, because it governs every row below it:
+        // a shut window is why a set that reads "due" is not
+        // running (ADR-0069). Omitted entirely when there is no
+        // window, which is also what an older service says.
+        if (result.BackgroundWindow is { } window)
+        {
+            var changes = DateTimeOffset.FromUnixTimeMilliseconds((long)window.ChangesAt)
+                .ToLocalTime()
+                .ToString("u", CultureInfo.InvariantCulture);
+            output.WriteLine(
+                window.Open
+                    ? Strings.FormatCliApplication_StatusWindowOpen(window.Text, changes)
+                    : Strings.FormatCliApplication_StatusWindowShut(window.Text, changes));
+        }
+
+        // Beside the window, and for the same reason: a paced
+        // transfer reads as a slow one (contract 1.43, ADR-0074).
+        // Omitted entirely when nothing is limited.
+        if (result.BackgroundLimits is { } limits)
+        {
+            if (limits.ReadLimit is { } reads)
+            {
+                output.WriteLine(Strings.FormatCliApplication_StatusReadsLimited(reads.Text));
+            }
+
+            foreach (var transfer in limits.TransferLimits)
+            {
+                output.WriteLine(Strings.FormatCliApplication_StatusTransfersLimited(transfer.DestinationName, transfer.Text));
+            }
+
+            // A share of the whole machine, said so (ADR-0200):
+            // a per-core reader takes "25%" for a quarter core.
+            if (limits.CpuLimit is { } cpu)
+            {
+                output.WriteLine(Strings.FormatCliApplication_StatusWorkLimited(cpu.Text));
+            }
+        }
+
+        foreach (var notice in result.Notices)
+        {
+            output.WriteLine(Strings.FormatCliApplication_NoticeLine(notice));
+        }
+
+        foreach (var set in result.Sets)
+        {
+            WriteSetStatus(output, set, result.ObservedAt);
+        }
+    }
+
+    /// <summary>
+    /// One set of a service-answered <c>status</c>: its state and when it runs
+    /// next, with its tokens, then its warnings, why it read live, and its
+    /// destinations' rows.
+    /// </summary>
+    /// <remarks>
+    /// The warnings sit under the set's own line, as a status read here
+    /// prints them: the state says what, the warnings say why and what to do
+    /// (10 §1, NFR-OPS-002).
+    /// </remarks>
+    private static void WriteSetStatus(TextWriter output, BackupSetStatusDescriptor set, ulong observedAt)
+    {
+        ThrowHelper.ThrowIfNull(output);
+        ThrowHelper.ThrowIfNull(set);
+        var next = Strings.FormatCliApplication_StatusNext(set.NextRun ?? Strings.CliApplication_StatusManual);
+        output.WriteLine(
+            $"{set.SetName,-20} {StateWord(set.Status.State),-15} {next}{DescribeVerification(set.Status.Verification)}{(DescribeFullWalk(set) is { Length: > 0 } walked ? $"  {walked}" : string.Empty)}{(DescribeNextFullWalk(set, observedAt) is { Length: > 0 } nextWalk ? $"  {nextWalk}" : string.Empty)}{(DescribePending(set) is { Length: > 0 } waiting ? $"  {waiting}" : string.Empty)}{(DescribeToFetch(set) is { Length: > 0 } fetching ? $"  {fetching}" : string.Empty)}{(DescribeNotFetched(set) is { Length: > 0 } missed ? $"  {missed}" : string.Empty)}{(DescribeNotListed(set) is { Length: > 0 } unlisted ? $"  {unlisted}" : string.Empty)}{(DescribeLeavesOnlineOnly(set) is { Length: > 0 } left ? $"  {left}" : string.Empty)}{(DescribeCapturesThroughVolumeSnapshot(set) is { Length: > 0 } asks ? $"  {asks}" : string.Empty)}{(DescribeReadLive(set) is { Length: > 0 } live ? $"  {live}" : string.Empty)}");
+        foreach (var warning in set.Status.Warnings)
+        {
+            output.WriteLine($"{string.Empty,-20} {Strings.FormatCliApplication_WarningLine(warning)}");
+        }
+
+        foreach (var line in ReadLiveLines(set))
+        {
+            output.WriteLine($"{string.Empty,-20} {line}");
+        }
+
+        foreach (var row in set.Destinations)
+        {
+            WriteDestinationRow(output, row);
+        }
+    }
+
+    /// <summary>
+    /// One set of a <c>status</c> read here: its state, when it was last
+    /// protected and when it runs next, then its warnings.
+    /// </summary>
+    /// <param name="output">Where the lines go.</param>
+    /// <param name="name">The set's name.</param>
+    /// <param name="status">The set's derived status.</param>
+    /// <param name="lastCapturedAt">When its newest backup was captured, Unix milliseconds; null for none.</param>
+    /// <param name="nextRun">When its schedule runs it next; null where it runs only when asked.</param>
+    internal static void WriteLocalSetStatus(
+        TextWriter output, string name, BackupSetStatus status, ulong? lastCapturedAt, string? nextRun)
+    {
+        ThrowHelper.ThrowIfNull(output);
+        ThrowHelper.ThrowIfNull(status);
+        var last = lastCapturedAt is { } at
+            ? DateTimeOffset.FromUnixTimeMilliseconds((long)at).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            : Strings.CliApplication_StatusNeverProtected;
+        var when = Strings.FormatCliApplication_StatusLastNext(last, nextRun ?? Strings.CliApplication_StatusManual);
+        output.WriteLine($"{name,-20} {StateWord(status.State),-15} {when}{DescribeVerification(status.Verification)}");
+        foreach (var warning in status.Warnings)
+        {
+            output.WriteLine($"{string.Empty,-20} {Strings.FormatCliApplication_WarningLine(warning)}");
+        }
     }
 
     /// <summary>
@@ -4149,6 +4190,11 @@ public static class CliApplication
         _ => "both",
     };
 
+    /// <summary>
+    /// How a snapshot was made consistent, as the repository format's
+    /// specification names the method: the name a dump of its records prints
+    /// beside the specification.
+    /// </summary>
     internal static string ConsistencyName(byte method) => method switch
     {
         1 => "live",
@@ -4158,6 +4204,55 @@ public static class CliApplication
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
     };
 
+    /// <summary>How a snapshot was made consistent, in the word the snapshot listing says it in.</summary>
+    /// <remarks>A method this build has never heard of is said by its number rather than guessed at.</remarks>
+    internal static string ConsistencyWord(byte method) => method switch
+    {
+        1 => Strings.CliApplication_ConsistencyLive,
+        2 => Strings.CliApplication_ConsistencyVss,
+        3 => Strings.CliApplication_ConsistencyFilesystemSnapshot,
+        4 => Strings.CliApplication_ConsistencyApplicationQuiesced,
+        _ => Strings.FormatCliApplication_ConsistencyUnknown(method.ToString(CultureInfo.InvariantCulture)),
+    };
+
+    /// <summary>Whether a snapshot's capture completed, in the word the snapshot listing says it in.</summary>
+    internal static string CaptureWord(byte status) =>
+        status == 1 ? Strings.CliApplication_CaptureComplete : Strings.CliApplication_CapturePartial;
+
+    /// <summary>
+    /// Where a snapshot's signature stands, in the word the snapshot listing
+    /// says it in: one that failed is shouted, as an alarm is.
+    /// </summary>
+    internal static string SignatureWord(int state) => state switch
+    {
+        1 => Strings.CliApplication_SignatureVerified,
+        2 => Strings.CliApplication_SignatureBad,
+        _ => Strings.CliApplication_SignatureUnverified,
+    };
+
+    /// <summary>An entry's kind as <c>ls</c> lists it read here, in a column as wide as the widest kind's word.</summary>
+    internal static string KindColumn(EntryKind kind) => KindColumnOf(kind switch
+    {
+        EntryKind.DirectoryPlaceholder => Strings.CliApplication_KindDirectory,
+        EntryKind.Symlink => Strings.CliApplication_KindLink,
+        EntryKind.Special => Strings.CliApplication_KindSpecial,
+        _ => Strings.CliApplication_KindFile,
+    });
+
+    /// <summary>An entry's kind as a service names it, in the column <c>ls</c> lists it in.</summary>
+    internal static string KindColumn(string kind) => KindColumnOf(kind switch
+    {
+        "directory" => Strings.CliApplication_KindDirectory,
+        "symlink" => Strings.CliApplication_KindLink,
+        "special" => Strings.CliApplication_KindSpecial,
+        _ => Strings.CliApplication_KindFile,
+    });
+
+    private static string KindColumnOf(string word) => word.PadRight(
+        Math.Max(
+            Math.Max(Strings.CliApplication_KindDirectory.Length, Strings.CliApplication_KindLink.Length),
+            Math.Max(Strings.CliApplication_KindSpecial.Length, Strings.CliApplication_KindFile.Length)));
+
     /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)
     {
@@ -4165,7 +4260,7 @@ public static class CliApplication
 
         var capturedAt = DateTimeOffset.FromUnixTimeMilliseconds((long)snapshot.CapturedAt)
             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        var captureStatus = snapshot.CaptureStatus == 1 ? "complete" : "partial";
+        var captureStatus = CaptureWord(snapshot.CaptureStatus);
         var destinations = snapshot.Destinations is { Count: > 0 }
             ? "  " + string.Join(", ", snapshot.Destinations)
             : string.Empty;
@@ -4174,7 +4269,7 @@ public static class CliApplication
         // claiming "live" on its behalf: those are different answers
         // (specification 06 §6). The clock follows the same rule.
         var consistency = snapshot.ConsistencyMethod is { } method
-            ? $"  {ConsistencyName(method)}"
+            ? $"  {ConsistencyWord(method)}"
             : string.Empty;
         var clock = DescribeClock(snapshot.ObservedClockSkewMs) is { } token ? $"  {token}" : string.Empty;
 
@@ -4186,7 +4281,7 @@ public static class CliApplication
             ? $"  time:implausible-{direction.ToUpperInvariant()}"
             : string.Empty;
         return string.Create(CultureInfo.InvariantCulture,
-            $"{snapshot.SnapshotId}  {capturedAt}  {captureStatus,-8}  {snapshot.Files} file(s){consistency}{clock}{implausible}{destinations}");
+            $"{snapshot.SnapshotId}  {capturedAt}  {captureStatus,-8}  {Strings.FormatCliApplication_SnapshotFiles(OperationGateway.Count(snapshot.Files))}{consistency}{clock}{implausible}{destinations}");
     }
 
     /// <summary>
