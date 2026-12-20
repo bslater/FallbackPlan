@@ -3519,7 +3519,78 @@ The words test did not count them: each label is one word beside a hole. The pse
 **What remains, and why this record stays Partly built.**
 
 - **The seven words the pseudo-localised run still owes**: the snapshot listing's states, the kinds `ls` lists and a verification's level, named as the code names it.
+
+  > **Done 2026-12** ([Amendment 100](#amendment-100-2026-12--the-snapshot-listings-words-the-kinds-ls-lists-and-a-verifications-level-are-resources-and-the-pseudo-localised-run-owes-nothing)): the listing's words, the kinds and the level are resources, and the run owes nothing.
 - **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+
+## Amendment 100 (2026-12) — the snapshot listing's words, the kinds `ls` lists and a verification's level are resources, and the pseudo-localised run owes nothing
+
+**What was found.** [Amendment 99](#amendment-99-2026-12--the-status-matrixs-words-and-the-labels-a-line-is-written-after-are-resources) left the pseudo-localised run owing seven words:
+
+- **The snapshot listing** said, each in a word of the code's:
+  - whether a capture completed or was partial;
+  - whether a signature was verified, failed ("BAD-SIG") or was unverified;
+  - how a snapshot was made consistent.
+
+  A service's listing wrote "file(s)" beside its count of files.
+- **`ls`** said each entry's kind in a four-letter word of the code's, padded by hand.
+- **A verification run here** named its level as the code names it ("FooterAndDigest"). One the service ran named it as `--level` does ("digest"). A check run here said the same as a verification.
+
+The words test counted none of them: each is one word.
+
+**Decision.**
+
+- **Each word is a resource**:
+  - complete and partial;
+  - verified, BAD-SIG and unverified;
+  - live, vss, filesystem-snapshot and application-quiesced.
+
+  A method this build has never heard of is said by its number.
+- **The service listing's count of files is a resource** whose hole holds the count.
+- **Each kind `ls` lists is a resource.** The column is as wide as the widest kind's word, in the culture that says it.
+- **A verification's level is said in its word**, named as `--level` names it, by either gateway, and a check says the same. A level this build has never heard of is said as it came.
+- **A dump of a snapshot's records still names its method as the specification does**, as [Amendment 82](#amendment-82-2026-12--an-engineering-verbs-dump-of-a-record-is-set-aside-as-a-diagnostic-record) set the dump aside.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Eighteen entries joined the command line's resx: two capture words, three signature words, five consistency words, the count of files, four kinds and three levels. The resx went from 522 to 540: 2 830 in all.
+- **A person reads one change.** A verification or a check run here names its level as `--level` does ("digest"), as one the service ran already did.
+- `ArchitectureTests/CliWordsTests` still holds the command line to owing none.
+- **The pseudo-localised run owes nothing.**
+
+- **Each word is read.**
+  - The new `Cli.Tests/ListingWordsTests` reads:
+    - each capture, signature and consistency word, and a method never heard of;
+    - a service's snapshot, whole;
+    - each kind read here and as a service names it, in its column;
+    - each level, one written in capitals and one never heard of;
+    - a backup listed here, with its entries.
+  - Its red was the words' functions, not yet written.
+  - `Cli.Tests/VerifyAndCheckSentencesTests` now holds a verification and a check run here to the level's word. It failed against the code's name.
+  - `Cli.Tests/PseudoLocalisedRunTests` owes nothing. It failed against the words written inline.
+
+  Thirteen mutants put back a fault each:
+  - a partial capture said to be complete;
+  - a failed signature said to be unverified;
+  - a consistency method never heard of guessed at;
+  - a service's files said without their count;
+  - a kind's column as wide as its own word;
+  - a service's directory listed as a file;
+  - a level never heard of guessed at;
+  - a level matched in one case only;
+  - a verification run here named as the code names its level;
+  - a check run here named as the code names its level;
+  - the listing read here said in the specification's names;
+  - a signature's word written back inline;
+  - a kind's word written back inline.
+
+  Each failed a test. English cannot tell three of them from the resource: the specification's names, and the two words written back inline. The pseudo-localised run failed each.
+
+**What remains, and why this record stays Partly built.**
+
+- **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+- **Words the command line writes that neither the run nor the words reading reaches**: a catalogue rebuild's report, and a peer role no word is known for.
 
 ## Status history
 
@@ -3626,3 +3697,4 @@ The words test did not count them: each label is one word beside a hole. The pse
 | 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |
 | 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 14 words in six verbs |
 | 2026-12 | Accepted | Amendment 99: the status matrix's words and the labels a line is written after are resources, held by `Cli.Tests/StatusMatrixWordsTests`; the pseudo-localised run owes seven words; 2 812 messages |
+| 2026-12 | Accepted | Amendment 100: the snapshot listing's words, the kinds ls lists and a verification's level are resources, held by `Cli.Tests/ListingWordsTests`; the pseudo-localised run owes nothing; 2 830 messages |

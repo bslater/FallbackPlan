@@ -1259,11 +1259,11 @@ public static class CliApplication
                 {
                     var when = DateTimeOffset.FromUnixTimeMilliseconds((long)snapshot.CapturedAt)
                         .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                    var status = snapshot.CaptureStatus == 1 ? "complete" : "partial";
-                    var signature = snapshot.SignatureState == 1 ? "verified" : snapshot.SignatureState == 2 ? "BAD-SIG" : "unverified";
+                    var status = CaptureWord(snapshot.CaptureStatus);
+                    var signature = SignatureWord(snapshot.SignatureState);
                     output.WriteLine(
                         $"{Hex(snapshot.SnapshotId)}  {when}  {status,-8}  {signature,-10}  " +
-                        ConsistencyName(snapshot.ConsistencyMethod) +
+                        ConsistencyWord(snapshot.ConsistencyMethod) +
                         (DescribeClock(snapshot.ObservedClockSkewMs) is { } clock ? $"  {clock}" : string.Empty));
                 }
 
@@ -1529,13 +1529,7 @@ public static class CliApplication
                     // only for files, as on the local path.
                     foreach (var entry in result.Entries)
                     {
-                        var entryKind = entry.Kind switch
-                        {
-                            "directory" => "dir ",
-                            "symlink" => "link",
-                            "special" => "spec",
-                            _ => "file",
-                        };
+                        var entryKind = KindColumn(entry.Kind);
                         var entrySize = entry.Kind == "file"
                             ? entry.Length.ToString(CultureInfo.InvariantCulture)
                             : string.Empty;
@@ -1575,13 +1569,7 @@ public static class CliApplication
 
                 foreach (var entry in entries)
                 {
-                    var kind = entry.EntryKind switch
-                    {
-                        EntryKind.DirectoryPlaceholder => "dir ",
-                        EntryKind.Symlink => "link",
-                        EntryKind.Special => "spec",
-                        _ => "file",
-                    };
+                    var kind = KindColumn(entry.EntryKind);
                     var size = entry.LogicalLength is { } length
                         ? length.ToString(CultureInfo.InvariantCulture)
                         : string.Empty;
@@ -4202,6 +4190,11 @@ public static class CliApplication
         _ => "both",
     };
 
+    /// <summary>
+    /// How a snapshot was made consistent, as the repository format's
+    /// specification names the method: the name a dump of its records prints
+    /// beside the specification.
+    /// </summary>
     internal static string ConsistencyName(byte method) => method switch
     {
         1 => "live",
@@ -4211,6 +4204,55 @@ public static class CliApplication
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
     };
 
+    /// <summary>How a snapshot was made consistent, in the word the snapshot listing says it in.</summary>
+    /// <remarks>A method this build has never heard of is said by its number rather than guessed at.</remarks>
+    internal static string ConsistencyWord(byte method) => method switch
+    {
+        1 => Strings.CliApplication_ConsistencyLive,
+        2 => Strings.CliApplication_ConsistencyVss,
+        3 => Strings.CliApplication_ConsistencyFilesystemSnapshot,
+        4 => Strings.CliApplication_ConsistencyApplicationQuiesced,
+        _ => Strings.FormatCliApplication_ConsistencyUnknown(method.ToString(CultureInfo.InvariantCulture)),
+    };
+
+    /// <summary>Whether a snapshot's capture completed, in the word the snapshot listing says it in.</summary>
+    internal static string CaptureWord(byte status) =>
+        status == 1 ? Strings.CliApplication_CaptureComplete : Strings.CliApplication_CapturePartial;
+
+    /// <summary>
+    /// Where a snapshot's signature stands, in the word the snapshot listing
+    /// says it in: one that failed is shouted, as an alarm is.
+    /// </summary>
+    internal static string SignatureWord(int state) => state switch
+    {
+        1 => Strings.CliApplication_SignatureVerified,
+        2 => Strings.CliApplication_SignatureBad,
+        _ => Strings.CliApplication_SignatureUnverified,
+    };
+
+    /// <summary>An entry's kind as <c>ls</c> lists it read here, in a column as wide as the widest kind's word.</summary>
+    internal static string KindColumn(EntryKind kind) => KindColumnOf(kind switch
+    {
+        EntryKind.DirectoryPlaceholder => Strings.CliApplication_KindDirectory,
+        EntryKind.Symlink => Strings.CliApplication_KindLink,
+        EntryKind.Special => Strings.CliApplication_KindSpecial,
+        _ => Strings.CliApplication_KindFile,
+    });
+
+    /// <summary>An entry's kind as a service names it, in the column <c>ls</c> lists it in.</summary>
+    internal static string KindColumn(string kind) => KindColumnOf(kind switch
+    {
+        "directory" => Strings.CliApplication_KindDirectory,
+        "symlink" => Strings.CliApplication_KindLink,
+        "special" => Strings.CliApplication_KindSpecial,
+        _ => Strings.CliApplication_KindFile,
+    });
+
+    private static string KindColumnOf(string word) => word.PadRight(
+        Math.Max(
+            Math.Max(Strings.CliApplication_KindDirectory.Length, Strings.CliApplication_KindLink.Length),
+            Math.Max(Strings.CliApplication_KindSpecial.Length, Strings.CliApplication_KindFile.Length)));
+
     /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)
     {
@@ -4218,7 +4260,7 @@ public static class CliApplication
 
         var capturedAt = DateTimeOffset.FromUnixTimeMilliseconds((long)snapshot.CapturedAt)
             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        var captureStatus = snapshot.CaptureStatus == 1 ? "complete" : "partial";
+        var captureStatus = CaptureWord(snapshot.CaptureStatus);
         var destinations = snapshot.Destinations is { Count: > 0 }
             ? "  " + string.Join(", ", snapshot.Destinations)
             : string.Empty;
@@ -4227,7 +4269,7 @@ public static class CliApplication
         // claiming "live" on its behalf: those are different answers
         // (specification 06 §6). The clock follows the same rule.
         var consistency = snapshot.ConsistencyMethod is { } method
-            ? $"  {ConsistencyName(method)}"
+            ? $"  {ConsistencyWord(method)}"
             : string.Empty;
         var clock = DescribeClock(snapshot.ObservedClockSkewMs) is { } token ? $"  {token}" : string.Empty;
 
@@ -4239,7 +4281,7 @@ public static class CliApplication
             ? $"  time:implausible-{direction.ToUpperInvariant()}"
             : string.Empty;
         return string.Create(CultureInfo.InvariantCulture,
-            $"{snapshot.SnapshotId}  {capturedAt}  {captureStatus,-8}  {snapshot.Files} file(s){consistency}{clock}{implausible}{destinations}");
+            $"{snapshot.SnapshotId}  {capturedAt}  {captureStatus,-8}  {Strings.FormatCliApplication_SnapshotFiles(OperationGateway.Count(snapshot.Files))}{consistency}{clock}{implausible}{destinations}");
     }
 
     /// <summary>

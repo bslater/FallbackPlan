@@ -1583,4 +1583,58 @@
   <data name="CliApplication_StateUnrecoverable" xml:space="preserve">
     <value>⟦Úñŕéçóṽéŕáƀĺé⟧</value>
   </data>
+  <data name="CliApplication_CaptureComplete" xml:space="preserve">
+    <value>⟦çóɱþĺéťé⟧</value>
+  </data>
+  <data name="CliApplication_CapturePartial" xml:space="preserve">
+    <value>⟦þáŕťíáĺ⟧</value>
+  </data>
+  <data name="CliApplication_SignatureVerified" xml:space="preserve">
+    <value>⟦ṽéŕíƒíéď⟧</value>
+  </data>
+  <data name="CliApplication_SignatureBad" xml:space="preserve">
+    <value>⟦ƁÁĎ-ŠÍĜ⟧</value>
+  </data>
+  <data name="CliApplication_SignatureUnverified" xml:space="preserve">
+    <value>⟦úñṽéŕíƒíéď⟧</value>
+  </data>
+  <data name="CliApplication_ConsistencyLive" xml:space="preserve">
+    <value>⟦ĺíṽé⟧</value>
+  </data>
+  <data name="CliApplication_ConsistencyVss" xml:space="preserve">
+    <value>⟦ṽšš⟧</value>
+  </data>
+  <data name="CliApplication_ConsistencyFilesystemSnapshot" xml:space="preserve">
+    <value>⟦ƒíĺéšýšťéɱ-šñáþšĥóť⟧</value>
+  </data>
+  <data name="CliApplication_ConsistencyApplicationQuiesced" xml:space="preserve">
+    <value>⟦áþþĺíçáťíóñ-ǫúíéšçéď⟧</value>
+  </data>
+  <data name="CliApplication_ConsistencyUnknown" xml:space="preserve">
+    <value>⟦úñķñóŵñ({0})⟧</value>
+  </data>
+  <data name="CliApplication_SnapshotFiles" xml:space="preserve">
+    <value>⟦{0} ƒíĺé(š)⟧</value>
+  </data>
+  <data name="CliApplication_KindDirectory" xml:space="preserve">
+    <value>⟦ďíŕ⟧</value>
+  </data>
+  <data name="CliApplication_KindLink" xml:space="preserve">
+    <value>⟦ĺíñķ⟧</value>
+  </data>
+  <data name="CliApplication_KindSpecial" xml:space="preserve">
+    <value>⟦šþéç⟧</value>
+  </data>
+  <data name="CliApplication_KindFile" xml:space="preserve">
+    <value>⟦ƒíĺé⟧</value>
+  </data>
+  <data name="OperationGateway_LevelLocator" xml:space="preserve">
+    <value>⟦ĺóçáťóŕ⟧</value>
+  </data>
+  <data name="OperationGateway_LevelDigest" xml:space="preserve">
+    <value>⟦ďíĝéšť⟧</value>
+  </data>
+  <data name="OperationGateway_LevelRecords" xml:space="preserve">
+    <value>⟦ŕéçóŕďš⟧</value>
+  </data>
 </root>

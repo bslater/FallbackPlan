@@ -25,23 +25,14 @@ namespace FallbackPlan.Cli.Tests;
 /// Amendment 73 set the help aside.
 /// </para>
 /// <para>
-/// The words the code still writes are owed, each by the verb that says it.
-/// The list is exact: a word added fails, and one put right leaves the list.
+/// A word the code writes would be owed, by the verb that says it, and the
+/// list is exact: it owes none, so a word added fails.
 /// </para>
 /// </remarks>
 [TestClass]
 public sealed partial class PseudoLocalisedRunTests : IDisposable
 {
-    private static readonly string[] Owed =
-    [
-        "check: FooterAndDigest",
-        "ls: dir",
-        "ls: file",
-        "snapshots: complete",
-        "snapshots: live",
-        "snapshots: verified",
-        "verify: FooterAndDigest",
-    ];
+    private static readonly string[] Owed = [];
 
     /// <summary>
     /// The receipt's vocabulary, which names a piece of metadata as a restore

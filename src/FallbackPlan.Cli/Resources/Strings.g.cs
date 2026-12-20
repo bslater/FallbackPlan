@@ -4743,4 +4743,106 @@ internal static class Strings
     /// Unrecoverable
     /// </summary>
     internal static string CliApplication_StateUnrecoverable => Get(nameof(CliApplication_StateUnrecoverable));
+
+    /// <summary>
+    /// complete
+    /// </summary>
+    internal static string CliApplication_CaptureComplete => Get(nameof(CliApplication_CaptureComplete));
+
+    /// <summary>
+    /// partial
+    /// </summary>
+    internal static string CliApplication_CapturePartial => Get(nameof(CliApplication_CapturePartial));
+
+    /// <summary>
+    /// verified
+    /// </summary>
+    internal static string CliApplication_SignatureVerified => Get(nameof(CliApplication_SignatureVerified));
+
+    /// <summary>
+    /// BAD-SIG
+    /// </summary>
+    internal static string CliApplication_SignatureBad => Get(nameof(CliApplication_SignatureBad));
+
+    /// <summary>
+    /// unverified
+    /// </summary>
+    internal static string CliApplication_SignatureUnverified => Get(nameof(CliApplication_SignatureUnverified));
+
+    /// <summary>
+    /// live
+    /// </summary>
+    internal static string CliApplication_ConsistencyLive => Get(nameof(CliApplication_ConsistencyLive));
+
+    /// <summary>
+    /// vss
+    /// </summary>
+    internal static string CliApplication_ConsistencyVss => Get(nameof(CliApplication_ConsistencyVss));
+
+    /// <summary>
+    /// filesystem-snapshot
+    /// </summary>
+    internal static string CliApplication_ConsistencyFilesystemSnapshot => Get(nameof(CliApplication_ConsistencyFilesystemSnapshot));
+
+    /// <summary>
+    /// application-quiesced
+    /// </summary>
+    internal static string CliApplication_ConsistencyApplicationQuiesced => Get(nameof(CliApplication_ConsistencyApplicationQuiesced));
+
+    /// <summary>
+    /// unknown({0})
+    /// </summary>
+    private static string CliApplication_ConsistencyUnknown => Get(nameof(CliApplication_ConsistencyUnknown));
+
+    /// <summary>
+    /// unknown({0})
+    /// </summary>
+    internal static string FormatCliApplication_ConsistencyUnknown(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_ConsistencyUnknown, arg0);
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    private static string CliApplication_SnapshotFiles => Get(nameof(CliApplication_SnapshotFiles));
+
+    /// <summary>
+    /// {0} file(s)
+    /// </summary>
+    internal static string FormatCliApplication_SnapshotFiles(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotFiles, arg0);
+
+    /// <summary>
+    /// dir
+    /// </summary>
+    internal static string CliApplication_KindDirectory => Get(nameof(CliApplication_KindDirectory));
+
+    /// <summary>
+    /// link
+    /// </summary>
+    internal static string CliApplication_KindLink => Get(nameof(CliApplication_KindLink));
+
+    /// <summary>
+    /// spec
+    /// </summary>
+    internal static string CliApplication_KindSpecial => Get(nameof(CliApplication_KindSpecial));
+
+    /// <summary>
+    /// file
+    /// </summary>
+    internal static string CliApplication_KindFile => Get(nameof(CliApplication_KindFile));
+
+    /// <summary>
+    /// locator
+    /// </summary>
+    internal static string OperationGateway_LevelLocator => Get(nameof(OperationGateway_LevelLocator));
+
+    /// <summary>
+    /// digest
+    /// </summary>
+    internal static string OperationGateway_LevelDigest => Get(nameof(OperationGateway_LevelDigest));
+
+    /// <summary>
+    /// records
+    /// </summary>
+    internal static string OperationGateway_LevelRecords => Get(nameof(OperationGateway_LevelRecords));
 }
