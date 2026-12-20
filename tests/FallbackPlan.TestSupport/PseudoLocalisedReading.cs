@@ -14,7 +14,9 @@ namespace FallbackPlan.TestSupport;
 /// <para>
 /// What the run supplied is not English the code wrote: the paths under its
 /// scratch root, the identities, whole or cut short, the numbers and the
-/// names it gave its files, its sets and its destinations.
+/// names it gave its files, its sets and its destinations, and the
+/// configuration's spellings a line prints as written for a person to read
+/// back.
 /// Nor is a piece of metadata named in the receipt's vocabulary, as a restore
 /// receipt's JSON names it for a script to read, nor a verb's name where a
 /// line quotes it, which is the command line's grammar. A log line is the
@@ -43,7 +45,10 @@ public static partial class PseudoLocalisedReading
     /// <summary>The words the code wrote itself, each as "verb: word", in order.</summary>
     /// <param name="said">Each line the run wrote, with the verb that wrote it.</param>
     /// <param name="scratchRoot">The folder every path the run supplied lies under.</param>
-    /// <param name="names">The names the run gave the files it backed up.</param>
+    /// <param name="names">
+    /// The names the run gave its files, its sets and its destinations, and
+    /// any spelling of the configuration's that a line prints as written.
+    /// </param>
     /// <returns>The words, sorted and each once.</returns>
     public static string[] EnglishWords(
         IReadOnlyCollection<(string Verb, string Line)> said, string scratchRoot, IEnumerable<string> names)
