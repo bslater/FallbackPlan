@@ -1306,11 +1306,13 @@ public static class AgentHost
     }
 
     /// <summary>The role a peer records this device as, named with what it means.</summary>
+    /// <remarks>A role this build has never heard of is said by its number: a newer peer may record one.</remarks>
     internal static string DescribeRole(PeerRole role) => role switch
     {
         PeerRole.StoresHere => Strings.AgentHost_RoleStoresHere,
         PeerRole.StoresForUs => Strings.AgentHost_RoleStoresForUs,
-        _ => "both",
+        PeerRole.Both => Strings.AgentHost_RoleBoth,
+        _ => ((int)role).ToString(CultureInfo.InvariantCulture),
     };
 
     /// <summary>Why a pairing did not complete: the peer's refusal, or that it went away.</summary>

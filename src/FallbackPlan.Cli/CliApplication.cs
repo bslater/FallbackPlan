@@ -4208,20 +4208,22 @@ public static class CliApplication
         return row is { DrilledAt: not null, DrillFailure: { } failure } ? Strings.FormatCliApplication_DrillFailed(failure) : null;
     }
 
+    /// <summary>The role a peer records this console as, named with what it means, as the agent names it.</summary>
+    /// <remarks>A role this build has never heard of is said by its number: a newer peer may record one.</remarks>
+    internal static string DescribeRole(PeerRole role) => role switch
+    {
+        PeerRole.StoresHere => Strings.CliApplication_RoleStoresHere,
+        PeerRole.StoresForUs => Strings.CliApplication_RoleStoresForUs,
+        PeerRole.Both => Strings.CliApplication_RoleBoth,
+        _ => ((int)role).ToString(CultureInfo.InvariantCulture),
+    };
+
     // The specification's own vocabulary (06 §6), not a friendlier
     // paraphrase: "best-effort live capture" and "application-consistent"
     // are materially different promises, and softening either is how a
     // person ends up trusting a database restore they should not.
     // An unassigned value is printed rather than guessed at — a future
     // writer may use one this build has never heard of.
-    /// <summary>The role a peer records this console as, named with what it means, as the agent names it.</summary>
-    private static string DescribeRole(PeerRole role) => role switch
-    {
-        PeerRole.StoresHere => Strings.CliApplication_RoleStoresHere,
-        PeerRole.StoresForUs => Strings.CliApplication_RoleStoresForUs,
-        _ => "both",
-    };
-
     /// <summary>
     /// How a snapshot was made consistent, as the repository format's
     /// specification names the method: the name a dump of its records prints

@@ -8286,4 +8286,9 @@ internal static class Strings
     /// </summary>
     internal static string FormatSyncCount_OlderShort(object? arg0, object? arg1, object? arg2) =>
         string.Format(CultureInfo.CurrentCulture, SyncCount_OlderShort, arg0, arg1, arg2);
+
+    /// <summary>
+    /// both (this device may store objects there, and is a client or a source they store for)
+    /// </summary>
+    internal static string AgentHost_RoleBoth => Get(nameof(AgentHost_RoleBoth));
 }

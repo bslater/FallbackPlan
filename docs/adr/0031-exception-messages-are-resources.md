@@ -3828,6 +3828,34 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 - **What neither run reaches yet**: the agent's notices and mail, and the web console.
 - **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
 
+  > **Done 2026-12** ([Amendment 106](#amendment-106-2026-12--a-peer-recorded-both-ways-is-named-with-what-it-means-and-a-role-never-heard-of-by-its-number)): a role in both directions is named with what it means, and one never heard of by its number.
+
+## Amendment 106 (2026-12) — a peer recorded both ways is named with what it means, and a role never heard of by its number
+
+**What was found.** [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) named a peer role no word is known for. A pairing's approval says which role the peer will record this console or device as, and what that means, before a person agrees to it. `CliApplication.DescribeRole` and `AgentHost.DescribeRole` named two roles so. A role in both directions was "both", written in the code and without its meaning. Any role this build has never heard of fell to the same word, so a newer peer's role would have read as both.
+
+**Decision.**
+
+- **A role in both directions is named with what it means**, in a resource of its own that joins the two roles' meanings: "both (this console may store objects there, and is a client or a source they store for)". The agent says the same of "this device".
+- **A role this build has never heard of is said by its number**, as an unknown state is everywhere else. A newer peer may record one, and naming it would claim what nobody said.
+
+**What moved.**
+
+- One entry joined the command line's resx (601 → 602) and one the agent's (909 → 910): 2 905 in all.
+
+**What holds it.**
+
+- The new `Cli.Tests/PeerRoleWordsTests` reads each of the command line's three roles whole, and a role never heard of by its number. `Hosts.Tests/AgentHostWordsTests` reads the agent's alike. Against the old code a role in both directions read "both", and so did a role never heard of.
+- **Six mutants put back a fault each**, and each failed a test:
+  - a role in both directions was said in the code's words, by the command line and by the agent, in two;
+  - a role never heard of was said as both, by each, in two;
+  - the command line's role in both directions was said as stores-here;
+  - the agent's role in both directions was said without its meaning.
+
+**What remains, and why this record stays Partly built.**
+
+- **What neither run reaches yet**: the agent's notices and mail, and the web console.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3939,3 +3967,4 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 | 2026-12 | Accepted | Amendment 103: a job's state, a snapshot's state at a destination and a destination row's state and proof are words, held by `Cli.Tests/ServiceStateWordsTests`; the service run owes 7 words; 2 868 messages |
 | 2026-12 | Accepted | Amendment 104: the status matrix's tokens are resources, held by `Cli.Tests/StatusTokenWordsTests`; the service run owes nothing; 2 888 messages |
 | 2026-12 | Accepted | Amendment 105: the snapshot listing's tokens are resources, the clock's in `Domain/ObservedClockSkewText`, held by `Cli.Tests/SnapshotTokenWordsTests`; 2 903 messages |
+| 2026-12 | Accepted | Amendment 106: a peer recorded both ways is named with what it means and a role never heard of by its number, held by `Cli.Tests/PeerRoleWordsTests` and `Hosts.Tests/AgentHostWordsTests`; 2 905 messages |

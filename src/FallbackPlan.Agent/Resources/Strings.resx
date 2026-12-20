@@ -2782,4 +2782,7 @@
   <data name="SyncCount_OlderShort" xml:space="preserve">
     <value>{0} older backup(s) the pass carried need {1} blob(s) this destination does not hold and the sync could not copy from what it read, first blob {2}; their record was not sent, so the destination does not list them, and it is not in sync until it holds them</value>
   </data>
+  <data name="AgentHost_RoleBoth" xml:space="preserve">
+    <value>both (this device may store objects there, and is a client or a source they store for)</value>
+  </data>
 </root>

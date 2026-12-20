@@ -50,9 +50,13 @@ public sealed class AgentHostWordsTests
     [TestMethod]
     [DataRow(PeerRole.StoresHere, "stores-here (this device may store objects there)")]
     [DataRow(PeerRole.StoresForUs, "stores-for-us (this device is a client or a source they store for)")]
-    [DataRow(PeerRole.Both, "both")]
+    [DataRow(PeerRole.Both, "both (this device may store objects there, and is a client or a source they store for)")]
     public void TheRoleAPeerRecords_IsNamedWithWhatItMeans(PeerRole role, string expected) =>
         Assert.AreEqual(expected, AgentHost.DescribeRole(role));
+
+    [TestMethod]
+    public void ARoleThisBuildHasNeverHeardOf_IsSaidAsItsNumber() =>
+        Assert.AreEqual("9", AgentHost.DescribeRole((PeerRole)9));
 
     [TestMethod]
     public void APairingThatDidNotComplete_SaysWhy_OrThatThePeerWentAway()
