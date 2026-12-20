@@ -3856,6 +3856,43 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 
 - **What neither run reaches yet**: the agent's notices and mail, and the web console.
 
+  > **Done 2026-12 for the agent's notices** ([Amendment 107](#amendment-107-2026-12--the-pseudo-localised-run-reaches-the-agent)): a run of the agent reads them, and its own verbs; its mail and the web console remain.
+
+## Amendment 107 (2026-12) — the pseudo-localised run reaches the agent
+
+**What was found.** Since [Amendment 102](#amendment-102-2026-12--the-pseudo-localised-run-reaches-the-service), each amendment names the agent's notices and mail as what neither run reaches. A person who runs the agent reads its own verbs too: the notices, a set's format upgrade, the pairings and the receipts. They also read a notice the service raised, both in the status matrix and in the agent's listing.
+
+**Decision.**
+
+- **A run of the agent.** `Hosts.Tests/AgentPseudoLocalisedRunTests` starts a service in the test's process, inside the pseudo culture. Its set ships straight to its destination while a staging archive remains. When the service first opens the set, it raises a notice that it will retire that archive, so every run raises it. The script is what a person reads of the agent:
+  - the status matrix, which opens the set and shows the notice;
+  - the agent's notices;
+  - an upgrade of the set's format, which the service refuses because the set already writes the newest;
+  - the notices again;
+  - the pairings and the receipts.
+- **What it found is owed**, each word by the verb that says it, as the other runs' lists are. The run hands the reading the names it gave its set and destination, and the configuration's spellings, as the service run does.
+
+**What the run found.** No message was cut short. One word is the code's own: the agent's label for a refusal, "error", on the upgrade's refusal (`upgrade-format: error`). The agent writes its labels in the code, where the command line's have been resources since [Amendment 99](#amendment-99-2026-12--the-status-matrixs-words-and-the-labels-a-line-is-written-after-are-resources).
+
+**What moved.**
+
+- No message moved: 2 905 messages, as before. A person reads no change.
+
+**What holds it.**
+
+- The run's red is the build without the satellites: the run then reads every word of the notice, and of every line, as the code's.
+- Run three times alone, it read alike each time.
+- **Four mutants put back a fault each**, and each failed the run:
+  - a word joined onto a notice the agent lists;
+  - an owed word put right without leaving the list;
+  - the service's notice left in English;
+  - the agent's empty list of pairings left in English.
+
+**What remains, and why this record stays Partly built.**
+
+- **The word the agent's run owes**, and the agent's other labels written in the code: a warning, and what an acknowledgement acknowledged.
+- **What no run reaches yet**: the agent's mail, and the web console.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3968,3 +4005,4 @@ Neither run produces them: no capture in either has a clock reading or a time ou
 | 2026-12 | Accepted | Amendment 104: the status matrix's tokens are resources, held by `Cli.Tests/StatusTokenWordsTests`; the service run owes nothing; 2 888 messages |
 | 2026-12 | Accepted | Amendment 105: the snapshot listing's tokens are resources, the clock's in `Domain/ObservedClockSkewText`, held by `Cli.Tests/SnapshotTokenWordsTests`; 2 903 messages |
 | 2026-12 | Accepted | Amendment 106: a peer recorded both ways is named with what it means and a role never heard of by its number, held by `Cli.Tests/PeerRoleWordsTests` and `Hosts.Tests/AgentHostWordsTests`; 2 905 messages |
+| 2026-12 | Accepted | Amendment 107: the pseudo-localised run reaches the agent, `Hosts.Tests/AgentPseudoLocalisedRunTests` reading its verbs and a notice the service raises and owing one word |
