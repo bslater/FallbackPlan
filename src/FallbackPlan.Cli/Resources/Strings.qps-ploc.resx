@@ -1637,4 +1637,31 @@
   <data name="OperationGateway_LevelRecords" xml:space="preserve">
     <value>⟦ŕéçóŕďš⟧</value>
   </data>
+  <data name="CliApplication_RebuildApplied" xml:space="preserve">
+    <value>⟦ŕéƀúíĺď: {0} ďéĺťá(š) + {1} çĥéçķþóíñť(š) áþþĺíéď, {2} ĺóçáťíóñ(š)⟧</value>
+  </data>
+  <data name="CliApplication_RebuildFinding" xml:space="preserve">
+    <value>⟦ƒíñďíñĝ: {0}: {1}⟧</value>
+  </data>
+  <data name="CliApplication_CataloguePath" xml:space="preserve">
+    <value>⟦çáťáĺóĝúé: {0}⟧</value>
+  </data>
+  <data name="CliApplication_DamageCatalogueCorruption" xml:space="preserve">
+    <value>⟦çáťáĺóĝúé çóŕŕúþťíóñ⟧</value>
+  </data>
+  <data name="CliApplication_DamageMissingIndexObject" xml:space="preserve">
+    <value>⟦ɱíššíñĝ íñďéẋ óƀĵéçť⟧</value>
+  </data>
+  <data name="CliApplication_DamageMissingBlob" xml:space="preserve">
+    <value>⟦ɱíššíñĝ ƀĺóƀ⟧</value>
+  </data>
+  <data name="CliApplication_DamageCorruptRecord" xml:space="preserve">
+    <value>⟦çóŕŕúþť ŕéçóŕď⟧</value>
+  </data>
+  <data name="CliApplication_DamageOrphanData" xml:space="preserve">
+    <value>⟦óŕþĥáñ ďáťá⟧</value>
+  </data>
+  <data name="CliApplication_DamageSecurityFinding" xml:space="preserve">
+    <value>⟦šéçúŕíťý ƒíñďíñĝ⟧</value>
+  </data>
 </root>

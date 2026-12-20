@@ -830,15 +830,17 @@ public static class CliApplication
                             inventory.Blobs.Select(blob => blob.BlobId),
                             inventoryComplete: inventory.SkippedBlobs.Count == 0)).ConfigureAwait(false);
 
-                    output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"rebuild: {report.DeltasApplied} delta(s) + {report.CheckpointsApplied} checkpoint(s) applied, {report.LocationsRecorded} location(s)"));
+                    output.WriteLine(Strings.FormatCliApplication_RebuildApplied(
+                        OperationGateway.Count(report.DeltasApplied),
+                        OperationGateway.Count(report.CheckpointsApplied),
+                        OperationGateway.Count(report.LocationsRecorded)));
                     findings = report.Findings;
                     findingsRecorded = findings.Count;
                 }
 
                 foreach (var finding in findings)
                 {
-                    output.WriteLine($"finding: {finding.Kind}: {finding.Detail}");
+                    output.WriteLine(Strings.FormatCliApplication_RebuildFinding(DamageWords(finding.Kind), finding.Detail));
                 }
 
                 if (findingsRecorded > findings.Count)
@@ -847,7 +849,7 @@ public static class CliApplication
                         OperationGateway.Count(findings.Count), OperationGateway.Count(findingsRecorded)));
                 }
 
-                output.WriteLine($"catalogue: {cataloguePath}");
+                output.WriteLine(Strings.FormatCliApplication_CataloguePath(cataloguePath));
                 if (!targetFound)
                 {
                     error.WriteLine(Strings.CliApplication_ForensicTargetNotFound);
@@ -4202,6 +4204,23 @@ public static class CliApplication
         3 => "filesystem-snapshot",
         4 => "application-quiesced",
         _ => string.Create(CultureInfo.InvariantCulture, $"unknown({method})"),
+    };
+
+    /// <summary>
+    /// A kind of damage in the words a rebuild's finding says it in, as
+    /// FR-MAN-012 names the fault classes, so each is told apart in every
+    /// culture.
+    /// </summary>
+    /// <remarks>A kind this build has never heard of is said by its number rather than guessed at.</remarks>
+    internal static string DamageWords(DamageKind kind) => kind switch
+    {
+        DamageKind.CatalogueCorruption => Strings.CliApplication_DamageCatalogueCorruption,
+        DamageKind.MissingIndexObject => Strings.CliApplication_DamageMissingIndexObject,
+        DamageKind.MissingBlob => Strings.CliApplication_DamageMissingBlob,
+        DamageKind.CorruptRecord => Strings.CliApplication_DamageCorruptRecord,
+        DamageKind.OrphanData => Strings.CliApplication_DamageOrphanData,
+        DamageKind.SecurityFinding => Strings.CliApplication_DamageSecurityFinding,
+        _ => ((int)kind).ToString(CultureInfo.InvariantCulture),
     };
 
     /// <summary>How a snapshot was made consistent, in the word the snapshot listing says it in.</summary>
