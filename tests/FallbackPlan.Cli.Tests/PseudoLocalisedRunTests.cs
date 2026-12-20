@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using FallbackPlan.Domain;
 
 namespace FallbackPlan.Cli.Tests;
 
@@ -17,9 +18,11 @@ namespace FallbackPlan.Cli.Tests;
 /// receipts and parts kept, and the status matrix. What the run supplied is
 /// not English the code wrote: the scratch paths, the repository's, the
 /// snapshot's and the receipts' identities, the numbers and the files backed
-/// up. A log line is
-/// the log's, and the parser's own help and refusals are its library's, as
-/// ADR-0031 Amendment 73 set the help aside.
+/// up. Nor is a piece of metadata named in the receipt's vocabulary, as a
+/// restore receipt's JSON names it for a script to read; which pieces a
+/// restore could not apply is the platform's to say. A log line is the log's,
+/// and the parser's own help and refusals are its library's, as ADR-0031
+/// Amendment 73 set the help aside.
 /// </para>
 /// <para>
 /// The words the code still writes are owed, each by the verb that says it.
@@ -34,8 +37,6 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
         "check: FooterAndDigest",
         "ls: dir",
         "ls: file",
-        "restore: at",
-        "restore: created",
         "restore: error",
         "snapshots: complete",
         "snapshots: live",
@@ -48,6 +49,14 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
         "status: warning",
         "verify: FooterAndDigest",
     ];
+
+    /// <summary>
+    /// The receipt's vocabulary, which names a piece of metadata as a restore
+    /// receipt's JSON does, for a script to read (ADR-0031 Amendment 98).
+    /// </summary>
+    private static readonly Regex ReceiptVocabulary = new(
+        string.Join("|", MetadataRules.Vocabulary.Select(entry => $@"\b{Regex.Escape(entry.Name)}\b")),
+        RegexOptions.CultureInvariant);
 
     private readonly CliHarness _cli = new();
 
@@ -67,7 +76,7 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
                 cut.Add($"{verb}: {line}");
             }
 
-            var bare = Value().Replace(scratch.Replace(line, " "), " ");
+            var bare = ReceiptVocabulary.Replace(Value().Replace(scratch.Replace(line, " "), " "), " ");
             foreach (Match word in Word().Matches(bare))
             {
                 english.Add($"{verb}: {word.Value}");
