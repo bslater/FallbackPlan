@@ -371,4 +371,40 @@
   <data name="MetadataWriter_ExtendedAttributesNotApplied" xml:space="preserve">
     <value>⟦éẋťéñďéď áťťŕíƀúťé(š) ñóť áþþĺíéď: {0}⟧</value>
   </data>
+  <data name="ObservedClockSkewText_InStep" xml:space="preserve">
+    <value>⟦çĺóçķ:íñ-šťéþ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Behind" xml:space="preserve">
+    <value>⟦çĺóçķ:{0}-ƀéĥíñď⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Ahead" xml:space="preserve">
+    <value>⟦çĺóçķ:{0}-áĥéáď⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_FarBehind" xml:space="preserve">
+    <value>⟦çĺóçķ:{0}-ƁÉĤÍÑĎ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_FarAhead" xml:space="preserve">
+    <value>⟦çĺóçķ:{0}-ÁĤÉÁĎ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_DaysHours" xml:space="preserve">
+    <value>⟦{0}ď{1}ĥ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Days" xml:space="preserve">
+    <value>⟦{0}ď⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_HoursMinutes" xml:space="preserve">
+    <value>⟦{0}ĥ{1}ɱ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Hours" xml:space="preserve">
+    <value>⟦{0}ĥ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_MinutesSeconds" xml:space="preserve">
+    <value>⟦{0}ɱ{1}š⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Minutes" xml:space="preserve">
+    <value>⟦{0}ɱ⟧</value>
+  </data>
+  <data name="ObservedClockSkewText_Seconds" xml:space="preserve">
+    <value>⟦{0}š⟧</value>
+  </data>
 </root>

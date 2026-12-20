@@ -4366,9 +4366,13 @@ public static class CliApplication
         // contract 1.48), shouted as every alarm token is. A direction this
         // build has never heard of is printed as sent: dropping it would print
         // the line of a snapshot that fits.
-        var implausible = snapshot.ImplausibleCaptureTime is { } direction
-            ? $"  time:implausible-{direction.ToUpperInvariant()}"
-            : string.Empty;
+        var implausible = snapshot.ImplausibleCaptureTime switch
+        {
+            null => string.Empty,
+            "behind" => $"  {Strings.CliApplication_TokenImplausibleBehind}",
+            "ahead" => $"  {Strings.CliApplication_TokenImplausibleAhead}",
+            { } direction => $"  {Strings.FormatCliApplication_TokenImplausible(direction.ToUpperInvariant())}",
+        };
         return string.Create(CultureInfo.InvariantCulture,
             $"{snapshot.SnapshotId}  {capturedAt}  {captureStatus,-8}  {Strings.FormatCliApplication_SnapshotFiles(OperationGateway.Count(snapshot.Files))}{consistency}{clock}{implausible}{destinations}");
     }

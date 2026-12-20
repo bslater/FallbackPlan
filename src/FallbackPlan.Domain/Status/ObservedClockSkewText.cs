@@ -1,4 +1,5 @@
 using System.Globalization;
+using FallbackPlan.Domain.Resources;
 
 namespace FallbackPlan.Domain.Status;
 
@@ -43,27 +44,29 @@ public static class ObservedClockSkewText
         var magnitude = unchecked((ulong)(skew < 0 ? -skew : skew));
         if (magnitude < 2_000)
         {
-            return "clock:in-step";
+            return Strings.ObservedClockSkewText_InStep;
         }
 
-        var direction = skew > 0 ? "behind" : "ahead";
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"clock:{Span(magnitude / 1_000)}-{(magnitude >= 300_000 ? direction.ToUpperInvariant() : direction)}");
+        var span = Span(magnitude / 1_000);
+        return (skew > 0, magnitude >= 300_000) switch
+        {
+            (true, false) => Strings.FormatObservedClockSkewText_Behind(span),
+            (false, false) => Strings.FormatObservedClockSkewText_Ahead(span),
+            (true, true) => Strings.FormatObservedClockSkewText_FarBehind(span),
+            (false, true) => Strings.FormatObservedClockSkewText_FarAhead(span),
+        };
 
         // The two largest units, as a person would say it: 4m12s, 2h5m, 1d2h.
         static string Span(ulong seconds)
         {
             var (days, hours, minutes, rest) = (seconds / 86_400, seconds / 3_600 % 24, seconds / 60 % 60, seconds % 60);
-            return days > 0 ? Pair(days, "d", hours, "h")
-                : hours > 0 ? Pair(hours, "h", minutes, "m")
-                : minutes > 0 ? Pair(minutes, "m", rest, "s")
-                : string.Create(CultureInfo.InvariantCulture, $"{rest}s");
+            return days > 0 ? (hours > 0 ? Strings.FormatObservedClockSkewText_DaysHours(N(days), N(hours)) : Strings.FormatObservedClockSkewText_Days(N(days)))
+                : hours > 0 ? (minutes > 0 ? Strings.FormatObservedClockSkewText_HoursMinutes(N(hours), N(minutes)) : Strings.FormatObservedClockSkewText_Hours(N(hours)))
+                : minutes > 0 ? (rest > 0 ? Strings.FormatObservedClockSkewText_MinutesSeconds(N(minutes), N(rest)) : Strings.FormatObservedClockSkewText_Minutes(N(minutes)))
+                : Strings.FormatObservedClockSkewText_Seconds(N(rest));
         }
 
-        static string Pair(ulong major, string majorUnit, ulong minor, string minorUnit) =>
-            minor > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"{major}{majorUnit}{minor}{minorUnit}")
-                : string.Create(CultureInfo.InvariantCulture, $"{major}{majorUnit}");
+        // A count in a token is written alike in every culture.
+        static string N(ulong count) => count.ToString(CultureInfo.InvariantCulture);
     }
 }
