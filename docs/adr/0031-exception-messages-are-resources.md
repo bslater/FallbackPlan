@@ -3931,6 +3931,45 @@ The reading of the code passes over each, as it passes over any single word.
 **What remains, and why this record stays Partly built.**
 
 - **The agent's listing of its pairings** names a role as the code does ("StoresHere"). No run reaches it, since neither run pairs.
+
+  > **Done 2026-12** ([Amendment 109](#amendment-109-2026-12--a-pairings-role-is-listed-as-the-verbs-spell-it)): the listing names a role as the verbs spell it, and the agent's run lists two pairings.
+- **What no run reaches yet**: the agent's mail, and the web console.
+
+## Amendment 109 (2026-12) — a pairing's role is listed as the verbs spell it
+
+**What was found.** [Amendment 108](#amendment-108-2026-12--the-agents-labels-are-resources-and-the-agents-run-owes-nothing) left the agent's listing of its pairings naming a role as the code does: "StoresHere", "StoresForUs", "Both". Elsewhere a role is spelled as the verbs take it:
+
+- a person types `--role stores-here` to make a pairing;
+- the service lists its pairings and its invites to the web console in that spelling.
+
+The service spells a role in a helper of its own, so the agent's listing had no spelling to share. No run reached the listing, since neither run pairs.
+
+**Decision.**
+
+- **`PeerRoles` names a role** as the verbs spell it, beside the parse that reads that spelling back. A role this build has never heard of is named by its number, which parses as no role.
+- **The agent's listing and the service** both take the name from there. The listing's column is wide enough for "stores-for-us", so its labels still start in one column.
+- **The spelling is not translated.** It is what a person types, as a destination's kind is. The agent's run therefore hands the reading the roles it pinned, along with their labels.
+- **The agent's run pins two pairings** before the service starts, so its listing of the pairings lists them.
+
+**What moved.**
+
+- No resource moved: 2 909 messages in all.
+- The agent's run still owes nothing.
+
+**What holds it.**
+
+- `Protocol.Tests/PeerRoleSpellingTests` names each role, reads each name back, and names an unknown role by its number. Its red was the build without the name, which does not compile.
+- `Hosts.Tests/AgentPairingVerbsTests` lists a pairing of each role, and holds the labels to one column.
+- `Hosts.Tests/InvitePairingCommandTests` now holds the service's listings of its pairings and its invites to the same spelling. The service spelled them so before, so these checks hold the move rather than a fault found.
+- Against the old listing, the agent's run listed "StoresHere" and "StoresForUs" on the pairings.
+- **Eight mutants put back a fault each**, and each failed a test:
+  - the agent's listing naming a role as the code does, and its column too narrow for "stores-for-us";
+  - a role in both directions named as the code does, and "stores-for-us" named as "stores-here";
+  - a role never heard of named as one this build knows;
+  - the service's pairings, its invites, and a redeemed invite's complement each spelled as the code does.
+
+**What remains, and why this record stays Partly built.**
+
 - **What no run reaches yet**: the agent's mail, and the web console.
 
 ## Status history
@@ -4047,3 +4086,4 @@ The reading of the code passes over each, as it passes over any single word.
 | 2026-12 | Accepted | Amendment 106: a peer recorded both ways is named with what it means and a role never heard of by its number, held by `Cli.Tests/PeerRoleWordsTests` and `Hosts.Tests/AgentHostWordsTests`; 2 905 messages |
 | 2026-12 | Accepted | Amendment 107: the pseudo-localised run reaches the agent, `Hosts.Tests/AgentPseudoLocalisedRunTests` reading its verbs and a notice the service raises and owing one word |
 | 2026-12 | Accepted | Amendment 108: the agent's labels are resources, held by `Hosts.Tests/AgentHostWordsTests`; the agent's run owes nothing; 2 909 messages |
+| 2026-12 | Accepted | Amendment 109: a pairing's role is listed as the verbs spell it, held by `Protocol.Tests/PeerRoleSpellingTests` and `Hosts.Tests/AgentPairingVerbsTests`; the agent's run lists two pairings and owes nothing |

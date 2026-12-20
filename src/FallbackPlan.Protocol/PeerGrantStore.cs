@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Domain;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FallbackPlan.Protocol.Resources;
@@ -38,6 +39,21 @@ public static class PeerRoles
 
         return known;
     }
+
+    /// <summary>
+    /// The role as the verbs spell it, which <see cref="TryParse"/> reads back.
+    /// A role this build has never heard of is named by its number, which
+    /// parses as no role.
+    /// </summary>
+    /// <param name="role">The role to name.</param>
+    /// <returns>Its spelling.</returns>
+    public static string Name(PeerRole role) => role switch
+    {
+        PeerRole.StoresHere => "stores-here",
+        PeerRole.StoresForUs => "stores-for-us",
+        PeerRole.Both => "both",
+        _ => ((byte)role).ToString(CultureInfo.InvariantCulture),
+    };
 
     /// <summary>
     /// The role each side records when the other records

@@ -83,7 +83,7 @@ public sealed partial class ServiceCommandHandler
     private PairingInvitesResult ListPairingInvites() =>
         new([.. PairingInviteStore.Open(runtime.Options.StateDirectory).Invites
             .Select(invite => new PairingInviteDescriptor(
-                invite.InviteIdHex, invite.Label, RoleName(invite.Role), invite.ExpiresAt, invite.ConsumedBy))]);
+                invite.InviteIdHex, invite.Label, PeerRoles.Name(invite.Role), invite.ExpiresAt, invite.ConsumedBy))]);
 
     private ServiceResult RevokePairingInvite(RevokePairingInviteCommand command) =>
         PairingInviteStore.Open(runtime.Options.StateDirectory).Revoke(command.InviteId)
@@ -143,7 +143,7 @@ public sealed partial class ServiceCommandHandler
             return new PairingCompletedResult(
                 grant.Identity.Fingerprint,
                 label,
-                RoleName(PeerRoles.Complement(grant.Role)),
+                PeerRoles.Name(PeerRoles.Complement(grant.Role)),
                 grant.Role is PeerRole.StoresForUs or PeerRole.Both ? grant.Terms.QuotaBytes : null);
         }
         catch (Exception exception) when (exception is SocketException or IOException

@@ -59,6 +59,7 @@ public sealed class InvitePairingCommandTests : IDisposable
             await handlerTwo.ExecuteAsync(new ListPairingInvitesCommand(), _timeout.Token), out var listed);
         var pending = Assert.ContainsSingle(listed.Invites);
         Assert.AreEqual(invite.InviteId, pending.InviteId);
+        Assert.AreEqual("stores-here", pending.Role);
         Assert.IsNull(pending.ConsumedBy);
 
         // Site 1's operator types what was spoken: the code, the address, and
@@ -89,6 +90,14 @@ public sealed class InvitePairingCommandTests : IDisposable
         Assert.AreEqual(PeerRole.StoresHere, atTwo.Role);
         Assert.AreEqual("the laptop", atTwo.Label);
         Assert.AreEqual(5_000_000UL, atTwo.Terms.QuotaBytes);
+
+        // …each lists the pairing with its role as the verbs spell it…
+        Assert.IsInstanceOfType<PairingsResult>(
+            await handlerOne.ExecuteAsync(new ListPairingsCommand(), _timeout.Token), out var listedAtOne);
+        Assert.AreEqual("stores-for-us", Assert.ContainsSingle(listedAtOne.Pairings).Role);
+        Assert.IsInstanceOfType<PairingsResult>(
+            await handlerTwo.ExecuteAsync(new ListPairingsCommand(), _timeout.Token), out var listedAtTwo);
+        Assert.AreEqual("stores-here", Assert.ContainsSingle(listedAtTwo.Pairings).Role);
 
         // …the invite is spent and says by whom…
         Assert.IsInstanceOfType<PairingInvitesResult>(
