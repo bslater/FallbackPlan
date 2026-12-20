@@ -3403,7 +3403,7 @@ None was a resource. The words test did not count them, since each is one word f
 
 **What remains, and why this record stays Partly built.** The pseudo-localised run, as [Amendment 7](#amendment-7-2026-12--the-agents-notices-and-warnings-are-resources) lists.
 
-> **Done 2026-12** ([Amendment 98](#amendment-98-2026-12--the-pseudo-localised-run)): the pseudo-localised run is built for the command line, and names the 16 words it owes.
+> **Done 2026-12** ([Amendment 98](#amendment-98-2026-12--the-pseudo-localised-run)): the pseudo-localised run is built for the command line, and names the 14 words it owes.
 
 ## Amendment 98 (2026-12) — the pseudo-localised run
 
@@ -3423,17 +3423,17 @@ None was a resource. The words test did not count them, since each is one word f
   - A plain English word anywhere on a line is the code's. Inside a bracket it filled a hole; outside one it was joined on.
   - A bracket left open is a message cut short.
   - What the run supplied is not the code's: the paths, the identities, the numbers and the files backed up.
+  - A piece of metadata named in the receipt's vocabulary ("created_at") is the receipt's. It names the piece as a restore receipt's JSON does, which a script reads. [Amendment 61](#amendment-61-2026-12--what-a-receipt-report-says-is-resources-and-the-protocol-projects-words-are-counted) left as they were the names a report shares with its JSON. Which pieces a restore could not apply is the platform's to say, so the run reads alike on each.
   - A log line is the log's. The parser's help and refusals are its library's, as [Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading) set the help aside.
 - **What it found is owed**, each word by the verb that says it. The list is exact: a word added fails, and one put right leaves the list.
 
-**What the run found.** No message was cut short. The code still writes 16 words of its own, in seven verbs:
+**What the run found.** No message was cut short. The code still writes 14 words of its own, in six verbs:
 
 - the prefix a refusal is printed after ("error");
 - the snapshot listing's states ("complete", "verified", "live");
 - the kinds `ls` lists ("dir", "file");
 - the status matrix's words ("Captured", "default", "last", "next", "manual", "warning");
-- a verification's level, named as the code names it, in `verify` and `check` ("FooterAndDigest");
-- a metadata field, named as the code names it, in what a restore did not apply ("created_at").
+- a verification's level, named as the code names it, in `verify` and `check` ("FooterAndDigest").
 
 **What moved.**
 
@@ -3452,7 +3452,7 @@ None was a resource. The words test did not count them, since each is one word f
 
 **What remains, and why this record stays Partly built.**
 
-- **The 16 words the run owes.**
+- **The 14 words the run owes.**
 - **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
 
 ## Status history
@@ -3558,4 +3558,4 @@ None was a resource. The words test did not count them, since each is one word f
 | 2026-12 | Accepted | Amendment 95: what a restore's plan says of what it writes, reads and needs is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 775 messages; `ArchitectureTests/CliWordsTests` owes 9 in `Cli/RestorePlanReport` |
 | 2026-12 | Accepted | Amendment 96: what a restore's plan holds back, keeps and is held to is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 787 messages; `ArchitectureTests/CliWordsTests` holds the command line to owing none |
 | 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |
-| 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 16 words in seven verbs |
+| 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 14 words in six verbs |
