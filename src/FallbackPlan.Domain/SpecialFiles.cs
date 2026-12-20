@@ -65,6 +65,71 @@ public static partial class SpecialFiles
             : Strings.FormatTarget_RefusedWithError(Marshal.GetLastPInvokeError().ToString(CultureInfo.InvariantCulture));
     }
 
+    /// <summary>
+    /// Whether a FIFO stands at <paramref name="path"/>, read without opening
+    /// it and without following a link at its last name.
+    /// </summary>
+    /// <param name="path">Where to look.</param>
+    /// <returns>True only for a FIFO; false for anything else, for nothing, and on a platform that makes none.</returns>
+    public static bool IsFifoAt(string path)
+    {
+        ThrowHelper.ThrowIfNullOrEmpty(path);
+        return ModeAt(path) is { } mode && (mode & TypeMask) == FifoType;
+    }
+
+    // The type bits of a mode, and a FIFO's: alike on Linux and macOS.
+    private const ushort TypeMask = 0xF000;
+    private const ushort FifoType = 0x1000;
+
+    // statx's layout is the kernel's, alike on every architecture; its mode is
+    // at byte 28 of 256. Darwin's 64-bit-inode stat keeps its mode at byte 4
+    // of 144, under lstat$INODE64 on x64 and plain lstat on arm64.
+    private const int AtFdcwd = -100;
+    private const int AtSymlinkNofollow = 0x100;
+    private const uint StatxType = 0x1;
+
+    private static ushort? ModeAt(string path)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            return LinuxStatx(AtFdcwd, path, AtSymlinkNofollow, StatxType, out var statx) == 0 ? statx.Mode : null;
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            var stat = default(DarwinStat);
+            var result = RuntimeInformation.ProcessArchitecture == Architecture.X64
+                ? DarwinLstatX64(path, out stat)
+                : DarwinLstat(path, out stat);
+            return result == 0 ? stat.Mode : null;
+        }
+
+        return null;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 256)]
+    private struct Statx
+    {
+        [FieldOffset(28)]
+        public ushort Mode;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 144)]
+    private struct DarwinStat
+    {
+        [FieldOffset(4)]
+        public ushort Mode;
+    }
+
     [LibraryImport("libc", EntryPoint = "mkfifo", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static partial int MakeFifo(string path, uint mode);
+
+    [LibraryImport("libc", EntryPoint = "statx", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int LinuxStatx(int directory, string path, int flags, uint mask, out Statx buffer);
+
+    [LibraryImport("libSystem", EntryPoint = "lstat$INODE64", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int DarwinLstatX64(string path, out DarwinStat buffer);
+
+    [LibraryImport("libSystem", EntryPoint = "lstat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int DarwinLstat(string path, out DarwinStat buffer);
 }

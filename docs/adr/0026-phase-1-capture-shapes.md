@@ -166,6 +166,10 @@ policy applies to it as to anything else there.
 > file it restored in the same run, which this amendment's executor did
 > under any policy but rename.
 
+> **2026-12 ([a later amendment](#amendment-2026-12-a-resume-leaves-a-fifo-it-made-earlier)).**
+> A resume leaves a FIFO it made earlier as it stands, at its name or
+> beside a file in the way, and gives it its metadata again.
+
 **Built:** `Domain/SpecialFiles`, `Restore/RestoreExecutor`,
 `Restore/RestorePlan`; `Repository.Tests/RestoreFifoTests` and
 `Repository.Tests/RestoreOverwriteMatrixTests`, which still skips
@@ -204,6 +208,39 @@ nothing it lacks: the call is in Domain, which it may reach.
 `Repository.Tests/RecoveryFifoTests` and
 `Repository.Tests/RestoreFifoTests`. Only a volume that folds names, as
 macOS's does by default, exercises the guard for a run's own file.
+
+#### Amendment (2026-12): a resume leaves a FIFO it made earlier
+
+The first restore amendment left one thing not done. A resume found a FIFO
+the run had made standing at its name, and met it with the
+existing-destination policy:
+
+- under fail the item failed;
+- under preserve the FIFO was moved aside, and under replace made again;
+- under rename a second FIFO was made beside the first.
+
+A file the run already landed is left as it stands
+([ADR-0109](0109-a-restore-cut-short-is-resumed.md)).
+
+- **A resume leaves a FIFO standing where it would make one.** That is at
+  its name. Under rename with something else in the way, it is beside it
+  under a name the restore writes there
+  ([ADR-0109 Amendment 1](0109-a-restore-cut-short-is-resumed.md#amendment-1-2026-10--a-resume-under-rename-looks-beside)). A FIFO holds nothing to compare, so
+  one standing there is what the run would make.
+- **Its captured metadata is given again, by path.** A run cut short may
+  have stopped between making it and giving it its mode. The item is
+  counted restored and found in place. Under rename it names where it
+  stands.
+- **Only a FIFO, and only on a resume.** A run not asked to resume meets a
+  FIFO at the name with its policy. A resume meets a file at a FIFO's name
+  with its policy too.
+- **A FIFO is told without opening it.** The type is read from the path
+  without following a link at its last name: by `statx` on Linux, whose
+  layout the kernel fixes on every architecture, and by `lstat` on macOS.
+  Windows makes no FIFO, so there nothing is one.
+
+**Built:** `Domain/SpecialFiles`, `Restore/RestoreExecutor`;
+`Repository.Tests/RestoreFifoTests` and `Domain.Tests/FifoProbeTests`.
 
 ### 5 Alternate streams reference segment records
 
@@ -348,3 +385,4 @@ only cheap because the format is pre-freeze.
 | 2026-10 | Accepted (related) | [ADR-0180](0180-capture-names-the-file-flags-it-does-not-keep.md): decision 2's vocabulary gains `file-flags:`, naming the flags a file carries that no format key keeps. |
 | 2026-12 | Accepted (amended) | Decision 4's restore half is built for a FIFO: the executor makes one again where the target does, under the existing-destination policy, and gives it its metadata by path; a socket and a device stay recorded, and the plan says which (`Restore/RestoreExecutor`, `Domain/SpecialFiles`, `Repository.Tests/RestoreFifoTests`). The recovery tool still skips them all |
 | 2026-12 | Accepted (amended) | The recovery tool makes a FIFO again where the platform does, replacing a file or a link at its name and giving it its metadata by path; a socket and a device stay skipped. Neither restore makes a FIFO over a name the volume takes for a file the run restored (`Recovery/RecoverySession`, `Restore/RestoreExecutor`, `Repository.Tests/RecoveryFifoTests`) |
+| 2026-12 | Accepted (amended) | A resume leaves a FIFO it made earlier as it stands, at its name or beside a file in the way under rename, and gives it its metadata again; a run not asked to resume, and a file at a FIFO's name, still meet the policy (`Domain/SpecialFiles`, `Restore/RestoreExecutor`, `Repository.Tests/RestoreFifoTests`, `Domain.Tests/FifoProbeTests`) |

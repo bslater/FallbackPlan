@@ -1075,6 +1075,22 @@ public sealed class RestoreExecutor(
             ? Path.Combine(directory, RestorePart.NameOf(manifest))
             : null;
 
+        // Where a resumed run finds a FIFO it made earlier: at its name, or,
+        // under rename with something else in the way, beside it under a name
+        // the restore writes. A FIFO holds nothing to compare, so one standing
+        // there is what the run would make (ADR-0026 §4, amended 2026-12).
+        string? LandedFifo(string destination)
+        {
+            if (SpecialFiles.IsFifoAt(destination))
+            {
+                return destination;
+            }
+
+            return options.ExistingDestination == ExistingDestinationPolicy.WriteBeside && File.Exists(destination)
+                ? BesideCopies(destination, target, listed).FirstOrDefault(SpecialFiles.IsFifoAt)
+                : null;
+        }
+
         static bool IsOneSegment(FileVersionManifest manifest) =>
             manifest.SegmentReferences.Count <= 1 && manifest.ReferenceRuns.Count == 0;
 
@@ -1813,7 +1829,8 @@ public sealed class RestoreExecutor(
                 case EntryKind.Special when fifo:
                     items.Add(Fifo(
                         item, manifest, destination, chosen, displaced, options,
-                        await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false)));
+                        await NamesForAsync(item, manifest.Metadata, cancellationToken).ConfigureAwait(false),
+                        options.Resume ? LandedFifo(destination) : null));
                     break;
 
                 case EntryKind.Symlink:
@@ -2684,8 +2701,21 @@ public sealed class RestoreExecutor(
     /// </remarks>
     private ReceiptItem Fifo(
         RestorePlanItem item, FileVersionManifest manifest, string destination, string chosen, List<string> displaced,
-        RestoreExecutionOptions options, FolderAccountNames? names)
+        RestoreExecutionOptions options, FolderAccountNames? names, string? landed)
     {
+        if (landed is { } standing)
+        {
+            var kept = _metadata.Write(standing, manifest.Metadata, EntryKind.Special, names);
+            return ReadAroundOf(item.ObjectId, manifest, new ReceiptItem
+            {
+                Path = item.Path, Outcome = "restored", Bytes = 0,
+                WrittenAs = string.Equals(standing, destination, StringComparison.Ordinal) ? null : BesidePath(item.Path, standing),
+                Detail = Joined(kept.Detail, WantedFlags(manifest) != FileFlagBits.None ? Strings.RestoreExecutor_FifoFlagsNotGiven : null),
+                NotApplied = MetadataRules.NotApplied(MetadataRules.Captured(manifest.Metadata), kept.Applied),
+                FoundInPlace = true,
+            });
+        }
+
         if (Directory.Exists(destination))
         {
             return new ReceiptItem
