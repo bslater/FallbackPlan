@@ -1662,7 +1662,7 @@ public static class AgentHost
 
         foreach (var grant in grants.Grants.OrderBy(grant => grant.Label, StringComparer.Ordinal))
         {
-            output.WriteLine($"{grant.Identity.Fingerprint}  {grant.Role,-11}  {grant.Label}");
+            output.WriteLine($"{grant.Identity.Fingerprint}  {PeerRoles.Name(grant.Role),-13}  {grant.Label}");
         }
 
         return 0;

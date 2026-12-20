@@ -20,11 +20,11 @@ public sealed class AgentPairingVerbsTests : IDisposable
     private readonly string _state =
         Path.Combine(Path.GetTempPath(), "fbp-agent-verbs", Guid.NewGuid().ToString("n"));
 
-    private PeerIdentity Pin(string label)
+    private PeerIdentity Pin(string label, PeerRole role = PeerRole.StoresHere)
     {
         var grants = PeerGrantStore.Open(_state);
         using var peer = PeerKeypair.Generate();
-        grants.Pin(new PeerGrant(peer.Identity, label, PeerRole.StoresHere, PeerTerms.None, 1_722_600_000_000));
+        grants.Pin(new PeerGrant(peer.Identity, label, role, PeerTerms.None, 1_722_600_000_000));
         return peer.Identity;
     }
 
@@ -41,6 +41,26 @@ public sealed class AgentPairingVerbsTests : IDisposable
         Assert.Contains(two.Fingerprint, result.Output, StringComparison.Ordinal);
         Assert.Contains("laptop", result.Output, StringComparison.Ordinal);
         Assert.Contains("phone", result.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task Pairings_NamesEachRole_AsTheVerbsSpellIt_InOneColumn()
+    {
+        var here = Pin("laptop", PeerRole.StoresHere);
+        var forUs = Pin("office", PeerRole.StoresForUs);
+        var both = Pin("phone", PeerRole.Both);
+
+        var result = await HostHarness.RunAsync(AgentHost.RunAsync, "pairings", "--state", _state);
+
+        Assert.AreEqual(0, result.ExitCode, result.Error);
+        var lines = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        CollectionAssert.AreEqual(
+            new[] { $"{here.Fingerprint} stores-here laptop", $"{forUs.Fingerprint} stores-for-us office", $"{both.Fingerprint} both phone" },
+            lines.Select(line => string.Join(' ', line.Split(' ', StringSplitOptions.RemoveEmptyEntries))).ToArray(),
+            result.Output);
+        Assert.ContainsSingle(
+            lines.Zip(new[] { "laptop", "office", "phone" }, (line, label) => line.IndexOf(label, StringComparison.Ordinal)).Distinct(),
+            "the labels start in one column");
     }
 
     [TestMethod]

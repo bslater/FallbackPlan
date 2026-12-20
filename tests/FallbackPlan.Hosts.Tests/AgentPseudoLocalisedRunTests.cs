@@ -5,14 +5,15 @@ using System.Text.Json.Serialization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
+using FallbackPlan.Protocol;
 using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Hosts.Tests;
 
 /// <summary>
 /// The agent's own verbs, and a notice the service raises, run in the
-/// pseudo-localised culture (NFR-UX-002, ADR-0031 Amendment 107): what the
-/// agent says, read as the command line's runs are.
+/// pseudo-localised culture (NFR-UX-002, ADR-0031 Amendments 107 and 109):
+/// what the agent says, read as the command line's runs are.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,8 +24,13 @@ namespace FallbackPlan.Hosts.Tests;
 /// the agent: the status matrix, which opens the set and shows the notice;
 /// the notices; an upgrade of the set's format, which the service refuses
 /// because the set already writes the newest; the notices again; the notice
-/// acknowledged, and the notices once more; then the pairings and the
-/// receipts.
+/// acknowledged, and the notices once more; then the pairings, two pinned
+/// before the service starts, and the receipts.
+/// </para>
+/// <para>
+/// A pairing's role is listed as the verbs spell it, what a person types to
+/// make another like it, so the run hands the reading those spellings with the
+/// names it gave its files, its set and its pairings.
 /// </para>
 /// <para>
 /// The words the code still writes are owed, each by the verb that says it.
@@ -36,8 +42,11 @@ public sealed class AgentPseudoLocalisedRunTests : IDisposable
 {
     private static readonly string[] Owed = [];
 
+    private static readonly (string Label, PeerRole Role)[] Pinned =
+        [("garage", PeerRole.StoresHere), ("office", PeerRole.StoresForUs)];
+
     private static readonly string[] ConfigurationSpellings =
-        [.. SpellingsOf<DestinationKind>(), .. SpellingsOf<FailureDomain>()];
+        [.. SpellingsOf<DestinationKind>(), .. SpellingsOf<FailureDomain>(), "stores-here", "stores-for-us"];
 
     private readonly HostHarness _harness = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(2));
@@ -51,11 +60,15 @@ public sealed class AgentPseudoLocalisedRunTests : IDisposable
             2,
             said.Where(entry => entry.Verb == "notices" && entry.Line.StartsWith('[')),
             "the premise: each listing of the notices before the acknowledgement lists the set's notice");
+        Assert.HasCount(
+            Pinned.Length,
+            said.Where(entry => entry.Verb == "pairings"),
+            "the premise: the pairings list each pairing pinned");
 
         var cut = PseudoLocalisedReading.CutShort(said);
         Assert.IsEmpty(cut, "messages cut short: " + string.Join(" | ", cut));
         var english = PseudoLocalisedReading.EnglishWords(
-            said, Path.GetDirectoryName(_harness.StateDirectory)!, ["notes.txt", "docs", "vault", .. ConfigurationSpellings]);
+            said, Path.GetDirectoryName(_harness.StateDirectory)!, ["notes.txt", "docs", "vault", .. Pinned.Select(pin => pin.Label), .. ConfigurationSpellings]);
         CollectionAssert.AreEqual(
             Owed,
             english,
@@ -83,6 +96,13 @@ public sealed class AgentPseudoLocalisedRunTests : IDisposable
             _harness.WriteSourceFile("notes.txt", "the words worth keeping");
             _harness.WriteConfiguration("every 1h");
             await _harness.SetupAsync();
+            var grants = PeerGrantStore.Open(_harness.StateDirectory);
+            foreach (var (label, role) in Pinned)
+            {
+                using var peer = PeerKeypair.Generate();
+                grants.Pin(new PeerGrant(peer.Identity, label, role, PeerTerms.None, 1_722_600_000_000));
+            }
+
             await using var runtime = await ServiceRuntime.StartAsync(
                 new ServiceOptions { ArchivesRoot = _harness.ArchivesRoot, StateDirectory = _harness.StateDirectory },
                 _timeout.Token);

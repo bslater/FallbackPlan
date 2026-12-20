@@ -724,7 +724,7 @@ public sealed partial class ServiceCommandHandler
         new([.. PeerGrantStore.Open(runtime.Options.StateDirectory).Grants
             .OrderBy(grant => grant.PairedAtUnixMilliseconds)
             .Select(grant => new PairingDescriptor(
-                grant.Identity.Fingerprint, grant.Label, RoleName(grant.Role), grant.PairedAtUnixMilliseconds))]);
+                grant.Identity.Fingerprint, grant.Label, PeerRoles.Name(grant.Role), grant.PairedAtUnixMilliseconds))]);
 
     private static ServiceResult BrowseFolders(BrowseFoldersCommand command)
     {
@@ -1295,12 +1295,4 @@ public sealed partial class ServiceCommandHandler
 
         return known;
     }
-
-    private static string RoleName(PeerRole role) => role switch
-    {
-        PeerRole.StoresHere => "stores-here",
-        PeerRole.StoresForUs => "stores-for-us",
-        PeerRole.Both => "both",
-        _ => role.ToString(),
-    };
 }
