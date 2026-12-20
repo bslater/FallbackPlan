@@ -5240,4 +5240,9 @@ internal static class Strings
     /// </summary>
     internal static string FormatCliApplication_TokenImplausible(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, CliApplication_TokenImplausible, arg0);
+
+    /// <summary>
+    /// both (this console may store objects there, and is a client or a source they store for)
+    /// </summary>
+    internal static string CliApplication_RoleBoth => Get(nameof(CliApplication_RoleBoth));
 }

@@ -1820,4 +1820,7 @@
   <data name="CliApplication_TokenImplausible" xml:space="preserve">
     <value>⟦ťíɱé:íɱþĺáúšíƀĺé-{0}⟧</value>
   </data>
+  <data name="CliApplication_RoleBoth" xml:space="preserve">
+    <value>⟦ƀóťĥ (ťĥíš çóñšóĺé ɱáý šťóŕé óƀĵéçťš ťĥéŕé, áñď íš á çĺíéñť óŕ á šóúŕçé ťĥéý šťóŕé ƒóŕ)⟧</value>
+  </data>
 </root>

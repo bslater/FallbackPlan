@@ -1858,4 +1858,7 @@
   <data name="CliApplication_TokenImplausible" xml:space="preserve">
     <value>time:implausible-{0}</value>
   </data>
+  <data name="CliApplication_RoleBoth" xml:space="preserve">
+    <value>both (this console may store objects there, and is a client or a source they store for)</value>
+  </data>
 </root>
