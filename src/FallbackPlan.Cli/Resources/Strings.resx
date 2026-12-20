@@ -1702,4 +1702,91 @@
   <data name="CliApplication_DamageSecurityFinding" xml:space="preserve">
     <value>security finding</value>
   </data>
+  <data name="OperationGateway_JobPending" xml:space="preserve">
+    <value>pending</value>
+  </data>
+  <data name="OperationGateway_JobScanning" xml:space="preserve">
+    <value>scanning</value>
+  </data>
+  <data name="OperationGateway_JobReading" xml:space="preserve">
+    <value>reading</value>
+  </data>
+  <data name="OperationGateway_JobSegmenting" xml:space="preserve">
+    <value>segmenting</value>
+  </data>
+  <data name="OperationGateway_JobPacking" xml:space="preserve">
+    <value>packing</value>
+  </data>
+  <data name="OperationGateway_JobUploading" xml:space="preserve">
+    <value>uploading</value>
+  </data>
+  <data name="OperationGateway_JobPublishing" xml:space="preserve">
+    <value>publishing</value>
+  </data>
+  <data name="OperationGateway_JobVerifying" xml:space="preserve">
+    <value>verifying</value>
+  </data>
+  <data name="OperationGateway_JobPaused" xml:space="preserve">
+    <value>paused</value>
+  </data>
+  <data name="OperationGateway_JobRetrying" xml:space="preserve">
+    <value>retrying</value>
+  </data>
+  <data name="OperationGateway_JobFailedRecoverable" xml:space="preserve">
+    <value>failed (recoverable)</value>
+  </data>
+  <data name="OperationGateway_JobFailed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="OperationGateway_JobPartial" xml:space="preserve">
+    <value>partial</value>
+  </data>
+  <data name="OperationGateway_JobSkipped" xml:space="preserve">
+    <value>skipped</value>
+  </data>
+  <data name="CliApplication_SnapshotAtDestination" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="CliApplication_ReplicationPending" xml:space="preserve">
+    <value>pending</value>
+  </data>
+  <data name="CliApplication_ReplicationReplicating" xml:space="preserve">
+    <value>replicating</value>
+  </data>
+  <data name="CliApplication_ReplicationDurable" xml:space="preserve">
+    <value>durable</value>
+  </data>
+  <data name="CliApplication_ReplicationVerified" xml:space="preserve">
+    <value>verified</value>
+  </data>
+  <data name="CliApplication_ReplicationDegraded" xml:space="preserve">
+    <value>degraded</value>
+  </data>
+  <data name="CliApplication_RowInSync" xml:space="preserve">
+    <value>in-sync</value>
+  </data>
+  <data name="CliApplication_RowBehind" xml:space="preserve">
+    <value>behind</value>
+  </data>
+  <data name="CliApplication_RowUnavailable" xml:space="preserve">
+    <value>unavailable</value>
+  </data>
+  <data name="CliApplication_RowFailed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="CliApplication_RowNotSupported" xml:space="preserve">
+    <value>not-supported</value>
+  </data>
+  <data name="CliApplication_ProofProven" xml:space="preserve">
+    <value>proven</value>
+  </data>
+  <data name="CliApplication_ProofUnprovable" xml:space="preserve">
+    <value>unprovable (accepted)</value>
+  </data>
+  <data name="CliApplication_ProofUnproven" xml:space="preserve">
+    <value>unproven</value>
+  </data>
+  <data name="CliApplication_ProofStale" xml:space="preserve">
+    <value>stale</value>
+  </data>
 </root>

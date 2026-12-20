@@ -4908,4 +4908,155 @@ internal static class Strings
     /// security finding
     /// </summary>
     internal static string CliApplication_DamageSecurityFinding => Get(nameof(CliApplication_DamageSecurityFinding));
+
+    /// <summary>
+    /// pending
+    /// </summary>
+    internal static string OperationGateway_JobPending => Get(nameof(OperationGateway_JobPending));
+
+    /// <summary>
+    /// scanning
+    /// </summary>
+    internal static string OperationGateway_JobScanning => Get(nameof(OperationGateway_JobScanning));
+
+    /// <summary>
+    /// reading
+    /// </summary>
+    internal static string OperationGateway_JobReading => Get(nameof(OperationGateway_JobReading));
+
+    /// <summary>
+    /// segmenting
+    /// </summary>
+    internal static string OperationGateway_JobSegmenting => Get(nameof(OperationGateway_JobSegmenting));
+
+    /// <summary>
+    /// packing
+    /// </summary>
+    internal static string OperationGateway_JobPacking => Get(nameof(OperationGateway_JobPacking));
+
+    /// <summary>
+    /// uploading
+    /// </summary>
+    internal static string OperationGateway_JobUploading => Get(nameof(OperationGateway_JobUploading));
+
+    /// <summary>
+    /// publishing
+    /// </summary>
+    internal static string OperationGateway_JobPublishing => Get(nameof(OperationGateway_JobPublishing));
+
+    /// <summary>
+    /// verifying
+    /// </summary>
+    internal static string OperationGateway_JobVerifying => Get(nameof(OperationGateway_JobVerifying));
+
+    /// <summary>
+    /// paused
+    /// </summary>
+    internal static string OperationGateway_JobPaused => Get(nameof(OperationGateway_JobPaused));
+
+    /// <summary>
+    /// retrying
+    /// </summary>
+    internal static string OperationGateway_JobRetrying => Get(nameof(OperationGateway_JobRetrying));
+
+    /// <summary>
+    /// failed (recoverable)
+    /// </summary>
+    internal static string OperationGateway_JobFailedRecoverable => Get(nameof(OperationGateway_JobFailedRecoverable));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string OperationGateway_JobFailed => Get(nameof(OperationGateway_JobFailed));
+
+    /// <summary>
+    /// partial
+    /// </summary>
+    internal static string OperationGateway_JobPartial => Get(nameof(OperationGateway_JobPartial));
+
+    /// <summary>
+    /// skipped
+    /// </summary>
+    internal static string OperationGateway_JobSkipped => Get(nameof(OperationGateway_JobSkipped));
+
+    /// <summary>
+    /// {0}: {1}
+    /// </summary>
+    private static string CliApplication_SnapshotAtDestination => Get(nameof(CliApplication_SnapshotAtDestination));
+
+    /// <summary>
+    /// {0}: {1}
+    /// </summary>
+    internal static string FormatCliApplication_SnapshotAtDestination(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_SnapshotAtDestination, arg0, arg1);
+
+    /// <summary>
+    /// pending
+    /// </summary>
+    internal static string CliApplication_ReplicationPending => Get(nameof(CliApplication_ReplicationPending));
+
+    /// <summary>
+    /// replicating
+    /// </summary>
+    internal static string CliApplication_ReplicationReplicating => Get(nameof(CliApplication_ReplicationReplicating));
+
+    /// <summary>
+    /// durable
+    /// </summary>
+    internal static string CliApplication_ReplicationDurable => Get(nameof(CliApplication_ReplicationDurable));
+
+    /// <summary>
+    /// verified
+    /// </summary>
+    internal static string CliApplication_ReplicationVerified => Get(nameof(CliApplication_ReplicationVerified));
+
+    /// <summary>
+    /// degraded
+    /// </summary>
+    internal static string CliApplication_ReplicationDegraded => Get(nameof(CliApplication_ReplicationDegraded));
+
+    /// <summary>
+    /// in-sync
+    /// </summary>
+    internal static string CliApplication_RowInSync => Get(nameof(CliApplication_RowInSync));
+
+    /// <summary>
+    /// behind
+    /// </summary>
+    internal static string CliApplication_RowBehind => Get(nameof(CliApplication_RowBehind));
+
+    /// <summary>
+    /// unavailable
+    /// </summary>
+    internal static string CliApplication_RowUnavailable => Get(nameof(CliApplication_RowUnavailable));
+
+    /// <summary>
+    /// failed
+    /// </summary>
+    internal static string CliApplication_RowFailed => Get(nameof(CliApplication_RowFailed));
+
+    /// <summary>
+    /// not-supported
+    /// </summary>
+    internal static string CliApplication_RowNotSupported => Get(nameof(CliApplication_RowNotSupported));
+
+    /// <summary>
+    /// proven
+    /// </summary>
+    internal static string CliApplication_ProofProven => Get(nameof(CliApplication_ProofProven));
+
+    /// <summary>
+    /// unprovable (accepted)
+    /// </summary>
+    internal static string CliApplication_ProofUnprovable => Get(nameof(CliApplication_ProofUnprovable));
+
+    /// <summary>
+    /// unproven
+    /// </summary>
+    internal static string CliApplication_ProofUnproven => Get(nameof(CliApplication_ProofUnproven));
+
+    /// <summary>
+    /// stale
+    /// </summary>
+    internal static string CliApplication_ProofStale => Get(nameof(CliApplication_ProofStale));
 }

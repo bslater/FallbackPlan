@@ -1394,9 +1394,7 @@ internal sealed class ServiceGateway(
     /// <returns>The words for it.</returns>
     internal static string Describe(JobState state) => state switch
     {
-        JobState.Complete => Strings.OperationGateway_StateComplete,
         JobState.CompletedWithFailures => Strings.OperationGateway_StatePartial,
-        JobState.Cancelled => Strings.OperationGateway_StateCancelled,
         // The cause belongs on the detail line beside this one, which carries
         // the run's own park reason: since ADR-0069 the pool has two askers —
         // a higher-priority arrival and a background window that has shut —
@@ -1404,7 +1402,33 @@ internal sealed class ServiceGateway(
         JobState.Paused => Strings.OperationGateway_StatePaused,
         JobState.FailedRecoverable => Strings.OperationGateway_StateFailedRecoverable,
         JobState.FailedPermanent => Strings.OperationGateway_StateFailedPermanent,
-        _ => state.ToString().ToLowerInvariant(),
+        _ => StateWord(state),
+    };
+
+    /// <summary>A job's state in the word the jobs list and a run's report say it in.</summary>
+    /// <remarks>
+    /// No two states share a word. A state this build has never heard of is
+    /// said as its number rather than guessed at: a newer service may send one.
+    /// </remarks>
+    internal static string StateWord(JobState state) => state switch
+    {
+        JobState.Pending => Strings.OperationGateway_JobPending,
+        JobState.Scanning => Strings.OperationGateway_JobScanning,
+        JobState.Reading => Strings.OperationGateway_JobReading,
+        JobState.Segmenting => Strings.OperationGateway_JobSegmenting,
+        JobState.Packing => Strings.OperationGateway_JobPacking,
+        JobState.Uploading => Strings.OperationGateway_JobUploading,
+        JobState.Publishing => Strings.OperationGateway_JobPublishing,
+        JobState.Verifying => Strings.OperationGateway_JobVerifying,
+        JobState.Complete => Strings.OperationGateway_StateComplete,
+        JobState.Paused => Strings.OperationGateway_JobPaused,
+        JobState.Retrying => Strings.OperationGateway_JobRetrying,
+        JobState.Cancelled => Strings.OperationGateway_StateCancelled,
+        JobState.FailedRecoverable => Strings.OperationGateway_JobFailedRecoverable,
+        JobState.FailedPermanent => Strings.OperationGateway_JobFailed,
+        JobState.CompletedWithFailures => Strings.OperationGateway_JobPartial,
+        JobState.Skipped => Strings.OperationGateway_JobSkipped,
+        _ => ((int)state).ToString(CultureInfo.InvariantCulture),
     };
 
     private async ValueTask<JobDescriptor> AwaitJobAsync(string jobId, CancellationToken cancellationToken)

@@ -1,7 +1,10 @@
 using System.CommandLine;
 using System.Globalization;
+using System.Reflection;
+using System.Text.Json.Serialization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Application;
 using FallbackPlan.TestSupport;
 
 namespace FallbackPlan.Hosts.Tests;
@@ -24,6 +27,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// <para>
 /// The words the code still writes are owed, each by the verb that says it.
 /// The list is exact: a word added fails, and one put right leaves the list.
+/// A destination's kind and failure domain, as the configuration spells
+/// them, are not the code's words but the configuration's (ADR-0031
+/// Amendment 103).
 /// </para>
 /// </remarks>
 [TestClass]
@@ -31,25 +37,22 @@ public sealed class ServicePseudoLocalisedRunTests : IDisposable
 {
     private static readonly string[] Owed =
     [
-        "jobs: Complete",
-        "snapshots: verified",
-        "status: behind",
         "status: drill",
         "status: full",
-        "status: in",
-        "status: local",
         "status: never",
         "status: next",
-        "status: path",
-        "status: proven",
-        "status: same",
         "status: sweep",
-        "status: sync",
-        "status: unproven",
-        "status: volume",
         "status: waiting",
         "status: walk",
     ];
+
+    /// <summary>
+    /// How the configuration spells a destination's kind and its failure
+    /// domain, which the status matrix prints as written, so that a person
+    /// reads back what they write.
+    /// </summary>
+    private static readonly string[] ConfigurationSpellings =
+        [.. SpellingsOf<DestinationKind>(), .. SpellingsOf<FailureDomain>()];
 
     private readonly HostHarness _harness = new();
     private readonly CancellationTokenSource _timeout = new(TimeSpan.FromMinutes(2));
@@ -62,7 +65,8 @@ public sealed class ServicePseudoLocalisedRunTests : IDisposable
 
         var cut = PseudoLocalisedReading.CutShort(said);
         Assert.IsEmpty(cut, "messages cut short: " + string.Join(" | ", cut));
-        var english = PseudoLocalisedReading.EnglishWords(said, Path.GetDirectoryName(_harness.StateDirectory)!, ["notes.txt", "docs", "vault"]);
+        var english = PseudoLocalisedReading.EnglishWords(
+            said, Path.GetDirectoryName(_harness.StateDirectory)!, ["notes.txt", "docs", "vault", .. ConfigurationSpellings]);
         CollectionAssert.AreEqual(
             Owed,
             english,
@@ -127,6 +131,11 @@ public sealed class ServicePseudoLocalisedRunTests : IDisposable
 
         return said;
     }
+
+    private static IEnumerable<string> SpellingsOf<TEnum>()
+        where TEnum : struct, Enum =>
+        typeof(TEnum).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => field.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()!.Name);
 
     private static Task<HostHarness.Invocation> CliAsync(params string[] args) =>
         HostHarness.RunAsync(

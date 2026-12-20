@@ -1405,10 +1405,7 @@ public static class CliApplication
 
                         foreach (var job in result.Jobs.Reverse())
                         {
-                            var started = DateTimeOffset.FromUnixTimeMilliseconds((long)job.StartedAt)
-                                .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-                            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                                $"{job.Id}  {started}  {job.State,-21}  {job.Detail}"));
+                            output.WriteLine(DescribeJobRow(job));
                         }
 
                         return 0;
@@ -1425,7 +1422,7 @@ public static class CliApplication
                     // printing invented zeroes.
                     var report = new List<string>
                     {
-                        Strings.FormatCliApplication_JobState(row.State),
+                        Strings.FormatCliApplication_JobState(ServiceGateway.StateWord(row.State)),
                         Strings.FormatCliApplication_JobStarted(DateTimeOffset.FromUnixTimeMilliseconds((long)row.StartedAt)
                             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
                         Strings.FormatCliApplication_JobTook(TimeSpan.FromMilliseconds(Math.Max(0, (double)(row.UpdatedAt - row.StartedAt)))
@@ -4078,7 +4075,7 @@ public static class CliApplication
         ThrowHelper.ThrowIfNull(output);
         ThrowHelper.ThrowIfNull(row);
         output.WriteLine(
-            $"  -> {row.Name,-18} {row.Kind,-11} {row.State,-13} {row.FailureDomain,-13} {row.Verification,-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
+            $"  -> {row.Name,-18} {row.Kind,-11} {RowStateWord(row.State),-13} {row.FailureDomain,-13} {ProofWord(row.Verification),-21} {DescribeDrill(row)}{(DescribeSweep(row) is { Length: > 0 } sweep ? $" {sweep}" : string.Empty)}{(row.Detail is null ? string.Empty : $" {row.Detail}")}");
         output.WriteLine($"     {DescribeFilesNotBackedUp(row)}");
         if (DescribeDrillFailure(row) is { } drillFailure)
         {
@@ -4105,6 +4102,39 @@ public static class CliApplication
             output.WriteLine($"     {proof}");
         }
     }
+
+    /// <summary>
+    /// A destination row's state in the word the status matrix says it in,
+    /// as architecture 10 §1.1 spells the states.
+    /// </summary>
+    /// <remarks>
+    /// The kind and the failure domain beside it are printed as the
+    /// configuration spells them, so a person reads back what they write. A
+    /// state this build has never heard of is said as it came.
+    /// </remarks>
+    internal static string RowStateWord(string state) => state switch
+    {
+        "in-sync" => Strings.CliApplication_RowInSync,
+        "behind" => Strings.CliApplication_RowBehind,
+        "unavailable" => Strings.CliApplication_RowUnavailable,
+        "failed" => Strings.CliApplication_RowFailed,
+        "not-supported" => Strings.CliApplication_RowNotSupported,
+        _ => state,
+    };
+
+    /// <summary>
+    /// Where a destination stands on proving itself, in the word the status
+    /// matrix says it in; one this build has never heard of is said as it
+    /// came.
+    /// </summary>
+    internal static string ProofWord(string proof) => proof switch
+    {
+        "proven" => Strings.CliApplication_ProofProven,
+        "unprovable (accepted)" => Strings.CliApplication_ProofUnprovable,
+        "unproven" => Strings.CliApplication_ProofUnproven,
+        "stale" => Strings.CliApplication_ProofStale,
+        _ => proof,
+    };
 
     /// <summary>
     /// How far behind the destination is, for the line under its row
@@ -4272,6 +4302,46 @@ public static class CliApplication
             Math.Max(Strings.CliApplication_KindDirectory.Length, Strings.CliApplication_KindLink.Length),
             Math.Max(Strings.CliApplication_KindSpecial.Length, Strings.CliApplication_KindFile.Length)));
 
+    /// <summary>One line of <c>jobs</c>: the job, when it started, its state in its word, and its detail.</summary>
+    internal static string DescribeJobRow(JobDescriptor job)
+    {
+        ThrowHelper.ThrowIfNull(job);
+        var started = DateTimeOffset.FromUnixTimeMilliseconds((long)job.StartedAt)
+            .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        return $"{job.Id}  {started}  {ServiceGateway.StateWord(job.State),-21}  {job.Detail}";
+    }
+
+    /// <summary>
+    /// Where a snapshot stands at one destination, as the snapshot listing
+    /// says it: the destination's name, and the state in the word FR-SNP-003
+    /// spells it.
+    /// </summary>
+    /// <remarks>
+    /// The service sends each as "name: state". An entry that is not, or a
+    /// state this build has never heard of, is said as it came: a newer
+    /// service may send one.
+    /// </remarks>
+    internal static string DescribeSnapshotDestination(string entry)
+    {
+        ThrowHelper.ThrowIfNull(entry);
+        var colon = entry.LastIndexOf(": ", StringComparison.Ordinal);
+        if (colon < 0)
+        {
+            return entry;
+        }
+
+        var word = entry[(colon + 2)..] switch
+        {
+            "pending" => Strings.CliApplication_ReplicationPending,
+            "replicating" => Strings.CliApplication_ReplicationReplicating,
+            "durable" => Strings.CliApplication_ReplicationDurable,
+            "verified" => Strings.CliApplication_ReplicationVerified,
+            "degraded" => Strings.CliApplication_ReplicationDegraded,
+            _ => null,
+        };
+        return word is null ? entry : Strings.FormatCliApplication_SnapshotAtDestination(entry[..colon], word);
+    }
+
     /// <summary>One line of <c>snapshots</c>, as a service reports the snapshot.</summary>
     internal static string DescribeSnapshot(SnapshotDescriptor snapshot)
     {
@@ -4281,7 +4351,7 @@ public static class CliApplication
             .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         var captureStatus = CaptureWord(snapshot.CaptureStatus);
         var destinations = snapshot.Destinations is { Count: > 0 }
-            ? "  " + string.Join(", ", snapshot.Destinations)
+            ? "  " + string.Join(", ", snapshot.Destinations.Select(DescribeSnapshotDestination))
             : string.Empty;
 
         // A service too old to report the method says nothing rather than

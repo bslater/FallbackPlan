@@ -4,6 +4,7 @@ using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
 using FallbackPlan.Application;
+using FallbackPlan.Domain.Jobs;
 
 namespace FallbackPlan.Hosts.Tests;
 
@@ -62,13 +63,15 @@ public sealed class JobsVerbServiceTests : IDisposable
         Assert.IsNotNull(second.FilesBackedUp, "the row says how many of its files a run stored (contract 1.55)");
         Assert.AreEqual(second.TotalFiles, second.FilesBackedUp);
 
-        // One run's report, in the words and numbers of its own row.
+        // One run's report, in the words and numbers of its own row; its
+        // state in the command line's word for it (ADR-0031 Amendment 103).
+        Assert.AreEqual(JobState.Complete, second.State);
         var report = await JobsAsync(second.Id);
         Assert.AreEqual(0, report.ExitCode, report.All);
         var planned = second.TotalFiles is { } total ? Invariant($" of {total} planned") : string.Empty;
         foreach (var line in new[]
         {
-            Invariant($"state          {second.State}"),
+            "state          complete",
             Invariant($"files          {second.FilesDone ?? 0}{planned} ({second.FilesReused ?? 0} unchanged, {second.FilesFailed ?? 0} failed)"),
             Invariant($"bytes          {second.BytesSeen ?? 0} read, {second.BytesStored ?? 0} newly stored"),
             Invariant($"backed up      {second.BytesBackedUp} of {second.TotalBytes} planned bytes"),

@@ -3690,6 +3690,59 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 **What remains, and why this record stays Partly built.**
 
 - **The 18 words the service run owes.**
+
+  > **Done 2026-12 for 11 of them** ([Amendment 103](#amendment-103-2026-12--a-jobs-state-a-snapshots-state-at-a-destination-and-a-destination-rows-state-and-proof-are-words)): a job's state, a snapshot's state at a destination and a row's state and proof are words, and a kind and a domain are the configuration's spellings; the matrix's tokens remain.
+- **What neither run reaches yet**: the agent's notices and mail, and the web console.
+- **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
+
+## Amendment 103 (2026-12) — a job's state, a snapshot's state at a destination and a destination row's state and proof are words
+
+**What was found.** [Amendment 102](#amendment-102-2026-12--the-pseudo-localised-run-reaches-the-service)'s run against a service owes 18 words in three verbs. Eleven of them come from names the service sends for a client to match on, and the command line printed those names as they came:
+
+- a job's state, as the code names it, in the jobs list and on a run's report ("Complete");
+- a snapshot's state at each of its destinations, as FR-SNP-003 spells it, in `snapshots` ("verified");
+- a destination row's state and its proof, in `status` ("in-sync", "behind", "proven", "unproven");
+- a destination row's kind and failure domain, in `status` ("local-path", "same-volume").
+
+**Decision.**
+
+- **The names stay on the wire.** A client matches on them, and the web console picks its chips by them. The command line says each in a word of its own:
+  - a job's state through `ServiceGateway.StateWord`. A run's report says a finished job's state in a sentence, and one still running in that word.
+  - a snapshot's state at a destination through `CliApplication.DescribeSnapshotDestination`;
+  - a row's state and its proof through `CliApplication.RowStateWord` and `CliApplication.ProofWord`.
+- **In English each word is the name**, as the requirement or architecture 10 spells it, so `snapshots` and `status` read as before. A job's state was printed as the code names it, such as "CompletedWithFailures". It is now a word, such as "partial" or "failed (recoverable)". No two states share one.
+- **A name this build has never heard of is said as it came**, and a job's state by its number. A newer service may send either.
+- **A kind and a failure domain are the configuration's spellings**, not words of the command line's. A person writes them in the configuration and reads them back as written. The service run hands the reading those spellings, taken from the configuration's own declarations, as it hands over the names it gave its set and its destination.
+
+**What moved.**
+
+- 29 entries joined the command line's resx: 14 job states' words (the words for "complete" and "cancelled" were already there), the snapshot's five states and the line that pairs one with its destination, five row states and four proofs. The resx went from 549 to 578: 2 868 in all.
+- The jobs list and a run's report say a job's state in its word. `Hosts.Tests/JobsVerbServiceTests` reads "complete" on the report where it read the state's name.
+- The service run owes 7 words, all in `status`. They are the matrix's tokens: a drill, a sweep, the changes waiting, and a set's full walks.
+
+**What holds it.**
+
+- The new `Cli.Tests/ServiceStateWordsTests` reads, in English:
+  - each word;
+  - that no two job states share one;
+  - that a name never heard of is said as it came;
+  - a line of the jobs list, a line of the snapshot listing and a destination's row.
+
+  In the pseudo culture it reads each word as the culture's own, and a kind and a domain as written. Its red was the build without the words, which does not compile. Against the old words, the service run listed seven words beyond the seven it owes: a job's state, a snapshot's, and a row's state and proof. `Hosts.Tests/JobsVerbServiceTests` failed on the report's state line.
+- **Twelve mutants put back a fault each**, and each failed a test:
+  - the jobs list said a job's state as the code names it, and so, in another, did a run's report;
+  - the two failed states shared a word;
+  - a running job's report said its state in the code's words;
+  - a job's state, a snapshot's and a row's, each never heard of, were guessed at, in three;
+  - the snapshot listing said each destination's state as sent;
+  - a snapshot verified at a destination was said as sent;
+  - a row's state was said as sent;
+  - a stale proof was said as sent;
+  - a snapshot's state was said without its destination.
+
+**What remains, and why this record stays Partly built.**
+
+- **The 7 words the service run owes**: the status matrix's tokens.
 - **What neither run reaches yet**: the agent's notices and mail, and the web console.
 - **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
 
@@ -3801,3 +3854,4 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 | 2026-12 | Accepted | Amendment 100: the snapshot listing's words, the kinds ls lists and a verification's level are resources, held by `Cli.Tests/ListingWordsTests`; the pseudo-localised run owes nothing; 2 830 messages |
 | 2026-12 | Accepted | Amendment 101: a catalogue rebuild's report is resources, held by `Cli.Tests/RebuildReportWordsTests`, and the pseudo-localised run reads it; 2 839 messages |
 | 2026-12 | Accepted | Amendment 102: the pseudo-localised run reaches the service, `Hosts.Tests/ServicePseudoLocalisedRunTests` reading its answers through `TestSupport/PseudoLocalisedReading` and owing 18 words in three verbs |
+| 2026-12 | Accepted | Amendment 103: a job's state, a snapshot's state at a destination and a destination row's state and proof are words, held by `Cli.Tests/ServiceStateWordsTests`; the service run owes 7 words; 2 868 messages |
