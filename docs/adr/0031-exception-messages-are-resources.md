@@ -3972,6 +3972,41 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 
 - **What no run reaches yet**: the agent's mail, and the web console.
 
+  > **Done 2026-12** ([Amendment 110](#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail)) for the agent's mail: a run reads the mail sent and the notice of a send refused or unable to connect, and they owe nothing.
+
+## Amendment 110 (2026-12) — the pseudo-localised run reaches the agent's mail
+
+**What was found.** Since [Amendment 102](#amendment-102-2026-12--the-pseudo-localised-run-reaches-the-service), each amendment has named the agent's mail as what no run reaches; [Amendment 109](#amendment-109-2026-12--a-pairings-role-is-listed-as-the-verbs-spell-it) still does. The agent sends one kind of mail: a warning that a destination has not answered for longer than it may be away, sent once when it is raised ([ADR-0233 §4](0233-every-set-ships-straight-to-its-destinations.md#4-a-destination-offline-longer-than-its-stated-time-is-warned-of-on-the-console-and-by-email)). A person reads it in their inbox, away from the console. When the mail cannot be sent, the notice beside the warning says why.
+
+**Decision.**
+
+- **A run of the mail**, `Hosts.Tests/MailPseudoLocalisedRunTests`, starts a service in the test's process inside the pseudo culture. The service has three local destinations and a mail server of the test's own.
+  - Two destinations are taken away together, so one mail warns of both.
+  - The third is taken away after them, and a mail of its own follows.
+  - The run reads each mail's subject and body, then the agent's listing of the notices.
+- **A second run has the server refuse the recipient.** Nothing is sent, and the notice says why in the server's own words. Those are quoted as they came, as a refusal the command line quotes is ([Amendment 83](#amendment-83-2026-12--what-a-pairing-a-claim-a-discovery-and-an-adoption-say-is-resources-and-a-refusal-is-quoted-as-it-came)). The run therefore hands them to the reading with the names it gave its set, its destinations and its mail.
+- **A third run has no mail server listening.** The send cannot connect, and the notice says so. The platform's own words for the failed connection stand in a hole after a colon, as the platform's own refusal does in a restore's receipt ([Amendment 28](#amendment-28-2026-12--what-a-restore-receipt-says-of-an-item-and-why-a-run-wrote-nothing-are-resources)). The run asks the platform for those words itself, by the call the mailer makes, and hands them to the reading as quoted.
+
+**What moved.**
+
+- No resource moved: 2 909 messages in all.
+- The mail, and the notices beside it, owe nothing.
+
+**What holds it.**
+
+- The red was the build without the satellites. Each run then read every word of the mail and of the notices as the code's.
+- **The reading takes a quoted name whole, whatever its ends.** Windows ends its words for a refused connection with a full stop, after which no word boundary falls, so the reading's first form missed them there. A name is now set aside wherever it stands apart from a longer word. `Cli.Tests/PseudoLocalisedReadingTests` holds both halves.
+- **Eight mutants put back a fault each**, and each failed a test:
+  - the subject of two away, and the subject of one, each in the code's words;
+  - a span's days in the code's words, a single word the reading of the code passes over;
+  - a word joined onto the mail's closing line;
+  - the subject cut short;
+  - the unsent warning's notice, the recipient's refusal, and the unreachable server's failure, each in the code's words.
+
+**What remains, and why this record stays Partly built.**
+
+- **What no run reaches yet**: the web console.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4087,3 +4122,4 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 | 2026-12 | Accepted | Amendment 107: the pseudo-localised run reaches the agent, `Hosts.Tests/AgentPseudoLocalisedRunTests` reading its verbs and a notice the service raises and owing one word |
 | 2026-12 | Accepted | Amendment 108: the agent's labels are resources, held by `Hosts.Tests/AgentHostWordsTests`; the agent's run owes nothing; 2 909 messages |
 | 2026-12 | Accepted | Amendment 109: a pairing's role is listed as the verbs spell it, held by `Protocol.Tests/PeerRoleSpellingTests` and `Hosts.Tests/AgentPairingVerbsTests`; the agent's run lists two pairings and owes nothing |
+| 2026-12 | Accepted | Amendment 110: the pseudo-localised run reaches the agent's mail, `Hosts.Tests/MailPseudoLocalisedRunTests` reading the mail sent and the notice of a send refused or unable to connect; they owe nothing |
