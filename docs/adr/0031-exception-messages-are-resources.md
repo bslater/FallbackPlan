@@ -3592,6 +3592,58 @@ The words test counted none of them: each is one word.
 - **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
 - **Words the command line writes that neither the run nor the words reading reaches**: a catalogue rebuild's report, and a peer role no word is known for.
 
+  > **Done 2026-12 for the rebuild's report** ([Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it)): its lines and a finding's kind are resources, and the run reads them; the peer role remains.
+
+## Amendment 101 (2026-12) — a catalogue rebuild's report is resources, and the pseudo-localised run reads it
+
+**What was found.** [Amendment 100](#amendment-100-2026-12--the-snapshot-listings-words-the-kinds-ls-lists-and-a-verifications-level-are-resources-and-the-pseudo-localised-run-owes-nothing) named a catalogue rebuild's report as words that neither the run nor the words reading reached. `rebuild-index` says three things in words of the code's:
+
+- what it applied: "rebuild:", then its deltas, checkpoints and locations, each counted beside "delta(s)", "checkpoint(s)" or "location(s)";
+- each finding: "finding:", then its kind as the code names it ("MissingBlob"), then its detail;
+- where the catalogue is: "catalogue:", then its path.
+
+A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-12--why-a-forensic-rebuild-reports-damage-is-resources-and-the-repositorys-parts-owe-nothing) made it. The words test counted none of the three lines.
+
+**Decision.**
+
+- **Each line is a resource** whose holes hold its counts, its kind and detail, or its path, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let.
+- **A finding's kind is said in words**, as FR-MAN-012 names the fault classes: catalogue corruption, missing index object, missing blob, corrupt record, orphan data, security finding. Each fault is told apart in every culture. A kind this build has never heard of is said by its number rather than guessed at.
+- **The pseudo-localised run reaches the rebuild.** Its script ends with the catalogue rebuilt, then rebuilt forensically once the backup's data is gone.
+- **A verb's name, where a line quotes it, is the command line's grammar.** A verb that holds the writer role itself says so in its mode line, naming the verb ('rebuild-index'). That is what a person types, as a flag's name is. The run sets a quoted verb's name aside, as [Amendment 73](#amendment-73-2026-12--the-command-lines-help-is-set-aside-by-the-reading) set the parser's help aside.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Nine entries joined the command line's resx: the three lines and the six kinds. The resx went from 540 to 549: 2 839 in all.
+- **A person reads one change.** A finding names its kind in words: "finding: missing blob: …", not "finding: MissingBlob: …".
+- `ArchitectureTests/CliWordsTests` still holds the command line to owing none, and the pseudo-localised run still owes nothing.
+
+- **Each word is read.**
+  - The new `Cli.Tests/RebuildReportWordsTests` reads:
+    - each kind's words, and a kind never heard of;
+    - a rebuild's line of what it applied, and the catalogue's path, which exists;
+    - a forensic rebuild meeting missing blobs, each finding named by its kind.
+  - Its red was the kinds' words, not yet written.
+  - `Cli.Tests/PseudoLocalisedRunTests` reads the two rebuilds, and sets a quoted verb's name aside. It failed against the lines written inline.
+  - `Cli.Tests/CommandTests` passed unchanged.
+
+  Eight mutants put back a fault each:
+  - a missing blob said to be orphan data;
+  - a kind never heard of guessed at;
+  - a finding said without its kind;
+  - a finding's kind said as the code names it;
+  - a rebuild said without its locations;
+  - the catalogue's line written back inline;
+  - a rebuild's line written back inline;
+  - the catalogue said without its path.
+
+  Each failed a test. English cannot tell the two lines written back inline from the resource: the pseudo-localised run failed each.
+
+**What remains, and why this record stays Partly built.**
+
+- **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+- **A peer role no word is known for**, which neither the run nor the words reading reaches.
+
 ## Status history
 
 | Date | Status | Note |
@@ -3698,3 +3750,4 @@ The words test counted none of them: each is one word.
 | 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 14 words in six verbs |
 | 2026-12 | Accepted | Amendment 99: the status matrix's words and the labels a line is written after are resources, held by `Cli.Tests/StatusMatrixWordsTests`; the pseudo-localised run owes seven words; 2 812 messages |
 | 2026-12 | Accepted | Amendment 100: the snapshot listing's words, the kinds ls lists and a verification's level are resources, held by `Cli.Tests/ListingWordsTests`; the pseudo-localised run owes nothing; 2 830 messages |
+| 2026-12 | Accepted | Amendment 101: a catalogue rebuild's report is resources, held by `Cli.Tests/RebuildReportWordsTests`, and the pseudo-localised run reads it; 2 839 messages |

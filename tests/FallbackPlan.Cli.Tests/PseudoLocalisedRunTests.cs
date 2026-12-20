@@ -15,12 +15,15 @@ namespace FallbackPlan.Cli.Tests;
 /// <para>
 /// The run is a fixed script of verbs in direct mode: a backup, its listings,
 /// a restore planned and run, refusals, a verification and a check, the
-/// receipts and parts kept, and the status matrix. What the run supplied is
+/// receipts and parts kept, the status matrix, and a catalogue rebuilt, then
+/// rebuilt forensically once the backup's data is gone. What the run supplied is
 /// not English the code wrote: the scratch paths, the repository's, the
 /// snapshot's and the receipts' identities, the numbers and the files backed
 /// up. Nor is a piece of metadata named in the receipt's vocabulary, as a
 /// restore receipt's JSON names it for a script to read; which pieces a
-/// restore could not apply is the platform's to say. A log line is the log's,
+/// restore could not apply is the platform's to say. Nor is a verb's name
+/// where a line quotes it: it is the command line's grammar, what a person
+/// types, as a flag's name is. A log line is the log's,
 /// and the parser's own help and refusals are its library's, as ADR-0031
 /// Amendment 73 set the help aside.
 /// </para>
@@ -51,6 +54,9 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
         Assert.IsGreaterThan(40, said.Count, "the run said too little to read");
 
         var scratch = new Regex(Regex.Escape(Path.GetDirectoryName(_cli.WorkPath)!) + @"[^\s'\u27e6\u27e7,;]*");
+        var verbNames = new Regex(
+            "'(?:" + string.Join("|", said.Select(entry => Regex.Escape(entry.Verb.Split(' ')[0])).Distinct()) + ")'",
+            RegexOptions.CultureInvariant);
         var cut = new List<string>();
         var english = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var (verb, line) in said.Where(entry => !LogLine().IsMatch(entry.Line)))
@@ -60,7 +66,7 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
                 cut.Add($"{verb}: {line}");
             }
 
-            var bare = ReceiptVocabulary.Replace(Value().Replace(scratch.Replace(line, " "), " "), " ");
+            var bare = verbNames.Replace(ReceiptVocabulary.Replace(Value().Replace(scratch.Replace(line, " "), " "), " "), " ");
             foreach (Match word in Word().Matches(bare))
             {
                 english.Add($"{verb}: {word.Value}");
@@ -122,6 +128,9 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
             Heard("restore-receipts", await CliHarness.RunRawAsync("restore-receipts", "--state", _cli.StatePath));
             Heard("restore-parts", await CliHarness.RunRawAsync("restore-parts", "--state", _cli.StatePath));
             Heard("status", await _cli.RunAsync("status"));
+            Heard("rebuild-index", await _cli.RunAsync("rebuild-index"));
+            Directory.Delete(Path.Combine(_cli.RepositoryPath, "blobs", "data"), recursive: true);
+            Heard("rebuild-index", await _cli.RunAsync("rebuild-index", "--forensic"));
         }
         finally
         {

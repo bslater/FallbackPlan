@@ -4845,4 +4845,67 @@ internal static class Strings
     /// records
     /// </summary>
     internal static string OperationGateway_LevelRecords => Get(nameof(OperationGateway_LevelRecords));
+
+    /// <summary>
+    /// rebuild: {0} delta(s) + {1} checkpoint(s) applied, {2} location(s)
+    /// </summary>
+    private static string CliApplication_RebuildApplied => Get(nameof(CliApplication_RebuildApplied));
+
+    /// <summary>
+    /// rebuild: {0} delta(s) + {1} checkpoint(s) applied, {2} location(s)
+    /// </summary>
+    internal static string FormatCliApplication_RebuildApplied(object? arg0, object? arg1, object? arg2) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_RebuildApplied, arg0, arg1, arg2);
+
+    /// <summary>
+    /// finding: {0}: {1}
+    /// </summary>
+    private static string CliApplication_RebuildFinding => Get(nameof(CliApplication_RebuildFinding));
+
+    /// <summary>
+    /// finding: {0}: {1}
+    /// </summary>
+    internal static string FormatCliApplication_RebuildFinding(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_RebuildFinding, arg0, arg1);
+
+    /// <summary>
+    /// catalogue: {0}
+    /// </summary>
+    private static string CliApplication_CataloguePath => Get(nameof(CliApplication_CataloguePath));
+
+    /// <summary>
+    /// catalogue: {0}
+    /// </summary>
+    internal static string FormatCliApplication_CataloguePath(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_CataloguePath, arg0);
+
+    /// <summary>
+    /// catalogue corruption
+    /// </summary>
+    internal static string CliApplication_DamageCatalogueCorruption => Get(nameof(CliApplication_DamageCatalogueCorruption));
+
+    /// <summary>
+    /// missing index object
+    /// </summary>
+    internal static string CliApplication_DamageMissingIndexObject => Get(nameof(CliApplication_DamageMissingIndexObject));
+
+    /// <summary>
+    /// missing blob
+    /// </summary>
+    internal static string CliApplication_DamageMissingBlob => Get(nameof(CliApplication_DamageMissingBlob));
+
+    /// <summary>
+    /// corrupt record
+    /// </summary>
+    internal static string CliApplication_DamageCorruptRecord => Get(nameof(CliApplication_DamageCorruptRecord));
+
+    /// <summary>
+    /// orphan data
+    /// </summary>
+    internal static string CliApplication_DamageOrphanData => Get(nameof(CliApplication_DamageOrphanData));
+
+    /// <summary>
+    /// security finding
+    /// </summary>
+    internal static string CliApplication_DamageSecurityFinding => Get(nameof(CliApplication_DamageSecurityFinding));
 }

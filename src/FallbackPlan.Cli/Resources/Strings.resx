@@ -1675,4 +1675,31 @@
   <data name="OperationGateway_LevelRecords" xml:space="preserve">
     <value>records</value>
   </data>
+  <data name="CliApplication_RebuildApplied" xml:space="preserve">
+    <value>rebuild: {0} delta(s) + {1} checkpoint(s) applied, {2} location(s)</value>
+  </data>
+  <data name="CliApplication_RebuildFinding" xml:space="preserve">
+    <value>finding: {0}: {1}</value>
+  </data>
+  <data name="CliApplication_CataloguePath" xml:space="preserve">
+    <value>catalogue: {0}</value>
+  </data>
+  <data name="CliApplication_DamageCatalogueCorruption" xml:space="preserve">
+    <value>catalogue corruption</value>
+  </data>
+  <data name="CliApplication_DamageMissingIndexObject" xml:space="preserve">
+    <value>missing index object</value>
+  </data>
+  <data name="CliApplication_DamageMissingBlob" xml:space="preserve">
+    <value>missing blob</value>
+  </data>
+  <data name="CliApplication_DamageCorruptRecord" xml:space="preserve">
+    <value>corrupt record</value>
+  </data>
+  <data name="CliApplication_DamageOrphanData" xml:space="preserve">
+    <value>orphan data</value>
+  </data>
+  <data name="CliApplication_DamageSecurityFinding" xml:space="preserve">
+    <value>security finding</value>
+  </data>
 </root>
