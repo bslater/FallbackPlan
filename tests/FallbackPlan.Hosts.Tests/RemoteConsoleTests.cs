@@ -146,6 +146,10 @@ public sealed class RemoteConsoleTests : IDisposable
         var snapshots = await RunCliAsync(
             "snapshots", "--connect", address, "--state", consoleState, "--fingerprint", fingerprint);
         Assert.AreEqual(0, snapshots.ExitCode, snapshots.Error);
+        Assert.Contains(
+            $"mode: service (remote) — the paired service at {address} will run this.",
+            snapshots.Error,
+            StringComparison.Ordinal);
         var snapshotId = snapshots.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)[0].Split(' ')[0];
 
         // A snapshot's files are named only with the passphrase (FR-WOR-007):
@@ -167,7 +171,10 @@ public sealed class RemoteConsoleTests : IDisposable
         Assert.AreEqual(0, status.ExitCode, status.Error);
         // The status came from the service: its mode line names the machine it
         // speaks for, on stderr.
-        Assert.Contains("remote", status.Error, StringComparison.Ordinal);
+        Assert.Contains(
+            $"mode: service (remote) — the paired service on {Environment.MachineName} answered this.",
+            status.Error,
+            StringComparison.Ordinal);
     }
 
     [TestMethod]

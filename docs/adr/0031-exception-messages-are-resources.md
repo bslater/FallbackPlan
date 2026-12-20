@@ -3453,6 +3453,72 @@ None was a resource. The words test did not count them, since each is one word f
 **What remains, and why this record stays Partly built.**
 
 - **The 14 words the run owes.**
+
+  > **Done 2026-12** ([Amendment 99](#amendment-99-2026-12--the-status-matrixs-words-and-the-labels-a-line-is-written-after-are-resources)): seven of them, the status matrix's words and the label a refusal is printed after, are resources; seven remain.
+- **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
+
+## Amendment 99 (2026-12) — the status matrix's words and the labels a line is written after are resources
+
+**What was found.** Of the 14 words [Amendment 98](#amendment-98-2026-12--the-pseudo-localised-run)'s run owes, seven are the status matrix's and the label a refusal is printed after. The code wrote them itself, around messages that were already resources:
+
+- **A set's state** was its name in the code. A set never backed up read "NeverBackedUp".
+- **The matrix's words.** The times a set was last protected and runs next were labelled "last:" and "next:". A set never protected read "never", and one with no schedule "manual". A repository with no set configured named its one set "(default)".
+- **The labels.** A refusal was printed after "error:" and a warning after "warning:", under a set or after a listing. A notice was printed after "notice:".
+- **Where a verb was carried.** A verb sent to a paired service said only its address after "mode: service (remote) —". The gateway's verbs said the whole sentence, as [Amendment 76](#amendment-76-2026-12--a-restores-report-lines-and-the-mode-line-are-resources) made it.
+
+The words test did not count them: each label is one word beside a hole. The pseudo-localised run found the ones its script reaches.
+
+**Decision.**
+
+- **A state is said in its word**, as the web console labels it: Never backed up, Captured, Protected, Verified, Degraded, Unrecoverable. Architecture 10 §1.1 names the derived vocabulary; both surfaces now say it alike. A state this build has never heard of is printed as its number, as before, rather than guessed at.
+- **The matrix's words are resources.** So are the line naming when a set read here was last protected and runs next, and the one naming when a service's set runs next. Each holds its times in holes.
+- **Each label is a resource whose hole holds the message**, as [Amendment 17](#amendment-17-2026-12--a-stores-listing-refusal-a-refused-sender-a-backups-name-and-a-sync-held-elsewhere-are-resources) let: error, warning and notice.
+- **A verb sent to a paired service says the gateway's sentence**: the paired service at its address will run it. The status matrix, which names the machine the service answered for, says that machine answered.
+- **One writer each.** A service's answer is written by one function, its notices and sets with it. A set read here is written by another. Each says the set's line and the warnings beneath it.
+- The state's column is one wider, for the widest word.
+- [Amendment 6](#amendment-6-2026-12--the-handlers-own-words-are-resources)'s rules held.
+
+**What moved.**
+
+- Fifteen entries joined the command line's resx: six states, five words and lines of the matrix, three labels and the remote status's mode line. The resx went from 507 to 522: 2 812 in all.
+- **A person reads three changes.**
+  - A set never backed up reads "Never backed up", not "NeverBackedUp".
+  - The state's column is one wider.
+  - A verb sent to a paired service says which service will run it, in the gateway's words.
+- `ArchitectureTests/CliWordsTests` still holds the command line to owing none.
+
+- **Each word is read.**
+  - The new `Cli.Tests/StatusMatrixWordsTests` reads:
+    - each state's word, and a state this build has never heard of;
+    - a service's set, with a warning beneath it, with no schedule, and beneath a notice;
+    - a set read here;
+    - a repository never backed up, whose default set the status matrix names.
+  - Its red was the writers and the state's word, not yet written.
+  - `Hosts.Tests/RemoteConsoleTests` now holds the remote mode lines whole. It failed against the bare address.
+  - `Cli.Tests/PseudoLocalisedRunTests` no longer owes the seven words. It failed against the words written inline.
+  - `Cli.Tests/KeptPlanAndCredentialSentencesTests` and `Hosts.Tests/DestinationVerificationTests` passed unchanged.
+
+  Fourteen mutants put back a fault each:
+  - a captured set said to be protected;
+  - a state this build has never heard of guessed at;
+  - a set never backed up said in the code's name;
+  - a service's set with no schedule said never to have been protected;
+  - a service's warning left unlabelled;
+  - a set read here said with its times swapped;
+  - the default set named in the code;
+  - a refusal's label dropped;
+  - a refusal labelled inline;
+  - a warning beneath a set read here labelled inline;
+  - a listing sent to a paired service said by its address alone;
+  - the remote status said without its machine;
+  - the state's column too narrow for its widest word;
+  - a notice left unlabelled.
+
+  Each failed a test. English cannot tell three of them from the resource: the default set named in the code, and the two labels written back inline. The pseudo-localised run failed each. No test here runs the warning a destination's archive listing ends with; it says the same resource as the warning beneath a set.
+
+**What remains, and why this record stays Partly built.**
+
+- **The seven words the pseudo-localised run still owes**: the snapshot listing's states, the kinds `ls` lists and a verification's level, named as the code names it.
 - **What the run does not yet reach**: the service's answers through a gateway, the agent's notices and mail, and the web console.
 
 ## Status history
@@ -3559,3 +3625,4 @@ None was a resource. The words test did not count them, since each is one word f
 | 2026-12 | Accepted | Amendment 96: what a restore's plan holds back, keeps and is held to is resources, held by `Cli.Tests/RestorePlanSentencesTests`; 2 787 messages; `ArchitectureTests/CliWordsTests` holds the command line to owing none |
 | 2026-12 | Accepted | Amendment 97: a restore's outcome and its items' outcomes are said in words of their own, alike wherever a receipt was kept, held by `Cli.Tests/RestoreOutcomeWordsTests`; 2 797 messages |
 | 2026-12 | Accepted | Amendment 98: the pseudo-localised run, a `qps-ploc` resx beside each resx written by `eng/generate-resources.py` and the command line's verbs run in it by `Cli.Tests/PseudoLocalisedRunTests`, owing 14 words in six verbs |
+| 2026-12 | Accepted | Amendment 99: the status matrix's words and the labels a line is written after are resources, held by `Cli.Tests/StatusMatrixWordsTests`; the pseudo-localised run owes seven words; 2 812 messages |

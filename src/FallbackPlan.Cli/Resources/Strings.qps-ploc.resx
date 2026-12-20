@@ -1538,4 +1538,49 @@
   <data name="DirectGateway_Receipt" xml:space="preserve">
     <value>⟦ŕéçéíþť: {0}⟧</value>
   </data>
+  <data name="CliApplication_ErrorLine" xml:space="preserve">
+    <value>⟦éŕŕóŕ: {0}⟧</value>
+  </data>
+  <data name="CliApplication_WarningLine" xml:space="preserve">
+    <value>⟦ŵáŕñíñĝ: {0}⟧</value>
+  </data>
+  <data name="CliApplication_NoticeLine" xml:space="preserve">
+    <value>⟦ñóťíçé: {0}⟧</value>
+  </data>
+  <data name="CliApplication_ModeRemoteAnswered" xml:space="preserve">
+    <value>⟦ɱóďé: šéŕṽíçé (ŕéɱóťé) — ťĥé þáíŕéď šéŕṽíçé óñ {0} áñšŵéŕéď ťĥíš.⟧</value>
+  </data>
+  <data name="CliApplication_StatusNext" xml:space="preserve">
+    <value>⟦ñéẋť: {0}⟧</value>
+  </data>
+  <data name="CliApplication_StatusLastNext" xml:space="preserve">
+    <value>⟦ĺášť: {0}  ñéẋť: {1}⟧</value>
+  </data>
+  <data name="CliApplication_StatusNeverProtected" xml:space="preserve">
+    <value>⟦ñéṽéŕ⟧</value>
+  </data>
+  <data name="CliApplication_StatusManual" xml:space="preserve">
+    <value>⟦ɱáñúáĺ⟧</value>
+  </data>
+  <data name="CliApplication_StatusDefaultSet" xml:space="preserve">
+    <value>⟦(ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="CliApplication_StateNeverBackedUp" xml:space="preserve">
+    <value>⟦Ñéṽéŕ ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="CliApplication_StateCaptured" xml:space="preserve">
+    <value>⟦Çáþťúŕéď⟧</value>
+  </data>
+  <data name="CliApplication_StateProtected" xml:space="preserve">
+    <value>⟦Þŕóťéçťéď⟧</value>
+  </data>
+  <data name="CliApplication_StateVerified" xml:space="preserve">
+    <value>⟦Ṽéŕíƒíéď⟧</value>
+  </data>
+  <data name="CliApplication_StateDegraded" xml:space="preserve">
+    <value>⟦Ďéĝŕáďéď⟧</value>
+  </data>
+  <data name="CliApplication_StateUnrecoverable" xml:space="preserve">
+    <value>⟦Úñŕéçóṽéŕáƀĺé⟧</value>
+  </data>
 </root>

@@ -37,16 +37,9 @@ public sealed partial class PseudoLocalisedRunTests : IDisposable
         "check: FooterAndDigest",
         "ls: dir",
         "ls: file",
-        "restore: error",
         "snapshots: complete",
         "snapshots: live",
         "snapshots: verified",
-        "status: Captured",
-        "status: default",
-        "status: last",
-        "status: manual",
-        "status: next",
-        "status: warning",
         "verify: FooterAndDigest",
     ];
 

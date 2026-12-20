@@ -1576,4 +1576,49 @@
   <data name="DirectGateway_Receipt" xml:space="preserve">
     <value>receipt: {0}</value>
   </data>
+  <data name="CliApplication_ErrorLine" xml:space="preserve">
+    <value>error: {0}</value>
+  </data>
+  <data name="CliApplication_WarningLine" xml:space="preserve">
+    <value>warning: {0}</value>
+  </data>
+  <data name="CliApplication_NoticeLine" xml:space="preserve">
+    <value>notice: {0}</value>
+  </data>
+  <data name="CliApplication_ModeRemoteAnswered" xml:space="preserve">
+    <value>mode: service (remote) — the paired service on {0} answered this.</value>
+  </data>
+  <data name="CliApplication_StatusNext" xml:space="preserve">
+    <value>next: {0}</value>
+  </data>
+  <data name="CliApplication_StatusLastNext" xml:space="preserve">
+    <value>last: {0}  next: {1}</value>
+  </data>
+  <data name="CliApplication_StatusNeverProtected" xml:space="preserve">
+    <value>never</value>
+  </data>
+  <data name="CliApplication_StatusManual" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="CliApplication_StatusDefaultSet" xml:space="preserve">
+    <value>(default)</value>
+  </data>
+  <data name="CliApplication_StateNeverBackedUp" xml:space="preserve">
+    <value>Never backed up</value>
+  </data>
+  <data name="CliApplication_StateCaptured" xml:space="preserve">
+    <value>Captured</value>
+  </data>
+  <data name="CliApplication_StateProtected" xml:space="preserve">
+    <value>Protected</value>
+  </data>
+  <data name="CliApplication_StateVerified" xml:space="preserve">
+    <value>Verified</value>
+  </data>
+  <data name="CliApplication_StateDegraded" xml:space="preserve">
+    <value>Degraded</value>
+  </data>
+  <data name="CliApplication_StateUnrecoverable" xml:space="preserve">
+    <value>Unrecoverable</value>
+  </data>
 </root>
