@@ -409,4 +409,40 @@
   <data name="MetadataWriter_ExtendedAttributesNotApplied" xml:space="preserve">
     <value>extended attribute(s) not applied: {0}</value>
   </data>
+  <data name="ObservedClockSkewText_InStep" xml:space="preserve">
+    <value>clock:in-step</value>
+  </data>
+  <data name="ObservedClockSkewText_Behind" xml:space="preserve">
+    <value>clock:{0}-behind</value>
+  </data>
+  <data name="ObservedClockSkewText_Ahead" xml:space="preserve">
+    <value>clock:{0}-ahead</value>
+  </data>
+  <data name="ObservedClockSkewText_FarBehind" xml:space="preserve">
+    <value>clock:{0}-BEHIND</value>
+  </data>
+  <data name="ObservedClockSkewText_FarAhead" xml:space="preserve">
+    <value>clock:{0}-AHEAD</value>
+  </data>
+  <data name="ObservedClockSkewText_DaysHours" xml:space="preserve">
+    <value>{0}d{1}h</value>
+  </data>
+  <data name="ObservedClockSkewText_Days" xml:space="preserve">
+    <value>{0}d</value>
+  </data>
+  <data name="ObservedClockSkewText_HoursMinutes" xml:space="preserve">
+    <value>{0}h{1}m</value>
+  </data>
+  <data name="ObservedClockSkewText_Hours" xml:space="preserve">
+    <value>{0}h</value>
+  </data>
+  <data name="ObservedClockSkewText_MinutesSeconds" xml:space="preserve">
+    <value>{0}m{1}s</value>
+  </data>
+  <data name="ObservedClockSkewText_Minutes" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="ObservedClockSkewText_Seconds" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
 </root>

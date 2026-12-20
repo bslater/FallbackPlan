@@ -1811,4 +1811,13 @@
   <data name="CliApplication_TokenReadLive" xml:space="preserve">
     <value>⟦ŕéáď-ĺíṽé⟧</value>
   </data>
+  <data name="CliApplication_TokenImplausibleBehind" xml:space="preserve">
+    <value>⟦ťíɱé:íɱþĺáúšíƀĺé-ƁÉĤÍÑĎ⟧</value>
+  </data>
+  <data name="CliApplication_TokenImplausibleAhead" xml:space="preserve">
+    <value>⟦ťíɱé:íɱþĺáúšíƀĺé-ÁĤÉÁĎ⟧</value>
+  </data>
+  <data name="CliApplication_TokenImplausible" xml:space="preserve">
+    <value>⟦ťíɱé:íɱþĺáúšíƀĺé-{0}⟧</value>
+  </data>
 </root>

@@ -995,4 +995,130 @@ internal static class Strings
     /// </summary>
     internal static string FormatMetadataWriter_ExtendedAttributesNotApplied(object? arg0) =>
         string.Format(CultureInfo.CurrentCulture, MetadataWriter_ExtendedAttributesNotApplied, arg0);
+
+    /// <summary>
+    /// clock:in-step
+    /// </summary>
+    internal static string ObservedClockSkewText_InStep => Get(nameof(ObservedClockSkewText_InStep));
+
+    /// <summary>
+    /// clock:{0}-behind
+    /// </summary>
+    private static string ObservedClockSkewText_Behind => Get(nameof(ObservedClockSkewText_Behind));
+
+    /// <summary>
+    /// clock:{0}-behind
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Behind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Behind, arg0);
+
+    /// <summary>
+    /// clock:{0}-ahead
+    /// </summary>
+    private static string ObservedClockSkewText_Ahead => Get(nameof(ObservedClockSkewText_Ahead));
+
+    /// <summary>
+    /// clock:{0}-ahead
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Ahead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Ahead, arg0);
+
+    /// <summary>
+    /// clock:{0}-BEHIND
+    /// </summary>
+    private static string ObservedClockSkewText_FarBehind => Get(nameof(ObservedClockSkewText_FarBehind));
+
+    /// <summary>
+    /// clock:{0}-BEHIND
+    /// </summary>
+    internal static string FormatObservedClockSkewText_FarBehind(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_FarBehind, arg0);
+
+    /// <summary>
+    /// clock:{0}-AHEAD
+    /// </summary>
+    private static string ObservedClockSkewText_FarAhead => Get(nameof(ObservedClockSkewText_FarAhead));
+
+    /// <summary>
+    /// clock:{0}-AHEAD
+    /// </summary>
+    internal static string FormatObservedClockSkewText_FarAhead(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_FarAhead, arg0);
+
+    /// <summary>
+    /// {0}d{1}h
+    /// </summary>
+    private static string ObservedClockSkewText_DaysHours => Get(nameof(ObservedClockSkewText_DaysHours));
+
+    /// <summary>
+    /// {0}d{1}h
+    /// </summary>
+    internal static string FormatObservedClockSkewText_DaysHours(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_DaysHours, arg0, arg1);
+
+    /// <summary>
+    /// {0}d
+    /// </summary>
+    private static string ObservedClockSkewText_Days => Get(nameof(ObservedClockSkewText_Days));
+
+    /// <summary>
+    /// {0}d
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Days(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Days, arg0);
+
+    /// <summary>
+    /// {0}h{1}m
+    /// </summary>
+    private static string ObservedClockSkewText_HoursMinutes => Get(nameof(ObservedClockSkewText_HoursMinutes));
+
+    /// <summary>
+    /// {0}h{1}m
+    /// </summary>
+    internal static string FormatObservedClockSkewText_HoursMinutes(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_HoursMinutes, arg0, arg1);
+
+    /// <summary>
+    /// {0}h
+    /// </summary>
+    private static string ObservedClockSkewText_Hours => Get(nameof(ObservedClockSkewText_Hours));
+
+    /// <summary>
+    /// {0}h
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Hours(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Hours, arg0);
+
+    /// <summary>
+    /// {0}m{1}s
+    /// </summary>
+    private static string ObservedClockSkewText_MinutesSeconds => Get(nameof(ObservedClockSkewText_MinutesSeconds));
+
+    /// <summary>
+    /// {0}m{1}s
+    /// </summary>
+    internal static string FormatObservedClockSkewText_MinutesSeconds(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_MinutesSeconds, arg0, arg1);
+
+    /// <summary>
+    /// {0}m
+    /// </summary>
+    private static string ObservedClockSkewText_Minutes => Get(nameof(ObservedClockSkewText_Minutes));
+
+    /// <summary>
+    /// {0}m
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Minutes(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Minutes, arg0);
+
+    /// <summary>
+    /// {0}s
+    /// </summary>
+    private static string ObservedClockSkewText_Seconds => Get(nameof(ObservedClockSkewText_Seconds));
+
+    /// <summary>
+    /// {0}s
+    /// </summary>
+    internal static string FormatObservedClockSkewText_Seconds(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, ObservedClockSkewText_Seconds, arg0);
 }

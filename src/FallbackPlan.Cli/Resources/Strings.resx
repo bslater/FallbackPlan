@@ -1849,4 +1849,13 @@
   <data name="CliApplication_TokenReadLive" xml:space="preserve">
     <value>read-live</value>
   </data>
+  <data name="CliApplication_TokenImplausibleBehind" xml:space="preserve">
+    <value>time:implausible-BEHIND</value>
+  </data>
+  <data name="CliApplication_TokenImplausibleAhead" xml:space="preserve">
+    <value>time:implausible-AHEAD</value>
+  </data>
+  <data name="CliApplication_TokenImplausible" xml:space="preserve">
+    <value>time:implausible-{0}</value>
+  </data>
 </root>

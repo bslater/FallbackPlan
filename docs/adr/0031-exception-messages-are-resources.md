@@ -3784,6 +3784,47 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 **What remains, and why this record stays Partly built.**
 
 - **The snapshot listing's tokens**: a capture's clock, which `Domain/ObservedClockSkewText` writes for the recovery tool too, and a capture time retention keeps a snapshot on account of. Neither run reaches them, since no capture in either has a clock reading or a time out of step.
+
+  > **Done 2026-12** ([Amendment 105](#amendment-105-2026-12--the-snapshot-listings-tokens-are-resources)): both tokens are resources, the clock's the domain's.
+- **What neither run reaches yet**: the agent's notices and mail, and the web console.
+- **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
+
+## Amendment 105 (2026-12) — the snapshot listing's tokens are resources
+
+**What was found.** [Amendment 104](#amendment-104-2026-12--the-status-matrixs-tokens-are-resources-and-the-service-run-owes-nothing) left two tokens written in the code, both on a line of `snapshots`:
+
+- how far a capture's clock stood from its peer's, such as "clock:4m12s-behind". `Domain/ObservedClockSkewText` writes it, and the standalone recovery tool prints the same token.
+- a capture time retention keeps a snapshot on account of, such as "time:implausible-BEHIND".
+
+Neither run produces them: no capture in either has a clock reading or a time out of step.
+
+**Decision.**
+
+- **The clock's token is the domain's resources**, 12 entries, so the recovery tool reads the same words:
+  - a clock in step;
+  - behind and ahead, quietly and, from five minutes, shouted;
+  - the span by its two largest units: days and hours, days, hours and minutes, hours, minutes and seconds, minutes, and seconds.
+- **The implausible time's token is the command line's**, 3 entries: a capture dated behind, one dated ahead, and a direction this build has never heard of, shouted as it came.
+- **In English each reads as it did**, which the suites for the two tokens hold. A count in a span is written alike in every culture.
+
+**What moved.**
+
+- 12 entries joined the domain's resx (118 → 130) and 3 the command line's (598 → 601): 2 903 in all.
+
+**What holds it.**
+
+- The new `Cli.Tests/SnapshotTokenWordsTests` reads eleven tokens in the pseudo culture as that culture's own, each span or direction kept: a clock in step, three quiet spans and four shouted ones, and the three implausible times. Against the old code each read as the code wrote it.
+- A span's unit is a single letter, which no reading can tell from a value. A unit written back in the code would not fail that test; the English suites hold the units.
+- **Ten mutants put back a fault each**, and each failed a test:
+  - a clock in step, a clock far ahead and a capture dated behind were each said in the code's words, in three;
+  - a clock far behind was said quietly, and one behind as ahead;
+  - days were said without their hours, and hours and minutes the wrong way round;
+  - minutes and seconds were said without the seconds' unit;
+  - a capture dated ahead was said as behind;
+  - a direction never heard of was said without being shouted.
+
+**What remains, and why this record stays Partly built.**
+
 - **What neither run reaches yet**: the agent's notices and mail, and the web console.
 - **A peer role no word is known for**, as [Amendment 101](#amendment-101-2026-12--a-catalogue-rebuilds-report-is-resources-and-the-pseudo-localised-run-reads-it) left it.
 
@@ -3897,3 +3938,4 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 | 2026-12 | Accepted | Amendment 102: the pseudo-localised run reaches the service, `Hosts.Tests/ServicePseudoLocalisedRunTests` reading its answers through `TestSupport/PseudoLocalisedReading` and owing 18 words in three verbs |
 | 2026-12 | Accepted | Amendment 103: a job's state, a snapshot's state at a destination and a destination row's state and proof are words, held by `Cli.Tests/ServiceStateWordsTests`; the service run owes 7 words; 2 868 messages |
 | 2026-12 | Accepted | Amendment 104: the status matrix's tokens are resources, held by `Cli.Tests/StatusTokenWordsTests`; the service run owes nothing; 2 888 messages |
+| 2026-12 | Accepted | Amendment 105: the snapshot listing's tokens are resources, the clock's in `Domain/ObservedClockSkewText`, held by `Cli.Tests/SnapshotTokenWordsTests`; 2 903 messages |

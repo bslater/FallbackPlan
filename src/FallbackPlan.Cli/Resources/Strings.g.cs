@@ -5219,4 +5219,25 @@ internal static class Strings
     /// read-live
     /// </summary>
     internal static string CliApplication_TokenReadLive => Get(nameof(CliApplication_TokenReadLive));
+
+    /// <summary>
+    /// time:implausible-BEHIND
+    /// </summary>
+    internal static string CliApplication_TokenImplausibleBehind => Get(nameof(CliApplication_TokenImplausibleBehind));
+
+    /// <summary>
+    /// time:implausible-AHEAD
+    /// </summary>
+    internal static string CliApplication_TokenImplausibleAhead => Get(nameof(CliApplication_TokenImplausibleAhead));
+
+    /// <summary>
+    /// time:implausible-{0}
+    /// </summary>
+    private static string CliApplication_TokenImplausible => Get(nameof(CliApplication_TokenImplausible));
+
+    /// <summary>
+    /// time:implausible-{0}
+    /// </summary>
+    internal static string FormatCliApplication_TokenImplausible(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, CliApplication_TokenImplausible, arg0);
 }
