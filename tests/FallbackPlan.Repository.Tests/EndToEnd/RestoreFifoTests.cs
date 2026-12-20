@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using FallbackPlan.Domain;
 using FallbackPlan.Filesystem;
 using FallbackPlan.Filesystem.Local;
@@ -19,10 +20,19 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// the product's own scanner, which is what says a FIFO is a FIFO.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Where the target takes a FIFO's name and a file's this run restored for
 /// one, the FIFO fails naming the file, which keeps its content, as a second
 /// file does (FR-RST-005; ADR-0170 Amendment 3); only a volume that folds
 /// names, as macOS's does by default, can show that.
+/// </para>
+/// <para>
+/// A resumed run leaves a FIFO standing where it would make one, or beside a
+/// file in the way under rename, as it leaves a file already holding its
+/// content: not moved aside, not made again, and given its captured metadata
+/// again (FR-RST-008; ADR-0109). A run not asked to resume meets that FIFO
+/// with its policy, and a resume meets a file at a FIFO's name likewise.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class RestoreFifoTests : ArchiveTestHarness
@@ -203,6 +213,113 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
     }
 
     /// <summary>Whether this test's volume finds a file written in one case when asked for in another.</summary>
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    [DataRow(ExistingDestinationPolicy.Fail, DisplayName = "fail")]
+    [DataRow(ExistingDestinationPolicy.Preserve, DisplayName = "preserve")]
+    [DataRow(ExistingDestinationPolicy.Replace, DisplayName = "replace")]
+    [DataRow(ExistingDestinationPolicy.WriteBeside, DisplayName = "write beside")]
+    [UnsupportedOSPlatform("windows")]
+    public async Task AResumedRun_LeavesAFifoItMadeEarlier_AndGivesItItsMetadataAgain(ExistingDestinationPolicy policy)
+    {
+        var seed = (byte)(0xF0 + (int)policy);
+        var (store, keys, catalogue, target) = await PublishAsync(seed, $"resumed-{policy}");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat(seed, 16).ToArray(), string.Empty, target);
+        var output = Path.Combine(SpoolDirectory, $"resumed-{policy}-out");
+        Assert.AreEqual(RestoreOutcome.Complete, (await ExecuteAsync(store, keys, target, plan, output, $"resumed-{policy}-first", policy)).Outcome);
+
+        // A run cut short may stop after making the FIFO and before giving it its mode.
+        var pipe = Path.Combine(output, "data", "pipe");
+        File.SetUnixFileMode(pipe, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var before = FileIdOf(pipe);
+
+        var receipt = await ExecuteAsync(store, keys, target, plan, output, $"resumed-{policy}-again", policy, resume: true);
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("restored", item.Outcome, item.Detail);
+        Assert.IsTrue(item.FoundInPlace);
+        Assert.IsNull(item.WrittenAs);
+        Assert.IsEmpty(receipt.Displaced, "what the run made is not moved aside");
+        Assert.AreEqual(before, FileIdOf(pipe), "the FIFO found in place is the same FIFO, not one made over it");
+        Assert.AreEqual(CapturedMode, (await ScanOneAsync(Path.Combine(output, "data"), "pipe")).Metadata.PosixMode!.Value & 0xFFF);
+        Assert.HasCount(2, Directory.EnumerateFileSystemEntries(Path.Combine(output, "data")), "no other FIFO is made beside it");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    public async Task AResumedRun_UnderRename_FindsTheFifoItMadeBeside_AndMakesNoOther()
+    {
+        var (store, keys, catalogue, target) = await PublishAsync(0xF8, "resumed-beside");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xF8, 16).ToArray(), string.Empty, target);
+        var output = Path.Combine(SpoolDirectory, "resumed-beside-out");
+        var standing = Path.Combine(output, "data", "pipe");
+        Directory.CreateDirectory(Path.GetDirectoryName(standing)!);
+        File.WriteAllText(standing, "someone's file");
+
+        var first = await ExecuteAsync(store, keys, target, plan, output, "resumed-beside-first", ExistingDestinationPolicy.WriteBeside);
+        var madeAs = Assert.ContainsSingle(first.Items.Where(item => item.Path == "data/pipe")).WrittenAs
+            ?? throw new AssertFailedException("the first run made the FIFO beside the file in the way");
+        var beside = Path.Combine(output, madeAs.Replace('/', Path.DirectorySeparatorChar));
+        var before = FileIdOf(beside);
+
+        var receipt = await ExecuteAsync(
+            store, keys, target, plan, output, "resumed-beside-again", ExistingDestinationPolicy.WriteBeside, resume: true);
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("restored", item.Outcome, item.Detail);
+        Assert.IsTrue(item.FoundInPlace);
+        Assert.AreEqual(madeAs, item.WrittenAs);
+        Assert.AreEqual(before, FileIdOf(beside), "the FIFO found beside is the same FIFO");
+        Assert.AreEqual("someone's file", File.ReadAllText(standing));
+        Assert.HasCount(3, Directory.EnumerateFileSystemEntries(Path.Combine(output, "data")), "no other FIFO is made beside it");
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    public async Task AFifoAtItsName_OnARunNotAskedToResume_IsInTheWayAsAnythingIs()
+    {
+        var (store, keys, catalogue, target) = await PublishAsync(0xF9, "fresh-over-fifo");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xF9, 16).ToArray(), string.Empty, target);
+        var output = Path.Combine(SpoolDirectory, "fresh-over-fifo-out");
+        var standing = Path.Combine(output, "data", "pipe");
+        Directory.CreateDirectory(Path.GetDirectoryName(standing)!);
+        Assert.IsNull(SpecialFiles.TryMakeFifo(standing));
+
+        var receipt = await ExecuteAsync(store, keys, target, plan, output, "fresh-over-fifo-run", ExistingDestinationPolicy.Fail);
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("failed", item.Outcome);
+        Assert.IsFalse(item.FoundInPlace);
+    }
+
+    [TestMethod]
+    [PlatformCondition(TestPlatforms.Posix, "a FIFO is a POSIX entry kind")]
+    public async Task AFileAtAFifosName_OnAResumedRun_IsInTheWayAsAnythingIs()
+    {
+        var (store, keys, catalogue, target) = await PublishAsync(0xFA, "resumed-over-file");
+        using var _keys = keys;
+        using var _catalogue = catalogue;
+        var plan = RestorePlanner.Plan(catalogue, Enumerable.Repeat((byte)0xFA, 16).ToArray(), string.Empty, target);
+        var output = Path.Combine(SpoolDirectory, "resumed-over-file-out");
+        var standing = Path.Combine(output, "data", "pipe");
+        Directory.CreateDirectory(Path.GetDirectoryName(standing)!);
+        File.WriteAllText(standing, "someone's file");
+
+        var receipt = await ExecuteAsync(
+            store, keys, target, plan, output, "resumed-over-file-run", ExistingDestinationPolicy.Fail, resume: true);
+
+        var item = Assert.ContainsSingle(receipt.Items.Where(item => item.Path == "data/pipe"));
+        Assert.AreEqual("failed", item.Outcome);
+        Assert.IsFalse(item.FoundInPlace);
+        Assert.AreEqual("someone's file", File.ReadAllText(standing));
+    }
+
     private bool VolumeFoldsCase()
     {
         var folder = Directory.CreateDirectory(Path.Combine(SpoolDirectory, $"folds-{Guid.NewGuid():N}")).FullName;
@@ -222,6 +339,12 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
         });
         source.AddFile("data/plain.bin", [1, 2, 3, 4], fileId: 9_301);
         return source;
+    }
+
+    private static ulong FileIdOf(string path)
+    {
+        Assert.IsTrue(LocalFileSystemSource.TryStat(path, out var stat), path);
+        return stat.FileId;
     }
 
     /// <summary>What the product's scanner reads of one entry in a folder, without opening it.</summary>
@@ -275,7 +398,8 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
         RestorePlan plan,
         string output,
         string runId,
-        ExistingDestinationPolicy existing = ExistingDestinationPolicy.Preserve)
+        ExistingDestinationPolicy existing = ExistingDestinationPolicy.Preserve,
+        bool resume = false)
     {
         using var reader = new RepositoryReader(Repo, keys, store, Authority);
         await reader.LoadBlobsAsync(CancellationToken.None);
@@ -285,6 +409,7 @@ public sealed class RestoreFifoTests : ArchiveTestHarness
             {
                 DestinationMode = RestoreDestinationMode.InPlace,
                 ExistingDestination = existing,
+                Resume = resume,
                 RunId = runId,
                 NowUnixMilliseconds = 1_722_700_000_000,
             },
