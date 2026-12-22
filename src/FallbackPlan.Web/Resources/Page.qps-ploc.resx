@@ -1199,4 +1199,349 @@
   <data name="Set_Running" xml:space="preserve">
     <value>⟦Á ƀáçķúþ ƒóŕ ťĥíš šéť íš áĺŕéáďý ŕúññíñĝ — á ñéŵ ťŕíĝĝéŕ ŵóúĺď áťťáçĥ ťó íť⟧</value>
   </data>
+  <data name="DestState_InSync" xml:space="preserve">
+    <value>⟦íñ-šýñç⟧</value>
+  </data>
+  <data name="DestState_Behind" xml:space="preserve">
+    <value>⟦ƀéĥíñď⟧</value>
+  </data>
+  <data name="DestState_Unavailable" xml:space="preserve">
+    <value>⟦úñáṽáíĺáƀĺé⟧</value>
+  </data>
+  <data name="DestState_Failed" xml:space="preserve">
+    <value>⟦ƒáíĺéď⟧</value>
+  </data>
+  <data name="DestState_NotSupported" xml:space="preserve">
+    <value>⟦ñóť-šúþþóŕťéď⟧</value>
+  </data>
+  <data name="Dest_Syncing" xml:space="preserve">
+    <value>⟦šýñçíñĝ⟧</value>
+  </data>
+  <data name="Dest_AwaitingFirstBackup" xml:space="preserve">
+    <value>⟦ŵáíťíñĝ ƒóŕ ƒíŕšť ƀáçķúþ⟧</value>
+  </data>
+  <data name="Dest_AwaitingSeed" xml:space="preserve">
+    <value>⟦áŵáíťíñĝ šééď⟧</value>
+  </data>
+  <data name="Dest_RestoresNothing" xml:space="preserve">
+    <value>⟦ŕéšťóŕéš ñóťĥíñĝ⟧</value>
+  </data>
+  <data name="Dest_Priority" xml:space="preserve">
+    <value>⟦þŕíóŕíťý {0}⟧</value>
+  </data>
+  <data name="Dest_PriorityTitle" xml:space="preserve">
+    <value>⟦Ɓáçķúþš šĥíþ ťó ďéšťíñáťíóñš íñ þŕíóŕíťý óŕďéŕ⟧</value>
+  </data>
+  <data name="Dest_Held" xml:space="preserve">
+    <value>⟦ĥéĺď⟧</value>
+  </data>
+  <data name="Dest_HeldSince" xml:space="preserve">
+    <value>⟦{0} šíñçé {1}⟧</value>
+  </data>
+  <data name="Dest_HeldTitle" xml:space="preserve">
+    <value>⟦Ƒíŕšť ĥéĺď á ƒúĺĺ ƀáçķúþ {0}⟧</value>
+  </data>
+  <data name="Dest_NeverHeld" xml:space="preserve">
+    <value>⟦ñéṽéŕ⟧</value>
+  </data>
+  <data name="Dest_Finishing" xml:space="preserve">
+    <value>⟦ƒíñíšĥíñĝ⟧</value>
+  </data>
+  <data name="Dest_BackingUp" xml:space="preserve">
+    <value>⟦ƀáçķíñĝ úþ⟧</value>
+  </data>
+  <data name="Dest_AfterPublish" xml:space="preserve">
+    <value>⟦šýñçš óñçé ťĥíš ƀáçķúþ íš þúƀĺíšĥéď⟧</value>
+  </data>
+  <data name="Dest_SyncingNow" xml:space="preserve">
+    <value>⟦šýñçíñĝ⟧</value>
+  </data>
+  <data name="Dest_NotBackedUp_one" xml:space="preserve">
+    <value>⟦ · {0} ñóť ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="Dest_NotBackedUp_other" xml:space="preserve">
+    <value>⟦ · {0} ñóť ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="Dest_NothingYet" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ ƀáçķéď úþ ýéť⟧</value>
+  </data>
+  <data name="Dest_NotCounted" xml:space="preserve">
+    <value>⟦ñóť çóúñťéď ýéť — ñó þášš ĥáš ŕéáçĥéď íť⟧</value>
+  </data>
+  <data name="Dest_Doing_one" xml:space="preserve">
+    <value>⟦{0}% óƒ {1} ƒíĺé ƀáçķéď úþ{2} — {3}⟧</value>
+  </data>
+  <data name="Dest_Doing_other" xml:space="preserve">
+    <value>⟦{0}% óƒ {1} ƒíĺéš ƀáçķéď úþ{2} — {3}⟧</value>
+  </data>
+  <data name="Dest_HoldsAll_one" xml:space="preserve">
+    <value>⟦ĥóĺďš íťš {0} ƒíĺé · ĺášť šýñçéď {1}⟧</value>
+  </data>
+  <data name="Dest_HoldsAll_other" xml:space="preserve">
+    <value>⟦ĥóĺďš áĺĺ {0} ƒíĺéš · ĺášť šýñçéď {1}⟧</value>
+  </data>
+  <data name="Dest_Holds_one" xml:space="preserve">
+    <value>⟦{0} óƒ {1} ƒíĺé{2} · ĺášť šýñçéď {3}⟧</value>
+  </data>
+  <data name="Dest_Holds_other" xml:space="preserve">
+    <value>⟦{0} óƒ {1} ƒíĺéš{2} · ĺášť šýñçéď {3}⟧</value>
+  </data>
+  <data name="Dest_FullBackup" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ƀáçķúþ⟧</value>
+  </data>
+  <data name="Dest_BytesHeldLabel" xml:space="preserve">
+    <value>⟦Ɓýťéš ĥéĺď⟧</value>
+  </data>
+  <data name="Dest_BytesHeld" xml:space="preserve">
+    <value>⟦{0} óƒ {1} íť ķééþš · {2}%⟧</value>
+  </data>
+  <data name="Dest_FailureDomain" xml:space="preserve">
+    <value>⟦Ƒáíĺúŕé ďóɱáíñ⟧</value>
+  </data>
+  <data name="Dest_Possession" xml:space="preserve">
+    <value>⟦Þóššéššíóñ⟧</value>
+  </data>
+  <data name="Dest_RestoreDrill" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ďŕíĺĺ⟧</value>
+  </data>
+  <data name="Dest_RunDrill" xml:space="preserve">
+    <value>⟦Ŕúñ ŕéšťóŕé ďŕíĺĺ⟧</value>
+  </data>
+  <data name="Dest_RunDrillTitle" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé á šáɱþĺé óƒ ƒíĺéš ƒŕóɱ ťĥíš ďéšťíñáťíóñ'š óŵñ çóþý ñóŵ, áñď ŕéçóŕď ťĥé áñšŵéŕ ĥéŕé⟧</value>
+  </data>
+  <data name="Dest_ProvenBackup" xml:space="preserve">
+    <value>⟦Þŕóṽéñ ƀáçķúþ⟧</value>
+  </data>
+  <data name="Dest_DeepVerify" xml:space="preserve">
+    <value>⟦Ďééþ ṽéŕíƒý⟧</value>
+  </data>
+  <data name="Dest_Requests" xml:space="preserve">
+    <value>⟦Ŕéǫúéšťš⟧</value>
+  </data>
+  <data name="Dest_LastSync" xml:space="preserve">
+    <value>⟦Ĺášť šýñç⟧</value>
+  </data>
+  <data name="Dest_CatchingUp" xml:space="preserve">
+    <value>⟦ĺášť ƀáçķúþ ƒíñíšĥéď {0}; ťĥíš ďéšťíñáťíóñ ĺášť šýñçéď {1} — ĥéáĺš óñ ťĥé ñéẋť šýñç þášš⟧</value>
+  </data>
+  <data name="Domain_SameVolume" xml:space="preserve">
+    <value>⟦šáɱé-ṽóĺúɱé⟧</value>
+  </data>
+  <data name="Domain_SameMachine" xml:space="preserve">
+    <value>⟦šáɱé-ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Domain_SameSite" xml:space="preserve">
+    <value>⟦šáɱé-šíťé⟧</value>
+  </data>
+  <data name="Domain_Independent" xml:space="preserve">
+    <value>⟦íñďéþéñďéñť⟧</value>
+  </data>
+  <data name="Possession_Proven" xml:space="preserve">
+    <value>⟦þŕóṽéñ⟧</value>
+  </data>
+  <data name="Possession_Stale" xml:space="preserve">
+    <value>⟦šťáĺé⟧</value>
+  </data>
+  <data name="Possession_Unproven" xml:space="preserve">
+    <value>⟦úñþŕóṽéñ⟧</value>
+  </data>
+  <data name="Possession_UnprovableAccepted" xml:space="preserve">
+    <value>⟦úñþŕóṽáƀĺé (áççéþťéď)⟧</value>
+  </data>
+  <data name="Tier_Tag_one" xml:space="preserve">
+    <value>⟦{0} ƀý ťáĝ⟧</value>
+  </data>
+  <data name="Tier_Tag_other" xml:space="preserve">
+    <value>⟦{0} ƀý ťáĝ⟧</value>
+  </data>
+  <data name="Tier_Digest_one" xml:space="preserve">
+    <value>⟦{0} ƀý ďíĝéšť⟧</value>
+  </data>
+  <data name="Tier_Digest_other" xml:space="preserve">
+    <value>⟦{0} ƀý ďíĝéšť⟧</value>
+  </data>
+  <data name="Tier_Chunk_one" xml:space="preserve">
+    <value>⟦{0} ƀý çĥúñķ⟧</value>
+  </data>
+  <data name="Tier_Chunk_other" xml:space="preserve">
+    <value>⟦{0} ƀý çĥúñķ⟧</value>
+  </data>
+  <data name="Drill_Never" xml:space="preserve">
+    <value>⟦ñéṽéŕ ďŕíĺĺéď⟧</value>
+  </data>
+  <data name="Drill_Failed" xml:space="preserve">
+    <value>⟦çóúĺď ñóť ŕéšťóŕé⟧</value>
+  </data>
+  <data name="Drill_When" xml:space="preserve">
+    <value>⟦{0} — {1}⟧</value>
+  </data>
+  <data name="Drill_Restored_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé ŕéšťóŕéď⟧</value>
+  </data>
+  <data name="Drill_Restored_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš ŕéšťóŕéď⟧</value>
+  </data>
+  <data name="Drill_RestoredNone" xml:space="preserve">
+    <value>⟦ŕéšťóŕéď⟧</value>
+  </data>
+  <data name="Drill_Sealed_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé þŕóṽéď ťó ťĥé šéáĺéď çóñťéñť⟧</value>
+  </data>
+  <data name="Drill_Sealed_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš þŕóṽéď ťó ťĥé šéáĺéď çóñťéñť⟧</value>
+  </data>
+  <data name="Drill_SealedNone" xml:space="preserve">
+    <value>⟦þŕóṽéď ťó ťĥé šéáĺéď çóñťéñť⟧</value>
+  </data>
+  <data name="Drill_Read" xml:space="preserve">
+    <value>⟦{0}, ŕéáď {1}⟧</value>
+  </data>
+  <data name="Sweep_OnlyWhenAsked" xml:space="preserve">
+    <value>⟦óñĺý ŵĥéñ ášķéď — {0} ŕéáďš íť íñ ƒúĺĺ⟧</value>
+  </data>
+  <data name="Sweep_Every_one" xml:space="preserve">
+    <value>⟦éṽéŕý {0} ďáý⟧</value>
+  </data>
+  <data name="Sweep_Every_other" xml:space="preserve">
+    <value>⟦éṽéŕý {0} ďáýš⟧</value>
+  </data>
+  <data name="Sweep_EveryStored" xml:space="preserve">
+    <value>⟦éṽéŕý šťóŕéď óƀĵéçť⟧</value>
+  </data>
+  <data name="Sweep_EveryStoredBut_one" xml:space="preserve">
+    <value>⟦éṽéŕý šťóŕéď óƀĵéçť ƀúť {0} ĥéĺď óñĺý íñ áñ áŕçĥíṽáĺ ťíéŕ⟧</value>
+  </data>
+  <data name="Sweep_EveryStoredBut_other" xml:space="preserve">
+    <value>⟦éṽéŕý šťóŕéď óƀĵéçť ƀúť {0} ĥéĺď óñĺý íñ áñ áŕçĥíṽáĺ ťíéŕ⟧</value>
+  </data>
+  <data name="Sweep_Stopped" xml:space="preserve">
+    <value>⟦šťóþþéď⟧</value>
+  </data>
+  <data name="Sweep_StalledAtBlob_one" xml:space="preserve">
+    <value>⟦{0} ťíɱé íñ á ŕóŵ áť á ƀĺóƀ ťĥáť ŵíĺĺ ñóť ŕéáď⟧</value>
+  </data>
+  <data name="Sweep_StalledAtBlob_other" xml:space="preserve">
+    <value>⟦{0} ťíɱéš íñ á ŕóŵ áť á ƀĺóƀ ťĥáť ŵíĺĺ ñóť ŕéáď⟧</value>
+  </data>
+  <data name="Sweep_StalledNothing_one" xml:space="preserve">
+    <value>⟦{0} ťíɱé íñ á ŕóŵ ƀéçáúšé ñóťĥíñĝ ťĥéŕé çóúĺď ƀé ŕéáď⟧</value>
+  </data>
+  <data name="Sweep_StalledNothing_other" xml:space="preserve">
+    <value>⟦{0} ťíɱéš íñ á ŕóŵ ƀéçáúšé ñóťĥíñĝ ťĥéŕé çóúĺď ƀé ŕéáď⟧</value>
+  </data>
+  <data name="Sweep_StalledSince" xml:space="preserve">
+    <value>⟦{0} · {1} ĺášť ŕéáď ƀáçķ {2}⟧</value>
+  </data>
+  <data name="Sweep_ReadBack" xml:space="preserve">
+    <value>⟦{0} ŕéáď ƀáçķ {1}⟧</value>
+  </data>
+  <data name="Sweep_NextRead_one" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀ ŕéáď óƒ ťĥé ñéẋť⟧</value>
+  </data>
+  <data name="Sweep_NextRead_other" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀš ŕéáď óƒ ťĥé ñéẋť⟧</value>
+  </data>
+  <data name="Sweep_FirstRead" xml:space="preserve">
+    <value>⟦ƒíŕšť ƒúĺĺ ŕéáď {0}⟧</value>
+  </data>
+  <data name="Sweep_ReadSoFar_one" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀ ŕéáď šó ƒáŕ⟧</value>
+  </data>
+  <data name="Sweep_ReadSoFar_other" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀš ŕéáď šó ƒáŕ⟧</value>
+  </data>
+  <data name="Sweep_UnderWay" xml:space="preserve">
+    <value>⟦úñďéŕ ŵáý⟧</value>
+  </data>
+  <data name="Sweep_NotYet" xml:space="preserve">
+    <value>⟦ñóť ŕéáď ƀáçķ íñ ƒúĺĺ ýéť · {0}⟧</value>
+  </data>
+  <data name="Requests_Put_one" xml:space="preserve">
+    <value>⟦{0} þúť⟧</value>
+  </data>
+  <data name="Requests_Put_other" xml:space="preserve">
+    <value>⟦{0} þúť⟧</value>
+  </data>
+  <data name="Requests_Get_one" xml:space="preserve">
+    <value>⟦{0} ĝéť⟧</value>
+  </data>
+  <data name="Requests_Get_other" xml:space="preserve">
+    <value>⟦{0} ĝéť⟧</value>
+  </data>
+  <data name="Requests_Head_one" xml:space="preserve">
+    <value>⟦{0} ĥéáď⟧</value>
+  </data>
+  <data name="Requests_Head_other" xml:space="preserve">
+    <value>⟦{0} ĥéáď⟧</value>
+  </data>
+  <data name="Requests_List_one" xml:space="preserve">
+    <value>⟦{0} ĺíšť⟧</value>
+  </data>
+  <data name="Requests_List_other" xml:space="preserve">
+    <value>⟦{0} ĺíšť⟧</value>
+  </data>
+  <data name="Requests_Delete_one" xml:space="preserve">
+    <value>⟦{0} ďéĺéťé⟧</value>
+  </data>
+  <data name="Requests_Delete_other" xml:space="preserve">
+    <value>⟦{0} ďéĺéťé⟧</value>
+  </data>
+  <data name="Requests_Window_one" xml:space="preserve">
+    <value>⟦íñ ťĥé ĺášť {0} ďáý · {1} šéñť, {2} ŕéçéíṽéď⟧</value>
+  </data>
+  <data name="Requests_Window_other" xml:space="preserve">
+    <value>⟦íñ ťĥé ĺášť {0} ďáýš · {1} šéñť, {2} ŕéçéíṽéď⟧</value>
+  </data>
+  <data name="Requests_WindowSince_one" xml:space="preserve">
+    <value>⟦íñ ťĥé ĺášť {0} ďáý, çóúñťéď šíñçé {1} · {2} šéñť, {3} ŕéçéíṽéď⟧</value>
+  </data>
+  <data name="Requests_WindowSince_other" xml:space="preserve">
+    <value>⟦íñ ťĥé ĺášť {0} ďáýš, çóúñťéď šíñçé {1} · {2} šéñť, {3} ŕéçéíṽéď⟧</value>
+  </data>
+  <data name="Proof_Backup" xml:space="preserve">
+    <value>⟦ƀáçķúþ {0}⟧</value>
+  </data>
+  <data name="Proof_BackupOf" xml:space="preserve">
+    <value>⟦ťĥé ƀáçķúþ óƒ {0}⟧</value>
+  </data>
+  <data name="Proof_Blobs_one" xml:space="preserve">
+    <value>⟦{0} óƒ {1} ƀĺóƀ þŕóṽéñ⟧</value>
+  </data>
+  <data name="Proof_Blobs_other" xml:space="preserve">
+    <value>⟦{0} óƒ {1} ƀĺóƀš þŕóṽéñ⟧</value>
+  </data>
+  <data name="Proof_NoneYet" xml:space="preserve">
+    <value>⟦ñó ƀáçķúþ þŕóṽéñ ĥéŕé ýéť⟧</value>
+  </data>
+  <data name="Proof_Before" xml:space="preserve">
+    <value>⟦{0} þŕóṽéñ ƀéƒóŕé íť⟧</value>
+  </data>
+  <data name="Proof_DidNotProve" xml:space="preserve">
+    <value>⟦{0} ďíď ñóť þŕóṽé⟧</value>
+  </data>
+  <data name="Proof_Failed" xml:space="preserve">
+    <value>⟦{0} ƒáíĺéď íťš çĥéçķ⟧</value>
+  </data>
+  <data name="Proof_Passes_one" xml:space="preserve">
+    <value>⟦áť ĺéášť {0} ɱóŕé þášš⟧</value>
+  </data>
+  <data name="Proof_Passes_other" xml:space="preserve">
+    <value>⟦áť ĺéášť {0} ɱóŕé þáššéš⟧</value>
+  </data>
+  <data name="Proof_UnderWay" xml:space="preserve">
+    <value>⟦úñďéŕ ŵáý⟧</value>
+  </data>
+  <data name="Proof_Checking" xml:space="preserve">
+    <value>⟦çĥéçķíñĝ {0}⟧</value>
+  </data>
+  <data name="Archived_Nothing" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ çáñ ƀé ŕéšťóŕéď ƒŕóɱ ĥéŕé.⟧</value>
+  </data>
+  <data name="Archived_Held" xml:space="preserve">
+    <value>⟦Ťĥé šťóŕé ĥáš ĥéĺď {0} óñĺý íñ áñ áŕçĥíṽáĺ ťíéŕ, áñď éṽéŕý ŕéšťóŕé óþéñš ťĥé ŕéþĺíçá ťĥŕóúĝĥ íť. Ŕéĥýďŕáťé íť áť ťĥé šťóŕé, áñď ķééþ éṽéŕýťĥíñĝ ƀúť {1} óúť óƒ ťĥé šťóŕé'š ĺíƒéçýçĺé ŕúĺé: óñĺý ťĥé ďáťá ƀĺóƀš ɱáý ƀé ĥéĺď áŕçĥíṽéď.⟧</value>
+  </data>
+  <data name="Archived_HeldSince" xml:space="preserve">
+    <value>⟦Ťĥé šťóŕé ĥáš ĥéĺď {0} óñĺý íñ áñ áŕçĥíṽáĺ ťíéŕ šíñçé {1}, áñď éṽéŕý ŕéšťóŕé óþéñš ťĥé ŕéþĺíçá ťĥŕóúĝĥ íť. Ŕéĥýďŕáťé íť áť ťĥé šťóŕé, áñď ķééþ éṽéŕýťĥíñĝ ƀúť {2} óúť óƒ ťĥé šťóŕé'š ĺíƒéçýçĺé ŕúĺé: óñĺý ťĥé ďáťá ƀĺóƀš ɱáý ƀé ĥéĺď áŕçĥíṽéď.⟧</value>
+  </data>
 </root>

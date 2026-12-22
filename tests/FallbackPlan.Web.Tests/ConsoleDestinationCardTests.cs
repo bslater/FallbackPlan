@@ -122,7 +122,7 @@ public sealed class ConsoleDestinationCardTests
         var body = FunctionBody(AppJs(), "renderSetCard");
 
         Assert.Contains("sweepLabel(d)", body, StringComparison.Ordinal);
-        Assert.Contains("Deep verify", body, StringComparison.Ordinal);
+        Assert.Contains("\"Dest_DeepVerify\"", body, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -147,7 +147,7 @@ public sealed class ConsoleDestinationCardTests
         var body = FunctionBody(script, "requestsLabel");
         Assert.Contains("d.requests == null", body, StringComparison.Ordinal);
         Assert.Contains("return null", body, StringComparison.Ordinal);
-        Assert.Contains("counted since", body, StringComparison.Ordinal);
+        Assert.Contains("\"Requests_WindowSince\"", body, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -156,7 +156,7 @@ public sealed class ConsoleDestinationCardTests
         var script = AppJs();
         var card = FunctionBody(script, "renderSetCard");
         Assert.Contains("archivedMetadataNote(d)", card, StringComparison.Ordinal);
-        Assert.Contains("\"restores nothing\"", card, StringComparison.Ordinal);
+        Assert.Contains("\"Dest_RestoresNothing\"", card, StringComparison.Ordinal);
 
         // The copy is in sync and its circle full: only the badge says that
         // no restore can open it, and only where the service named an object.
@@ -202,7 +202,7 @@ public sealed class ConsoleDestinationCardTests
         // (ADR-0104), so its close supports "every stored object was read
         // back" only where it passed over none (ADR-0106).
         Assert.Contains("circuitArchived", body, StringComparison.Ordinal);
-        Assert.Contains("held only in an archival tier", body, StringComparison.Ordinal);
+        Assert.Contains("\"Sweep_EveryStoredBut\"", body, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -247,9 +247,9 @@ public sealed class ConsoleDestinationCardTests
         // that folded "never" into either would make an unexercised
         // destination look like an exercised one.
         Assert.Contains("drilledAt == null", body, StringComparison.Ordinal);
-        Assert.Contains("never drilled", body, StringComparison.Ordinal);
+        Assert.Contains("\"Drill_Never\"", body, StringComparison.Ordinal);
         Assert.Contains("d.drillFailure", body, StringComparison.Ordinal);
-        Assert.Contains("could not restore", body, StringComparison.Ordinal);
+        Assert.Contains("\"Drill_Failed\"", body, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -262,8 +262,8 @@ public sealed class ConsoleDestinationCardTests
         // which it did not do, and not "could not restore", which it did not
         // find — and the limit's own words go through the escape.
         Assert.Contains("d.drillLimit", body, StringComparison.Ordinal);
-        Assert.Contains("proved to the sealed content", body, StringComparison.Ordinal);
-        Assert.Contains("esc(d.drillLimit)", body, StringComparison.Ordinal);
+        Assert.Contains("\"Drill_Sealed\"", body, StringComparison.Ordinal);
+        Assert.Contains("esc(word(\"Drill_When\", rel(d.drilledAt), d.drillLimit))", body, StringComparison.Ordinal);
         Assert.IsTrue(
             body.IndexOf("d.drillFailure", StringComparison.Ordinal) < body.IndexOf("d.drillLimit", StringComparison.Ordinal),
             "a failure outranks a limit: a drill that failed says so whatever it also could not prove");
@@ -281,10 +281,10 @@ public sealed class ConsoleDestinationCardTests
         // which a pre-1.32 service would otherwise say of every row.
         Assert.Contains("d.verifiedSealed", body, StringComparison.Ordinal);
         Assert.Contains("d.verifiedDigest", body, StringComparison.Ordinal);
-        Assert.Contains("by tag", body, StringComparison.Ordinal);
-        Assert.Contains("by digest", body, StringComparison.Ordinal);
+        Assert.Contains("\"Tier_Tag\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"Tier_Digest\"", body, StringComparison.Ordinal);
         Assert.Contains("> 0", body, StringComparison.Ordinal);
-        Assert.Contains("esc(d.verification)}${verificationTiers(d)}", script, StringComparison.Ordinal);
+        Assert.Contains("esc(POSSESSION[d.verification] ?? d.verification)}${verificationTiers(d)}", script, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -295,8 +295,9 @@ public sealed class ConsoleDestinationCardTests
         // The drill's own words reach the page, so they go through the
         // escape like every other service string — a restore failure detail
         // can carry a captured file's path, which is attacker-influenced
-        // content by definition.
-        Assert.Contains("esc(d.drillFailure)", body, StringComparison.Ordinal);
+        // content by definition. It reaches the page in a word's hole, and the
+        // word whole goes through the escape.
+        Assert.Contains("esc(word(\"Drill_When\", rel(d.drilledAt), d.drillFailure))", body, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -333,7 +334,7 @@ public sealed class ConsoleDestinationCardTests
         // Beside Possession rather than in the glance: a drill age is a fact
         // somebody checks, not one they scan. The card's caption line stays
         // about what the destination holds now.
-        Assert.Contains("Restore drill", body, StringComparison.Ordinal);
+        Assert.Contains("\"Dest_RestoreDrill\"", body, StringComparison.Ordinal);
         Assert.Contains("drillLabel(d)", body, StringComparison.Ordinal);
 
         // Below the expand, not in it: in the rendered markup the drill row

@@ -184,7 +184,7 @@ public sealed class ConsoleProgressScriptTests
         // answer, never re-deriving (ADR-0028 §8). Any other behind keeps
         // the warn chip.
         Assert.Contains("d.reason === \"catching-up\"", card, StringComparison.Ordinal);
-        Assert.Contains("syncing", card, StringComparison.Ordinal,
+        Assert.Contains("\"Dest_Syncing\"", card, StringComparison.Ordinal,
             "the catch-up window is activity in progress, not an alarm");
         Assert.Contains("accent", card, StringComparison.Ordinal);
     }
@@ -199,7 +199,7 @@ public sealed class ConsoleProgressScriptTests
         // wire reason, never re-derived; "behind" would read as a copy that
         // fell short, and nothing has been owed yet.
         Assert.Contains("d.reason === \"awaiting-first-backup\"", card, StringComparison.Ordinal);
-        Assert.Contains("waiting for first backup", card, StringComparison.Ordinal);
+        Assert.Contains("\"Dest_AwaitingFirstBackup\"", card, StringComparison.Ordinal);
     }
 
     [TestMethod]

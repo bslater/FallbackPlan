@@ -72,13 +72,6 @@ const LIST = new Intl.ListFormat(WORDS_LANG, { style: "short", type: "unit" });
 
 function fmtList(items) { return LIST.format(items); }
 
-// A part said from the words inside a view not yet wholly moved says its
-// language itself where it is drawn, as a marked part does at boot (ADR-0036
-// Amendment 57); nothing where the words are the page's own language.
-function inWords() {
-  return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
-}
-
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
 // accessible name. While the page is declared English, each part said from
@@ -236,11 +229,28 @@ const JOBSTATE = {
 };
 
 const DEST_STATE = {
-  "in-sync": { cls: "ok", icon: "●" },
-  "behind": { cls: "warn", icon: "◐" },
-  "unavailable": { cls: "serious", icon: "◌" },
-  "failed": { cls: "bad", icon: "✖" },
-  "not-supported": { cls: "", icon: "–" },
+  "in-sync": { cls: "ok", icon: "●", label: word("DestState_InSync") },
+  "behind": { cls: "warn", icon: "◐", label: word("DestState_Behind") },
+  "unavailable": { cls: "serious", icon: "◌", label: word("DestState_Unavailable") },
+  "failed": { cls: "bad", icon: "✖", label: word("DestState_Failed") },
+  "not-supported": { cls: "", icon: "–", label: word("DestState_NotSupported") },
+};
+
+// Where a destination sits relative to the source (FR-SNP-007) and where it
+// stands on proving possession (FR-VER-006), each a token of the service's
+// said in the words; one the page does not know is shown as it came.
+const FAILURE_DOMAIN = {
+  "same-volume": word("Domain_SameVolume"),
+  "same-machine": word("Domain_SameMachine"),
+  "same-site": word("Domain_SameSite"),
+  "independent": word("Domain_Independent"),
+};
+
+const POSSESSION = {
+  "proven": word("Possession_Proven"),
+  "stale": word("Possession_Stale"),
+  "unproven": word("Possession_Unproven"),
+  "unprovable (accepted)": word("Possession_UnprovableAccepted"),
 };
 
 /* ---------------------------------------------------------------- utils */
@@ -949,15 +959,15 @@ function drawOverview() {
   const sets = S.status?.sets ?? [];
 
   if (!S.status) {
-    el.innerHTML = `<h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2><div class="card empty"${inWords()}><span class="big" aria-hidden="true">⏳</span>${esc(word("Overview_Waiting"))}</div>`;
+    el.innerHTML = `<h2 tabindex="-1">${esc(word("View_Overview"))}</h2><div class="card empty"><span class="big" aria-hidden="true">⏳</span>${esc(word("Overview_Waiting"))}</div>`;
     return;
   }
 
   if (sets.length === 0) {
     el.innerHTML = `
-      <h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2>
-      <p class="view-sub"${inWords()}>${esc(word("Overview_ObservedOn", rel(S.status.observedAt), S.status.machineName))}${windowNote()}${limitsNote()}</p>
-      <div class="card empty"${inWords()}><span class="big" aria-hidden="true">🗂</span>
+      <h2 tabindex="-1">${esc(word("View_Overview"))}</h2>
+      <p class="view-sub">${esc(word("Overview_ObservedOn", rel(S.status.observedAt), S.status.machineName))}${windowNote()}${limitsNote()}</p>
+      <div class="card empty"><span class="big" aria-hidden="true">🗂</span>
         ${esc(word("Overview_NoSets"))}<br>
         ${wordHtml("Overview_CreateOne", `<a href="#config">${esc(word("View_Configuration"))}</a>`)}
       </div>`;
@@ -972,8 +982,8 @@ function drawOverview() {
   }
 
   el.innerHTML = `
-    <h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2>
-    <p class="view-sub"${inWords()}>${esc(word("Overview_Lead", rel(S.status.observedAt)))}${windowNote()}${limitsNote()}</p>
+    <h2 tabindex="-1">${esc(word("View_Overview"))}</h2>
+    <p class="view-sub">${esc(word("Overview_Lead", rel(S.status.observedAt)))}${windowNote()}${limitsNote()}</p>
     <div class="set-stack">${sets.map(renderSetCard).join("")}</div>`;
 
   // The CSP forbids inline style attributes, so mark widths are set from
@@ -1070,26 +1080,26 @@ function destHolding(d, progress) {
 // proof reads all of it. Nothing when the service counted none (pre-1.32).
 function verificationTiers(d) {
   const parts = [];
-  if (d.verifiedSealed > 0) parts.push(`${fmtCount(d.verifiedSealed)} by tag`);
-  if (d.verifiedDigest > 0) parts.push(`${fmtCount(d.verifiedDigest)} by digest`);
-  if (d.verifiedChunk > 0) parts.push(`${fmtCount(d.verifiedChunk)} by chunk`);
-  return parts.length ? ` · ${parts.join(", ")}` : "";
+  if (d.verifiedSealed > 0) parts.push(counted(d.verifiedSealed, "Tier_Tag", fmtCount(d.verifiedSealed)));
+  if (d.verifiedDigest > 0) parts.push(counted(d.verifiedDigest, "Tier_Digest", fmtCount(d.verifiedDigest)));
+  if (d.verifiedChunk > 0) parts.push(counted(d.verifiedChunk, "Tier_Chunk", fmtCount(d.verifiedChunk)));
+  return parts.length ? ` · ${esc(fmtList(parts))}` : "";
 }
 
 // What the pair's last drill read from the replica, as its row keeps it
 // (contract 1.108, ADR-0054 Amendment 8); a row with none says nothing, which
 // is not nothing read.
-function drillRead(d) {
-  return d.drillReadBytes != null ? `, read ${fmtBytes(d.drillReadBytes)}` : "";
+function drillRead(d, said) {
+  return d.drillReadBytes != null ? word("Drill_Read", said, fmtBytes(d.drillReadBytes)) : said;
 }
 
 function drillLabel(d) {
   if (d.drilledAt == null) {
-    return `<span class="detail">never drilled</span>`;
+    return `<span class="detail">${esc(word("Drill_Never"))}</span>`;
   }
 
   if (d.drillFailure) {
-    return `<b class="bad">could not restore</b> <span class="detail">${esc(rel(d.drilledAt))} — ${esc(d.drillFailure)}</span>`;
+    return `<b class="bad">${esc(word("Drill_Failed"))}</b> <span class="detail">${esc(word("Drill_When", rel(d.drilledAt), d.drillFailure))}</span>`;
   }
 
   // A pass with a stated limit (contract 1.27): a write-only set's drill
@@ -1100,16 +1110,15 @@ function drillLabel(d) {
   // beside the files it restored, never called sealed content.
   // From contract 1.116 the row says whether the limit is the sealed content,
   // whatever language the limit is in; an older service's opens in English.
+  const restored = d.drillFiles > 0 ? counted(d.drillFiles, "Drill_Restored", fmtCount(d.drillFiles)) : word("Drill_RestoredNone");
   if (d.drillLimit) {
     const sealed = d.drillContentSealed ?? d.drillLimit.startsWith("content sealed:");
-    const proved = sealed
-      ? (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) proved to the sealed content` : "proved to the sealed content")
-      : (d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) restored` : "restored");
-    return `${esc(proved + drillRead(d))} <span class="detail">${esc(rel(d.drilledAt))} — ${esc(d.drillLimit)}</span>`;
+    const proved = !sealed ? restored
+      : d.drillFiles > 0 ? counted(d.drillFiles, "Drill_Sealed", fmtCount(d.drillFiles)) : word("Drill_SealedNone");
+    return `${esc(drillRead(d, proved))} <span class="detail">${esc(word("Drill_When", rel(d.drilledAt), d.drillLimit))}</span>`;
   }
 
-  const files = d.drillFiles > 0 ? `${fmtCount(d.drillFiles)} file(s) restored` : "restored";
-  return `${esc(files + drillRead(d))} <span class="detail">${esc(rel(d.drilledAt))}</span>`;
+  return `${esc(drillRead(d, restored))} <span class="detail">${esc(rel(d.drilledAt))}</span>`;
 }
 
 // The deep sweep (contract 1.46): when every stored object at the
@@ -1126,29 +1135,31 @@ function sweepLabel(d) {
   if (d.deepSweep == null) return null;
   const s = d.deepSweep;
   const cadence = s.intervalDays == null
-    ? "only when asked — verify-destination reads it in full"
-    : `every ${fmtCount(s.intervalDays)} day(s)`;
+    ? word("Sweep_OnlyWhenAsked", "verify-destination")
+    : counted(s.intervalDays, "Sweep_Every", fmtCount(s.intervalDays));
   const every = s.circuitArchived > 0
-    ? `every stored object but ${fmtCount(s.circuitArchived)} held only in an archival tier`
-    : "every stored object";
+    ? counted(s.circuitArchived, "Sweep_EveryStoredBut", fmtCount(s.circuitArchived))
+    : word("Sweep_EveryStored");
 
   if (s.stalls > 0) {
-    const where = s.stalledOn ? "at a blob that will not read" : "because nothing there could be read";
-    const since = s.circuitClosedAt == null ? "" : ` · ${every} last read back ${rel(s.circuitClosedAt)}`;
-    return `<b class="warn">stopped</b> <span class="detail">${fmtCount(s.stalls)} time(s) in a row ${esc(where)}${esc(since)}</span>`;
+    const where = s.stalledOn
+      ? counted(s.stalls, "Sweep_StalledAtBlob", fmtCount(s.stalls))
+      : counted(s.stalls, "Sweep_StalledNothing", fmtCount(s.stalls));
+    const said = s.circuitClosedAt == null ? where : word("Sweep_StalledSince", where, every, rel(s.circuitClosedAt));
+    return `<b class="warn">${esc(word("Sweep_Stopped"))}</b> <span class="detail">${esc(said)}</span>`;
   }
 
   if (s.circuitClosedAt != null) {
-    const next = s.readThisCircuit > 0 ? `${fmtCount(s.readThisCircuit)} blob(s) read of the next` : null;
-    return `${esc(every)} read back ${esc(rel(s.circuitClosedAt))} <span class="detail">${esc([next, cadence].filter(Boolean).join(" · "))}</span>`;
+    const next = s.readThisCircuit > 0 ? counted(s.readThisCircuit, "Sweep_NextRead", fmtCount(s.readThisCircuit)) : null;
+    return `${esc(word("Sweep_ReadBack", every, rel(s.circuitClosedAt)))} <span class="detail">${esc([next, cadence].filter(Boolean).join(" · "))}</span>`;
   }
 
   if (s.lastReadAt != null) {
-    const read = s.readThisCircuit > 0 ? `${fmtCount(s.readThisCircuit)} blob(s) read so far` : "under way";
-    return `first full read ${esc(read)} <span class="detail">${esc(cadence)}</span>`;
+    const read = s.readThisCircuit > 0 ? counted(s.readThisCircuit, "Sweep_ReadSoFar", fmtCount(s.readThisCircuit)) : word("Sweep_UnderWay");
+    return `${esc(word("Sweep_FirstRead", read))} <span class="detail">${esc(cadence)}</span>`;
   }
 
-  return `<span class="detail">not read back in full yet · ${esc(cadence)}</span>`;
+  return `<span class="detail">${esc(word("Sweep_NotYet", cadence))}</span>`;
 }
 
 // What a cloud destination's store was asked (contract 1.69): the requests
@@ -1161,11 +1172,14 @@ function requestsLabel(d) {
   if (d.requests == null) return null;
   const r = d.requests;
   const asked = [
-    `${fmtCount(r.puts)} put`, `${fmtCount(r.gets)} get`, `${fmtCount(r.heads)} head`,
-    `${fmtCount(r.lists)} list`, `${fmtCount(r.deletes)} delete`,
+    counted(r.puts, "Requests_Put", fmtCount(r.puts)), counted(r.gets, "Requests_Get", fmtCount(r.gets)),
+    counted(r.heads, "Requests_Head", fmtCount(r.heads)), counted(r.lists, "Requests_List", fmtCount(r.lists)),
+    counted(r.deletes, "Requests_Delete", fmtCount(r.deletes)),
   ].join(" · ");
-  const since = r.since == null ? "" : `, counted since ${fmtWhen(r.since)}`;
-  return `${esc(asked)} <span class="detail">in the last ${fmtCount(r.days)} days${esc(since)} · ${esc(fmtBytes(r.bytesSent))} sent, ${esc(fmtBytes(r.bytesReceived))} received</span>`;
+  const window = r.since == null
+    ? counted(r.days, "Requests_Window", fmtCount(r.days), fmtBytes(r.bytesSent), fmtBytes(r.bytesReceived))
+    : counted(r.days, "Requests_WindowSince", fmtCount(r.days), fmtWhen(r.since), fmtBytes(r.bytesSent), fmtBytes(r.bytesReceived));
+  return `${esc(asked)} <span class="detail">${esc(window)}</span>`;
 }
 
 // Where a destination's proof of new backups stands (contract 1.91): the
@@ -1178,28 +1192,28 @@ function requestsLabel(d) {
 function newBackupProofLabel(d) {
   const p = d.newBackupProof;
   if (p == null) return null;
-  const name = (id, at) => at == null ? `backup ${id}` : `the backup of ${fmtWhen(at)}`;
+  const name = (id, at) => at == null ? word("Proof_Backup", id) : word("Proof_BackupOf", fmtWhen(at));
   const through = p.provenSnapshotId == null ? null : name(p.provenSnapshotId, p.provenCapturedAt);
   if (p.provingSnapshotId == null) return esc(through);
 
-  const counted = p.blobsProven == null || p.blobsLeft == null
+  const tally = p.blobsProven == null || p.blobsLeft == null
     ? null
-    : `${fmtCount(p.blobsProven)} of ${fmtCount(p.blobsProven + p.blobsLeft)} blobs proven`;
-  const before = through == null ? "no backup proven here yet" : `${through} proven before it`;
+    : counted(p.blobsProven + p.blobsLeft, "Proof_Blobs", fmtCount(p.blobsProven), fmtCount(p.blobsProven + p.blobsLeft));
+  const before = through == null ? word("Proof_NoneYet") : word("Proof_Before", through);
 
   // A failed proof (contract 1.92) is drawn as a failure, never as a check
   // under way: the backup it was proving, the blob that did not prove, and
   // what still stands at the destination.
   if (p.failedBlob != null) {
-    const detail = [`${p.failedBlob} did not prove`, counted, before].filter(Boolean).join(" · ");
-    return `<b class="bad">${esc(name(p.provingSnapshotId, p.provingCapturedAt))} failed its check</b> <span class="detail">${esc(detail)}</span>`;
+    const detail = [word("Proof_DidNotProve", p.failedBlob), tally, before].filter(Boolean).join(" · ");
+    return `<b class="bad">${esc(word("Proof_Failed", name(p.provingSnapshotId, p.provingCapturedAt)))}</b> <span class="detail">${esc(detail)}</span>`;
   }
 
   // At least so many more passes at the destination's share (contract 1.95);
   // nothing where none is left to count, or from a service before it.
-  const passes = p.passesLeft > 0 ? `at least ${fmtCount(p.passesLeft)} more ${p.passesLeft === 1 ? "pass" : "passes"}` : null;
-  const progress = [counted ?? "under way", passes, before].filter(Boolean).join(" · ");
-  return `checking ${esc(name(p.provingSnapshotId, p.provingCapturedAt))} <span class="detail">${esc(progress)}</span>`;
+  const passes = p.passesLeft > 0 ? counted(p.passesLeft, "Proof_Passes", fmtCount(p.passesLeft)) : null;
+  const progress = [tally ?? word("Proof_UnderWay"), passes, before].filter(Boolean).join(" · ");
+  return `${esc(word("Proof_Checking", name(p.provingSnapshotId, p.provingCapturedAt)))} <span class="detail">${esc(progress)}</span>`;
 }
 
 // A store that holds an object of the replica's own only in an archival
@@ -1209,8 +1223,10 @@ function newBackupProofLabel(d) {
 // Nothing where none is named, or from a service older than 1.70.
 function archivedMetadataNote(d) {
   if (d.archivedMetadata == null) return null;
-  const since = d.archivedMetadataSince == null ? "" : ` since ${rel(d.archivedMetadataSince)}`;
-  return `<b class="bad">Nothing can be restored from here.</b> The store has held ${esc(d.archivedMetadata)} only in an archival tier${esc(since)}, and every restore opens the replica through it. Rehydrate it at the store, and keep everything but blobs/data/ out of the store's lifecycle rule: only the data blobs may be held archived.`;
+  const held = d.archivedMetadataSince == null
+    ? word("Archived_Held", d.archivedMetadata, "blobs/data/")
+    : word("Archived_HeldSince", d.archivedMetadata, rel(d.archivedMetadataSince), "blobs/data/");
+  return `<b class="bad">${esc(word("Archived_Nothing"))}</b> ${esc(held)}`;
 }
 
 // When the set was last walked in full, every folder looked at whatever the
@@ -1309,7 +1325,7 @@ function notFetchedLine(set) {
     ? word("NotFetched_ListingWhy", m.path, words, instead)
     : word("NotFetched_DownloadWhy", m.path, words, instead);
   const missed = said.length === 2 ? word("NotFetched_Both", said[0], said[1]) : said[0] ?? "";
-  return `<p class="sub" data-not-fetched${inWords()} title="${esc(why)}">${esc(word("NotFetched_Line", missed, rel(m.since)))}</p>`;
+  return `<p class="sub" data-not-fetched title="${esc(why)}">${esc(word("NotFetched_Line", missed, rel(m.since)))}</p>`;
 }
 
 // A set that leaves its online-only files to their cloud provider
@@ -1318,7 +1334,7 @@ function notFetchedLine(set) {
 // and from a service older than 1.89.
 function leavesOnlineOnlyLine(set) {
   if (set.leavesOnlineOnly !== true) return "";
-  return `<p class="sub" data-leaves-online-only${inWords()}>${esc(word("Set_LeavesOnlineOnly"))}</p>`;
+  return `<p class="sub" data-leaves-online-only>${esc(word("Set_LeavesOnlineOnly"))}</p>`;
 }
 
 // Why the set's last backup read live rather than through a volume snapshot
@@ -1328,7 +1344,7 @@ function leavesOnlineOnlyLine(set) {
 function readLiveLines(set) {
   return (set.readLiveBecause ?? []).map(reason => {
     const said = /[.!?]$/.test(reason) ? reason : `${reason}.`;
-    return `<p class="sub" data-read-live${inWords()}>${esc(word("Set_ReadLive", said))}</p>`;
+    return `<p class="sub" data-read-live>${esc(word("Set_ReadLive", said))}</p>`;
   }).join("");
 }
 
@@ -1374,7 +1390,7 @@ function renderSetCard(set) {
   const lpEta = lp ? jobEta(lp) : "";
   const lpTail = lpEta ? " · " + esc(lpEta) : "";
   const liveRow = liveJob ? `
-    <div class="set-live"${inWords()}>
+    <div class="set-live">
       <div class="meter ${lm.determinate ? "" : "indeterminate"}"><i data-w="${lm.ratio}"></i></div>
       <span class="detail">${!lp
         ? esc(word("Set_Starting"))
@@ -1407,18 +1423,18 @@ function renderSetCard(set) {
     // wire reason — rendering the service's answer, never re-deriving
     // (ADR-0028 §8). Any other behind keeps the warn chip.
     const ds = d.reason === "catching-up"
-      ? { cls: "accent", icon: "↻", label: "syncing" }
+      ? { cls: "accent", icon: "↻", label: word("Dest_Syncing") }
       : d.reason === "awaiting-first-backup"
-        ? { cls: "", icon: "○", label: "waiting for first backup" }
+        ? { cls: "", icon: "○", label: word("Dest_AwaitingFirstBackup") }
         : DEST_STATE[d.state] ?? { cls: "", icon: "?" };
     // The ledger's two full-backup facts (contract 1.19): a pair owed
     // its seed says so — "behind" alone under-describes a destination
     // incrementals will skip until its full backup lands.
     const baseline = d.needsFull
-      ? badge({ cls: "warn", icon: "◐" }, "awaiting seed")
+      ? badge({ cls: "warn", icon: "◐" }, word("Dest_AwaitingSeed"))
       : d.baselineCompletedAt
-        ? `<span class="detail" title="First held a full backup ${esc(fmtWhen(d.baselineCompletedAt))}">${said("✓", "held")} since ${esc(rel(d.baselineCompletedAt))}</span>`
-        : `<span class="detail">never</span>`;
+        ? `<span class="detail" title="${esc(word("Dest_HeldTitle", fmtWhen(d.baselineCompletedAt)))}">${wordHtml("Dest_HeldSince", said("✓", word("Dest_Held")), esc(rel(d.baselineCompletedAt)))}</span>`
+        : `<span class="detail">${esc(word("Dest_NeverHeld"))}</span>`;
     const key = `${set.setName}|${d.name}`;
     const pr = destPriority(d.name);
     const sweep = sweepLabel(d);
@@ -1436,16 +1452,16 @@ function renderSetCard(set) {
     const holding = destHolding(d, running && lm.determinate ? lp : null);
     const percent = holding.percent;
     const doing = running
-      ? (d.inRun ? (lm.finishing ? "finishing" : "backing up") : "syncs once this backup is published")
-      : d.syncing ? "syncing" : null;
-    const notBackedUp = holding.missing > 0 ? ` · ${fmtCount(holding.missing)} not backed up` : "";
+      ? (d.inRun ? (lm.finishing ? word("Dest_Finishing") : word("Dest_BackingUp")) : word("Dest_AfterPublish"))
+      : d.syncing ? word("Dest_SyncingNow") : null;
+    const notBackedUp = holding.missing > 0 ? counted(holding.missing, "Dest_NotBackedUp", fmtCount(holding.missing)) : "";
     const caption = percent == null
-      ? (d.filesTotal == null && !running ? "nothing backed up yet" : "not counted yet — no pass has reached it")
+      ? (d.filesTotal == null && !running ? word("Dest_NothingYet") : word("Dest_NotCounted"))
       : doing
-        ? `${percent}% of ${fmtCount(holding.total)} files backed up${notBackedUp} — ${doing}`
+        ? counted(holding.total, "Dest_Doing", percent, fmtCount(holding.total), notBackedUp, doing)
         : percent === 100
-          ? `holds all ${fmtCount(holding.total)} files · last synced ${esc(rel(d.lastSuccessAt))}`
-          : `${fmtCount(holding.held)} of ${fmtCount(holding.total)} files${notBackedUp} · last synced ${esc(rel(d.lastSuccessAt))}`;
+          ? counted(holding.total, "Dest_HoldsAll", fmtCount(holding.total), rel(d.lastSuccessAt))
+          : counted(holding.total, "Dest_Holds", fmtCount(holding.held), fmtCount(holding.total), notBackedUp, rel(d.lastSuccessAt));
     const bytesHeld = destCompletion(d);
 
     return `<details class="dest" data-dest="${esc(key)}" ${S.openDests.has(key) ? "open" : ""}>
@@ -1454,32 +1470,32 @@ function renderSetCard(set) {
         <span class="dest-head">
           <span class="dest-title"><b>${esc(d.name)}</b> <span class="detail">${esc(d.kind)}</span>
             ${badge(ds, ds.label ?? d.state)}
-            ${d.needsFull ? badge({ cls: "warn", icon: "◐" }, "awaiting seed") : ""}
-            ${archivedMetadata ? badge({ cls: "bad", icon: "✖" }, "restores nothing") : ""}
-            ${pr != null ? `<span class="chip" title="Backups ship to destinations in priority order">priority ${pr}</span>` : ""}</span>
-          <span class="detail dest-caption">${caption}</span>
+            ${d.needsFull ? badge({ cls: "warn", icon: "◐" }, word("Dest_AwaitingSeed")) : ""}
+            ${archivedMetadata ? badge({ cls: "bad", icon: "✖" }, word("Dest_RestoresNothing")) : ""}
+            ${pr != null ? `<span class="chip" title="${esc(word("Dest_PriorityTitle"))}">${esc(word("Dest_Priority", pr))}</span>` : ""}</span>
+          <span class="detail dest-caption">${esc(caption)}</span>
         </span>
       </summary>
       <div class="dest-body">
-        <div><span class="detail">Full backup</span><span>${baseline}</span></div>
-        ${bytesHeld == null ? "" : `<div><span class="detail">Bytes held</span><span>${esc(fmtBytes(d.heldBytes))} of ${esc(fmtBytes(d.owedBytes))} it keeps · ${bytesHeld}%</span></div>`}
-        <div><span class="detail">Failure domain</span><span>${esc(d.failureDomain)}</span></div>
-        <div><span class="detail">Possession</span><span>${esc(d.verification)}${verificationTiers(d)}</span></div>
-        <div><span class="detail">Restore drill</span><span>${drillLabel(d)}
+        <div><span class="detail">${esc(word("Dest_FullBackup"))}</span><span>${baseline}</span></div>
+        ${bytesHeld == null ? "" : `<div><span class="detail">${esc(word("Dest_BytesHeldLabel"))}</span><span>${esc(word("Dest_BytesHeld", fmtBytes(d.heldBytes), fmtBytes(d.owedBytes), bytesHeld))}</span></div>`}
+        <div><span class="detail">${esc(word("Dest_FailureDomain"))}</span><span>${esc(FAILURE_DOMAIN[d.failureDomain] ?? d.failureDomain)}</span></div>
+        <div><span class="detail">${esc(word("Dest_Possession"))}</span><span>${esc(POSSESSION[d.verification] ?? d.verification)}${verificationTiers(d)}</span></div>
+        <div><span class="detail">${esc(word("Dest_RestoreDrill"))}</span><span>${drillLabel(d)}
           <button type="button" class="btn small" data-action="drill" data-set="${esc(set.setName)}" data-destination="${esc(d.name)}"
-            title="Restore a sample of files from this destination's own copy now, and record the answer here">Run restore drill</button></span></div>
-        ${proof ? `<div><span class="detail">Proven backup</span><span>${proof}</span></div>` : ""}
-        ${sweep ? `<div><span class="detail">Deep verify</span><span>${sweep}</span></div>` : ""}
-        ${requests ? `<div><span class="detail">Requests</span><span>${requests}</span></div>` : ""}
-        <div><span class="detail">Last sync</span><span>${esc(rel(d.lastSuccessAt))}</span></div>
+            title="${esc(word("Dest_RunDrillTitle"))}">${esc(word("Dest_RunDrill"))}</button></span></div>
+        ${proof ? `<div><span class="detail">${esc(word("Dest_ProvenBackup"))}</span><span>${proof}</span></div>` : ""}
+        ${sweep ? `<div><span class="detail">${esc(word("Dest_DeepVerify"))}</span><span>${sweep}</span></div>` : ""}
+        ${requests ? `<div><span class="detail">${esc(word("Dest_Requests"))}</span><span>${requests}</span></div>` : ""}
+        <div><span class="detail">${esc(word("Dest_LastSync"))}</span><span>${esc(rel(d.lastSuccessAt))}</span></div>
         ${archivedMetadata ? `<div class="dest-note">${archivedMetadata}</div>` : ""}
         ${d.detail ? `<div class="dest-note detail">${esc(d.detail)}</div>` : ""}
         ${d.reason === "catching-up" && set.lastCompletedAt
-          ? `<div class="dest-note detail">last backup finished ${esc(fmtWhen(set.lastCompletedAt))}; this destination last synced ${esc(rel(d.lastSuccessAt))} — heals on the next sync pass</div>`
+          ? `<div class="dest-note detail">${esc(word("Dest_CatchingUp", fmtWhen(set.lastCompletedAt), rel(d.lastSuccessAt)))}</div>`
           : ""}
       </div>
     </details>`;
-  }).join("")}</div>` : `<p class="sub"${inWords()}>${esc(word("Set_NoDestinations"))}</p>`;
+  }).join("")}</div>` : `<p class="sub">${esc(word("Set_NoDestinations"))}</p>`;
 
   // The destinations' collapse pattern, one level up: the summary line is
   // the glance — name, one of the five glance words, and a slim meter while
@@ -1493,7 +1509,7 @@ function renderSetCard(set) {
   const holdings = ordered.map(d => destHolding(d, running && lm.determinate ? lp : null).percent);
   const setPercent = holdings.length && holdings.every(p => p != null) ? Math.min(...holdings) : null;
   return `<details class="set" data-set="${esc(set.setName)}" ${S.openSets.has(set.setName) ? "open" : ""}>
-    <summary${inWords()}>
+    <summary>
       <b>${esc(set.setName)}</b>
       ${pendingChip(set)}
       ${notFetchedChip(set)}
@@ -1503,8 +1519,8 @@ function renderSetCard(set) {
         : badge(glance, glance.label)}
     </summary>
     <div class="set-body">
-      <p class="sub"${inWords()}>${badge(meta, meta.label)} ${esc(meta.blurb)}</p>
-      <p class="sub"${inWords()}>${config ? `<span title="${esc(rootsOf(config).join("\n"))}">${esc(rootsSummary(config))}</span> · ` : ""}${esc(set.nextRun ? word("Set_NextRun", fmtWhen(Date.parse(set.nextRun))) : word("Set_ManualOnly"))}${pendingClause(set)}${fullWalkClause(set)}
+      <p class="sub">${badge(meta, meta.label)} ${esc(meta.blurb)}</p>
+      <p class="sub">${config ? `<span title="${esc(rootsOf(config).join("\n"))}">${esc(rootsSummary(config))}</span> · ` : ""}${esc(set.nextRun ? word("Set_NextRun", fmtWhen(Date.parse(set.nextRun))) : word("Set_ManualOnly"))}${pendingClause(set)}${fullWalkClause(set)}
          ${verification}</p>
       ${notFetchedLine(set)}
       ${leavesOnlineOnlyLine(set)}
@@ -1512,7 +1528,7 @@ function renderSetCard(set) {
       ${destinations}
       ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       ${liveRow}
-      <div class="actions-row"${inWords()}>
+      <div class="actions-row">
         <button type="button" class="btn primary small" data-action="backup" data-set="${esc(set.setName)}"
           ${running ? `disabled title="${esc(word("Set_Running"))}"` : ""}>${ico("⛊")} ${esc(word("Set_BackUpNow"))}</button>
         <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">${ico("⇄")} ${esc(word("Set_Sync"))}</button>

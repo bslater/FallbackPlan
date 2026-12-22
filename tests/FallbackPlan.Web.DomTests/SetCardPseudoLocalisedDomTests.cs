@@ -16,12 +16,14 @@ namespace FallbackPlan.Web.DomTests;
 /// files and folders its last backup missed in each way it says so, why it
 /// read live, a run starting, scanning, backing up, finishing and counted,
 /// and the card's actions, with no word cut short and none the page wrote in
-/// English. Why a backup walks in full, missed a file or read live is the
-/// service's; a date is the browser's own formatting; a set's, a
-/// destination's and a folder's name are names. Each part moved is marked
-/// with the words' language where it is drawn, while the card itself, its
-/// destinations and the service's warnings are not (ADR-0036 Amendment 57). A
-/// browser naming no language reads the same card in English, unmarked.
+/// English. Why a backup walks in full, missed a file or read live, and a
+/// set's warning, are the service's; a date is the browser's own formatting;
+/// a set's, a destination's and a folder's name are names, and a
+/// destination's kind the configuration's spelling. With all of the view
+/// moved (Amendment 8) it is marked with the words' language, and no part of
+/// a card marks itself, while the page is declared English (ADR-0036
+/// Amendment 57). A browser naming no language reads the same card in
+/// English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -32,14 +34,17 @@ public sealed class SetCardPseudoLocalisedDomTests
     private const long MiB = 1024 * 1024;
 
     /// <summary>
-    /// Each part of the set cards said in the words, as a person reads it: its
-    /// words on show and each name a control or region is given.
+    /// Each set's card as a person reads it: its words on show, each line apart
+    /// from the next, and each name a control or region is given.
     /// </summary>
-    private const string PartsScript =
+    private const string CardsScript =
         """
-        () => [...document.querySelectorAll("#view-overview details.set [lang]")].flatMap(part =>
-          [part.textContent, ...[part, ...part.querySelectorAll("*")].flatMap(el =>
-            ["title", "aria-label"].map(name => el.getAttribute(name)).filter(said => said))])
+        () => [...document.querySelectorAll("#view-overview details.set")].flatMap(card => {
+          const shown = card.cloneNode(true);
+          for (const end of shown.querySelectorAll("br")) end.replaceWith(" ");
+          return [shown.textContent, ...[card, ...card.querySelectorAll("*")].flatMap(el =>
+            ["title", "aria-label"].map(name => el.getAttribute(name)).filter(said => said))];
+        })
         """;
 
     /// <summary>A date as the browser formats it, which is the platform's to say.</summary>
@@ -98,7 +103,7 @@ public sealed class SetCardPseudoLocalisedDomTests
                 NotFetched: new NotFetchedDescriptor(1, 1, at.Missed, Paths[4], DownloadRefused)),
             new BackupSetStatusDescriptor(
                 "cards", State(ProtectionState.Protected, new VerificationDetail(0.4, at.Walked), [Warning]), NextRun: null,
-                [new DestinationStatusDescriptor("vault", "local-path", "in-sync", at.Walked, null, "independent", "verified",
+                [new DestinationStatusDescriptor("vault", "local-path", "in-sync", at.Walked, null, "independent", "proven",
                     FilesHeld: 10, FilesTotal: 10, HoldsNewest: true)],
                 LastFullWalkAt: at.Walked, NextFullWalkAt: at.NextWalk,
                 PendingChanges: new PendingChangesDescriptor(0, null, at.Counted),
@@ -182,41 +187,26 @@ public sealed class SetCardPseudoLocalisedDomTests
         await using var context = await BrowserSession.NewContextAsync("qps-ploc");
         var page = await OpenAsync(harness, context);
 
-        var said = (await page.EvaluateAsync<string[]>(PartsScript)).Select(line => ("overview", line)).ToList();
+        var said = (await page.EvaluateAsync<string[]>(CardsScript)).Select(line => ("overview", line)).ToList();
         var dates = new List<string>();
         foreach (var ms in new[] { at.Counted, at.NextRun, at.WalkedLongAgo, at.Walked, at.NextWalk })
         {
             dates.Add(await page.EvaluateAsync<string>(WhenScript, (double)ms));
         }
 
-        // Each card's summary, state and run line, its online-only lines, the
-        // actions, a live run's row, and the empty stack's line.
-        Assert.IsGreaterThanOrEqualTo(11 * 4, said.Count, "each card says its parts in the words");
+        Assert.IsGreaterThanOrEqualTo(11, said.Count, "each card is read");
         var cut = PseudoLocalisedReading.CutShort(said);
         Assert.IsEmpty(cut, string.Join(" | ", cut));
         // Longest first, so a folder is not set aside from the start of a path beneath it.
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-set-card-nowhere"),
-            [Owner, "vault", .. Paths.OrderByDescending(path => path.Length), .. Idle, .. Running,
+            [Owner, "vault", "local-path", Warning, .. Paths.OrderByDescending(path => path.Length), .. Idle, .. Running,
              WalksInFullBecause, DownloadRefused, ListingRefused, ReadLive, .. dates]);
         Assert.IsEmpty(english, string.Join(" | ", english));
 
-        foreach (var set in Idle.Concat(Running))
-        {
-            var card = Card(page, set);
-            Assert.IsNull(await card.GetAttributeAsync("lang"), $"{set}'s card is marked by its parts");
-            Assert.AreEqual("qps-ploc", await card.Locator(":scope > summary").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-            foreach (var part in await card.Locator(".set-body > :not(.dest-stack):not(.warnings)").AllAsync())
-            {
-                Assert.AreEqual("qps-ploc", await part.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-            }
-        }
-
         await Expect(Card(page, "cards").Locator(".warnings")).ToHaveTextAsync(Warning);
-        Assert.IsNull(await Card(page, "cards").Locator(".warnings").GetAttributeAsync("lang"), "a warning is the service's");
-        await Expect(Card(page, "cards").Locator(".dest-stack")).ToHaveCountAsync(1);
-        Assert.IsNull(await Card(page, "cards").Locator(".dest-stack").GetAttributeAsync("lang"), "a destination's row is not moved yet");
-        await Expect(Card(page, "cards").Locator(".dest-stack [lang]")).ToHaveCountAsync(0);
+        Assert.AreEqual("qps-ploc", await page.Locator("#view-overview").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        await Expect(page.Locator("#view-overview [lang]")).ToHaveCountAsync(0);
         Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
     }
 

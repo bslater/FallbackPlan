@@ -15,11 +15,11 @@ namespace FallbackPlan.Web.DomTests;
 /// background limits on reads, on two destinations' transfers and on the
 /// processors, with no word cut short and none the page wrote in English.
 /// What the service says a window or a limit is, as text, is the service's;
-/// the machine's and a destination's name are names. Each part moved is
-/// marked with the words' language where it is drawn, while the page and the
-/// view are not (ADR-0036 Amendment 57); a set's card says its own parts, as
-/// <see cref="SetCardPseudoLocalisedDomTests"/> reads them. A browser naming
-/// no language reads the same parts in English, unmarked.
+/// the machine's, a set's and a destination's name are names. With all of it
+/// moved (Amendment 8) the view is marked with the words' language and named
+/// by a word, and no part inside marks itself, while the page is declared
+/// English (ADR-0036 Amendment 57). A browser naming no language reads the
+/// same frame in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -28,23 +28,20 @@ public sealed class OverviewPseudoLocalisedDomTests
     private const string Owner = "owner";
 
     /// <summary>
-    /// Each part of the view's frame said in the words, as a person reads it:
-    /// its words on show, each line apart from the next, and each name a
-    /// control or region is given.
+    /// The view as a person reads it: its words on show, each line apart from
+    /// the next, and each name a control or region is given.
     /// </summary>
-    private const string PartsScript =
+    private const string ViewScript =
         """
-        () => [...document.querySelectorAll("#view-overview [lang]")].filter(part => !part.closest("details.set")).flatMap(part => {
-          const shown = part.cloneNode(true);
+        () => { const view = document.getElementById("view-overview"); const shown = view.cloneNode(true);
           for (const end of shown.querySelectorAll("br")) end.replaceWith(" ");
-          return [shown.textContent, ...[part, ...part.querySelectorAll("*")].flatMap(el =>
-            ["title", "aria-label"].map(name => el.getAttribute(name)).filter(said => said))];
-        })
+          return [shown.textContent, ...[view, ...view.querySelectorAll("*")].flatMap(el =>
+            ["title", "aria-label"].map(name => el.getAttribute(name)).filter(said => said))]; }
         """;
 
     /// <summary>What the service said a window or a limit is, and the names the view prints.</summary>
     private static readonly string[] Supplied =
-        [Owner, "vm", "vault", "offsite", "22:00–06:00", "4 MiB/s", "2 MiB/s", "1 MiB/s", "25%"];
+        [Owner, "vm", "docs", "vault", "offsite", "22:00–06:00", "4 MiB/s", "2 MiB/s", "1 MiB/s", "25%"];
 
     private static StatusResult Status(ulong now, bool sets, bool open, bool limited) => new(
         "vm",
@@ -83,33 +80,25 @@ public sealed class OverviewPseudoLocalisedDomTests
         var waiting = await context.NewPageAsync();
         await waiting.GotoAsync($"{harness.TokenedUrl}#overview");
         await Expect(waiting.Locator("#view-overview .card.empty")).ToBeVisibleAsync();
-        said.AddRange((await waiting.EvaluateAsync<string[]>(PartsScript)).Select(line => ("waiting", line)));
+        said.AddRange((await waiting.EvaluateAsync<string[]>(ViewScript)).Select(line => ("waiting", line)));
 
         status = Status(now, sets: false, open: true, limited: true);
         var none = await context.NewPageAsync();
         await none.GotoAsync($"{harness.TokenedUrl}#overview");
         await Expect(none.Locator("#view-overview .card.empty a[href=\"#config\"]")).ToBeVisibleAsync();
-        said.AddRange((await none.EvaluateAsync<string[]>(PartsScript)).Select(line => ("none", line)));
+        said.AddRange((await none.EvaluateAsync<string[]>(ViewScript)).Select(line => ("none", line)));
 
         status = Status(now, sets: true, open: false, limited: false);
         var sets = await context.NewPageAsync();
         await sets.GotoAsync($"{harness.TokenedUrl}#overview");
         await Expect(sets.Locator("#view-overview details.set")).ToHaveCountAsync(1);
-        said.AddRange((await sets.EvaluateAsync<string[]>(PartsScript)).Select(line => ("sets", line)));
+        said.AddRange((await sets.EvaluateAsync<string[]>(ViewScript)).Select(line => ("sets", line)));
 
-        // Waiting: the heading and its card; no set: the heading, the lead and
-        // its card; a set: the heading and the lead.
-        Assert.HasCount(7, said, "each state's heading, lead and empty card is a part said in the words");
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-overview-nowhere"), Supplied));
-        foreach (var part in await sets.Locator("#view-overview h2, #view-overview .view-sub").AllAsync())
-        {
-            Assert.AreEqual("qps-ploc", await part.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        }
-
-        Assert.IsNull(await sets.Locator("#view-overview").GetAttributeAsync("lang"), "the view is not all said in the words yet");
-        Assert.IsNull(await sets.Locator("#view-overview details.set").GetAttributeAsync("lang"), "a set's card is marked by its parts");
+        Assert.AreEqual("qps-ploc", await sets.Locator("#view-overview").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        await Expect(sets.Locator("#view-overview [lang]")).ToHaveCountAsync(0);
         Assert.AreEqual("en", await sets.EvaluateAsync<string>("document.documentElement.lang"));
     }
 
