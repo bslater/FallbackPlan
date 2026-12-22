@@ -2048,60 +2048,65 @@ function drawDiagnostics() {
   const categories = Object.entries(d?.categoryLevels ?? {});
 
   el.innerHTML = `
-    <h2 tabindex="-1">Diagnostics</h2>
-    <p class="view-sub">The engineer's view, not the operator's — anything you must act on is a notice, and a log line is never the fix for a missing one.</p>
+    <h2 tabindex="-1">${esc(word("View_Diagnostics"))}</h2>
+    <p class="view-sub">${esc(word("Diagnostics_Lead"))}</p>
     <div class="grid cols-2">
 
       <div class="card">
-        <h3>${ico("🎚")} Level</h3>
-        <p class="sub">Takes effect immediately and lasts until the service stops; <code>config.json</code>'s level applies again after a restart.</p>
-        <label class="field" for="diag-level">Default level</label>
+        <h3>${ico("🎚")} ${esc(word("Diagnostics_LevelHeading"))}</h3>
+        <p class="sub">${wordHtml("Diagnostics_LevelLead", "<code>config.json</code>")}</p>
+        <label class="field" for="diag-level">${esc(word("Diagnostics_DefaultLevel"))}</label>
         <select id="diag-level">
           ${LOG_LEVELS.map(name => `<option${name === (d?.defaultLevel ?? "") ? " selected" : ""}>${esc(name)}</option>`).join("")}
         </select>
-        <label class="field" for="diag-category">Category override <span class="sub">(optional, longest prefix wins)</span></label>
+        <label class="field" for="diag-category">${esc(word("Diagnostics_CategoryOverride"))} <span class="sub">${esc(word("Diagnostics_CategoryOptional"))}</span></label>
         <input id="diag-category" type="text" placeholder="FallbackPlan.Repository">
-        <div class="actions-row"><button type="button" class="btn" data-action="set-log-level">Apply</button></div>
+        <div class="actions-row"><button type="button" class="btn" data-action="set-log-level">${esc(word("Diagnostics_Apply"))}</button></div>
         ${categories.length === 0 ? "" : `
-          <p class="sub">In force now: ${categories.map(([k, v]) => `<code>${esc(k)}</code> ${said("→", "at")} ${esc(v)}`).join(", ")}</p>`}
+          <p class="sub">${wordHtml("Diagnostics_InForce", fmtList(categories.map(([k, v]) => `<code>${esc(k)}</code> ${said("→", word("Diagnostics_At"))} ${esc(v)}`)))}</p>`}
       </div>
 
       <div class="card">
-        <h3>${ico("📦")} Where the records go</h3>
+        <h3>${ico("📦")} ${esc(word("Diagnostics_WhereHeading"))}</h3>
         ${d ? `
           <div class="table-wrap"><table class="data"><tbody>
-            <tr><th scope="row">Durable file</th><td>${d.durableSink ? `yes — ${esc(String(d.retainFiles))} kept, ${fmtBytes(d.maximumFileBytes)} each` : "no — the ring is all there is"}</td></tr>
-            <tr><th scope="row">Ring</th><td>${esc(String(d.ringCapacity))} records, sequences ${esc(String(d.oldestSequence))}–${esc(String(d.nextSequence))}</td></tr>
+            <tr><th scope="row">${esc(word("Diagnostics_DurableFile"))}</th><td>${esc(d.durableSink
+              ? counted(d.retainFiles, "Diagnostics_DurableKept", d.retainFiles, fmtBytes(d.maximumFileBytes))
+              : word("Diagnostics_DurableNone"))}</td></tr>
+            <tr><th scope="row">${esc(word("Diagnostics_Ring"))}</th><td>${esc(counted(d.ringCapacity, "Diagnostics_RingHolds",
+              d.ringCapacity, d.oldestSequence, d.nextSequence))}</td></tr>
           </tbody></table></div>
-          <p class="sub">The service does not say where the file is: it exposes no filesystem access to clients, and a log reader is not where to make an exception.</p>`
-        : `<p class="sub">Waiting for the service.</p>`}
+          <p class="sub">${esc(word("Diagnostics_NoFilePath"))}</p>`
+        : `<p class="sub">${esc(word("Diagnostics_Waiting"))}</p>`}
       </div>
 
       <div class="card">
-        <h3>${ico("🧰")} Diagnostic bundle</h3>
-        <p class="sub">One file to send to whoever is helping you: the log, versions, configuration, status, open notices and recent jobs. It never holds passphrases, passwords or keys, and identifiers that could link your stores to each other are shortened.</p>
-        <label class="check-row"><input type="checkbox" id="diag-bundle-paths"${S.bundlePaths ? " checked" : ""}> Include file and folder paths</label>
+        <h3>${ico("🧰")} ${esc(word("Diagnostics_BundleHeading"))}</h3>
+        <p class="sub">${esc(word("Diagnostics_BundleLead"))}</p>
+        <label class="check-row"><input type="checkbox" id="diag-bundle-paths"${S.bundlePaths ? " checked" : ""}> ${esc(word("Diagnostics_IncludePaths"))}</label>
         <ul class="warnings" id="diag-bundle-warning"${S.bundlePaths ? "" : " hidden"}>
-          <li>The bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors and notices, which often names them. Path names can say more about a person than the files' contents do: send it only to someone you would show those names to.</li>
+          <li>${esc(word("Diagnostics_PathsWarning"))}</li>
         </ul>
-        <div class="actions-row"><button type="button" class="btn" data-action="export-diagnostics">Download diagnostic bundle</button></div>
+        <div class="actions-row"><button type="button" class="btn" data-action="export-diagnostics">${esc(word("Diagnostics_Download"))}</button></div>
       </div>
 
       <div class="card records">
-        <h3>${ico("📜")} Records</h3>
+        <h3>${ico("📜")} ${esc(word("Diagnostics_RecordsHeading"))}</h3>
         <div class="actions-row">
-          <label class="field" for="diag-filter">Show</label>
+          <label class="field" for="diag-filter">${esc(word("Diagnostics_Show"))}</label>
           <select id="diag-filter">
-            <option value=""${S.logLevelFilter === "" ? " selected" : ""}>everything the ring holds</option>
+            <option value=""${S.logLevelFilter === "" ? " selected" : ""}>${esc(word("Diagnostics_Everything"))}</option>
             ${LOG_LEVELS.slice(0, -1).map(name =>
-              `<option value="${esc(name)}"${S.logLevelFilter === name ? " selected" : ""}>${esc(name)} and above</option>`).join("")}
+              `<option value="${esc(name)}"${S.logLevelFilter === name ? " selected" : ""}>${esc(word("Diagnostics_AndAbove", name))}</option>`).join("")}
           </select>
-          <button type="button" class="btn" data-action="clear-log">Clear this view</button>
+          <button type="button" class="btn" data-action="clear-log">${esc(word("Diagnostics_Clear"))}</button>
         </div>
-        ${S.logDropped ? `<p class="sub dropped">Records were dropped before what you can see — the service logged faster than this page was reading. Raise <code>ring_capacity</code>, or leave this view open.</p>` : ""}
+        ${S.logDropped ? `<p class="sub dropped">${wordHtml("Diagnostics_Dropped", "<code>ring_capacity</code>")}</p>` : ""}
         ${S.logRecords.length === 0
-          ? `<p class="sub">Nothing at this level yet.</p>`
-          : `<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>When</th><th>Level</th><th>Event</th><th>Category</th><th>Message</th></tr></thead><tbody>
+          ? `<p class="sub">${esc(word("Diagnostics_NothingYet"))}</p>`
+          : `<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>${esc(word("Diagnostics_ColumnWhen"))}</th>
+              <th>${esc(word("Diagnostics_ColumnLevel"))}</th><th>${esc(word("Diagnostics_ColumnEvent"))}</th>
+              <th>${esc(word("Diagnostics_ColumnCategory"))}</th><th>${esc(word("Diagnostics_ColumnMessage"))}</th></tr></thead><tbody>
               ${S.logRecords.slice().reverse().map(r => `
                 <tr class="lvl-${esc(r.level)}">
                   <td>${esc(String(r.sequence))}</td>

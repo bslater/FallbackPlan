@@ -661,4 +661,148 @@
     <value>{0} where a file is in the way</value>
     <comment>A restore run's answer to a file in its way that this page does not know. {0} is the service's word for it, as it sent it.</comment>
   </data>
+  <data name="Diagnostics_Lead" xml:space="preserve">
+    <value>The engineer's view, not the operator's — anything you must act on is a notice, and a log line is never the fix for a missing one.</value>
+    <comment>The Diagnostics view's lead, under its heading.</comment>
+  </data>
+  <data name="Diagnostics_LevelHeading" xml:space="preserve">
+    <value>Level</value>
+    <comment>The heading of the Diagnostics view's card that sets how much the service logs.</comment>
+  </data>
+  <data name="Diagnostics_LevelLead" xml:space="preserve">
+    <value>Takes effect immediately and lasts until the service stops; {0}'s level applies again after a restart.</value>
+    <comment>The level card's lead. {0} is the configuration file's name, config.json, as written.</comment>
+  </data>
+  <data name="Diagnostics_DefaultLevel" xml:space="preserve">
+    <value>Default level</value>
+    <comment>The label of the level the service logs at wherever no category says otherwise.</comment>
+  </data>
+  <data name="Diagnostics_CategoryOverride" xml:space="preserve">
+    <value>Category override</value>
+    <comment>The label of the field naming a category of log records to set a level for apart from the default.</comment>
+  </data>
+  <data name="Diagnostics_CategoryOptional" xml:space="preserve">
+    <value>(optional, longest prefix wins)</value>
+    <comment>After the category override's label: it may be left empty, and of two categories that both begin a record's, the longer one decides.</comment>
+  </data>
+  <data name="Diagnostics_Apply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>The level card's button that sets the level chosen.</comment>
+  </data>
+  <data name="Diagnostics_InForce" xml:space="preserve">
+    <value>In force now: {0}</value>
+    <comment>The levels set for categories, listed. {0} is each category with its level.</comment>
+  </data>
+  <data name="Diagnostics_At" xml:space="preserve">
+    <value>at</value>
+    <comment>The accessible name of the arrow between a category and the level it is set at.</comment>
+  </data>
+  <data name="Diagnostics_WhereHeading" xml:space="preserve">
+    <value>Where the records go</value>
+    <comment>The heading of the Diagnostics view's card that says where the service keeps its log.</comment>
+  </data>
+  <data name="Diagnostics_DurableFile" xml:space="preserve">
+    <value>Durable file</value>
+    <comment>A row of the card on where the records go: whether the service writes its log to files that outlast it.</comment>
+  </data>
+  <data name="Diagnostics_DurableKept_one" xml:space="preserve">
+    <value>yes — {0} kept, {1} each</value>
+    <comment>The service writes its log to files. {0} is how many it keeps, {1} the size each may reach, such as "8.0 MiB". The form for a count of one.</comment>
+  </data>
+  <data name="Diagnostics_DurableKept_other" xml:space="preserve">
+    <value>yes — {0} kept, {1} each</value>
+    <comment>The service writes its log to files. {0} is how many it keeps, {1} the size each may reach, such as "8.0 MiB".</comment>
+  </data>
+  <data name="Diagnostics_DurableNone" xml:space="preserve">
+    <value>no — the ring is all there is</value>
+    <comment>The service writes no log file: the records in its memory are all it has.</comment>
+  </data>
+  <data name="Diagnostics_Ring" xml:space="preserve">
+    <value>Ring</value>
+    <comment>A row of the card on where the records go: the records the service holds in memory, the newest replacing the oldest.</comment>
+  </data>
+  <data name="Diagnostics_RingHolds_one" xml:space="preserve">
+    <value>{0} record, sequences {1}–{2}</value>
+    <comment>How many records the ring holds at most, {0}, and the sequence numbers of the oldest it holds, {1}, and of the next, {2}. The form for a count of one.</comment>
+  </data>
+  <data name="Diagnostics_RingHolds_other" xml:space="preserve">
+    <value>{0} records, sequences {1}–{2}</value>
+    <comment>How many records the ring holds at most, {0}, and the sequence numbers of the oldest it holds, {1}, and of the next, {2}.</comment>
+  </data>
+  <data name="Diagnostics_NoFilePath" xml:space="preserve">
+    <value>The service does not say where the file is: it exposes no filesystem access to clients, and a log reader is not where to make an exception.</value>
+    <comment>Why the card on where the records go names no folder.</comment>
+  </data>
+  <data name="Diagnostics_Waiting" xml:space="preserve">
+    <value>Waiting for the service.</value>
+    <comment>The card on where the records go, before the service has said.</comment>
+  </data>
+  <data name="Diagnostics_BundleHeading" xml:space="preserve">
+    <value>Diagnostic bundle</value>
+    <comment>The heading of the Diagnostics view's card that downloads a bundle to send to whoever is helping.</comment>
+  </data>
+  <data name="Diagnostics_BundleLead" xml:space="preserve">
+    <value>One file to send to whoever is helping you: the log, versions, configuration, status, open notices and recent jobs. It never holds passphrases, passwords or keys, and identifiers that could link your stores to each other are shortened.</value>
+    <comment>What the diagnostic bundle holds and what it never holds.</comment>
+  </data>
+  <data name="Diagnostics_IncludePaths" xml:space="preserve">
+    <value>Include file and folder paths</value>
+    <comment>The checkbox that puts plaintext paths in the diagnostic bundle.</comment>
+  </data>
+  <data name="Diagnostics_PathsWarning" xml:space="preserve">
+    <value>The bundle will include plaintext paths: the folders you back up, where your destinations are, the names of files in the log, and the text of errors and notices, which often names them. Path names can say more about a person than the files' contents do: send it only to someone you would show those names to.</value>
+    <comment>What a bundle with paths gives away, shown as soon as the box is ticked.</comment>
+  </data>
+  <data name="Diagnostics_Download" xml:space="preserve">
+    <value>Download diagnostic bundle</value>
+    <comment>The button that has the service build the bundle and saves it.</comment>
+  </data>
+  <data name="Diagnostics_RecordsHeading" xml:space="preserve">
+    <value>Records</value>
+    <comment>The heading of the Diagnostics view's card listing the service's log records.</comment>
+  </data>
+  <data name="Diagnostics_Show" xml:space="preserve">
+    <value>Show</value>
+    <comment>The label of the filter on which log records to list, by level.</comment>
+  </data>
+  <data name="Diagnostics_Everything" xml:space="preserve">
+    <value>everything the ring holds</value>
+    <comment>The filter's choice that lists every record at every level.</comment>
+  </data>
+  <data name="Diagnostics_AndAbove" xml:space="preserve">
+    <value>{0} and above</value>
+    <comment>The filter's choice that lists records at a level and the levels above it. {0} is the level's name as the configuration spells it.</comment>
+  </data>
+  <data name="Diagnostics_Clear" xml:space="preserve">
+    <value>Clear this view</value>
+    <comment>The button that empties this page's list of records, leaving the service's own.</comment>
+  </data>
+  <data name="Diagnostics_Dropped" xml:space="preserve">
+    <value>Records were dropped before what you can see — the service logged faster than this page was reading. Raise {0}, or leave this view open.</value>
+    <comment>Some records went before this page read them. {0} is the setting that sizes the ring, ring_capacity, as written.</comment>
+  </data>
+  <data name="Diagnostics_NothingYet" xml:space="preserve">
+    <value>Nothing at this level yet.</value>
+    <comment>The list of records with none at the level chosen.</comment>
+  </data>
+  <data name="Diagnostics_ColumnWhen" xml:space="preserve">
+    <value>When</value>
+    <comment>The records table's column: the time a record was written.</comment>
+  </data>
+  <data name="Diagnostics_ColumnLevel" xml:space="preserve">
+    <value>Level</value>
+    <comment>The records table's column: the record's level.</comment>
+  </data>
+  <data name="Diagnostics_ColumnEvent" xml:space="preserve">
+    <value>Event</value>
+    <comment>The records table's column: the number of the kind of event the record is.</comment>
+  </data>
+  <data name="Diagnostics_ColumnCategory" xml:space="preserve">
+    <value>Category</value>
+    <comment>The records table's column: the part of the service that wrote the record.</comment>
+  </data>
+  <data name="Diagnostics_ColumnMessage" xml:space="preserve">
+    <value>Message</value>
+    <comment>The records table's column: what the record says, in the log's words.</comment>
+  </data>
 </root>
