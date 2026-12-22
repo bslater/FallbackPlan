@@ -3548,4 +3548,199 @@
   <data name="Upgrade_Done" xml:space="preserve">
     <value>⟦Ƒóŕɱáť úþĝŕáďéď⟧</value>
   </data>
+  <data name="LetGo_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="LetGo_One" xml:space="preserve">
+    <value>⟦Ĺéť íť ĝó⟧</value>
+  </data>
+  <data name="LetGo_All" xml:space="preserve">
+    <value>⟦Ĺéť ťĥéɱ áĺĺ ĝó⟧</value>
+  </data>
+  <data name="LetGo_Done" xml:space="preserve">
+    <value>⟦Ĺéť ĝó.⟧</value>
+  </data>
+  <data name="LetGo_Refused" xml:space="preserve">
+    <value>⟦Ñóť ĺéť ĝó⟧</value>
+  </data>
+  <data name="LetGo_Went_one" xml:space="preserve">
+    <value>⟦Ĺéť ĝó {0}.⟧</value>
+  </data>
+  <data name="LetGo_Went_other" xml:space="preserve">
+    <value>⟦Ĺéť ĝó {0}.⟧</value>
+  </data>
+  <data name="LetGo_NoneWent" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ŵáš ĺéť ĝó.⟧</value>
+  </data>
+  <data name="LetGo_NothingLeft" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ŵáš ĺéƒť ťó ĺéť ĝó.⟧</value>
+  </data>
+  <data name="LetGo_SomeWent_one" xml:space="preserve">
+    <value>⟦Ĺéť ĝó {0} óƒ {1}.⟧</value>
+  </data>
+  <data name="LetGo_SomeWent_other" xml:space="preserve">
+    <value>⟦Ĺéť ĝó {0} óƒ {1}.⟧</value>
+  </data>
+  <data name="LetGo_WouldNot" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵóúĺď ñóť ĺéť ťĥéšé ĝó:⟧</value>
+  </data>
+  <data name="LetGo_NotEvery" xml:space="preserve">
+    <value>⟦Ñóť éṽéŕý óñé ŵáš ĺéť ĝó⟧</value>
+  </data>
+  <data name="LetGo_SomeStay" xml:space="preserve">
+    <value>⟦Šóɱé šťáý⟧</value>
+  </data>
+  <data name="LetGo_TheseStay" xml:space="preserve">
+    <value>⟦Ťĥéšé šťáý:⟧</value>
+  </data>
+  <data name="LetGo_Named" xml:space="preserve">
+    <value>⟦{0} — {1}⟧</value>
+  </data>
+  <data name="LetGo_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="LetGo_Join" xml:space="preserve">
+    <value>⟦{0} {1}⟧</value>
+  </data>
+  <data name="LetGo_Unticked_one" xml:space="preserve">
+    <value>⟦{0} ýóú úñťíçķéď šťáýš.⟧</value>
+  </data>
+  <data name="LetGo_Unticked_other" xml:space="preserve">
+    <value>⟦{0} ýóú úñťíçķéď šťáý.⟧</value>
+  </data>
+  <data name="LetGo_Days_one" xml:space="preserve">
+    <value>⟦{0} ďáý⟧</value>
+  </data>
+  <data name="LetGo_Days_other" xml:space="preserve">
+    <value>⟦{0} ďáýš⟧</value>
+  </data>
+  <data name="LetGo_DaysOptional" xml:space="preserve">
+    <value>⟦(óþťíóñáĺ; ĺéƒť éɱþťý, éṽéŕý óñé ĝóéš)⟧</value>
+  </data>
+  <data name="LetGo_DaysEvery" xml:space="preserve">
+    <value>⟦éṽéŕý óñé⟧</value>
+  </data>
+  <data name="LetGo_DaysRefused" xml:space="preserve">
+    <value>⟦Ťĥé ďáýš ťáķé á ŵĥóĺé ñúɱƀéŕ, áť ĺéášť óñé. Ñóťĥíñĝ ŵáš ĺéť ĝó.⟧</value>
+  </data>
+  <data name="LetGo_PickAll" xml:space="preserve">
+    <value>⟦Úñťíçķ áñý ťó ķééþ.⟧</value>
+  </data>
+  <data name="ForgetRun_Title" xml:space="preserve">
+    <value>⟦Ĺéť ťĥé ŕéšťóŕé ĝó⟧</value>
+  </data>
+  <data name="ForgetRun_Which" xml:space="preserve">
+    <value>⟦{0}.⟧</value>
+  </data>
+  <data name="ForgetRun_Unlisted" xml:space="preserve">
+    <value>⟦Ŕúñ {0}.⟧</value>
+  </data>
+  <data name="ForgetRun_Lead" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵíĺĺ ñáɱé íť ñó ɱóŕé, áñď íťš ñóťíçé íš ŵíťĥďŕáŵñ. Ŵĥáť íť ĺáñďéď šťáýš ŵĥéŕé íť ĺáñďéď, áñď çáñ šťíĺĺ ƀé ŕéšúɱéď ƒŕóɱ ťĥé çóɱɱáñď ĺíñé ƀý íťš ƒóĺďéŕ'š ñáɱé.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Title" xml:space="preserve">
+    <value>⟦Ĺéť éṽéŕý ŕéšťóŕé ĺéƒť úñƒíñíšĥéď ĝó⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Count_one" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕé ĺéƒť úñƒíñíšĥéď, ĺéť ĝó ƀý íťš ñáɱé áš ťĥé šéŕṽíçé ñáɱéš íť ŵĥéñ ýóú çóñƒíŕɱ.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Count_other" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéš ĺéƒť úñƒíñíšĥéď, éáçĥ ĺéť ĝó ƀý íťš ñáɱé áš ťĥé šéŕṽíçé ñáɱéš ťĥéɱ ŵĥéñ ýóú çóñƒíŕɱ.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Lead" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵíĺĺ ñáɱé ťĥéɱ ñó ɱóŕé, áñď ťĥéíŕ ñóťíçéš áŕé ŵíťĥďŕáŵñ. Ŵĥáť éáçĥ ĺáñďéď šťáýš ŵĥéŕé íť ĺáñďéď, áñď çáñ šťíĺĺ ƀé ŕéšúɱéď ƒŕóɱ ťĥé çóɱɱáñď ĺíñé ƀý íťš ƒóĺďéŕ'š ñáɱé.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Picks" xml:space="preserve">
+    <value>⟦Úñťíçķ áñý ťó ķééþ. Óñé ĺéƒť úñƒíñíšĥéď šíñçé ťĥíš ĺíšť ŵáš ďŕáŵñ ĝóéš ťóó.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Label" xml:space="preserve">
+    <value>⟦{0}, ƀéĝúñ {1}⟧</value>
+  </data>
+  <data name="ForgetAllRuns_LabelNoSet" xml:space="preserve">
+    <value>⟦ƀéĝúñ {0}⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Days" xml:space="preserve">
+    <value>⟦Óñĺý ťĥóšé ƀéĝúñ ĺóñĝéŕ áĝó ťĥáñ ťĥíš ɱáñý ďáýš⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Younger_one" xml:space="preserve">
+    <value>⟦{0} ƀéĝúñ ŵíťĥíñ {1} šťáýš.⟧</value>
+  </data>
+  <data name="ForgetAllRuns_Younger_other" xml:space="preserve">
+    <value>⟦{0} ƀéĝúñ ŵíťĥíñ {1} šťáý.⟧</value>
+  </data>
+  <data name="ForgetReceipt_Title" xml:space="preserve">
+    <value>⟦Ĺéť ťĥé ŕéçéíþť ĝó⟧</value>
+  </data>
+  <data name="ForgetReceipt_Which" xml:space="preserve">
+    <value>⟦Ťĥé ŕéçéíþť óƒ ŕúñ {0}.⟧</value>
+  </data>
+  <data name="ForgetReceipt_Lead" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵíĺĺ ķééþ íť ñó ɱóŕé, áñď ñóťĥíñĝ ƀŕíñĝš íť ƀáçķ. Ŵĥáť íťš ŕúñ ŕéšťóŕéď šťáýš ŵĥéŕé íť ĺáñďéď.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Title" xml:space="preserve">
+    <value>⟦Ĺéť éṽéŕý ŕéçéíþť ĝó⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Count_one" xml:space="preserve">
+    <value>⟦Ťĥé {0} ŕéçéíþť ťĥé šéŕṽíçé ķééþš, ĺéť ĝó ƀý íťš ŕúñ áš ťĥé šéŕṽíçé ñáɱéš íť ŵĥéñ ýóú çóñƒíŕɱ.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Count_other" xml:space="preserve">
+    <value>⟦Ťĥé {0} ŕéçéíþťš ťĥé šéŕṽíçé ķééþš, ťĥóšé ñóť šĥóŵñ ĥéŕé ťóó, éáçĥ ĺéť ĝó ƀý íťš ŕúñ áš ťĥé šéŕṽíçé ñáɱéš ťĥéɱ ŵĥéñ ýóú çóñƒíŕɱ.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Lead" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵíĺĺ ķééþ ťĥéɱ ñó ɱóŕé, áñď ñóťĥíñĝ ƀŕíñĝš ťĥéɱ ƀáçķ. Ŵĥáť ťĥéíŕ ŕúñš ŕéšťóŕéď šťáýš ŵĥéŕé íť ĺáñďéď.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_PicksSome" xml:space="preserve">
+    <value>⟦Úñťíçķ áñý šĥóŵñ ĥéŕé ťó ķééþ íť. Ťĥóšé ñóť šĥóŵñ ĝó.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Unreadable" xml:space="preserve">
+    <value>⟦úñŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Label" xml:space="preserve">
+    <value>⟦{0}, éñďéď {1}⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_LabelNoSet" xml:space="preserve">
+    <value>⟦éñďéď {0}⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Days" xml:space="preserve">
+    <value>⟦Óñĺý ťĥóšé ŵĥóšé ŕúñ éñďéď ĺóñĝéŕ áĝó ťĥáñ ťĥíš ɱáñý ďáýš⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Younger_one" xml:space="preserve">
+    <value>⟦{0} ŵĥóšé ŕúñ éñďéď ŵíťĥíñ {1} šťáýš.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Younger_other" xml:space="preserve">
+    <value>⟦{0} ŵĥóšé ŕúñ éñďéď ŵíťĥíñ {1} šťáý.⟧</value>
+  </data>
+  <data name="ForgetAllReceipts_Undated" xml:space="preserve">
+    <value>⟦ďóéš ñóť šáý ŵĥéñ íťš ŕúñ éñďéď, šó íť šťáýš⟧</value>
+  </data>
+  <data name="NotRestored_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çóúĺď ñóť ŕéáď ťĥé ŕéçéíþť⟧</value>
+  </data>
+  <data name="NotRestored_Title" xml:space="preserve">
+    <value>⟦Ŵĥáť ŕúñ {0} ďíď ñóť ŕéšťóŕé⟧</value>
+  </data>
+  <data name="NotRestored_Sub" xml:space="preserve">
+    <value>⟦Ŕéšťóŕéď ťó {0} — ƒŕóɱ íťš ŕéçéíþť; ñóťĥíñĝ ŵáš ŕéáď ƒŕóɱ ťĥé ƀáçķúþ.⟧</value>
+  </data>
+  <data name="NotRestored_Failed" xml:space="preserve">
+    <value>⟦ƒáíĺéď⟧</value>
+  </data>
+  <data name="NotRestored_Skipped" xml:space="preserve">
+    <value>⟦šķíþþéď⟧</value>
+  </data>
+  <data name="NotRestored_Degraded" xml:space="preserve">
+    <value>⟦ďéĝŕáďéď⟧</value>
+  </data>
+  <data name="NotRestored_Line" xml:space="preserve">
+    <value>⟦{0} {1}⟧</value>
+  </data>
+  <data name="NotRestored_LineWhy" xml:space="preserve">
+    <value>⟦{0} {1} — {2}⟧</value>
+  </data>
+  <data name="NotRestored_More_one" xml:space="preserve">
+    <value>⟦…áñď {0} ɱóŕé⟧</value>
+  </data>
+  <data name="NotRestored_More_other" xml:space="preserve">
+    <value>⟦…áñď {0} ɱóŕé⟧</value>
+  </data>
 </root>

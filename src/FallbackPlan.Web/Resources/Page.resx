@@ -4765,4 +4765,264 @@
     <value>Format upgraded</value>
     <comment>The confirmation that upgrades a set's repository format: the heading of the report, once the format is upgraded.</comment>
   </data>
+  <data name="LetGo_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the button that leaves the dialog.</comment>
+  </data>
+  <data name="LetGo_One" xml:space="preserve">
+    <value>Let it go</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the button that lets one go.</comment>
+  </data>
+  <data name="LetGo_All" xml:space="preserve">
+    <value>Let them all go</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the button that lets every one go.</comment>
+  </data>
+  <data name="LetGo_Done" xml:space="preserve">
+    <value>Let go.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: a toast, once one is let go.</comment>
+  </data>
+  <data name="LetGo_Refused" xml:space="preserve">
+    <value>Not let go</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="LetGo_Went_one" xml:space="preserve">
+    <value>Let go {0}.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many were let go, said in a toast or under the heading of what was let go. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="LetGo_Went_other" xml:space="preserve">
+    <value>Let go {0}.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many were let go, said in a toast or under the heading of what was let go. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="LetGo_NoneWent" xml:space="preserve">
+    <value>Nothing was let go.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: said when none was old enough to go.</comment>
+  </data>
+  <data name="LetGo_NothingLeft" xml:space="preserve">
+    <value>Nothing was left to let go.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: a toast, when none was left by the time the person confirmed.</comment>
+  </data>
+  <data name="LetGo_SomeWent_one" xml:space="preserve">
+    <value>Let go {0} of {1}.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many were let go of how many were asked, when the service would not let some go. {0} is how many went, {1} how many were asked; the form follows {1}. The form for a count of one.</comment>
+  </data>
+  <data name="LetGo_SomeWent_other" xml:space="preserve">
+    <value>Let go {0} of {1}.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many were let go of how many were asked, when the service would not let some go. {0} is how many went, {1} how many were asked; the form follows {1}. The form for any other count.</comment>
+  </data>
+  <data name="LetGo_WouldNot" xml:space="preserve">
+    <value>The service would not let these go:</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: before the list of those the service would not let go.</comment>
+  </data>
+  <data name="LetGo_NotEvery" xml:space="preserve">
+    <value>Not every one was let go</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the heading of what was let go, when the service would not let some go.</comment>
+  </data>
+  <data name="LetGo_SomeStay" xml:space="preserve">
+    <value>Some stay</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the heading of what was let go, when some stay and are named.</comment>
+  </data>
+  <data name="LetGo_TheseStay" xml:space="preserve">
+    <value>These stay:</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: before the list of those that stay.</comment>
+  </data>
+  <data name="LetGo_Named" xml:space="preserve">
+    <value>{0} — {1}</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: one that stays or was not let go, and why. {0} is its run's name; {1} is why, in the service's words or the page's.</comment>
+  </data>
+  <data name="LetGo_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the button that closes what was let go.</comment>
+  </data>
+  <data name="LetGo_Join" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: two sentences said one after the other. {0} is the first, {1} the second.</comment>
+  </data>
+  <data name="LetGo_Unticked_one" xml:space="preserve">
+    <value>{0} you unticked stays.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many the person unticked, which stay. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="LetGo_Unticked_other" xml:space="preserve">
+    <value>{0} you unticked stay.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: how many the person unticked, which stay. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="LetGo_Days_one" xml:space="preserve">
+    <value>{0} day</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the days a person asked those younger to stay for, in the sentence that says how many stay. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="LetGo_Days_other" xml:space="preserve">
+    <value>{0} days</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: the days a person asked those younger to stay for, in the sentence that says how many stay. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="LetGo_DaysOptional" xml:space="preserve">
+    <value>(optional; left empty, every one goes)</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: beside the label of the field for the days, saying it may be left empty.</comment>
+  </data>
+  <data name="LetGo_DaysEvery" xml:space="preserve">
+    <value>every one</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: shown in the field for the days while it is empty.</comment>
+  </data>
+  <data name="LetGo_DaysRefused" xml:space="preserve">
+    <value>The days take a whole number, at least one. Nothing was let go.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: a toast, when the days are not a whole number of at least one.</comment>
+  </data>
+  <data name="LetGo_PickAll" xml:space="preserve">
+    <value>Untick any to keep.</value>
+    <comment>Said in more than one of the dialogs that let a restore or a receipt go: above the list of those to let go, when all of them are shown.</comment>
+  </data>
+  <data name="ForgetRun_Title" xml:space="preserve">
+    <value>Let the restore go</value>
+    <comment>The dialogs that let a restore left unfinished go: the heading of the one that lets one go.</comment>
+  </data>
+  <data name="ForgetRun_Which" xml:space="preserve">
+    <value>{0}.</value>
+    <comment>The dialogs that let a restore left unfinished go: which run, in the one that lets one go. {0} is the run as the unfinished restores' card says it.</comment>
+  </data>
+  <data name="ForgetRun_Unlisted" xml:space="preserve">
+    <value>Run {0}.</value>
+    <comment>The dialogs that let a restore left unfinished go: which run, in the one that lets one go, when the page no longer lists it. {0} is the run's name.</comment>
+  </data>
+  <data name="ForgetRun_Lead" xml:space="preserve">
+    <value>The service will name it no more, and its notice is withdrawn. What it landed stays where it landed, and can still be resumed from the command line by its folder's name.</value>
+    <comment>The dialogs that let a restore left unfinished go: what letting one go does.</comment>
+  </data>
+  <data name="ForgetAllRuns_Title" xml:space="preserve">
+    <value>Let every restore left unfinished go</value>
+    <comment>The dialogs that let a restore left unfinished go: the heading of the one that lets every one go.</comment>
+  </data>
+  <data name="ForgetAllRuns_Count_one" xml:space="preserve">
+    <value>{0} restore left unfinished, let go by its name as the service names it when you confirm.</value>
+    <comment>The dialogs that let a restore left unfinished go: how many the one that lets every one go would let go. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="ForgetAllRuns_Count_other" xml:space="preserve">
+    <value>{0} restores left unfinished, each let go by its name as the service names them when you confirm.</value>
+    <comment>The dialogs that let a restore left unfinished go: how many the one that lets every one go would let go. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="ForgetAllRuns_Lead" xml:space="preserve">
+    <value>The service will name them no more, and their notices are withdrawn. What each landed stays where it landed, and can still be resumed from the command line by its folder's name.</value>
+    <comment>The dialogs that let a restore left unfinished go: what letting every one go does.</comment>
+  </data>
+  <data name="ForgetAllRuns_Picks" xml:space="preserve">
+    <value>Untick any to keep. One left unfinished since this list was drawn goes too.</value>
+    <comment>The dialogs that let a restore left unfinished go: above the list of those to let go.</comment>
+  </data>
+  <data name="ForgetAllRuns_Label" xml:space="preserve">
+    <value>{0}, begun {1}</value>
+    <comment>The dialogs that let a restore left unfinished go: beside a run in the list of those to let go. {0} is its set's name; {1} is how long ago it began.</comment>
+  </data>
+  <data name="ForgetAllRuns_LabelNoSet" xml:space="preserve">
+    <value>begun {0}</value>
+    <comment>The dialogs that let a restore left unfinished go: beside a run of no set named in the list of those to let go. {0} is how long ago it began.</comment>
+  </data>
+  <data name="ForgetAllRuns_Days" xml:space="preserve">
+    <value>Only those begun longer ago than this many days</value>
+    <comment>The dialogs that let a restore left unfinished go: the label of the field for the days.</comment>
+  </data>
+  <data name="ForgetAllRuns_Younger_one" xml:space="preserve">
+    <value>{0} begun within {1} stays.</value>
+    <comment>The dialogs that let a restore left unfinished go: how many began too lately to go. {0} is the count; {1} is the days, from LetGo_Days. The form for a count of one.</comment>
+  </data>
+  <data name="ForgetAllRuns_Younger_other" xml:space="preserve">
+    <value>{0} begun within {1} stay.</value>
+    <comment>The dialogs that let a restore left unfinished go: how many began too lately to go. {0} is the count; {1} is the days, from LetGo_Days. The form for any other count.</comment>
+  </data>
+  <data name="ForgetReceipt_Title" xml:space="preserve">
+    <value>Let the receipt go</value>
+    <comment>The dialogs that let a restore receipt go: the heading of the one that lets one go.</comment>
+  </data>
+  <data name="ForgetReceipt_Which" xml:space="preserve">
+    <value>The receipt of run {0}.</value>
+    <comment>The dialogs that let a restore receipt go: which receipt, in the one that lets one go. {0} is its run's name.</comment>
+  </data>
+  <data name="ForgetReceipt_Lead" xml:space="preserve">
+    <value>The service will keep it no more, and nothing brings it back. What its run restored stays where it landed.</value>
+    <comment>The dialogs that let a restore receipt go: what letting one go does.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Title" xml:space="preserve">
+    <value>Let every receipt go</value>
+    <comment>The dialogs that let a restore receipt go: the heading of the one that lets every one go.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Count_one" xml:space="preserve">
+    <value>The {0} receipt the service keeps, let go by its run as the service names it when you confirm.</value>
+    <comment>The dialogs that let a restore receipt go: how many the one that lets every one go would let go. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Count_other" xml:space="preserve">
+    <value>The {0} receipts the service keeps, those not shown here too, each let go by its run as the service names them when you confirm.</value>
+    <comment>The dialogs that let a restore receipt go: how many the one that lets every one go would let go. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Lead" xml:space="preserve">
+    <value>The service will keep them no more, and nothing brings them back. What their runs restored stays where it landed.</value>
+    <comment>The dialogs that let a restore receipt go: what letting every one go does.</comment>
+  </data>
+  <data name="ForgetAllReceipts_PicksSome" xml:space="preserve">
+    <value>Untick any shown here to keep it. Those not shown go.</value>
+    <comment>The dialogs that let a restore receipt go: above the list of those to let go, when some are not shown.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Unreadable" xml:space="preserve">
+    <value>unreadable</value>
+    <comment>The dialogs that let a restore receipt go: beside a receipt that will not read, in the list of those to let go.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Label" xml:space="preserve">
+    <value>{0}, ended {1}</value>
+    <comment>The dialogs that let a restore receipt go: beside a receipt in the list of those to let go. {0} is its set's name; {1} is how long ago its run ended.</comment>
+  </data>
+  <data name="ForgetAllReceipts_LabelNoSet" xml:space="preserve">
+    <value>ended {0}</value>
+    <comment>The dialogs that let a restore receipt go: beside a receipt of no set named in the list of those to let go. {0} is how long ago its run ended.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Days" xml:space="preserve">
+    <value>Only those whose run ended longer ago than this many days</value>
+    <comment>The dialogs that let a restore receipt go: the label of the field for the days.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Younger_one" xml:space="preserve">
+    <value>{0} whose run ended within {1} stays.</value>
+    <comment>The dialogs that let a restore receipt go: how many ended too lately to go. {0} is the count; {1} is the days, from LetGo_Days. The form for a count of one.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Younger_other" xml:space="preserve">
+    <value>{0} whose run ended within {1} stay.</value>
+    <comment>The dialogs that let a restore receipt go: how many ended too lately to go. {0} is the count; {1} is the days, from LetGo_Days. The form for any other count.</comment>
+  </data>
+  <data name="ForgetAllReceipts_Undated" xml:space="preserve">
+    <value>does not say when its run ended, so it stays</value>
+    <comment>The dialogs that let a restore receipt go: why a receipt stays, when the days were asked and it does not say when its run ended.</comment>
+  </data>
+  <data name="NotRestored_Refused" xml:space="preserve">
+    <value>The service could not read the receipt</value>
+    <comment>The report of what a kept restore did not restore: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="NotRestored_Title" xml:space="preserve">
+    <value>What run {0} did not restore</value>
+    <comment>The report of what a kept restore did not restore: its heading. {0} is the run's name.</comment>
+  </data>
+  <data name="NotRestored_Sub" xml:space="preserve">
+    <value>Restored to {0} — from its receipt; nothing was read from the backup.</value>
+    <comment>The report of what a kept restore did not restore: under its heading. {0} is the folder the run restored to, or a question mark where the receipt does not say.</comment>
+  </data>
+  <data name="NotRestored_Failed" xml:space="preserve">
+    <value>failed</value>
+    <comment>The report of what a kept restore did not restore: a file's outcome, when it could not be restored.</comment>
+  </data>
+  <data name="NotRestored_Skipped" xml:space="preserve">
+    <value>skipped</value>
+    <comment>The report of what a kept restore did not restore: a file's outcome, when it was passed over.</comment>
+  </data>
+  <data name="NotRestored_Degraded" xml:space="preserve">
+    <value>degraded</value>
+    <comment>The report of what a kept restore did not restore: a file's outcome, when it was restored without all it had.</comment>
+  </data>
+  <data name="NotRestored_Line" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>The report of what a kept restore did not restore: one file. {0} is its outcome; {1} is its path.</comment>
+  </data>
+  <data name="NotRestored_LineWhy" xml:space="preserve">
+    <value>{0} {1} — {2}</value>
+    <comment>The report of what a kept restore did not restore: one file, and why. {0} is its outcome; {1} is its path; {2} is why, as the receipt says it.</comment>
+  </data>
+  <data name="NotRestored_More_one" xml:space="preserve">
+    <value>…and {0} more</value>
+    <comment>The report of what a kept restore did not restore: how many more files the report does not show. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotRestored_More_other" xml:space="preserve">
+    <value>…and {0} more</value>
+    <comment>The report of what a kept restore did not restore: how many more files the report does not show. {0} is the count. The form for any other count.</comment>
+  </data>
 </root>

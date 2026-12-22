@@ -510,7 +510,7 @@ async function run(command, { okToast, errToast, signal, refused, words = false 
       refused?.(result.message);
       return null;
     }
-    if (okToast) toast("ok", okToast);
+    if (okToast) toast("ok", okToast, { words });
     return result;
   } catch (error) {
     if (error.kind === "aborted") return null; // superseded on purpose; nothing to tell anyone
@@ -1708,7 +1708,7 @@ function renderUnfinishedRuns() {
 async function letEachGo(names, ask, stays = { note: "", named: [] }) {
   if (!names.length && !stays.note && !stays.named.length) {
     closeDialog();
-    toast("warn", "Nothing was left to let go.");
+    toast("warn", word("LetGo_NothingLeft"), { words: true });
     return;
   }
   const refused = [];
@@ -1716,27 +1716,29 @@ async function letEachGo(names, ask, stays = { note: "", named: [] }) {
     const answer = await api(ask(name)).catch(error => ({ result: "error", message: error.message }));
     if (answer.result === "error") refused.push({ name, message: answer.message });
   }
-  const note = stays.note ? ` ${stays.note}` : "";
-  const went = names.length ? `Let go ${fmtCount(names.length)}.` : "Nothing was let go.";
+  const went = names.length ? counted(names.length, "LetGo_Went", fmtCount(names.length)) : word("LetGo_NoneWent");
+  const said = stays.note ? word("LetGo_Join", went, stays.note) : went;
   if (!refused.length && !stays.named.length) {
     closeDialog();
-    toast(names.length ? "ok" : "warn", went + note);
+    toast(names.length ? "ok" : "warn", said, { words: true });
     return;
   }
+  const some = counted(names.length, "LetGo_SomeWent", fmtCount(names.length - refused.length), fmtCount(names.length));
+  const named = list => list.map(({ name, message }) =>
+    `<li>${wordHtml("LetGo_Named", `<span class="mono">${esc(name)}</span>`, esc(message))}</li>`).join("");
   openDialog(`
-    <h3>${refused.length ? "Not every one was let go" : "Some stay"}</h3>
+    <div id="letting-go"${inWords()}>
+    <h3>${esc(refused.length ? word("LetGo_NotEvery") : word("LetGo_SomeStay"))}</h3>
     ${refused.length ? `
-    <p class="dlg-sub">Let go ${fmtCount(names.length - refused.length)} of ${fmtCount(names.length)}.${esc(note)} The service would
-    not let these go:</p>
-    <ul class="warnings">${refused.map(({ name, message }) =>
-      `<li><span class="mono">${esc(name)}</span> — ${esc(message)}</li>`).join("")}</ul>` : `
-    <p class="dlg-sub">${esc(went + note)}</p>`}
+    <p class="dlg-sub">${esc(word("LetGo_Join", stays.note ? word("LetGo_Join", some, stays.note) : some, word("LetGo_WouldNot")))}</p>
+    <ul class="warnings">${named(refused)}</ul>` : `
+    <p class="dlg-sub">${esc(said)}</p>`}
     ${stays.named.length ? `
-    <p class="dlg-sub">These stay:</p>
-    <ul class="warnings">${stays.named.map(({ name, message }) =>
-      `<li><span class="mono">${esc(name)}</span> — ${esc(message)}</li>`).join("")}</ul>` : ""}
+    <p class="dlg-sub">${esc(word("LetGo_TheseStay"))}</p>
+    <ul class="warnings">${named(stays.named)}</ul>` : ""}
     <div class="dlg-actions">
-      <button type="button" class="btn primary" data-action="close-dialog">Close</button>
+      <button type="button" class="btn primary" data-action="close-dialog">${esc(word("LetGo_Close"))}</button>
+    </div>
     </div>`);
 }
 
@@ -1749,14 +1751,14 @@ function olderThanDays(id) {
   if (!raw) return { days: null };
   if (!/^[0-9]+$/.test(raw) || Number(raw) < 1) return { refused: true };
   const days = Number(raw);
-  return { days, cutoff: Math.max(0, Date.now() - days * 86_400_000), within: `${days} ${days === 1 ? "day" : "days"}` };
+  return { days, cutoff: Math.max(0, Date.now() - days * 86_400_000), within: counted(days, "LetGo_Days", fmtCount(days)) };
 }
 
 // Each the dialog would let go, ticked, so letting every one go is still
 // one click; one the person unticks is kept (ADR-0169 Amendment 1).
 function pickList(items, note) {
   return `
-      <p class="dlg-sub">${note}</p>
+      <p class="dlg-sub">${esc(note)}</p>
       <div class="picks">${items.map(({ name, label }) => `
         <label class="check-row"><input type="checkbox" data-pick="${esc(name)}" checked>
           <span class="mono">${esc(name)}</span>${label ? ` <span class="subtle">· ${esc(label)}</span>` : ""}</label>`).join("")}
@@ -1771,19 +1773,17 @@ function untickedPicks() {
 }
 
 // What stays besides what the service would not let go, in one sentence per
-// reason, so a by-age let-go and a choice read together.
-function staysNote(younger, within, unticked) {
-  return [
-    younger ? `${fmtCount(younger)} ${within} ${younger === 1 ? "stays" : "stay"}.` : "",
-    unticked ? `${fmtCount(unticked)} you unticked ${unticked === 1 ? "stays" : "stay"}.` : "",
-  ].filter(Boolean).join(" ");
+// reason, so a by-age let-go and a choice read together. The sentence for
+// those too young is the caller's, since a run begins and a receipt's run ends.
+function staysNote(younger, unticked) {
+  const untickedSaid = unticked ? counted(unticked, "LetGo_Unticked", fmtCount(unticked)) : "";
+  return younger && untickedSaid ? word("LetGo_Join", younger, untickedSaid) : younger || untickedSaid;
 }
 
-function daysField(id, what) {
+function daysField(id, label) {
   return `
-      <label class="field" for="${id}">Only those ${what} longer ago than this many days <span class="sub">(optional; left
-      empty, every one goes)</span></label>
-      <input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="every one">`;
+      <label class="field" for="${id}">${esc(label)} <span class="sub">${esc(word("LetGo_DaysOptional"))}</span></label>
+      <input id="${id}" type="text" inputmode="numeric" autocomplete="off" placeholder="${esc(word("LetGo_DaysEvery"))}">`;
 }
 
 /* ----- a kept plan run as it was approved (ADR-0118) ----- */
@@ -3836,32 +3836,36 @@ const actions = {
   "forget-run"(el) {
     const named = S.restoreRuns.find(candidate => candidate.run === el.dataset.run);
     openDialog(`
-      <h3>Let the restore go</h3>
-      <p class="dlg-sub">${named ? describeRun(named) : `Run <span class="mono">${esc(el.dataset.run)}</span>`}.</p>
-      <p class="dlg-sub">The service will name it no more, and its notice is withdrawn. What it landed stays where it
-      landed, and can still be resumed from the command line by its folder's name.</p>
+      <div id="forget-run-confirm"${inWords()}>
+      <h3>${esc(word("ForgetRun_Title"))}</h3>
+      <p class="dlg-sub">${named ? wordHtml("ForgetRun_Which", describeRun(named))
+        : wordHtml("ForgetRun_Unlisted", `<span class="mono">${esc(el.dataset.run)}</span>`)}</p>
+      <p class="dlg-sub">${esc(word("ForgetRun_Lead"))}</p>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" id="forget-run-go" data-action="forget-run-go" data-run="${esc(el.dataset.run)}">Let it go</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("LetGo_Cancel"))}</button>
+        <button type="button" class="btn primary" id="forget-run-go" data-action="forget-run-go" data-run="${esc(el.dataset.run)}">${esc(word("LetGo_One"))}</button>
+      </div>
       </div>`);
   },
 
   "forget-receipt"(el) {
     openDialog(`
-      <h3>Let the receipt go</h3>
-      <p class="dlg-sub">The receipt of run <span class="mono">${esc(el.dataset.run)}</span>.</p>
-      <p class="dlg-sub">The service will keep it no more, and nothing brings it back. What its run restored stays
-      where it landed.</p>
+      <div id="forget-receipt-confirm"${inWords()}>
+      <h3>${esc(word("ForgetReceipt_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("ForgetReceipt_Which", `<span class="mono">${esc(el.dataset.run)}</span>`)}</p>
+      <p class="dlg-sub">${esc(word("ForgetReceipt_Lead"))}</p>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" id="forget-receipt-go" data-action="forget-receipt-go" data-run="${esc(el.dataset.run)}">Let it go</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("LetGo_Cancel"))}</button>
+        <button type="button" class="btn primary" id="forget-receipt-go" data-action="forget-receipt-go" data-run="${esc(el.dataset.run)}">${esc(word("LetGo_One"))}</button>
+      </div>
       </div>`);
   },
 
   async "forget-receipt-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "forget_restore_receipt", run: el.dataset.run }, { okToast: "Let go.", errToast: "Not let go" });
+        { command: "forget_restore_receipt", run: el.dataset.run },
+        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused"), words: true });
       if (result) {
         closeDialog();
         refreshRestoreReceipts();
@@ -3872,7 +3876,8 @@ const actions = {
   async "forget-run-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "forget_restore_run", run: el.dataset.run }, { okToast: "Let go.", errToast: "Not let go" });
+        { command: "forget_restore_run", run: el.dataset.run },
+        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused"), words: true });
       if (result) {
         closeDialog();
         refreshSnapshots();
@@ -3883,16 +3888,17 @@ const actions = {
 
   "forget-all-runs"() {
     openDialog(`
-      <h3>Let every restore left unfinished go</h3>
-      <p class="dlg-sub">${fmtCount(S.restoreRuns.length)} restores left unfinished, each let go by its name as the
-      service names them when you confirm.</p>
-      <p class="dlg-sub">The service will name them no more, and their notices are withdrawn. What each landed stays
-      where it landed, and can still be resumed from the command line by its folder's name.</p>${pickList(
-        S.restoreRuns.map(named => ({ name: named.run, label: `${named.set ? `${named.set}, ` : ""}begun ${rel(named.beganAt)}` })),
-        "Untick any to keep. One left unfinished since this list was drawn goes too.")}${daysField("forget-all-runs-days", "begun")}
+      <div id="forget-all-runs-confirm"${inWords()}>
+      <h3>${esc(word("ForgetAllRuns_Title"))}</h3>
+      <p class="dlg-sub">${esc(counted(S.restoreRuns.length, "ForgetAllRuns_Count", fmtCount(S.restoreRuns.length)))}</p>
+      <p class="dlg-sub">${esc(word("ForgetAllRuns_Lead"))}</p>${pickList(
+        S.restoreRuns.map(named => ({ name: named.run, label: named.set
+          ? word("ForgetAllRuns_Label", named.set, rel(named.beganAt)) : word("ForgetAllRuns_LabelNoSet", rel(named.beganAt)) })),
+        word("ForgetAllRuns_Picks"))}${daysField("forget-all-runs-days", word("ForgetAllRuns_Days"))}
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" id="forget-all-runs-go" data-action="forget-all-runs-go">Let them all go</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("LetGo_Cancel"))}</button>
+        <button type="button" class="btn primary" id="forget-all-runs-go" data-action="forget-all-runs-go">${esc(word("LetGo_All"))}</button>
+      </div>
       </div>`);
   },
 
@@ -3900,17 +3906,17 @@ const actions = {
   // card was drawn is not asked after, and one left unfinished since is.
   async "forget-all-runs-go"(el) {
     const age = olderThanDays("forget-all-runs-days");
-    if (age.refused) { toast("warn", "The days take a whole number, at least one. Nothing was let go."); return; }
+    if (age.refused) { toast("warn", word("LetGo_DaysRefused"), { words: true }); return; }
     const keep = untickedPicks();
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_runs" }, { errToast: "Not let go" });
+      const listed = await run({ command: "list_restore_runs" }, { errToast: word("LetGo_Refused"), words: true });
       if (!listed) return;
       const kept = listed.runs.filter(named => keep.has(named.run)).length;
       const asked = listed.runs.filter(named =>
         !keep.has(named.run) && (age.days === null || Number(named.beganAt) < age.cutoff));
       const younger = listed.runs.length - asked.length - kept;
       await letEachGo(asked.map(named => named.run), named => ({ command: "forget_restore_run", run: named }), {
-        note: staysNote(younger, `begun within ${age.within}`, kept),
+        note: staysNote(younger ? counted(younger, "ForgetAllRuns_Younger", fmtCount(younger), age.within) : "", kept),
         named: [],
       });
       refreshSnapshots();
@@ -3920,28 +3926,29 @@ const actions = {
 
   "forget-all-receipts"() {
     openDialog(`
-      <h3>Let every receipt go</h3>
-      <p class="dlg-sub">The ${fmtCount(S.restoreReceiptsTotal)} receipts the service keeps, those not shown here too,
-      each let go by its run as the service names them when you confirm.</p>
-      <p class="dlg-sub">The service will keep them no more, and nothing brings them back. What their runs restored
-      stays where it landed.</p>${pickList(
-        S.restoreReceipts.map(kept => ({ name: kept.run, label: kept.problem ? "unreadable" : `${kept.set ? `${kept.set}, ` : ""}ended ${rel(kept.endedAt)}` })),
+      <div id="forget-all-receipts-confirm"${inWords()}>
+      <h3>${esc(word("ForgetAllReceipts_Title"))}</h3>
+      <p class="dlg-sub">${esc(counted(S.restoreReceiptsTotal, "ForgetAllReceipts_Count", fmtCount(S.restoreReceiptsTotal)))}</p>
+      <p class="dlg-sub">${esc(word("ForgetAllReceipts_Lead"))}</p>${pickList(
+        S.restoreReceipts.map(kept => ({ name: kept.run, label: kept.problem ? word("ForgetAllReceipts_Unreadable")
+          : kept.set ? word("ForgetAllReceipts_Label", kept.set, rel(kept.endedAt)) : word("ForgetAllReceipts_LabelNoSet", rel(kept.endedAt)) })),
         S.restoreReceiptsTotal > S.restoreReceipts.length
-          ? "Untick any shown here to keep it. Those not shown go."
-          : "Untick any to keep.")}${daysField("forget-all-receipts-days", "whose run ended")}
+          ? word("ForgetAllReceipts_PicksSome")
+          : word("LetGo_PickAll"))}${daysField("forget-all-receipts-days", word("ForgetAllReceipts_Days"))}
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" id="forget-all-receipts-go" data-action="forget-all-receipts-go">Let them all go</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("LetGo_Cancel"))}</button>
+        <button type="button" class="btn primary" id="forget-all-receipts-go" data-action="forget-all-receipts-go">${esc(word("LetGo_All"))}</button>
+      </div>
       </div>`);
   },
 
   // Asked with no limit, since the card shows only the newest.
   async "forget-all-receipts-go"(el) {
     const age = olderThanDays("forget-all-receipts-days");
-    if (age.refused) { toast("warn", "The days take a whole number, at least one. Nothing was let go."); return; }
+    if (age.refused) { toast("warn", word("LetGo_DaysRefused"), { words: true }); return; }
     const keep = untickedPicks();
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_receipts" }, { errToast: "Not let go" });
+      const listed = await run({ command: "list_restore_receipts" }, { errToast: word("LetGo_Refused"), words: true });
       if (!listed) return;
       const chosen = listed.receipts.filter(kept => !keep.has(kept.run));
       const unticked = listed.receipts.length - chosen.length;
@@ -3951,8 +3958,8 @@ const actions = {
       const asked = chosen.filter(kept => age.days === null || (kept.endedAt && Number(kept.endedAt) < age.cutoff));
       const younger = chosen.length - asked.length - undated.length;
       await letEachGo(asked.map(kept => kept.run), named => ({ command: "forget_restore_receipt", run: named }), {
-        note: staysNote(younger, `whose run ended within ${age.within}`, unticked),
-        named: undated.map(kept => ({ name: kept.run, message: "does not say when its run ended, so it stays" })),
+        note: staysNote(younger ? counted(younger, "ForgetAllReceipts_Younger", fmtCount(younger), age.within) : "", unticked),
+        named: undated.map(kept => ({ name: kept.run, message: word("ForgetAllReceipts_Undated") })),
       });
       refreshRestoreReceipts();
     });
@@ -4019,12 +4026,18 @@ const actions = {
     try {
       const result = await run(
         { command: "get_restore_receipt", run: name, source, limit: RESTORE_RECEIPT_FILES_SHOWN },
-        { errToast: "The service could not read the receipt" });
+        { errToast: word("NotRestored_Refused"), words: true });
       if (result?.result !== "restore_receipt") { closeDialog(); return; }
-      const lines = result.items.map(item => `${item.outcome} ${item.path}${item.detail ? ` — ${item.detail}` : ""}`);
-      if (result.unlisted) lines.push(`…and ${fmtCount(result.unlisted)} more`);
-      reportDialog(`What run ${name} did not restore`, lines,
-        `Restored to ${result.receipt.writtenTo ?? "?"} — from its receipt; nothing was read from the backup.`);
+      // An outcome this page has no word for is said as the service sent it.
+      const outcome = item => item.outcome === "failed" ? word("NotRestored_Failed")
+        : item.outcome === "skipped" ? word("NotRestored_Skipped")
+        : item.outcome === "degraded" ? word("NotRestored_Degraded") : item.outcome;
+      const lines = result.items.map(item => item.detail
+        ? word("NotRestored_LineWhy", outcome(item), item.path, item.detail)
+        : word("NotRestored_Line", outcome(item), item.path));
+      if (result.unlisted) lines.push(counted(result.unlisted, "NotRestored_More", fmtCount(result.unlisted)));
+      reportDialog(word("NotRestored_Title", name), lines,
+        word("NotRestored_Sub", result.receipt.writtenTo ?? "?"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
