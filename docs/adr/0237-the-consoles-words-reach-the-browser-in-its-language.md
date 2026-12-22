@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -102,7 +102,7 @@ Each later slice moves a view, and a run reads it.
    - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
 2. **Each view in turn**, with its region's name and a run that reads it.
 
-   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)); the other four remain.
+   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)); the other three remain.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
 > **2026-12:** step 1 done.
@@ -207,6 +207,32 @@ The fourth part moved is the Snapshots view: every snapshot with how it was capt
 
 **What remains.** Four views (Overview, Configuration, Maintenance and Diagnostics), their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. The Snapshots view's dialogs, to browse, restore and delete a snapshot and to run a kept plan, move with the dialogs.
 
+## Amendment 4 (2026-12) — the Diagnostics view, and the configuration's spellings
+
+The fifth part moved is the Diagnostics view: the level the service logs at, where its records go, the bundle to send to whoever is helping, and the records themselves. It is the first part to print the configuration's own spellings beside its words.
+
+**Decision.**
+
+- **The configuration's spellings are said as written.** A level's name (trace to none), a category's name, `config.json` and `ring_capacity` are what a person types into the configuration and the service takes as written, so the view prints them so. Each stands in a word's hole: "{0} and above" puts a level where a language puts it.
+- **A record is the log's.** Its message, its category and its exception are shown as the service logged them, as a log line is the log's in every other run ([ADR-0031 Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)). Its time is the browser's.
+- **The ring's size and the files kept are counts**, each with a form for each plural category ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)). The view now says "1 record" where it said "1 records".
+- **The arrow between a category and its level** keeps its glyph, and the word for it is its accessible name. The overrides in force are a list, parted as the words' language parts one ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)).
+
+**What moved.** 36 words: the view's lead, the level card's heading, lead, labels, button and the overrides in force, the card on where the records go in each of its states, the bundle's card with its warning on paths, and the records' filter, button, dropped and empty lines and columns. `Page.resx` holds 187.
+
+**What holds it.**
+
+- `Web.DomTests/DiagnosticsPseudoLocalisedDomTests` opens the Diagnostics view in a browser asking for `qps-ploc` with two overrides in force, a durable file and two records, one with its exception and one dropped before them. It reads that, then the bundle with paths ticked, then the view cleared, then the ring alone, a capacity of one, and the view before the service has answered. No word is cut short and none is English the page wrote; the configuration's spellings and the log's words are set aside, and the records' times as the browser's. Each choice of a list and each line is read apart from the next. The view is marked with the pseudo culture while the page is declared English. A browser naming no language reads it in English, unmarked, a capacity of one in the singular.
+- `Web.Tests/ConsolePageWordsTests` holds the Diagnostics view's section to be a marked part named by a word.
+- **The red** was 753 English words in the view, "1 record" read "1 records", and the section named itself in English.
+- **Sixteen mutants put back a fault each**, and each failed a test:
+  - the heading, the level card's lead, the arrow's name, the ring alone, waiting for the service, the warning on paths, a level and above, records dropped, nothing at this level, a column and the level's button, each in English;
+  - the files kept and the ring's records each said in one form only;
+  - the ring's sequences turned round;
+  - the view not marked as a part, and its region named in English.
+
+**What remains.** Three views (Overview, Configuration and Maintenance), their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. What setting a level and downloading the bundle answer is said in toasts, which move with the toasts.
+
 ## Status history
 
 | Date | Status | Note |
@@ -215,3 +241,4 @@ The fourth part moved is the Snapshots view: every snapshot with how it was capt
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times): the Notices view moved, the first part with holes, filled by position, and the first to say how long ago in the words, through a worded twin of the English helper the unmoved parts keep. Dates and numbers stay the browser's. Its region is named by a word and marked as a part, and the title names a moved view in the words. Held by `Web.DomTests/NoticesPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 11 of 11 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts): the Jobs view moved, 67 words. A helper is said in the words where it stands, its English unchanged, and Amendment 1's worded twin is gone; no translation of `Page.resx` is added until every part has moved. A word that says a count has a form for each plural category, and a word inside markup takes markup in its holes. A size's number is the browser's and its unit a word. Held by `Web.DomTests/JobsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 17 of 17 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans): the Snapshots view moved, 49 words. A list is parted as the words' language parts one, and a span of time is said a unit at a time with a word that orders two. A choice the service makes is said whole for each answer it gives, and one this page does not know as it came. Held by `Web.DomTests/SnapshotsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 20 of 20 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings): the Diagnostics view moved, 36 words. The configuration's spellings are said as written, each in a word's hole, and a record is the log's. The ring's size and the files kept are counts, so the view says "1 record". Held by `Web.DomTests/DiagnosticsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 16 of 16 mutants killed |

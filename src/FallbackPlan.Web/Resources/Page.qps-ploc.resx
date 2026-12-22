@@ -470,4 +470,112 @@
   <data name="Run_Existing" xml:space="preserve">
     <value>⟦{0} ŵĥéŕé á ƒíĺé íš íñ ťĥé ŵáý⟧</value>
   </data>
+  <data name="Diagnostics_Lead" xml:space="preserve">
+    <value>⟦Ťĥé éñĝíñééŕ'š ṽíéŵ, ñóť ťĥé óþéŕáťóŕ'š — áñýťĥíñĝ ýóú ɱúšť áçť óñ íš á ñóťíçé, áñď á ĺóĝ ĺíñé íš ñéṽéŕ ťĥé ƒíẋ ƒóŕ á ɱíššíñĝ óñé.⟧</value>
+  </data>
+  <data name="Diagnostics_LevelHeading" xml:space="preserve">
+    <value>⟦Ĺéṽéĺ⟧</value>
+  </data>
+  <data name="Diagnostics_LevelLead" xml:space="preserve">
+    <value>⟦Ťáķéš éƒƒéçť íɱɱéďíáťéĺý áñď ĺášťš úñťíĺ ťĥé šéŕṽíçé šťóþš; {0}'š ĺéṽéĺ áþþĺíéš áĝáíñ áƒťéŕ á ŕéšťáŕť.⟧</value>
+  </data>
+  <data name="Diagnostics_DefaultLevel" xml:space="preserve">
+    <value>⟦Ďéƒáúĺť ĺéṽéĺ⟧</value>
+  </data>
+  <data name="Diagnostics_CategoryOverride" xml:space="preserve">
+    <value>⟦Çáťéĝóŕý óṽéŕŕíďé⟧</value>
+  </data>
+  <data name="Diagnostics_CategoryOptional" xml:space="preserve">
+    <value>⟦(óþťíóñáĺ, ĺóñĝéšť þŕéƒíẋ ŵíñš)⟧</value>
+  </data>
+  <data name="Diagnostics_Apply" xml:space="preserve">
+    <value>⟦Áþþĺý⟧</value>
+  </data>
+  <data name="Diagnostics_InForce" xml:space="preserve">
+    <value>⟦Íñ ƒóŕçé ñóŵ: {0}⟧</value>
+  </data>
+  <data name="Diagnostics_At" xml:space="preserve">
+    <value>⟦áť⟧</value>
+  </data>
+  <data name="Diagnostics_WhereHeading" xml:space="preserve">
+    <value>⟦Ŵĥéŕé ťĥé ŕéçóŕďš ĝó⟧</value>
+  </data>
+  <data name="Diagnostics_DurableFile" xml:space="preserve">
+    <value>⟦Ďúŕáƀĺé ƒíĺé⟧</value>
+  </data>
+  <data name="Diagnostics_DurableKept_one" xml:space="preserve">
+    <value>⟦ýéš — {0} ķéþť, {1} éáçĥ⟧</value>
+  </data>
+  <data name="Diagnostics_DurableKept_other" xml:space="preserve">
+    <value>⟦ýéš — {0} ķéþť, {1} éáçĥ⟧</value>
+  </data>
+  <data name="Diagnostics_DurableNone" xml:space="preserve">
+    <value>⟦ñó — ťĥé ŕíñĝ íš áĺĺ ťĥéŕé íš⟧</value>
+  </data>
+  <data name="Diagnostics_Ring" xml:space="preserve">
+    <value>⟦Ŕíñĝ⟧</value>
+  </data>
+  <data name="Diagnostics_RingHolds_one" xml:space="preserve">
+    <value>⟦{0} ŕéçóŕď, šéǫúéñçéš {1}–{2}⟧</value>
+  </data>
+  <data name="Diagnostics_RingHolds_other" xml:space="preserve">
+    <value>⟦{0} ŕéçóŕďš, šéǫúéñçéš {1}–{2}⟧</value>
+  </data>
+  <data name="Diagnostics_NoFilePath" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ďóéš ñóť šáý ŵĥéŕé ťĥé ƒíĺé íš: íť éẋþóšéš ñó ƒíĺéšýšťéɱ áççéšš ťó çĺíéñťš, áñď á ĺóĝ ŕéáďéŕ íš ñóť ŵĥéŕé ťó ɱáķé áñ éẋçéþťíóñ.⟧</value>
+  </data>
+  <data name="Diagnostics_Waiting" xml:space="preserve">
+    <value>⟦Ŵáíťíñĝ ƒóŕ ťĥé šéŕṽíçé.⟧</value>
+  </data>
+  <data name="Diagnostics_BundleHeading" xml:space="preserve">
+    <value>⟦Ďíáĝñóšťíç ƀúñďĺé⟧</value>
+  </data>
+  <data name="Diagnostics_BundleLead" xml:space="preserve">
+    <value>⟦Óñé ƒíĺé ťó šéñď ťó ŵĥóéṽéŕ íš ĥéĺþíñĝ ýóú: ťĥé ĺóĝ, ṽéŕšíóñš, çóñƒíĝúŕáťíóñ, šťáťúš, óþéñ ñóťíçéš áñď ŕéçéñť ĵóƀš. Íť ñéṽéŕ ĥóĺďš þáššþĥŕášéš, þáššŵóŕďš óŕ ķéýš, áñď íďéñťíƒíéŕš ťĥáť çóúĺď ĺíñķ ýóúŕ šťóŕéš ťó éáçĥ óťĥéŕ áŕé šĥóŕťéñéď.⟧</value>
+  </data>
+  <data name="Diagnostics_IncludePaths" xml:space="preserve">
+    <value>⟦Íñçĺúďé ƒíĺé áñď ƒóĺďéŕ þáťĥš⟧</value>
+  </data>
+  <data name="Diagnostics_PathsWarning" xml:space="preserve">
+    <value>⟦Ťĥé ƀúñďĺé ŵíĺĺ íñçĺúďé þĺáíñťéẋť þáťĥš: ťĥé ƒóĺďéŕš ýóú ƀáçķ úþ, ŵĥéŕé ýóúŕ ďéšťíñáťíóñš áŕé, ťĥé ñáɱéš óƒ ƒíĺéš íñ ťĥé ĺóĝ, áñď ťĥé ťéẋť óƒ éŕŕóŕš áñď ñóťíçéš, ŵĥíçĥ óƒťéñ ñáɱéš ťĥéɱ. Þáťĥ ñáɱéš çáñ šáý ɱóŕé áƀóúť á þéŕšóñ ťĥáñ ťĥé ƒíĺéš' çóñťéñťš ďó: šéñď íť óñĺý ťó šóɱéóñé ýóú ŵóúĺď šĥóŵ ťĥóšé ñáɱéš ťó.⟧</value>
+  </data>
+  <data name="Diagnostics_Download" xml:space="preserve">
+    <value>⟦Ďóŵñĺóáď ďíáĝñóšťíç ƀúñďĺé⟧</value>
+  </data>
+  <data name="Diagnostics_RecordsHeading" xml:space="preserve">
+    <value>⟦Ŕéçóŕďš⟧</value>
+  </data>
+  <data name="Diagnostics_Show" xml:space="preserve">
+    <value>⟦Šĥóŵ⟧</value>
+  </data>
+  <data name="Diagnostics_Everything" xml:space="preserve">
+    <value>⟦éṽéŕýťĥíñĝ ťĥé ŕíñĝ ĥóĺďš⟧</value>
+  </data>
+  <data name="Diagnostics_AndAbove" xml:space="preserve">
+    <value>⟦{0} áñď áƀóṽé⟧</value>
+  </data>
+  <data name="Diagnostics_Clear" xml:space="preserve">
+    <value>⟦Çĺéáŕ ťĥíš ṽíéŵ⟧</value>
+  </data>
+  <data name="Diagnostics_Dropped" xml:space="preserve">
+    <value>⟦Ŕéçóŕďš ŵéŕé ďŕóþþéď ƀéƒóŕé ŵĥáť ýóú çáñ šéé — ťĥé šéŕṽíçé ĺóĝĝéď ƒášťéŕ ťĥáñ ťĥíš þáĝé ŵáš ŕéáďíñĝ. Ŕáíšé {0}, óŕ ĺéáṽé ťĥíš ṽíéŵ óþéñ.⟧</value>
+  </data>
+  <data name="Diagnostics_NothingYet" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ áť ťĥíš ĺéṽéĺ ýéť.⟧</value>
+  </data>
+  <data name="Diagnostics_ColumnWhen" xml:space="preserve">
+    <value>⟦Ŵĥéñ⟧</value>
+  </data>
+  <data name="Diagnostics_ColumnLevel" xml:space="preserve">
+    <value>⟦Ĺéṽéĺ⟧</value>
+  </data>
+  <data name="Diagnostics_ColumnEvent" xml:space="preserve">
+    <value>⟦Éṽéñť⟧</value>
+  </data>
+  <data name="Diagnostics_ColumnCategory" xml:space="preserve">
+    <value>⟦Çáťéĝóŕý⟧</value>
+  </data>
+  <data name="Diagnostics_ColumnMessage" xml:space="preserve">
+    <value>⟦Ṁéššáĝé⟧</value>
+  </data>
 </root>

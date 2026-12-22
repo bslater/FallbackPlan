@@ -102,6 +102,7 @@ public sealed partial class ConsolePageWordsTests
     [DataRow("view-notices")]
     [DataRow("view-jobs")]
     [DataRow("view-snapshots")]
+    [DataRow("view-diagnostics")]
     public void AMovedView_IsMarkedAsAPart_AndNamedByAWord(string view)
     {
         var html = Web("wwwroot", "index.html");
