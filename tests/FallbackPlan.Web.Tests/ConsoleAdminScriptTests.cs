@@ -236,15 +236,15 @@ public sealed class ConsoleAdminScriptTests
     {
         var script = AppJs();
         var schedule = FunctionBody(script, "describeSchedule");
-        Assert.Contains("manual", schedule, StringComparison.Ordinal,
+        Assert.Contains("\"Schedule_Manual\"", schedule, StringComparison.Ordinal,
             "no schedule reads as the manual trigger it is");
-        Assert.Contains("minute", schedule, StringComparison.Ordinal,
+        Assert.Contains("\"Schedule_EveryMinute\"", schedule, StringComparison.Ordinal,
             "units are spelled out, not the grammar's single letters");
 
         var retention = FunctionBody(script, "retentionProse");
-        Assert.Contains("keeps everything", retention, StringComparison.Ordinal,
+        Assert.Contains("\"Prose_Everything\"", retention, StringComparison.Ordinal,
             "an empty policy is said plainly");
-        Assert.Contains("at least", retention, StringComparison.Ordinal,
+        Assert.Contains("\"Prose_AtLeast\"", retention, StringComparison.Ordinal,
             "the generation floor reads as a sentence");
     }
 
