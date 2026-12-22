@@ -78,6 +78,11 @@ function inWords() {
   return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
 }
 
+// The same mark, put on an element already made.
+function markInWords(el) {
+  if (WORDS_LANG !== document.documentElement.lang) el.lang = WORDS_LANG;
+}
+
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
 // accessible name. While the page is declared English, each part said from
@@ -495,11 +500,13 @@ class ConsoleError extends Error {
 // `refused` hears the reason too, for a place that says it where the person
 // is: a toast is drawn at the window's foot and read last, so no place can
 // point at it (WCAG 1.3.3, ADR-0036 Amendment 50).
-async function run(command, { okToast, errToast, signal, refused } = {}) {
+async function run(command, { okToast, errToast, signal, refused, words = false } = {}) {
   try {
     const result = await api(command, { signal });
     if (result.result === "error") {
-      toast("bad", `${errToast ?? "The service refused"}: ${result.message}`);
+      toast("bad", words
+        ? word("Toast_Refusal", errToast ?? word("Toast_ServiceRefused"), result.message)
+        : `${errToast ?? "The service refused"}: ${result.message}`, { words });
       refused?.(result.message);
       return null;
     }
@@ -2492,12 +2499,18 @@ function closeDialog() {
 // source handle — and a backdrop click discards mid-edit state by accident.
 dialog.addEventListener("cancel", event => event.preventDefault());
 
-function reportDialog(title, lines, sub, mark = "") {
+// A report whose title and lead are said from the words is marked whole; one
+// not yet moved marks only what the page says of every report.
+function reportDialog(title, lines, sub, { words = false } = {}) {
+  const mark = words ? "" : inWords();
+  const text = (lines ?? []).join("\n");
   openDialog(`
+    <div id="report"${words ? inWords() : ""}>
     <h3>${esc(title)}</h3>
     ${sub ? `<p class="dlg-sub">${esc(sub)}</p>` : ""}
-    <pre class="report"${mark}>${esc((lines ?? []).join("\n") || "(nothing to report)")}</pre>
-    <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
+    ${text ? `<pre class="report">${esc(text)}</pre>` : `<pre class="report"${mark}>${esc(word("Report_Nothing"))}</pre>`}
+    <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog"${mark}>${esc(word("Report_Close"))}</button></div>
+    </div>`);
 }
 
 /* ----- the set-change comparison, shared by the preview and the confirm step ----- */
@@ -2619,50 +2632,40 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
 
   const edits = [];
   if (rootsChanged) {
-    for (const path of draftRoots.filter(root => !savedRoots.includes(root))) edits.push(`folder added: '${path}'`);
-    for (const path of savedRoots.filter(root => !draftRoots.includes(root))) edits.push(`folder removed: '${path}'`);
+    for (const path of draftRoots.filter(root => !savedRoots.includes(root))) edits.push(word("Confirm_FolderAdded", path));
+    for (const path of savedRoots.filter(root => !draftRoots.includes(root))) edits.push(word("Confirm_FolderRemoved", path));
   }
   if (!sortedEqual(saved.includeRules ?? [], draftIncludes)) {
-    edits.push(`include rules: from ${(saved.includeRules ?? []).length} to ${draftIncludes.length}`);
+    edits.push(word("Confirm_IncludeRules", (saved.includeRules ?? []).length, draftIncludes.length));
   }
   if (!sortedEqual(saved.excludeRules ?? [], draftExcludes)) {
-    edits.push(`exclude rules: from ${(saved.excludeRules ?? []).length} to ${draftExcludes.length}`);
+    edits.push(word("Confirm_ExcludeRules", (saved.excludeRules ?? []).length, draftExcludes.length));
   }
 
   const warnings = [];
-  if (rootsChanged) {
-    warnings.push("The folders changed: version history does not follow files across folders, and "
-      + "everything under a newly added folder is captured as new. Growing past one folder (or back "
-      + "to one) also moves paths in the snapshot — the service re-anchors the saved rules to match.");
-  }
-  if (preview?.noLongerIncluded.count > 0) {
-    warnings.push(`${preview.noLongerIncluded.count} file(s) the last backup holds will no longer be `
-      + "included — future backups skip them, and retention will eventually age their old versions out.");
-  }
-  if (previewError) {
-    warnings.push(`The source could not be compared (${previewError}), so what it would change is unknown. `
-      + "Apply only if you expected that — for example, a drive that is not mounted yet.");
-  }
+  if (rootsChanged) warnings.push(word("Confirm_FoldersChanged"));
+  const dropped = preview?.noLongerIncluded.count ?? 0;
+  if (dropped > 0) warnings.push(counted(dropped, "Confirm_NoLongerIncluded", dropped));
+  if (previewError) warnings.push(word("Confirm_NotCompared", previewError));
 
   const report = preview ? comparisonReport(preview) : null;
   const dropping = (preview?.noLongerIncluded.count ?? 0) > 0 || rootsChanged;
 
   const panel = document.createElement("div");
   panel.id = "set-confirm";
+  markInWords(panel);
   panel.innerHTML = `
-    <h3>Confirm changes to '${esc(saved.name)}'</h3>
-    <p class="dlg-sub">Step two of two — nothing is saved yet. This is what the edit means, compared with
-    the last backup.</p>
+    <h3>${esc(word("Confirm_Title", saved.name))}</h3>
+    <p class="dlg-sub">${esc(word("Confirm_Lead"))}</p>
     <pre class="report">${esc(edits.join("\n"))}</pre>
     ${warnings.length ? `<ul class="warnings">${warnings.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""}
     ${report ? `
-      <p class="subtle"${inWords()}>${esc(report.summary)}</p>
-      ${report.detail ? `<pre class="report"${inWords()}>${esc(report.detail)}</pre>` : ""}` : comparing ? `
-      <p class="subtle">Comparing with the last backup in the background — there is no need to wait.
-      Applying runs the same comparison as a service job, and its findings land under Notices.</p>` : ""}
+      <p class="subtle">${esc(report.summary)}</p>
+      ${report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : ""}` : comparing ? `
+      <p class="subtle">${esc(word("Confirm_Comparing"))}</p>` : ""}
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="set-save-back">Back to editing</button>
-      <button type="button" class="btn ${dropping ? "danger" : "primary"}" data-action="set-save-apply">Apply these changes</button>
+      <button type="button" class="btn" data-action="set-save-back">${esc(word("Confirm_Back"))}</button>
+      <button type="button" class="btn ${dropping ? "danger" : "primary"}" data-action="set-save-apply">${esc(word("Confirm_Apply"))}</button>
     </div>`;
   dialog.append(panel);
   regainFocus();
@@ -2672,20 +2675,18 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
 // through the confirm step's Apply for material ones.
 async function applySetUpsert(payload, { material = false } = {}) {
   const result = await run(
-    { command: "upsert_backup_set", set: payload }, { errToast: "The service refused the set" });
+    { command: "upsert_backup_set", set: payload }, { errToast: word("Toast_RefusedSet"), words: true });
   if (result?.result === "configuration_change") {
     // The service says what the save did. A material edit has queued a
     // backup under the new settings, and a rescan whose finding stands under
     // Notices until that backup completes (ADR-0038 Amendment 2).
     const savedName = payload.name;
     closeDialog();
-    reportDialog(`Backup set '${savedName}' saved`, result.lines,
-      material
-        ? "A backup under the new settings has been queued; Jobs shows it."
-        : "What the service did with the save is listed below.");
+    reportDialog(word("Saved_Title", savedName), result.lines,
+      material ? word("Saved_Queued") : word("Saved_Listed"), { words: true });
     refreshConfigData(); refreshStatus();
   } else if (result) {
-    toast("ok", E.isNew ? `Backup set '${payload.name}' created.` : `Backup set '${payload.name}' saved.`);
+    toast("ok", E.isNew ? word("Toast_Created", payload.name) : word("Toast_Saved", payload.name), { words: true });
     closeDialog();
     refreshConfigData(); refreshStatus();
   }
@@ -3955,12 +3956,12 @@ const actions = {
     try {
       const result = await run(
         { command: "preview_set_changes", setName: name, source },
-        { errToast: "The service could not compare" });
+        { errToast: word("Toast_CouldNotCompare"), words: true });
       if (result?.result !== "set_change_preview") { closeDialog(); return; }
       const report = comparisonReport(result);
-      reportDialog(`What changed under '${name}'`,
+      reportDialog(word("Changed_Title", name),
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        "Compared with the last backup — a dry scan; nothing was captured.", inWords());
+        word("Changed_Sub"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4918,7 +4919,7 @@ async function wizardStepClear() {
   if (!document.getElementById("draft-defects")) return true;
   const result = await validateDraftNow();
   if (!result || result.defects.length === 0) return true;
-  toast("warn", "Resolve what this step says first.");
+  toast("warn", word("Toast_Resolve"), { words: true });
   return false;
 }
 
@@ -5129,10 +5130,10 @@ function stageSection(key, { lenient = false } = {}) {
   switch (key) {
     case "name": {
       const name = document.getElementById("set-name").value.trim();
-      if (!lenient && !name) { toast("warn", "A set needs a name."); return false; }
+      if (!lenient && !name) { toast("warn", word("Toast_NameNeeded"), { words: true }); return false; }
       // Set names are unique, compared exactly as the service compares them.
       if (!lenient && S.sets.some(set => set.name === name && set.id !== E.id)) {
-        toast("warn", `A set named '${name}' already exists.`); return false;
+        toast("warn", word("Toast_NameTaken", name), { words: true }); return false;
       }
       E.name = name;
       return true;
@@ -5145,7 +5146,7 @@ function stageSection(key, { lenient = false } = {}) {
     case "sources":
       // The tree's marks and the filter chips staged as they changed.
       if (!lenient && compileMarks().roots.length === 0) {
-        toast("warn", "Tick at least one folder first."); return false;
+        toast("warn", word("Toast_TickFolder"), { words: true }); return false;
       }
       endSourceScans();
       return true;
@@ -5153,7 +5154,7 @@ function stageSection(key, { lenient = false } = {}) {
       return true; // the chips already staged into the draft
     case "destinations": {
       if (!lenient && E.destinations.size === 0) {
-        toast("warn", "Choose at least one destination."); return false;
+        toast("warn", word("Toast_ChooseDestination"), { words: true }); return false;
       }
       const overrides = {};
       for (const name of E.destinations) {
@@ -5164,7 +5165,7 @@ function stageSection(key, { lenient = false } = {}) {
           policy[field] = raw === "" ? emptyPolicyField(field) : Number(raw);
         }
         if (Object.values(policy).some(value => value !== null && !Number.isInteger(value))) {
-          toast("warn", `The override for '${name}' has a non-numeric value.`); return false;
+          toast("warn", word("Toast_OverrideNotNumber", name), { words: true }); return false;
         }
         overrides[name] = policy;
       }
@@ -5174,7 +5175,7 @@ function stageSection(key, { lenient = false } = {}) {
     case "retention": {
       const retention = readPolicyInputs(id => document.getElementById("ret-" + id)?.value);
       if (Object.values(retention).some(Number.isNaN)) {
-        toast("warn", "Retention values are whole numbers of days, weeks, months or snapshots.");
+        toast("warn", word("Toast_RetentionNotNumber"), { words: true });
         return false;
       }
       E.retention = retention;
@@ -5184,7 +5185,7 @@ function stageSection(key, { lenient = false } = {}) {
       const priorityRaw = document.getElementById("set-priority")?.value ?? "";
       const priority = intOrNull(priorityRaw);
       if (priorityRaw.trim() !== "" && priority === null) {
-        toast("warn", "Priority is a whole number."); return false;
+        toast("warn", word("Toast_PriorityNotNumber"), { words: true }); return false;
       }
       E.priority = priority;
       E.leaveOnlineOnly = document.getElementById("set-leave-online-only")?.checked ?? false;
@@ -5387,7 +5388,7 @@ function compileMarks() {
 async function loadTreeDir(fullPath) {
   if (E.tree.has(fullPath)) return E.tree.get(fullPath);
   const listing = await run(
-    { command: "browse_folders", path: fullPath || null, includeFiles: true }, { errToast: "Listing refused" });
+    { command: "browse_folders", path: fullPath || null, includeFiles: true }, { errToast: word("Toast_ListingRefused"), words: true });
   const node = { open: true, listing: listing?.result === "folder_listing" ? listing : null };
   E.tree.set(fullPath, node);
   return node;
@@ -5579,7 +5580,7 @@ function scheduleLivePreview() {
       roots: roots.map(root => ({ path: root.path, label: root.label })),
       includeRules,
       excludeRules: allExcludes,
-    }, { signal: beginSourceScan() });
+    }, { signal: beginSourceScan(), words: true });
     if (!E || !document.getElementById("change-preview")) return;
     if (result?.result !== "set_change_preview") return;
     E.lastPreviewKey = key;
@@ -5680,7 +5681,7 @@ async function validateDraftNow() {
     // What the tick shows, so the answer says what it would give each root
     // (ADR-0072 Amendment 8); unticked, the snapshot helper is not asked.
     captureThroughVolumeSnapshot: volumeSnapshotFromEditor(),
-  });
+  }, { words: true });
   if (result?.result !== "set_draft_validation" || !E) return null;
   if (asked !== draftQuestion) return result;
 
@@ -5939,7 +5940,7 @@ Object.assign(actions, {
     const host = document.getElementById("change-preview");
     if (!host) return;
     const { roots, excludeRules } = compileMarks();
-    if (roots.length === 0) { toast("warn", "Tick at least one folder first."); return; }
+    if (roots.length === 0) { toast("warn", word("Toast_TickFolder"), { words: true }); return; }
 
     await withBusy(el, async () => {
       say(host, `<p class="subtle">${esc(word("Editor_Walking"))}</p>`);
@@ -5949,7 +5950,7 @@ Object.assign(actions, {
         roots: roots.map(root => ({ path: root.path, label: root.label })),
         includeRules: [...E.handIncludes],
         excludeRules: [...excludeRules, ...E.handExcludes],
-      }, { errToast: "The service could not compare", signal: beginSourceScan() });
+      }, { errToast: word("Toast_CouldNotCompare"), signal: beginSourceScan(), words: true });
       if (!result || result.result !== "set_change_preview") { say(host, ""); return; }
 
       E.lastPreviewKey = JSON.stringify([roots, [...E.handIncludes], [...excludeRules, ...E.handExcludes]]);
@@ -6017,7 +6018,7 @@ Object.assign(actions, {
       if (!stageSection(NEW_SET_STEPS[at].key)) return;
       const unanswered = firstUnansweredStep();
       if (unanswered >= 0) {
-        toast("warn", `Step ${unanswered + 1}, ${NEW_SET_STEPS[unanswered].label}, still needs an answer.`);
+        toast("warn", word("Toast_StepUnanswered", unanswered + 1, NEW_SET_STEPS[unanswered].label), { words: true });
         E.step = unanswered;
         renderSetWizard();
         return;
@@ -6043,10 +6044,10 @@ Object.assign(actions, {
   },
 
   async "set-confirm-all"(el) {
-    if (!E.name) { toast("warn", "A set needs a name — Rename… to give it one."); return; }
+    if (!E.name) { toast("warn", word("Toast_ConfirmNameNeeded"), { words: true }); return; }
     const payload = payloadFromDraft();
     if (payload.roots.length === 0) {
-      toast("warn", "A set needs at least one folder — Change… under 'What is backed up'.");
+      toast("warn", word("Toast_ConfirmFolderNeeded", sectionTitle("locations")), { words: true });
       return;
     }
 
@@ -6088,7 +6089,7 @@ Object.assign(actions, {
         excludeRules: payload.excludeRules,
       }, { signal });
       if (result.result === "set_change_preview") preview = result;
-      else previewError = result.message ?? "the service answered unexpectedly";
+      else previewError = result.message ?? word("Confirm_Unexpected");
     } catch (error) {
       if (error.kind === "aborted") return;
       previewError = error.message;
@@ -8150,7 +8151,9 @@ function leaveRoomForOverlays() {
 const toastHost = document.getElementById("toasts");
 let toastsMade = 0;
 
-function toast(kind, text) {
+// A toast said from the words is marked whole; one not yet moved marks only
+// the parts the page says of every toast, its count and its Dismiss.
+function toast(kind, text, { words = false } = {}) {
   let el = [...toastHost.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
   if (el) {
     const times = Number(el.dataset.times) + 1;
@@ -8160,12 +8163,14 @@ function toast(kind, text) {
     if (!count) {
       count = document.createElement("span");
       count.className = "toast-times";
+      if (!words) markInWords(count);
       said.append(" ", count);
     }
-    count.textContent = `(${times} times)`;
+    count.textContent = counted(times, "Toast_Times", times);
   } else {
     el = document.createElement("div");
     el.className = "toast " + kind;
+    if (words) markInWords(el);
     el.dataset.text = text;
     el.dataset.times = "1";
     const said = document.createElement("span");
@@ -8176,7 +8181,8 @@ function toast(kind, text) {
     letGo.type = "button";
     letGo.className = "btn small toast-dismiss";
     letGo.dataset.action = "toast-dismiss";
-    letGo.textContent = "Dismiss";
+    letGo.textContent = word("Toast_Dismiss");
+    if (!words) markInWords(letGo);
     letGo.setAttribute("aria-describedby", said.id);
     el.append(said, letGo);
     toastHost.appendChild(el);

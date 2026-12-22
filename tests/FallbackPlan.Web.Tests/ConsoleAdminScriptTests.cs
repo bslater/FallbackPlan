@@ -283,6 +283,7 @@ public sealed class ConsoleAdminScriptTests
 
         Assert.DoesNotContain("The next backup captures under the new settings", save, StringComparison.Ordinal,
             "a material save starts a backup under the new settings at once");
-        Assert.Contains("A backup under the new settings", save, StringComparison.Ordinal);
+        Assert.Contains("material ? word(\"Saved_Queued\")", save, StringComparison.Ordinal,
+            "a material save says the backup it queued, in the words of Page.resx");
     }
 }
