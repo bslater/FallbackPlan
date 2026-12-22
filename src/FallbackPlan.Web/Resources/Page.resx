@@ -1281,4 +1281,356 @@
     <value>CPU to {0} of this machine's processors</value>
     <comment>A limit on background work: how much of the machine's processors it uses. {0} is the share as the service writes it, such as "25%".</comment>
   </data>
+  <data name="Glance_NeverBackedUp" xml:space="preserve">
+    <value>Never backed up</value>
+    <comment>A set's collapsed row on the Overview: the glance word for a set that has no backup yet.</comment>
+  </data>
+  <data name="Glance_NeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+    <comment>A set's collapsed row on the Overview: the glance word for a set captured only on its own drive, or degraded below its policy.</comment>
+  </data>
+  <data name="Glance_Healthy" xml:space="preserve">
+    <value>Healthy</value>
+    <comment>A set's collapsed row on the Overview: the glance word for a set protected at a replica or verified at a destination.</comment>
+  </data>
+  <data name="Glance_Unrecoverable" xml:space="preserve">
+    <value>Unrecoverable</value>
+    <comment>A set's collapsed row on the Overview: the glance word for a set that cannot be restored whole.</comment>
+  </data>
+  <data name="Protection_NeverBackedUp" xml:space="preserve">
+    <value>Never backed up</value>
+    <comment>A set's derived state on its card, precisely: a set with no committed snapshot.</comment>
+  </data>
+  <data name="Protection_NeverBackedUpMeans" xml:space="preserve">
+    <value>No committed snapshot exists for this set yet.</value>
+    <comment>What the state Protection_NeverBackedUp means, beside it on the set's card.</comment>
+  </data>
+  <data name="Protection_Captured" xml:space="preserve">
+    <value>Captured</value>
+    <comment>A set's derived state on its card, precisely: a set committed only on the drive its files live on.</comment>
+  </data>
+  <data name="Protection_CapturedMeans" xml:space="preserve">
+    <value>Committed, but only on the drive the files live on — no defence against losing it.</value>
+    <comment>What the state Protection_Captured means, beside it on the set's card.</comment>
+  </data>
+  <data name="Protection_Protected" xml:space="preserve">
+    <value>Protected</value>
+    <comment>A set's derived state on its card, precisely: a set durable at a replica on a drive of its own.</comment>
+  </data>
+  <data name="Protection_ProtectedMeans" xml:space="preserve">
+    <value>Durable at a replica on its own drive — or beyond.</value>
+    <comment>What the state Protection_Protected means, beside it on the set's card.</comment>
+  </data>
+  <data name="Protection_Verified" xml:space="preserve">
+    <value>Verified</value>
+    <comment>A set's derived state on its card, precisely: a set independently confirmed at a destination.</comment>
+  </data>
+  <data name="Protection_VerifiedMeans" xml:space="preserve">
+    <value>Independently confirmed at a destination.</value>
+    <comment>What the state Protection_Verified means, beside it on the set's card.</comment>
+  </data>
+  <data name="Protection_Degraded" xml:space="preserve">
+    <value>Degraded</value>
+    <comment>A set's derived state on its card, precisely: a set recoverable but below its policy.</comment>
+  </data>
+  <data name="Protection_DegradedMeans" xml:space="preserve">
+    <value>Recoverable, but below policy — act soon.</value>
+    <comment>What the state Protection_Degraded means, beside it on the set's card.</comment>
+  </data>
+  <data name="Protection_Unrecoverable" xml:space="preserve">
+    <value>Unrecoverable</value>
+    <comment>A set's derived state on its card, precisely: a set missing objects no replica can heal.</comment>
+  </data>
+  <data name="Protection_UnrecoverableMeans" xml:space="preserve">
+    <value>Required objects are missing or damaged with no replica able to heal them.</value>
+    <comment>What the state Protection_Unrecoverable means, beside it on the set's card.</comment>
+  </data>
+  <data name="Set_BackingUp" xml:space="preserve">
+    <value>Backing up</value>
+    <comment>A set's collapsed row while a backup of it runs.</comment>
+  </data>
+  <data name="Set_Finishing" xml:space="preserve">
+    <value>Finishing</value>
+    <comment>A set's collapsed row while its running backup is publishing.</comment>
+  </data>
+  <data name="Set_FilesAcross" xml:space="preserve">
+    <value>Files backed up across all destinations</value>
+    <comment>What the circle on a set's collapsed row shows, on hover.</comment>
+  </data>
+  <data name="Set_Changed_one" xml:space="preserve">
+    <value>{0} changed</value>
+    <comment>A set's collapsed row: how many changed files its next backup will take. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Set_Changed_other" xml:space="preserve">
+    <value>{0} changed</value>
+    <comment>A set's collapsed row: how many changed files its next backup will take. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Set_ChangedTitle" xml:space="preserve">
+    <value>Changed files the next backup will take</value>
+    <comment>On hover over the count of changed files on a set's collapsed row.</comment>
+  </data>
+  <data name="Set_NotDownloaded_one" xml:space="preserve">
+    <value>{0} not downloaded</value>
+    <comment>A set's collapsed row: how many online-only files its last backup could not download. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Set_NotDownloaded_other" xml:space="preserve">
+    <value>{0} not downloaded</value>
+    <comment>A set's collapsed row: how many online-only files its last backup could not download. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Set_NotListed_one" xml:space="preserve">
+    <value>{0} not listed</value>
+    <comment>A set's collapsed row: how many online-only folders its last backup could not list. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Set_NotListed_other" xml:space="preserve">
+    <value>{0} not listed</value>
+    <comment>A set's collapsed row: how many online-only folders its last backup could not list. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Set_NotFetchedTitle" xml:space="preserve">
+    <value>Online-only files the last backup could not download, and folders it could not list</value>
+    <comment>On hover over the online-only counts on a set's collapsed row.</comment>
+  </data>
+  <data name="Set_Folders_one" xml:space="preserve">
+    <value>{0} folder</value>
+    <comment>A set's card: how many folders it backs up, where it backs up more than one. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Set_Folders_other" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>A set's card: how many folders it backs up, where it backs up more than one. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Set_NextRun" xml:space="preserve">
+    <value>next run {0}</value>
+    <comment>A set's card: when its schedule next starts a backup. {0} is the date and time.</comment>
+  </data>
+  <data name="Set_ManualOnly" xml:space="preserve">
+    <value>manual only</value>
+    <comment>A set's card, for a set with no schedule: it is backed up only when someone asks.</comment>
+  </data>
+  <data name="Set_Verified" xml:space="preserve">
+    <value>{0}% verified {1}</value>
+    <comment>A set's card: how much of it was last verified, and when. {0} is the share as a number, {1} how long ago, such as "3 h ago".</comment>
+  </data>
+  <data name="Set_VerifiedTitle" xml:space="preserve">
+    <value>Verification coverage and age — never a bare tick</value>
+    <comment>On hover over a set's verification on its card.</comment>
+  </data>
+  <data name="Set_NoDestinations" xml:space="preserve">
+    <value>No destinations declared for this set.</value>
+    <comment>A set's card, for a set with no destination.</comment>
+  </data>
+  <data name="Pending_WalksInFull" xml:space="preserve">
+    <value>next backup walks in full</value>
+    <comment>A set's card: its next backup looks in every folder, not only those the change journal named.</comment>
+  </data>
+  <data name="Pending_WalksInFullBecause" xml:space="preserve">
+    <value>The next backup walks in full: {0}.</value>
+    <comment>On hover over Pending_WalksInFull. {0} is why, in the service's words.</comment>
+  </data>
+  <data name="Pending_Counted" xml:space="preserve">
+    <value>Counted {0}</value>
+    <comment>On hover over what a set's next backup will take: when the service counted it. {0} is the date and time.</comment>
+  </data>
+  <data name="Pending_Nothing" xml:space="preserve">
+    <value>nothing changed since the last backup</value>
+    <comment>A set's card: the change journal named no change since its last backup.</comment>
+  </data>
+  <data name="Pending_Files_one" xml:space="preserve">
+    <value>{0} changed file will be backed up next</value>
+    <comment>A set's card: how many changed files its next backup will take. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Pending_Files_other" xml:space="preserve">
+    <value>{0} changed files will be backed up next</value>
+    <comment>A set's card: how many changed files its next backup will take. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Pending_FetchAll_one" xml:space="preserve">
+    <value>{0} changed file will be backed up next; it, {1}, must be downloaded from the cloud first</value>
+    <comment>A set's card: how many changed files its next backup will take, each of them online-only. {0} is the count, {1} the size to download. The form for a count of one.</comment>
+  </data>
+  <data name="Pending_FetchAll_other" xml:space="preserve">
+    <value>{0} changed files will be backed up next; all of them, {1}, must be downloaded from the cloud first</value>
+    <comment>A set's card: how many changed files its next backup will take, each of them online-only. {0} is the count, {1} the size to download. The form for any other count.</comment>
+  </data>
+  <data name="Pending_FetchSome_one" xml:space="preserve">
+    <value>{0} changed file will be backed up next; {1} of them, {2}, must be downloaded from the cloud first</value>
+    <comment>A set's card: how many changed files its next backup will take, and how many of them are online-only. {0} is the count, {1} the online-only count, {2} the size to download. The form for a count of one.</comment>
+  </data>
+  <data name="Pending_FetchSome_other" xml:space="preserve">
+    <value>{0} changed files will be backed up next; {1} of them, {2}, must be downloaded from the cloud first</value>
+    <comment>A set's card: how many changed files its next backup will take, and how many of them are online-only. {0} is the count, {1} the online-only count, {2} the size to download. The form for any other count.</comment>
+  </data>
+  <data name="FullWalk_Last" xml:space="preserve">
+    <value>walked in full {0}</value>
+    <comment>A set's card: when a backup last looked in every folder. {0} is how long ago, such as "3 h ago".</comment>
+  </data>
+  <data name="FullWalk_LastTitle" xml:space="preserve">
+    <value>Every folder last looked at {0}</value>
+    <comment>On hover over FullWalk_Last. {0} is the date and time.</comment>
+  </data>
+  <data name="FullWalk_ThenDue" xml:space="preserve">
+    <value>{0}; the next backup walks in full</value>
+    <comment>A set's card, once its next full walk has fallen due. {0} is FullWalk_Last.</comment>
+  </data>
+  <data name="FullWalk_ThenNext" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>A set's card: when it last walked in full, then when it next does. {0} is FullWalk_Last, {1} FullWalk_Next.</comment>
+  </data>
+  <data name="FullWalk_Next" xml:space="preserve">
+    <value>next {0}</value>
+    <comment>A set's card: when its next full walk falls due. {0} is how soon, such as "in 21 h".</comment>
+  </data>
+  <data name="FullWalk_NextTitle" xml:space="preserve">
+    <value>Every folder looked at again at the first backup from {0}</value>
+    <comment>On hover over FullWalk_Next. {0} is the date and time.</comment>
+  </data>
+  <data name="NotFetched_FilesAllKept_one" xml:space="preserve">
+    <value>{0} online-only file was not downloaded by the last backup; it keeps the version backed up before</value>
+    <comment>A set's card: online-only files its last backup could not download, each kept as backed up before. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FilesAllKept_other" xml:space="preserve">
+    <value>{0} online-only files were not downloaded by the last backup; each keeps the version backed up before</value>
+    <comment>A set's card: online-only files its last backup could not download, each kept as backed up before. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FilesNoneKept_one" xml:space="preserve">
+    <value>{0} online-only file was not downloaded by the last backup; it is not in that backup at all</value>
+    <comment>A set's card: online-only files its last backup could not download, none of them in it. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FilesNoneKept_other" xml:space="preserve">
+    <value>{0} online-only files were not downloaded by the last backup; none of them is in that backup</value>
+    <comment>A set's card: online-only files its last backup could not download, none of them in it. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FilesSomeKept_one" xml:space="preserve">
+    <value>{0} online-only file was not downloaded by the last backup: {1}, {2}</value>
+    <comment>A set's card: online-only files its last backup could not download, some kept as backed up before. {0} is the count, {1} NotFetched_FilesKept, {2} NotFetched_FilesLost. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FilesSomeKept_other" xml:space="preserve">
+    <value>{0} online-only files were not downloaded by the last backup: {1}, {2}</value>
+    <comment>A set's card: online-only files its last backup could not download, some kept as backed up before. {0} is the count, {1} NotFetched_FilesKept, {2} NotFetched_FilesLost. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FilesKept_one" xml:space="preserve">
+    <value>{0} keeps the version backed up before</value>
+    <comment>Of the files NotFetched_FilesSomeKept counts, how many the last backup kept as backed up before. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FilesKept_other" xml:space="preserve">
+    <value>{0} keep the version backed up before</value>
+    <comment>Of the files NotFetched_FilesSomeKept counts, how many the last backup kept as backed up before. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FilesLost_one" xml:space="preserve">
+    <value>{0} is not in it at all</value>
+    <comment>Of the files NotFetched_FilesSomeKept counts, how many the last backup does not hold. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FilesLost_other" xml:space="preserve">
+    <value>{0} are not in it at all</value>
+    <comment>Of the files NotFetched_FilesSomeKept counts, how many the last backup does not hold. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FoldersAllKept_one" xml:space="preserve">
+    <value>{0} online-only folder could not be listed by the last backup; it keeps what was backed up before</value>
+    <comment>A set's card: online-only folders its last backup could not list, each kept as backed up before. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FoldersAllKept_other" xml:space="preserve">
+    <value>{0} online-only folders could not be listed by the last backup; each keeps what was backed up before</value>
+    <comment>A set's card: online-only folders its last backup could not list, each kept as backed up before. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FoldersNoneKept_one" xml:space="preserve">
+    <value>{0} online-only folder could not be listed by the last backup; it is empty in that backup</value>
+    <comment>A set's card: online-only folders its last backup could not list, each empty in it. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FoldersNoneKept_other" xml:space="preserve">
+    <value>{0} online-only folders could not be listed by the last backup; each is empty in that backup</value>
+    <comment>A set's card: online-only folders its last backup could not list, each empty in it. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FoldersSomeKept_one" xml:space="preserve">
+    <value>{0} online-only folder could not be listed by the last backup: {1}, {2}</value>
+    <comment>A set's card: online-only folders its last backup could not list, some kept as backed up before. {0} is the count, {1} NotFetched_FoldersKept, {2} NotFetched_FoldersEmpty. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FoldersSomeKept_other" xml:space="preserve">
+    <value>{0} online-only folders could not be listed by the last backup: {1}, {2}</value>
+    <comment>A set's card: online-only folders its last backup could not list, some kept as backed up before. {0} is the count, {1} NotFetched_FoldersKept, {2} NotFetched_FoldersEmpty. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FoldersKept_one" xml:space="preserve">
+    <value>{0} keeps what was backed up before</value>
+    <comment>Of the folders NotFetched_FoldersSomeKept counts, how many the last backup kept as backed up before. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FoldersKept_other" xml:space="preserve">
+    <value>{0} keep what was backed up before</value>
+    <comment>Of the folders NotFetched_FoldersSomeKept counts, how many the last backup kept as backed up before. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_FoldersEmpty_one" xml:space="preserve">
+    <value>{0} is empty in it</value>
+    <comment>Of the folders NotFetched_FoldersSomeKept counts, how many are empty in the last backup. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="NotFetched_FoldersEmpty_other" xml:space="preserve">
+    <value>{0} are empty in it</value>
+    <comment>Of the folders NotFetched_FoldersSomeKept counts, how many are empty in the last backup. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="NotFetched_Both" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>A set's card: what its last backup missed of online-only files, then of folders. {0} is the files' sentence, {1} the folders'.</comment>
+  </data>
+  <data name="NotFetched_Line" xml:space="preserve">
+    <value>{0} · first missed {1}</value>
+    <comment>A set's card: what its last backup missed online, and since when backups have missed some. {0} is what it missed, {1} how long ago, such as "3 h ago".</comment>
+  </data>
+  <data name="NotFetched_ListingWhy" xml:space="preserve">
+    <value>{0} could not be listed: {1} No other online-only file or folder was asked for after it. {2}</value>
+    <comment>On hover over what a set's last backup missed online, when a folder's listing failed. {0} is the folder, {1} the provider's words as the service gave them, {2} NotFetched_Instead.</comment>
+  </data>
+  <data name="NotFetched_DownloadWhy" xml:space="preserve">
+    <value>{0} could not be downloaded: {1} No other online-only file was asked for after it. {2}</value>
+    <comment>On hover over what a set's last backup missed online, when a file's download failed. {0} is the file, {1} the provider's words as the service gave them, {2} NotFetched_Instead.</comment>
+  </data>
+  <data name="NotFetched_Instead" xml:space="preserve">
+    <value>The set's Other settings can leave online-only files to their cloud provider instead: none is downloaded, and one new or changed there is kept only by its provider.</value>
+    <comment>What a person may do instead of downloading online-only files, and what it costs. Other settings names a section of a set's settings.</comment>
+  </data>
+  <data name="Set_LeavesOnlineOnly" xml:space="preserve">
+    <value>Online-only files are left to their cloud provider: one new or changed there is not downloaded, and is kept only by its provider.</value>
+    <comment>A set's card, for a set that leaves its online-only files to their cloud provider.</comment>
+  </data>
+  <data name="Set_ReadLive" xml:space="preserve">
+    <value>The last backup read live rather than through a volume snapshot: {0}</value>
+    <comment>A set's card: why its last backup read its files live. {0} is why, in the service's words.</comment>
+  </data>
+  <data name="Set_Starting" xml:space="preserve">
+    <value>Backup starting…</value>
+    <comment>A set's card while a backup of it has started and sent no progress yet.</comment>
+  </data>
+  <data name="Set_BackingUpLive" xml:space="preserve">
+    <value>Backing up…</value>
+    <comment>A set's card while a backup of it runs with no plan counted yet.</comment>
+  </data>
+  <data name="Set_Stored_one" xml:space="preserve">
+    <value>{0} processed · {1} of {2} file stored · {3}</value>
+    <comment>A set's card while a backup of it runs. {0} is the files processed, {1} the files stored, {2} the files in the plan, {3} how far the run is, as Jobs_Percent says it. Counted by {2}. The form for a count of one.</comment>
+  </data>
+  <data name="Set_Stored_other" xml:space="preserve">
+    <value>{0} processed · {1} of {2} files stored · {3}</value>
+    <comment>A set's card while a backup of it runs. {0} is the files processed, {1} the files stored, {2} the files in the plan, {3} how far the run is, as Jobs_Percent says it. Counted by {2}. The form for any other count.</comment>
+  </data>
+  <data name="Set_BackUpNow" xml:space="preserve">
+    <value>Back up now</value>
+    <comment>A set's card: the button that starts a backup of it.</comment>
+  </data>
+  <data name="Set_Sync" xml:space="preserve">
+    <value>Sync destinations</value>
+    <comment>A set's card: the button that brings its destinations up to date.</comment>
+  </data>
+  <data name="Set_WhatChanged" xml:space="preserve">
+    <value>What changed?</value>
+    <comment>A set's card: the button that previews what its next backup would take.</comment>
+  </data>
+  <data name="Set_WalkEveryFolder" xml:space="preserve">
+    <value>Walk every folder</value>
+    <comment>A set's card: the button that starts a backup looking in every folder.</comment>
+  </data>
+  <data name="Set_WalkTitle" xml:space="preserve">
+    <value>Back up now, looking in every folder for a change the change journal missed. A file that did not change is not read again.</value>
+    <comment>On hover over Set_WalkEveryFolder.</comment>
+  </data>
+  <data name="Set_Full" xml:space="preserve">
+    <value>Full…</value>
+    <comment>A set's card: the button that starts a full backup, after asking.</comment>
+  </data>
+  <data name="Set_Running" xml:space="preserve">
+    <value>A backup for this set is already running — a new trigger would attach to it</value>
+    <comment>On hover over a set's backup buttons while a backup of it runs.</comment>
+  </data>
 </root>

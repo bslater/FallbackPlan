@@ -193,12 +193,12 @@ const SETTLED = new Set([
 ]);
 
 const PROTECTION = {
-  NeverBackedUp: { cls: "", icon: "○", label: "Never backed up", blurb: "No committed snapshot exists for this set yet." },
-  Captured: { cls: "warn", icon: "◐", label: "Captured", blurb: "Committed, but only on the drive the files live on — no defence against losing it." },
-  Protected: { cls: "ok", icon: "●", label: "Protected", blurb: "Durable at a replica on its own drive — or beyond." },
-  Verified: { cls: "ok", icon: "✔", label: "Verified", blurb: "Independently confirmed at a destination." },
-  Degraded: { cls: "serious", icon: "▲", label: "Degraded", blurb: "Recoverable, but below policy — act soon." },
-  Unrecoverable: { cls: "bad", icon: "✖", label: "Unrecoverable", blurb: "Required objects are missing or damaged with no replica able to heal them." },
+  NeverBackedUp: { cls: "", icon: "○", label: word("Protection_NeverBackedUp"), blurb: word("Protection_NeverBackedUpMeans") },
+  Captured: { cls: "warn", icon: "◐", label: word("Protection_Captured"), blurb: word("Protection_CapturedMeans") },
+  Protected: { cls: "ok", icon: "●", label: word("Protection_Protected"), blurb: word("Protection_ProtectedMeans") },
+  Verified: { cls: "ok", icon: "✔", label: word("Protection_Verified"), blurb: word("Protection_VerifiedMeans") },
+  Degraded: { cls: "serious", icon: "▲", label: word("Protection_Degraded"), blurb: word("Protection_DegradedMeans") },
+  Unrecoverable: { cls: "bad", icon: "✖", label: word("Protection_Unrecoverable"), blurb: word("Protection_UnrecoverableMeans") },
 };
 
 // The glance vocabulary (10 §1.1's presentation layer): five words for the
@@ -208,12 +208,12 @@ const PROTECTION = {
 // reads like unrecoverable. The precise state and its reasons sit one
 // expand away; every other surface keeps the full vocabulary.
 const GLANCE = {
-  NeverBackedUp: { cls: "", icon: "○", label: "Never backed up" },
-  Captured: { cls: "warn", icon: "▲", label: "Needs attention" },
-  Protected: { cls: "ok", icon: "●", label: "Healthy" },
-  Verified: { cls: "ok", icon: "●", label: "Healthy" },
-  Degraded: { cls: "serious", icon: "▲", label: "Needs attention" },
-  Unrecoverable: { cls: "bad", icon: "✖", label: "Unrecoverable" },
+  NeverBackedUp: { cls: "", icon: "○", label: word("Glance_NeverBackedUp") },
+  Captured: { cls: "warn", icon: "▲", label: word("Glance_NeedsAttention") },
+  Protected: { cls: "ok", icon: "●", label: word("Glance_Healthy") },
+  Verified: { cls: "ok", icon: "●", label: word("Glance_Healthy") },
+  Degraded: { cls: "serious", icon: "▲", label: word("Glance_NeedsAttention") },
+  Unrecoverable: { cls: "bad", icon: "✖", label: word("Glance_Unrecoverable") },
 };
 
 const JOBSTATE = {
@@ -363,7 +363,7 @@ function rootsOf(set) {
 
 function rootsSummary(set) {
   const roots = rootsOf(set);
-  return roots.length === 1 ? roots[0] : `${roots.length} folders`;
+  return roots.length === 1 ? roots[0] : counted(roots.length, "Set_Folders", fmtCount(roots.length));
 }
 
 // A screen reader speaks a symbol by its Unicode name, so one drawn beside
@@ -1220,18 +1220,19 @@ function archivedMetadataNote(d) {
 // owed a line.
 function fullWalkClause(set) {
   if (set.lastFullWalkAt == null) return "";
-  const last = `<span title="Every folder last looked at ${esc(fmtWhen(set.lastFullWalkAt))}">walked in full ${esc(rel(set.lastFullWalkAt))}</span>`;
-  return ` · ${last}${nextFullWalkClause(set)}`;
+  const last = `<span title="${esc(word("FullWalk_LastTitle", fmtWhen(set.lastFullWalkAt)))}">${esc(word("FullWalk_Last", rel(set.lastFullWalkAt)))}</span>`;
+  return ` · ${nextFullWalkClause(set, last)}`;
 }
 
 // The set's first backup at or after the next full walk walks in full: for
 // a set with a schedule, the one its full walk starts then unless another
 // began first (ADR-0189 Amendment 6); for a set backed up by hand, the next
 // one asked for. A service older than 1.99 says nothing of it.
-function nextFullWalkClause(set) {
-  if (set.nextFullWalkAt == null) return "";
-  if (Number(set.nextFullWalkAt) <= Date.now()) return "; the next backup walks in full";
-  return `, <span title="Every folder looked at again at the first backup from ${esc(fmtWhen(set.nextFullWalkAt))}">next ${esc(until(set.nextFullWalkAt))}</span>`;
+function nextFullWalkClause(set, last) {
+  if (set.nextFullWalkAt == null) return last;
+  if (Number(set.nextFullWalkAt) <= Date.now()) return wordHtml("FullWalk_ThenDue", last);
+  const next = `<span title="${esc(word("FullWalk_NextTitle", fmtWhen(set.nextFullWalkAt)))}">${esc(word("FullWalk_Next", until(set.nextFullWalkAt)))}</span>`;
+  return wordHtml("FullWalk_ThenNext", last, next);
 }
 
 // How many changed files the set's next backup will take, as the service
@@ -1243,24 +1244,26 @@ function pendingClause(set) {
   const p = set.pendingChanges;
   if (p == null) return "";
   if (p.files == null) {
-    return ` · <span data-pending title="${esc(`The next backup walks in full: ${p.walksInFullBecause}.`)}">next backup walks in full</span>`;
+    return ` · <span data-pending title="${esc(word("Pending_WalksInFullBecause", p.walksInFullBecause))}">${esc(word("Pending_WalksInFull"))}</span>`;
   }
-  const counted = `Counted ${fmtWhen(p.countedAt)}`;
-  if (p.files === 0) return ` · <span data-pending title="${esc(counted)}">nothing changed since the last backup</span>`;
-  const files = p.files === 1 ? "1 changed file will" : `${fmtCount(p.files)} changed files will`;
+  const countedAt = word("Pending_Counted", fmtWhen(p.countedAt));
+  if (p.files === 0) return ` · <span data-pending title="${esc(countedAt)}">${esc(word("Pending_Nothing"))}</span>`;
   // Of them, the online-only ones the backup must download from their
   // provider first (contract 1.86): nothing more where none must.
-  const fetch = p.filesToFetch > 0
-    ? `; ${p.filesToFetch === p.files ? (p.files === 1 ? "it" : "all of them") : `${fmtCount(p.filesToFetch)} of them`}, ${fmtBytes(p.bytesToFetch)}, must be downloaded from the cloud first`
-    : "";
-  return ` · <span data-pending title="${esc(counted)}">${esc(files)} be backed up next${esc(fetch)}</span>`;
+  const files = fmtCount(p.files);
+  const said = !(p.filesToFetch > 0)
+    ? counted(p.files, "Pending_Files", files)
+    : p.filesToFetch === p.files
+      ? counted(p.files, "Pending_FetchAll", files, fmtBytes(p.bytesToFetch))
+      : counted(p.files, "Pending_FetchSome", files, fmtCount(p.filesToFetch), fmtBytes(p.bytesToFetch));
+  return ` · <span data-pending title="${esc(countedAt)}">${esc(said)}</span>`;
 }
 
 // The same count at a glance, on the card itself, only where any are waiting.
 function pendingChip(set) {
   const p = set.pendingChanges;
   if (p == null || p.files == null || p.files === 0) return "";
-  return `<span class="detail" title="Changed files the next backup will take">${esc(fmtCount(p.files))} changed</span>`;
+  return `<span class="detail" title="${esc(word("Set_ChangedTitle"))}">${esc(counted(p.files, "Set_Changed", fmtCount(p.files)))}</span>`;
 }
 
 // The online-only files the set's last backup could not download from their
@@ -1279,39 +1282,34 @@ function notFetchedLine(set) {
   const said = [];
   const files = Number(m.files), kept = Number(m.keptEarlier), lost = files - kept;
   if (files > 0) {
-    const head = files === 1
-      ? "1 online-only file was not downloaded by the last backup"
-      : `${fmtCount(files)} online-only files were not downloaded by the last backup`;
-    const which = kept === files
-      ? (files === 1 ? "; it keeps the version backed up before" : "; each keeps the version backed up before")
+    said.push(kept === files
+      ? counted(files, "NotFetched_FilesAllKept", fmtCount(files))
       : kept === 0
-        ? (files === 1 ? "; it is not in that backup at all" : "; none of them is in that backup")
-        : `: ${fmtCount(kept)} ${kept === 1 ? "keeps" : "keep"} the version backed up before, ${fmtCount(lost)} ${lost === 1 ? "is" : "are"} not in it at all`;
-    said.push(head + which);
+        ? counted(files, "NotFetched_FilesNoneKept", fmtCount(files))
+        : counted(files, "NotFetched_FilesSomeKept", fmtCount(files),
+          counted(kept, "NotFetched_FilesKept", fmtCount(kept)), counted(lost, "NotFetched_FilesLost", fmtCount(lost))));
   }
   const folders = Number(m.folders ?? 0), foldersKept = Number(m.foldersKeptEarlier ?? 0), empty = folders - foldersKept;
   if (folders > 0) {
-    const head = folders === 1
-      ? "1 online-only folder could not be listed by the last backup"
-      : `${fmtCount(folders)} online-only folders could not be listed by the last backup`;
-    const which = foldersKept === folders
-      ? (folders === 1 ? "; it keeps what was backed up before" : "; each keeps what was backed up before")
+    said.push(foldersKept === folders
+      ? counted(folders, "NotFetched_FoldersAllKept", fmtCount(folders))
       : foldersKept === 0
-        ? (folders === 1 ? "; it is empty in that backup" : "; each is empty in that backup")
-        : `: ${fmtCount(foldersKept)} ${foldersKept === 1 ? "keeps" : "keep"} what was backed up before, ${fmtCount(empty)} ${empty === 1 ? "is" : "are"} empty in it`;
-    said.push(head + which);
+        ? counted(folders, "NotFetched_FoldersNoneKept", fmtCount(folders))
+        : counted(folders, "NotFetched_FoldersSomeKept", fmtCount(folders),
+          counted(foldersKept, "NotFetched_FoldersKept", fmtCount(foldersKept)), counted(empty, "NotFetched_FoldersEmpty", fmtCount(empty))));
   }
   const words = /[.!?]$/.test(m.reason) ? m.reason : `${m.reason}.`;
   // What a person may do instead, with its cost (ADR-0193 Amendment 2).
-  const instead = "The set's Other settings can leave online-only files to their cloud provider instead: none is downloaded, and one new or changed there is kept only by its provider.";
+  const instead = word("NotFetched_Instead");
   // The first failure of either kind stops the backup asking for any other
   // online-only file or folder (ADR-0185 Amendment 7). Only a service that
   // stops so names a folder's listing; one before it went on listing folders
   // after a file's download failed, so that keeps its words.
   const why = m.listing === true
-    ? `${m.path} could not be listed: ${words} No other online-only file or folder was asked for after it. ${instead}`
-    : `${m.path} could not be downloaded: ${words} No other online-only file was asked for after it. ${instead}`;
-  return `<p class="sub" data-not-fetched title="${esc(why)}">${esc(said.join(". "))} · first missed ${esc(rel(m.since))}</p>`;
+    ? word("NotFetched_ListingWhy", m.path, words, instead)
+    : word("NotFetched_DownloadWhy", m.path, words, instead);
+  const missed = said.length === 2 ? word("NotFetched_Both", said[0], said[1]) : said[0] ?? "";
+  return `<p class="sub" data-not-fetched${inWords()} title="${esc(why)}">${esc(word("NotFetched_Line", missed, rel(m.since)))}</p>`;
 }
 
 // A set that leaves its online-only files to their cloud provider
@@ -1320,7 +1318,7 @@ function notFetchedLine(set) {
 // and from a service older than 1.89.
 function leavesOnlineOnlyLine(set) {
   if (set.leavesOnlineOnly !== true) return "";
-  return `<p class="sub" data-leaves-online-only>Online-only files are left to their cloud provider: one new or changed there is not downloaded, and is kept only by its provider.</p>`;
+  return `<p class="sub" data-leaves-online-only${inWords()}>${esc(word("Set_LeavesOnlineOnly"))}</p>`;
 }
 
 // Why the set's last backup read live rather than through a volume snapshot
@@ -1330,7 +1328,7 @@ function leavesOnlineOnlyLine(set) {
 function readLiveLines(set) {
   return (set.readLiveBecause ?? []).map(reason => {
     const said = /[.!?]$/.test(reason) ? reason : `${reason}.`;
-    return `<p class="sub" data-read-live>The last backup read live rather than through a volume snapshot: ${esc(said)}</p>`;
+    return `<p class="sub" data-read-live${inWords()}>${esc(word("Set_ReadLive", said))}</p>`;
   }).join("");
 }
 
@@ -1339,9 +1337,9 @@ function notFetchedChip(set) {
   const m = set.notFetched;
   if (m == null) return "";
   const said = [];
-  if (Number(m.files) > 0) said.push(`${fmtCount(m.files)} not downloaded`);
-  if (Number(m.folders ?? 0) > 0) said.push(`${fmtCount(m.folders)} not listed`);
-  return `<span class="detail" title="Online-only files the last backup could not download, and folders it could not list">${esc(said.join(", "))}</span>`;
+  if (Number(m.files) > 0) said.push(counted(Number(m.files), "Set_NotDownloaded", fmtCount(m.files)));
+  if (Number(m.folders ?? 0) > 0) said.push(counted(Number(m.folders), "Set_NotListed", fmtCount(m.folders)));
+  return `<span class="detail" title="${esc(word("Set_NotFetchedTitle"))}">${esc(fmtList(said))}</span>`;
 }
 
 // The ring: an SVG arc whose offset is set from script, because the CSP
@@ -1376,19 +1374,19 @@ function renderSetCard(set) {
   const lpEta = lp ? jobEta(lp) : "";
   const lpTail = lpEta ? " · " + esc(lpEta) : "";
   const liveRow = liveJob ? `
-    <div class="set-live">
+    <div class="set-live"${inWords()}>
       <div class="meter ${lm.determinate ? "" : "indeterminate"}"><i data-w="${lm.ratio}"></i></div>
       <span class="detail">${!lp
-        ? "Backup starting…"
+        ? esc(word("Set_Starting"))
         : !lm.determinate
-          ? (lp.state === "Scanning" ? `Scanning for files… ${fmtCount(lp.filesSeen)} found` : "Backing up…")
+          ? esc(lp.state === "Scanning" ? counted(lp.filesSeen, "Jobs_ScanningFound", fmtCount(lp.filesSeen)) : word("Set_BackingUpLive"))
           : lm.finishing
-            ? `${finishingHtml(lp)} · ${lm.ratio}%`
-            : `${fmtCount(lm.handled)} processed · ${fmtCount(lm.stored)} of ${fmtCount(lm.total)} files stored · ${lm.ratio}%${lpTail}`}</span>
+            ? `${finishingHtml(lp)} · ${esc(word("Jobs_Percent", lm.ratio))}`
+            : `${esc(counted(lm.total, "Set_Stored", fmtCount(lm.handled), fmtCount(lm.stored), fmtCount(lm.total), word("Jobs_Percent", lm.ratio)))}${lpTail}`}</span>
     </div>` : "";
   const verification = set.status.verification
-    ? `<span class="chip" title="Verification coverage and age — never a bare tick">
-         ${Math.round(set.status.verification.coverage * 100)}% verified ${esc(rel(set.status.verification.verifiedAtUnixMilliseconds))}
+    ? `<span class="chip" title="${esc(word("Set_VerifiedTitle"))}">
+         ${esc(word("Set_Verified", Math.round(set.status.verification.coverage * 100), rel(set.status.verification.verifiedAtUnixMilliseconds)))}
        </span>`
     : "";
 
@@ -1481,7 +1479,7 @@ function renderSetCard(set) {
           : ""}
       </div>
     </details>`;
-  }).join("")}</div>` : `<p class="sub">No destinations declared for this set.</p>`;
+  }).join("")}</div>` : `<p class="sub"${inWords()}>${esc(word("Set_NoDestinations"))}</p>`;
 
   // The destinations' collapse pattern, one level up: the summary line is
   // the glance — name, one of the five glance words, and a slim meter while
@@ -1495,18 +1493,18 @@ function renderSetCard(set) {
   const holdings = ordered.map(d => destHolding(d, running && lm.determinate ? lp : null).percent);
   const setPercent = holdings.length && holdings.every(p => p != null) ? Math.min(...holdings) : null;
   return `<details class="set" data-set="${esc(set.setName)}" ${S.openSets.has(set.setName) ? "open" : ""}>
-    <summary>
+    <summary${inWords()}>
       <b>${esc(set.setName)}</b>
       ${pendingChip(set)}
       ${notFetchedChip(set)}
-      ${holdings.length ? `<span class="set-ring" title="Files backed up across all destinations">${ring(setPercent)}</span>` : ""}
+      ${holdings.length ? `<span class="set-ring" title="${esc(word("Set_FilesAcross"))}">${ring(setPercent)}</span>` : ""}
       ${running
-        ? `${badge({ cls: "accent", icon: "◐" }, lm.finishing ? "Finishing" : "Backing up")}<span class="set-live-mini"><span class="meter ${lm.determinate ? "" : "indeterminate"}"><i data-w="${lm.ratio}"></i></span><span class="detail">${lm.determinate ? lm.ratio + "%" : "…"}</span></span>`
+        ? `${badge({ cls: "accent", icon: "◐" }, lm.finishing ? word("Set_Finishing") : word("Set_BackingUp"))}<span class="set-live-mini"><span class="meter ${lm.determinate ? "" : "indeterminate"}"><i data-w="${lm.ratio}"></i></span><span class="detail">${lm.determinate ? esc(word("Jobs_Percent", lm.ratio)) : "…"}</span></span>`
         : badge(glance, glance.label)}
     </summary>
     <div class="set-body">
-      <p class="sub">${badge(meta, meta.label)} ${esc(meta.blurb)}</p>
-      <p class="sub">${config ? `<span title="${esc(rootsOf(config).join("\n"))}">${esc(rootsSummary(config))}</span> · ` : ""}${set.nextRun ? `next run ${esc(fmtWhen(Date.parse(set.nextRun)))}` : "manual only"}${pendingClause(set)}${fullWalkClause(set)}
+      <p class="sub"${inWords()}>${badge(meta, meta.label)} ${esc(meta.blurb)}</p>
+      <p class="sub"${inWords()}>${config ? `<span title="${esc(rootsOf(config).join("\n"))}">${esc(rootsSummary(config))}</span> · ` : ""}${esc(set.nextRun ? word("Set_NextRun", fmtWhen(Date.parse(set.nextRun))) : word("Set_ManualOnly"))}${pendingClause(set)}${fullWalkClause(set)}
          ${verification}</p>
       ${notFetchedLine(set)}
       ${leavesOnlineOnlyLine(set)}
@@ -1514,15 +1512,15 @@ function renderSetCard(set) {
       ${destinations}
       ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
       ${liveRow}
-      <div class="actions-row">
+      <div class="actions-row"${inWords()}>
         <button type="button" class="btn primary small" data-action="backup" data-set="${esc(set.setName)}"
-          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>${ico("⛊")} Back up now</button>
-        <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">${ico("⇄")} Sync destinations</button>
-        <button type="button" class="btn small" data-action="what-changed" data-set="${esc(set.setName)}">Δ What changed?</button>
+          ${running ? `disabled title="${esc(word("Set_Running"))}"` : ""}>${ico("⛊")} ${esc(word("Set_BackUpNow"))}</button>
+        <button type="button" class="btn small" data-action="sync" data-set="${esc(set.setName)}">${ico("⇄")} ${esc(word("Set_Sync"))}</button>
+        <button type="button" class="btn small" data-action="what-changed" data-set="${esc(set.setName)}">Δ ${esc(word("Set_WhatChanged"))}</button>
         <button type="button" class="btn small" data-action="backup-walk" data-set="${esc(set.setName)}"
-          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : `title="Back up now, looking in every folder for a change the change journal missed. A file that did not change is not read again."`}>Walk every folder</button>
+          ${running ? `disabled title="${esc(word("Set_Running"))}"` : `title="${esc(word("Set_WalkTitle"))}"`}>${esc(word("Set_WalkEveryFolder"))}</button>
         <button type="button" class="btn small" data-action="backup-full" data-set="${esc(set.setName)}"
-          ${running ? `disabled title="A backup for this set is already running — a new trigger would attach to it"` : ""}>Full…</button>
+          ${running ? `disabled title="${esc(word("Set_Running"))}"` : ""}>${esc(word("Set_Full"))}</button>
       </div>
     </div>
   </details>`;
