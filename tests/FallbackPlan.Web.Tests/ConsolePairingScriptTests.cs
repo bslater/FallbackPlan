@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 namespace FallbackPlan.Web.Tests;
 
 /// <summary>
@@ -20,6 +22,22 @@ namespace FallbackPlan.Web.Tests;
 public sealed class ConsolePairingScriptTests
 {
     private static string AppJs() => SetupWizardScriptTests.AppJs();
+
+    /// <summary>A word of the page's words in English, as <c>Page.resx</c> holds it.</summary>
+    private static string Word(string key)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "FallbackPlan.slnx")))
+        {
+            directory = directory.Parent!;
+        }
+
+        Assert.IsNotNull(directory, "the repository root (FallbackPlan.slnx) was not found above the test assembly");
+        var said = XDocument.Load(Path.Combine(directory.FullName, "src", "FallbackPlan.Web", "Resources", "Page.resx")).Root!
+            .Elements("data").SingleOrDefault(data => (string?)data.Attribute("name") == key)?.Element("value")?.Value;
+        Assert.IsNotNull(said, $"Page.resx has no word '{key}'");
+        return said;
+    }
 
     private static string FunctionBody(string script, string name)
     {
@@ -136,9 +154,10 @@ public sealed class ConsolePairingScriptTests
         Assert.Contains("data-word=\"acknowledge\"", open, StringComparison.Ordinal,
             "letting whoever proved the passphrase delete from somebody's last copy is typed, never one-clicked");
         Assert.Contains("data-enables=\"claim-ack-go\"", open, StringComparison.Ordinal);
-        Assert.Contains("delete", open, StringComparison.Ordinal,
+        Assert.Contains("word(\"Claim_Lead\")", open, StringComparison.Ordinal);
+        Assert.Contains("delete", Word("Claim_Lead"), StringComparison.Ordinal,
             "the dialog must say that deleting is what acknowledging releases");
-        Assert.Contains("passphrase may be in the wrong hands", open, StringComparison.Ordinal,
+        Assert.Contains("passphrase may be in the wrong hands", Word("Claim_Lead"), StringComparison.Ordinal,
             "the dialog must say what a claim nobody expected means, and that cancelling is the answer to it");
     }
 

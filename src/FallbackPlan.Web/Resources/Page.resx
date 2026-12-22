@@ -3813,4 +3813,292 @@
     <value>No folders in here.</value>
     <comment>The picker of the service's folders: said of a folder that holds none.</comment>
   </data>
+  <data name="Peer_YourApproval" xml:space="preserve">
+    <value>your approval</value>
+    <comment>Said in more than one of the peers' dialogs: what entering or issuing an invite is, said in bold in the line under the dialog's heading.</comment>
+  </data>
+  <data name="Peer_TypeToConfirm" xml:space="preserve">
+    <value>Type {0} to confirm</value>
+    <comment>Said in more than one of the peers' dialogs: the label of the field a person types a word in to confirm. {0} is the word, as the page checks it.</comment>
+  </data>
+  <data name="Peer_Choice" xml:space="preserve">
+    <value>{0} — {1}…</value>
+    <comment>Said in more than one of the peers' dialogs: a paired device to choose. {0} is what it is called here, {1} the start of its fingerprint.</comment>
+  </data>
+  <data name="Peer_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Said in more than one of the peers' dialogs: the button that leaves the dialog.</comment>
+  </data>
+  <data name="Peer_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>Said in more than one of the peers' dialogs: the button that closes the dialog.</comment>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>Invite a peer</value>
+    <comment>The dialog that issues an invite to pair: its heading.</comment>
+  </data>
+  <data name="Invite_Lead" xml:space="preserve">
+    <value>Issuing the invite is {0}: you choose now what the redeeming machine will be to this one. Read the code to the other operator over a call — it is spoken once, never sent.</value>
+    <comment>The dialog that issues an invite to pair: the line under its heading. {0} is the word for your approval, in bold.</comment>
+  </data>
+  <data name="Invite_Label" xml:space="preserve">
+    <value>What to call them here</value>
+    <comment>The dialog that issues an invite to pair: the label of the name the peer will be recorded under.</comment>
+  </data>
+  <data name="Invite_LabelExample" xml:space="preserve">
+    <value>anna's laptop</value>
+    <comment>The dialog that issues an invite to pair: an example of that name, shown in the empty field.</comment>
+  </data>
+  <data name="Invite_Role" xml:space="preserve">
+    <value>Their role</value>
+    <comment>The dialog that issues an invite to pair: the label of the choice of what the peer will be to this machine.</comment>
+  </data>
+  <data name="Invite_RoleHere" xml:space="preserve">
+    <value>they back up to this machine</value>
+    <comment>The dialog that issues an invite to pair: the role of a peer that stores its backups here.</comment>
+  </data>
+  <data name="Invite_RoleUs" xml:space="preserve">
+    <value>this machine backs up to them</value>
+    <comment>The dialog that issues an invite to pair: the role of a peer this machine stores its backups at.</comment>
+  </data>
+  <data name="Invite_RoleBoth" xml:space="preserve">
+    <value>both ways</value>
+    <comment>The dialog that issues an invite to pair: the role of a peer that does both.</comment>
+  </data>
+  <data name="Invite_Quota" xml:space="preserve">
+    <value>quota (GiB, blank = none)</value>
+    <comment>The dialog that issues an invite to pair: the label of the storage ceiling the peer is granted here.</comment>
+  </data>
+  <data name="Invite_Valid" xml:space="preserve">
+    <value>valid for (hours)</value>
+    <comment>The dialog that issues an invite to pair: the label of how long the invite can be redeemed.</comment>
+  </data>
+  <data name="Invite_Issue" xml:space="preserve">
+    <value>Issue invite</value>
+    <comment>The dialog that issues an invite to pair: the button that issues it.</comment>
+  </data>
+  <data name="Invite_NameNeeded" xml:space="preserve">
+    <value>Name the peer this invite is for.</value>
+    <comment>The dialog that issues an invite to pair: a toast, when the name was left empty.</comment>
+  </data>
+  <data name="Invite_Refused" xml:space="preserve">
+    <value>The service refused the invite</value>
+    <comment>The dialog that issues an invite to pair: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Invite_IssuedTitle" xml:space="preserve">
+    <value>Invite issued</value>
+    <comment>The dialog showing an invite just issued: its heading.</comment>
+  </data>
+  <data name="Invite_IssuedLead" xml:space="preserve">
+    <value>Read this to the other operator. It is shown {0} — the service keeps only what it needs to recognise it, not the code itself.</value>
+    <comment>The dialog showing an invite just issued: the line under its heading. {0} is the word for once, in bold.</comment>
+  </data>
+  <data name="Invite_Once" xml:space="preserve">
+    <value>once</value>
+    <comment>The dialog showing an invite just issued: how many times the code is shown, said in bold.</comment>
+  </data>
+  <data name="Invite_Copy" xml:space="preserve">
+    <value>Copy code</value>
+    <comment>The dialog showing an invite just issued: the button that copies the code.</comment>
+  </data>
+  <data name="Invite_PairAgainst" xml:space="preserve">
+    <value>They should pair against {0} (use this machine's reachable address with that port).</value>
+    <comment>The dialog showing an invite just issued: where the peer should dial. {0} is the address the service listens at.</comment>
+  </data>
+  <data name="Invite_Expires" xml:space="preserve">
+    <value>Expires {0}.</value>
+    <comment>The dialog showing an invite just issued: when the invite stops working. {0} is a date as the browser formats it.</comment>
+  </data>
+  <data name="Invite_Copied" xml:space="preserve">
+    <value>Code copied.</value>
+    <comment>The dialog showing an invite just issued: a toast, when the code was copied.</comment>
+  </data>
+  <data name="Invite_NoClipboard" xml:space="preserve">
+    <value>The browser refused the clipboard — select the code and copy it by hand.</value>
+    <comment>The dialog showing an invite just issued: a toast, when the browser would not copy the code.</comment>
+  </data>
+  <data name="Invite_RevokeTitle" xml:space="preserve">
+    <value>Revoke the invite</value>
+    <comment>The dialog that revokes an invite: its heading.</comment>
+  </data>
+  <data name="Invite_RevokeLead" xml:space="preserve">
+    <value>The invite for {0} stops working: its code will no longer pair with this service. Nothing brings it back; pairing them later takes a new invite and a new code.</value>
+    <comment>The dialog that revokes an invite: what revoking does. {0} is the name the peer would have been recorded under.</comment>
+  </data>
+  <data name="Invite_RevokeLeadId" xml:space="preserve">
+    <value>The invite {0} stops working: its code will no longer pair with this service. Nothing brings it back; pairing them later takes a new invite and a new code.</value>
+    <comment>The dialog that revokes an invite: what revoking does, for an invite the page does not list. {0} is the invite's id.</comment>
+  </data>
+  <data name="Invite_RevokeGo" xml:space="preserve">
+    <value>Revoke the invite</value>
+    <comment>The dialog that revokes an invite: the button that revokes it.</comment>
+  </data>
+  <data name="Invite_RevokeRefused" xml:space="preserve">
+    <value>Revoke refused</value>
+    <comment>The dialog that revokes an invite: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Invite_Revoked" xml:space="preserve">
+    <value>Invite revoked.</value>
+    <comment>The dialog that revokes an invite: a toast, when it was revoked.</comment>
+  </data>
+  <data name="Pair_Title" xml:space="preserve">
+    <value>Pair with a remote service</value>
+    <comment>The dialog that pairs with a remote service: its heading.</comment>
+  </data>
+  <data name="Pair_Lead" xml:space="preserve">
+    <value>Entering the code is {0}. This service dials theirs, both prove they hold the invite, and each pins the other's key — the code is spent the moment it works.</value>
+    <comment>The dialog that pairs with a remote service: the line under its heading. {0} is the word for your approval, in bold.</comment>
+  </data>
+  <data name="Pair_Code" xml:space="preserve">
+    <value>Invite code</value>
+    <comment>The dialog that pairs with a remote service: the label of the code.</comment>
+  </data>
+  <data name="Pair_CodeNote" xml:space="preserve">
+    <value>— as the other operator read it</value>
+    <comment>The dialog that pairs with a remote service: said after the code's label.</comment>
+  </data>
+  <data name="Pair_Host" xml:space="preserve">
+    <value>Their address</value>
+    <comment>The dialog that pairs with a remote service: the label of the address to dial.</comment>
+  </data>
+  <data name="Pair_HostNote" xml:space="preserve">
+    <value>— an IP address or host name</value>
+    <comment>The dialog that pairs with a remote service: said after the address's label.</comment>
+  </data>
+  <data name="Pair_HostExample" xml:space="preserve">
+    <value>{0} or {1}</value>
+    <comment>The dialog that pairs with a remote service: examples of an address, shown in the empty field. {0} is an IP address, {1} a host name.</comment>
+  </data>
+  <data name="Pair_Port" xml:space="preserve">
+    <value>Port</value>
+    <comment>The dialog that pairs with a remote service: the label of the port to dial.</comment>
+  </data>
+  <data name="Pair_Label" xml:space="preserve">
+    <value>What to call them here</value>
+    <comment>The dialog that pairs with a remote service: the label of the name the peer will be recorded under.</comment>
+  </data>
+  <data name="Pair_LabelExample" xml:space="preserve">
+    <value>the vault</value>
+    <comment>The dialog that pairs with a remote service: an example of that name, shown in the empty field.</comment>
+  </data>
+  <data name="Pair_Go" xml:space="preserve">
+    <value>Pair</value>
+    <comment>The dialog that pairs with a remote service: the button that pairs.</comment>
+  </data>
+  <data name="Pair_Needed" xml:space="preserve">
+    <value>The code, the address and the port are all needed.</value>
+    <comment>The dialog that pairs with a remote service: a toast, when any of them was left empty.</comment>
+  </data>
+  <data name="Pair_Refused" xml:space="preserve">
+    <value>Pairing failed</value>
+    <comment>The dialog that pairs with a remote service: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Pair_DoneTitle" xml:space="preserve">
+    <value>Paired</value>
+    <comment>The dialog showing a pairing just made: its heading.</comment>
+  </data>
+  <data name="Pair_DoneLead" xml:space="preserve">
+    <value>{0} is pinned as {1}. They recorded this machine as {2}.</value>
+    <comment>The dialog showing a pairing just made: what was pinned. {0} is the peer's name, {1} its fingerprint, {2} the role it recorded for this machine as the configuration spells it.</comment>
+  </data>
+  <data name="Pair_DoneLeadQuota" xml:space="preserve">
+    <value>{0} is pinned as {1}. They recorded this machine as {2} with a {3} quota.</value>
+    <comment>The dialog showing a pairing just made: what was pinned, with the storage ceiling the peer granted. {0} is the peer's name, {1} its fingerprint, {2} the role as the configuration spells it, {3} a size.</comment>
+  </data>
+  <data name="Pair_DoneNext" xml:space="preserve">
+    <value>To back up to them, add them as a destination and reference it from a set.</value>
+    <comment>The dialog showing a pairing just made: what to do next.</comment>
+  </data>
+  <data name="Pair_AddDestination" xml:space="preserve">
+    <value>Add as destination</value>
+    <comment>The dialog showing a pairing just made: the button that opens the dialog to declare the peer as a destination.</comment>
+  </data>
+  <data name="Unpair_Title" xml:space="preserve">
+    <value>End the pairing with '{0}'</value>
+    <comment>The dialog that ends a pairing: its heading. {0} is the peer's name.</comment>
+  </data>
+  <data name="Unpair_Lead" xml:space="preserve">
+    <value>The peer is told while the pairing still authenticates the session, then the grant is revoked here with a tombstone — its next dial reads 'revoked', never 'never paired'. Nothing is deleted anywhere: what it stores for you, and what you store for it, stays put. A destination that references this peer must be removed first — the service refuses otherwise.</value>
+    <comment>The dialog that ends a pairing: what ending it does.</comment>
+  </data>
+  <data name="Unpair_Endpoint" xml:space="preserve">
+    <value>Peer address for the announcement</value>
+    <comment>The dialog that ends a pairing: the label of where the peer is told.</comment>
+  </data>
+  <data name="Unpair_EndpointNote" xml:space="preserve">
+    <value>— host:port, optional</value>
+    <comment>The dialog that ends a pairing: said after that label.</comment>
+  </data>
+  <data name="Unpair_Notify" xml:space="preserve">
+    <value>Tell the peer now — otherwise it learns at its next dial</value>
+    <comment>The dialog that ends a pairing: the choice to tell the peer at once.</comment>
+  </data>
+  <data name="Unpair_Go" xml:space="preserve">
+    <value>End the pairing</value>
+    <comment>The dialog that ends a pairing: the button that ends it.</comment>
+  </data>
+  <data name="Unpair_Refused" xml:space="preserve">
+    <value>The service refused to end the pairing</value>
+    <comment>The dialog that ends a pairing: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Unpair_Done" xml:space="preserve">
+    <value>Pairing ended</value>
+    <comment>The dialog that ends a pairing: the heading of the report of what the service did.</comment>
+  </data>
+  <data name="Repoint_Title" xml:space="preserve">
+    <value>Re-point replica {0}…</value>
+    <comment>The dialog that re-points a replica to another paired device: its heading. {0} is the start of the replica's id.</comment>
+  </data>
+  <data name="Repoint_Lead" xml:space="preserve">
+    <value>This replica was recorded before its owner published a claim key, so the passphrase alone cannot claim it back: the machine it belonged to is gone, and only you can say which paired device is that owner's rebuilt one. From then on the old identity's offers and retrievals for it are refused, and the new device reads it under its own pairing. Nothing at rest changes.</value>
+    <comment>The dialog that re-points a replica to another paired device: what re-pointing does.</comment>
+  </data>
+  <data name="Repoint_Current" xml:space="preserve">
+    <value>Currently attributed to {0} {1}</value>
+    <comment>The dialog that re-points a replica to another paired device: whose it is now. {0} is the owner's name here, {1} the start of its fingerprint.</comment>
+  </data>
+  <data name="Repoint_To" xml:space="preserve">
+    <value>Now belongs to</value>
+    <comment>The dialog that re-points a replica to another paired device: the label of the device it is re-pointed to.</comment>
+  </data>
+  <data name="Repoint_None" xml:space="preserve">
+    <value>No other paired device stores here. Pair the rebuilt machine first — as one that stores here — then re-point.</value>
+    <comment>The dialog that re-points a replica to another paired device: said when no other device could take it.</comment>
+  </data>
+  <data name="Repoint_Go" xml:space="preserve">
+    <value>Re-point the replica</value>
+    <comment>The dialog that re-points a replica to another paired device: the button that re-points it.</comment>
+  </data>
+  <data name="Repoint_Refused" xml:space="preserve">
+    <value>The service refused to re-point the replica</value>
+    <comment>The dialog that re-points a replica to another paired device: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Repoint_Done" xml:space="preserve">
+    <value>Replica re-pointed</value>
+    <comment>The dialog that re-points a replica to another paired device: the heading of the report of what the service did.</comment>
+  </data>
+  <data name="Claim_Title" xml:space="preserve">
+    <value>Acknowledge the claim on replica {0}…</value>
+    <comment>The dialog that acknowledges a claim on a replica: its heading. {0} is the start of the replica's id.</comment>
+  </data>
+  <data name="Claim_Lead" xml:space="preserve">
+    <value>A paired device proved it holds this replica's owner's passphrase and claimed it. It can read the replica already; until you acknowledge the claim, it cannot delete anything from it. Acknowledging lets it instruct deletions like any owner, still held to its pairing's retention floor. Acknowledge only if you know the claim is the owner's own — their rebuilt machine, say. If you were not expecting one, the passphrase may be in the wrong hands: cancel, leave the claim unacknowledged, and end the pairing with the claimant.</value>
+    <comment>The dialog that acknowledges a claim on a replica: what acknowledging does, and when not to.</comment>
+  </data>
+  <data name="Claim_By" xml:space="preserve">
+    <value>Claimed by {0}</value>
+    <comment>The dialog that acknowledges a claim on a replica: who claimed it. {0} is the claimant's name here, or the start of its fingerprint.</comment>
+  </data>
+  <data name="Claim_Go" xml:space="preserve">
+    <value>Acknowledge the claim</value>
+    <comment>The dialog that acknowledges a claim on a replica: the button that acknowledges it.</comment>
+  </data>
+  <data name="Claim_Refused" xml:space="preserve">
+    <value>The service refused to acknowledge the claim</value>
+    <comment>The dialog that acknowledges a claim on a replica: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Claim_Done" xml:space="preserve">
+    <value>Claim acknowledged</value>
+    <comment>The dialog that acknowledges a claim on a replica: the heading of the report of what the service did.</comment>
+  </data>
 </root>

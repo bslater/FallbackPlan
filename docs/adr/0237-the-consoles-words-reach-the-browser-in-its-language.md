@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)). The title's frame, the rest of the dialogs (a pairing's, an invite's and the restore wizard among them), the gates, the other toasts and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)). The title's frame, the rest of the dialogs (an archive's discovery, the restore wizard and the Maintenance view's confirmations among them), the gates, the other toasts and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -593,6 +593,51 @@ There is no change to the English. `Page.resx` holds 939.
 
 **What remains.** The other dialogs (a pairing's, an invite's, an archive's discovery and the passphrase before an adoption, and the restore wizard); the other reports' headings and lines; the other toasts; the page title's frame; the gates; and the stale banner.
 
+## Amendment 14 (2026-12) — the peers' dialogs, and a word typed to confirm
+
+The peers' dialogs move:
+- issuing an invite, the dialog that shows it once issued, copying its code, and revoking one;
+- pairing with a remote service, and the dialog that shows the pairing made;
+- ending a pairing;
+- re-pointing a replica to another paired device;
+- acknowledging a claim on a replica;
+- each one's checks, refusals, toasts and reports.
+
+**Decision.**
+
+- **Each dialog is a region of its own, marked with the words' language**, and so are its reports and toasts ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)).
+- **A word a person types to confirm is a token the page checks, kept as the page spells it.** The label around it is a word, "Type {0} to confirm", and the token goes in its hole: a peer's name, "re-point" and "acknowledge". A token said from the words would be what the page checks too. That is left for when a language is added, so that a token and the label can be translated together.
+- **A part said in bold within a sentence is a word of its own in a hole:** "your approval" and "once". The invite's roles are said without the bold their "to" and "to them" carried, so each role is one word.
+- **A role, an address, an invite's code and id, a replica's id, a peer's name and fingerprint, a size and a date are as they came.** An example of an address keeps its spelling in holes. An example of a name ("anna's laptop", "the vault") is a word.
+
+**What moved.** 72 words:
+- five said in more than one dialog;
+- twenty-seven of an invite: thirteen to issue it, eight once issued, six to revoke it;
+- eighteen of pairing: thirteen to pair, five once paired;
+- eight of ending a pairing, eight of re-pointing a replica and six of acknowledging a claim.
+
+There is no change to the English text. `Page.resx` holds 1011.
+
+**What holds it.**
+
+- `Web.DomTests/PeerDialogsPseudoLocalisedDomTests` works through the peers' dialogs in a browser asking for `qps-ploc`:
+  - It issues an invite, shown with the address to pair against and with the warning that stands in for one, copies its code, and is refused the clipboard.
+  - It revokes an invite the page lists and one it does not.
+  - It pairs with a remote service, granted a quota and none, and opens the destination's dialog from there.
+  - It ends a pairing, re-points a replica to a device that stores here and where none does, and acknowledges a claim, from a row whose owner has a name and from one whose owner has none.
+  - Each dialog is checked, refused and done.
+
+  No word is cut short, and none is English the page wrote; the service's words, the codes, ids, names, fingerprints, addresses, roles, sizes, dates and the tokens typed to confirm are set aside. Each dialog, its reports and its toasts are marked with the pseudo culture, and nothing inside them marks itself. A browser naming no language reads every part in English, unmarked.
+- `Web.Tests/ConsolePairingScriptTests` now reads the claim's warning from its word in `Page.resx`.
+- **The red** was each dialog without a region of its own and in English. Its English twin was read against today's page with the regions added and nothing else, and it passed.
+- **Ninety-six mutants put back a fault each**, and all but one failed a test:
+  - each of the eight dialogs, each of the three reports, an invite's and a pairing's refusal, a check's toast or a copy's toast not marked;
+  - a listed invite said by its id, a quota granted left unsaid, the role recorded left unsaid, the claimant left unsaid, no device to re-point to left unsaid, the word typed to re-point said otherwise, the address to pair against left unsaid, a copy said as refused, and a revoke done left unsaid;
+  - each of the slice's seventy-two words put back in English, one at a time.
+- **The survivor is equivalent:** a paired device's choice put back in English. Its word holds only punctuation around its holes, as Amendment 13's peer choice does.
+
+**What remains.** The other dialogs (an archive's discovery and the passphrase before an adoption, the restore wizard, and the Maintenance view's confirmations); the other reports' headings and lines; the other toasts; the page title's frame; the gates; and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -611,3 +656,4 @@ There is no change to the English. `Page.resx` holds 939.
 | 2026-12 | Accepted (partly built) | [Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole): the set editor moved whole, 129 words in 140 forms: each part's dialog, the new-set wizard, the folder tree, the rules, the destinations' choices, what the service says of the draft, the volumes and the comparison of what a backup would capture. The editor is marked as one region; the comparison beside words not yet moved, and the restore wizard's folder toggle, are marked where they are drawn. A field inside a label is a hole, and what the ticks select is counted. Held by `Web.DomTests/SetEditorPseudoLocalisedDomTests`; 65 of 65 mutants killed, one after the test was tightened |
 | 2026-12 | Accepted (partly built) | [Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises): a set's save moved, 40 words in 42 forms: the confirm step, a saved set's report, What changed and every toast the set editor raises, and what every toast and report says of itself (its Dismiss, its count, its Close). The confirm step, and a report or a toast said from the words, are marked whole; one not yet moved marks what it says of itself where it is drawn. The files the rules stop capturing are counted. Held by `Web.DomTests/SetSavePseudoLocalisedDomTests`; 55 of 55 mutants killed, five after the test was tightened |
 | 2026-12 | Accepted (partly built) | [Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker): a destination's dialog moved, 86 words: the dialog for each kind, what a bucket's and a container's fields say of a held credential, the dialog's checks, refusals, toasts and reports, the removal, a credential not stored and the folder picker. The dialog and the removal are marked as regions; the picker takes the mark of where it is drawn, and carries its own in the restore wizard; a toast wholly the console process's words is not marked. Held by `Web.DomTests/DestinationDialogPseudoLocalisedDomTests`; 112 of 113 mutants killed, one after the test was tightened; the survivor equivalent |
+| 2026-12 | Accepted (partly built) | [Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm): the peers' dialogs moved, 72 words: issuing, showing, copying and revoking an invite, pairing and the pairing made, ending a pairing, re-pointing a replica and acknowledging a claim, with their checks, refusals, toasts and reports. Each dialog is marked as a region. A word typed to confirm is a token the page checks, kept as it spells it in the label's hole; a part said in bold within a sentence is a word of its own. Held by `Web.DomTests/PeerDialogsPseudoLocalisedDomTests`; 95 of 96 mutants killed, the survivor equivalent |
