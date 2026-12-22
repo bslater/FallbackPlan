@@ -65,4 +65,61 @@
   <data name="Shell_SwitchTheme" xml:space="preserve">
     <value>⟦Šŵíťçĥ ťĥéɱé⟧</value>
   </data>
+  <data name="Notices_Lead" xml:space="preserve">
+    <value>⟦Ďúŕáƀĺé éṽéñťš áŵáíťíñĝ á þéŕšóñ — á þééŕíñĝ éñďéď, ťéŕɱš ñáŕŕóŵéď, á šéť ŕéçóñƒíĝúŕéď, á ĥóĺď óúťšťáýéď íťš ďéƒéŕŕáĺ. Áçķñóŵĺéďĝíñĝ šáýš ýóú ĥáṽé šééñ óñé; íť šťáýš óñ ŕéçóŕď.⟧</value>
+  </data>
+  <data name="Notices_AcknowledgeAll" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé áĺĺ⟧</value>
+  </data>
+  <data name="Notices_ShowHistory" xml:space="preserve">
+    <value>⟦Šĥóŵ áçķñóŵĺéďĝéď ĥíšťóŕý⟧</value>
+  </data>
+  <data name="Notices_HideHistory" xml:space="preserve">
+    <value>⟦Ĥíďé áçķñóŵĺéďĝéď ĥíšťóŕý⟧</value>
+  </data>
+  <data name="Notices_NoneWaiting" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ áŵáíťš ýóú.⟧</value>
+  </data>
+  <data name="Notices_NoneEver" xml:space="preserve">
+    <value>⟦Ñó ñóťíçéš ĥáṽé éṽéŕ ƀééñ ŕáíšéď.⟧</value>
+  </data>
+  <data name="Notices_Raised" xml:space="preserve">
+    <value>⟦ŕáíšéď {0}⟧</value>
+  </data>
+  <data name="Notices_AcknowledgedAgo" xml:space="preserve">
+    <value>⟦áçķñóŵĺéďĝéď {0}⟧</value>
+  </data>
+  <data name="Notices_RetireStaging" xml:space="preserve">
+    <value>⟦Ŕéťíŕé šťáĝíñĝ…⟧</value>
+  </data>
+  <data name="Notices_RestoreWhatIsLeft" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ŵĥáť íš ĺéƒť…⟧</value>
+  </data>
+  <data name="Notices_UpgradeFormat" xml:space="preserve">
+    <value>⟦Úþĝŕáďé ƒóŕɱáť…⟧</value>
+  </data>
+  <data name="Notices_AcknowledgeClaim" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé çĺáíɱ…⟧</value>
+  </data>
+  <data name="Notices_ShowFiles" xml:space="preserve">
+    <value>⟦Šĥóŵ ƒíĺéš…⟧</value>
+  </data>
+  <data name="Notices_Acknowledge" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé⟧</value>
+  </data>
+  <data name="Time_Never" xml:space="preserve">
+    <value>⟦ñéṽéŕ⟧</value>
+  </data>
+  <data name="Time_JustNow" xml:space="preserve">
+    <value>⟦ĵúšť ñóŵ⟧</value>
+  </data>
+  <data name="Time_MinutesAgo" xml:space="preserve">
+    <value>⟦{0} ɱíñ áĝó⟧</value>
+  </data>
+  <data name="Time_HoursAgo" xml:space="preserve">
+    <value>⟦{0} ĥ áĝó⟧</value>
+  </data>
+  <data name="Time_DaysAgo" xml:space="preserve">
+    <value>⟦{0} ď áĝó⟧</value>
+  </data>
 </root>
