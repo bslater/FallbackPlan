@@ -52,7 +52,7 @@ public sealed class SetSavePseudoLocalisedDomTests
 
     private const string Saved = "Set 'docs' saved; a rescan is queued.";
 
-    private const string NoDrill = "drills are turned off";
+    private const string NoRemoval = "the set has a job in flight";
 
     private const string Unnamed = "cccccccccccccccccccccccccccccccc";
 
@@ -80,7 +80,7 @@ public sealed class SetSavePseudoLocalisedDomTests
 
         public bool WizardDefect { get; set; }
 
-        public bool DrillRefused { get; set; }
+        public bool RemovalRefused { get; set; }
 
         public ManualResetEventSlim Held { get; } = new(true);
 
@@ -107,11 +107,11 @@ public sealed class SetSavePseudoLocalisedDomTests
 
     private static ChangeBucketDescriptor None => new(0, []);
 
-    /// <summary>Asks for a destination's drill, as its row's button does.</summary>
-    private const string Drill =
+    /// <summary>Asks for a set's removal, as its confirmation's button does once the set's name is typed.</summary>
+    private const string Removal =
         """
-        () => { const ask = document.createElement("button"); ask.dataset.action = "drill"; ask.dataset.set = "docs";
-          ask.dataset.destination = "vault"; document.body.append(ask); ask.click(); ask.remove(); }
+        () => { const ask = document.createElement("button"); ask.dataset.action = "cfg-delete-set-go"; ask.dataset.name = "docs";
+          document.body.append(ask); ask.click(); ask.remove(); }
         """;
 
     private static Func<ServiceCommand, ServiceResult> Answers(ulong now, Service service) => command => command switch
@@ -141,8 +141,8 @@ public sealed class SetSavePseudoLocalisedDomTests
         UpsertBackupSetCommand when service.UpsertSaysNothing => new ConfigurationChangeResult([]),
         UpsertBackupSetCommand => new ConfigurationChangeResult([Saved]),
         OpenRestoreSourceCommand => new RestoreSourceOpenedResult("src-1", "docs", "staging", [Wire.Snapshot(now)], []),
-        RunDrillCommand when service.DrillRefused => new ServiceError(ServiceErrorReason.Refused, NoDrill),
-        RunDrillCommand => new DrillResult(["vault: 3 files restored"], Failed: 0, NotDrilled: 0),
+        DeleteBackupSetCommand when service.RemovalRefused => new ServiceError(ServiceErrorReason.Refused, NoRemoval),
+        DeleteBackupSetCommand => new ConfigurationChangeResult(["docs: removed from the configuration"]),
         _ => new AcknowledgedResult(),
     };
 
@@ -317,7 +317,7 @@ public sealed class SetSavePseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        using var service = new Service { DrillRefused = true };
+        using var service = new Service { RemovalRefused = true };
         harness.Clients.Client.Respond = Answers(now, service);
 
         foreach (var pseudo in new[] { true, false })
@@ -325,22 +325,22 @@ public sealed class SetSavePseudoLocalisedDomTests
             await using var context = pseudo ? await BrowserSession.NewContextAsync("qps-ploc") : await BrowserSession.NewContextAsync();
             var page = await context.NewPageAsync();
             await page.GotoAsync($"{harness.TokenedUrl}#overview");
-            service.DrillRefused = true;
-            await page.EvaluateAsync(Drill);
-            await page.EvaluateAsync(Drill);
+            service.RemovalRefused = true;
+            await page.EvaluateAsync(Removal);
+            await page.EvaluateAsync(Removal);
             var toast = page.Locator("#toasts .toast");
             await Expect(toast.Locator(".toast-times")).ToBeVisibleAsync();
             Assert.IsNull(await toast.GetAttributeAsync("lang"), "the toast's own words are not yet moved");
-            await Expect(toast.Locator(".toast-text")).ToContainTextAsync($"Restore drill refused: {NoDrill}");
+            await Expect(toast.Locator(".toast-text")).ToContainTextAsync($"The service refused to remove the set: {NoRemoval}");
             var dismiss = toast.Locator(".toast-dismiss");
             var times = toast.Locator(".toast-times");
             await toast.Locator(".toast-dismiss").ClickAsync();
-            service.DrillRefused = false;
-            await page.EvaluateAsync(Drill);
+            service.RemovalRefused = false;
+            await page.EvaluateAsync(Removal);
             var close = page.Locator("#report [data-action=\"close-dialog\"]");
             await Expect(close).ToBeVisibleAsync();
             Assert.IsNull(await page.Locator("#report").GetAttributeAsync("lang"), "the report's own words are not yet moved");
-            await Expect(page.Locator("#report h3")).ToHaveTextAsync("Restore drill");
+            await Expect(page.Locator("#report h3")).ToHaveTextAsync("Backup set removed");
             if (pseudo)
             {
                 Assert.AreEqual("qps-ploc", await close.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
@@ -355,9 +355,9 @@ public sealed class SetSavePseudoLocalisedDomTests
             }
             await close.ClickAsync();
 
-            service.DrillRefused = true;
-            await page.EvaluateAsync(Drill);
-            await page.EvaluateAsync(Drill);
+            service.RemovalRefused = true;
+            await page.EvaluateAsync(Removal);
+            await page.EvaluateAsync(Removal);
             await Expect(times).ToBeVisibleAsync();
             if (pseudo)
             {
