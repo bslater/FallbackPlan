@@ -2429,4 +2429,316 @@
     <value>Pairing invites</value>
     <comment>The Configuration view: the heading over the invites to pair.</comment>
   </data>
+  <data name="Schedule_Manual" xml:space="preserve">
+    <value>manual — runs only when you start it</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview: a set with no schedule.</comment>
+  </data>
+  <data name="Schedule_EveryMinute_one" xml:space="preserve">
+    <value>every minute</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many minutes. The form for a count of one.</comment>
+  </data>
+  <data name="Schedule_EveryMinute_other" xml:space="preserve">
+    <value>every {0} minutes</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many minutes. The form for any other count.</comment>
+  </data>
+  <data name="Schedule_EveryHour_one" xml:space="preserve">
+    <value>every hour</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many hours. The form for a count of one.</comment>
+  </data>
+  <data name="Schedule_EveryHour_other" xml:space="preserve">
+    <value>every {0} hours</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many hours. The form for any other count.</comment>
+  </data>
+  <data name="Schedule_EveryDay_one" xml:space="preserve">
+    <value>every day</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many days. The form for a count of one.</comment>
+  </data>
+  <data name="Schedule_EveryDay_other" xml:space="preserve">
+    <value>every {0} days</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is how many days. The form for any other count.</comment>
+  </data>
+  <data name="Schedule_DailyAt" xml:space="preserve">
+    <value>daily at {0}</value>
+    <comment>A set's schedule in words, in the set editor and an adoption's preview. {0} is the time of day as the configuration spells it.</comment>
+  </data>
+  <data name="Schedule_FullWalkDefault" xml:space="preserve">
+    <value>weekly (the default)</value>
+    <comment>The set editor: how often a set walks in full, where it names no schedule of its own.</comment>
+  </data>
+  <data name="Prose_Kept" xml:space="preserve">
+    <value>keep {0} versions</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview. {0} is the versions kept, listed: Prose_Daily, Prose_Weekly and Prose_Monthly.</comment>
+  </data>
+  <data name="Prose_Daily" xml:space="preserve">
+    <value>{0} daily</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: the daily versions kept. {0} is how many.</comment>
+  </data>
+  <data name="Prose_Weekly" xml:space="preserve">
+    <value>{0} weekly</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: the weekly versions kept. {0} is how many.</comment>
+  </data>
+  <data name="Prose_Monthly" xml:space="preserve">
+    <value>{0} monthly</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: the monthly versions kept. {0} is how many.</comment>
+  </data>
+  <data name="Prose_AtLeast_one" xml:space="preserve">
+    <value>always keep at least {0} backup</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: the fewest backups it ever keeps. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Prose_AtLeast_other" xml:space="preserve">
+    <value>always keep at least {0} backups</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: the fewest backups it ever keeps. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Prose_Deleted_one" xml:space="preserve">
+    <value>a deleted file stays restorable for {0} day</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: how long a deleted file is kept. {0} is how many days. The form for a count of one.</comment>
+  </data>
+  <data name="Prose_Deleted_other" xml:space="preserve">
+    <value>a deleted file stays restorable for {0} days</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: how long a deleted file is kept. {0} is how many days. The form for any other count.</comment>
+  </data>
+  <data name="Prose_And" xml:space="preserve">
+    <value>{0}; {1}</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview: two of its clauses, one after the other.</comment>
+  </data>
+  <data name="Prose_Everything" xml:space="preserve">
+    <value>keeps everything — no rule ever expires a backup</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview, where its policy deletes nothing.</comment>
+  </data>
+  <data name="Prose_Overrides_one" xml:space="preserve">
+    <value>{1} · {0} destination override</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview, with destinations that keep by policies of their own. {1} is the sentence; {0} is how many destinations. The form for a count of one.</comment>
+  </data>
+  <data name="Prose_Overrides_other" xml:space="preserve">
+    <value>{1} · {0} destination overrides</value>
+    <comment>A set's retention as a sentence, in the set editor and an adoption's preview, with destinations that keep by policies of their own. {1} is the sentence; {0} is how many destinations. The form for any other count.</comment>
+  </data>
+  <data name="SetSummary_Title" xml:space="preserve">
+    <value>Backup set settings</value>
+    <comment>The set editor's summary of an existing set: its heading.</comment>
+  </data>
+  <data name="SetSummary_Unnamed" xml:space="preserve">
+    <value>(unnamed)</value>
+    <comment>The set editor's summary of an existing set: in place of the name of a set that has none.</comment>
+  </data>
+  <data name="SetSummary_Rename" xml:space="preserve">
+    <value>Rename…</value>
+    <comment>The set editor's summary of an existing set: the button that opens the set's name to change.</comment>
+  </data>
+  <data name="SetSummary_Changed" xml:space="preserve">
+    <value>changed</value>
+    <comment>The set editor's summary of an existing set: beside a part changed and not yet confirmed.</comment>
+  </data>
+  <data name="SetSummary_Label" xml:space="preserve">
+    <value>{0}:</value>
+    <comment>The set editor's summary of an existing set: a row's label. {0} is the part of the set the row says.</comment>
+  </data>
+  <data name="SetSummary_Schedule" xml:space="preserve">
+    <value>{0} · walked in full {1}</value>
+    <comment>The set editor's summary of an existing set: the schedule's row. {0} is when it backs up, {1} how often it walks in full, each from the Schedule_ words.</comment>
+  </data>
+  <data name="SetSummary_NothingSelected" xml:space="preserve">
+    <value>nothing selected yet</value>
+    <comment>The set editor's summary of an existing set: a set with no folder to back up.</comment>
+  </data>
+  <data name="SetSummary_NoRules" xml:space="preserve">
+    <value>none</value>
+    <comment>The set editor's summary of an existing set: a set with no exclusion and no selection filter.</comment>
+  </data>
+  <data name="SetSummary_Exclude" xml:space="preserve">
+    <value>exclude {0}</value>
+    <comment>The set editor's summary of an existing set: an exclusion. {0} is the rule as written.</comment>
+  </data>
+  <data name="SetSummary_Include" xml:space="preserve">
+    <value>include {0}</value>
+    <comment>The set editor's summary of an existing set: a selection filter. {0} is the rule as written.</comment>
+  </data>
+  <data name="SetSummary_NoDestinations" xml:space="preserve">
+    <value>none chosen yet</value>
+    <comment>The set editor's summary of an existing set: a set with no destination.</comment>
+  </data>
+  <data name="SetSummary_Priority" xml:space="preserve">
+    <value>priority {0}</value>
+    <comment>The set editor's summary of an existing set: a set's priority among waiting backups. {0} is the number.</comment>
+  </data>
+  <data name="SetSummary_DefaultPriority" xml:space="preserve">
+    <value>default priority</value>
+    <comment>The set editor's summary of an existing set: a set that names no priority.</comment>
+  </data>
+  <data name="SetSummary_ShipsStraight" xml:space="preserve">
+    <value>ships straight to destinations</value>
+    <comment>The set editor's summary of an existing set: a set that writes each backup into its destinations as it runs.</comment>
+  </data>
+  <data name="SetSummary_Stages" xml:space="preserve">
+    <value>stages locally, then copies out</value>
+    <comment>The set editor's summary of an existing set: a set that writes each backup on this machine first.</comment>
+  </data>
+  <data name="SetSummary_LeavesOnlineOnly" xml:space="preserve">
+    <value>online-only files left to their cloud provider</value>
+    <comment>The set editor's summary of an existing set: a set that downloads no file a cloud provider keeps off this device.</comment>
+  </data>
+  <data name="SetSummary_VolumeSnapshot" xml:space="preserve">
+    <value>captured through a volume snapshot</value>
+    <comment>The set editor's summary of an existing set: a set whose backups read its folders through a volume snapshot.</comment>
+  </data>
+  <data name="SetSummary_Change" xml:space="preserve">
+    <value>Change…</value>
+    <comment>The set editor's summary of an existing set: the button beside each row that opens that part to change.</comment>
+  </data>
+  <data name="SetSummary_Discard" xml:space="preserve">
+    <value>Discard changes</value>
+    <comment>The set editor's summary of an existing set: the button that closes the editor, dropping the changes not yet confirmed.</comment>
+  </data>
+  <data name="SetSummary_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>The set editor's summary of an existing set: the button that closes the editor, with nothing changed.</comment>
+  </data>
+  <data name="SetSummary_Confirm" xml:space="preserve">
+    <value>Confirm changes</value>
+    <comment>The set editor's summary of an existing set: the button that saves the changes made.</comment>
+  </data>
+  <data name="SetSection_Name" xml:space="preserve">
+    <value>Rename the set</value>
+    <comment>The set editor: the heading of the dialog that changes a set's name.</comment>
+  </data>
+  <data name="SetSection_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it.</comment>
+  </data>
+  <data name="SetSection_Locations" xml:space="preserve">
+    <value>What is backed up</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it: the folders.</comment>
+  </data>
+  <data name="SetSection_Exclusions" xml:space="preserve">
+    <value>Exclusions</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it.</comment>
+  </data>
+  <data name="SetSection_Destinations" xml:space="preserve">
+    <value>Destinations</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it.</comment>
+  </data>
+  <data name="SetSection_Retention" xml:space="preserve">
+    <value>Retention</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it.</comment>
+  </data>
+  <data name="SetSection_Other" xml:space="preserve">
+    <value>Other settings</value>
+    <comment>The set editor: the label of a part of a set in its summary, and the heading of the dialog that changes it: its priority, its shape, its online-only files and its volume snapshot.</comment>
+  </data>
+  <data name="Wizard_Rest" xml:space="preserve">
+    <value>Created now, the rest stays as it is — {0}.</value>
+    <comment>The new-set wizard: what Create leaves as it stands. {0} is the steps not yet reached, each from the Wizard_Rest words, parted by middle dots.</comment>
+  </data>
+  <data name="Wizard_RestExclusions" xml:space="preserve">
+    <value>exclusions: {0}</value>
+    <comment>The new-set wizard: what Create leaves as it stands: the exclusions. {0} is the rules as written, listed, or Wizard_RestNone.</comment>
+  </data>
+  <data name="Wizard_RestNone" xml:space="preserve">
+    <value>none</value>
+    <comment>The new-set wizard: what Create leaves as it stands: no exclusion.</comment>
+  </data>
+  <data name="Wizard_RestRetention" xml:space="preserve">
+    <value>retention: {0}</value>
+    <comment>The new-set wizard: what Create leaves as it stands: the retention. {0} is the policy from the Prose_ words.</comment>
+  </data>
+  <data name="Wizard_RestSchedule" xml:space="preserve">
+    <value>schedule: {0}</value>
+    <comment>The new-set wizard: what Create leaves as it stands: the schedule. {0} is from the Schedule_ words.</comment>
+  </data>
+  <data name="Wizard_RestFullWalk" xml:space="preserve">
+    <value>walked in full {0}</value>
+    <comment>The new-set wizard: what Create leaves as it stands: how often it walks in full. {0} is from the Schedule_ words.</comment>
+  </data>
+  <data name="Wizard_RestShips" xml:space="preserve">
+    <value>ships straight to its destinations</value>
+    <comment>The new-set wizard: what Create leaves as it stands: every new set writes each backup into its destinations as it runs.</comment>
+  </data>
+  <data name="Adopt_Title" xml:space="preserve">
+    <value>Adopt set '{0}' from '{1}'?</value>
+    <comment>An adoption's preview of the set an archive recorded: its heading. {0} is the set's name, {1} the destination's.</comment>
+  </data>
+  <data name="Adopt_Lead" xml:space="preserve">
+    <value>Nothing has been adopted yet. This is the set as archive {0} recorded it; adopting takes it back as shown, and its next backup is incremental against this archive. A folder that lives somewhere else on this machine can be re-pointed here — a backup refuses a folder that is not there.</value>
+    <comment>An adoption's preview of the set an archive recorded: the line under its heading. {0} is the start of the archive's identity.</comment>
+  </data>
+  <data name="Adopt_LeadRenamed" xml:space="preserve">
+    <value>Nothing has been adopted yet. This is the set as archive {0} recorded it; adopting takes it back as shown, and its next backup is incremental against this archive. It recorded the name '{1}'; it comes back as '{2}'. A folder that lives somewhere else on this machine can be re-pointed here — a backup refuses a folder that is not there.</value>
+    <comment>An adoption's preview of the set an archive recorded: Adopt_Lead, for a set adopted under a name of the person's choosing. {0} is the start of the archive's identity, {1} the name recorded and {2} the name chosen.</comment>
+  </data>
+  <data name="Adopt_ColumnFolder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>An adoption's preview of the set an archive recorded: a column heading, the label a folder was recorded with.</comment>
+  </data>
+  <data name="Adopt_ColumnPath" xml:space="preserve">
+    <value>Path on this machine</value>
+    <comment>An adoption's preview of the set an archive recorded: a column heading, where each folder is taken back to.</comment>
+  </data>
+  <data name="Adopt_ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>An adoption's preview of the set an archive recorded: the name of the column of each folder's standing, said to a screen reader.</comment>
+  </data>
+  <data name="Adopt_PathOf" xml:space="preserve">
+    <value>Path of the folder recorded as {0}</value>
+    <comment>An adoption's preview of the set an archive recorded: the name of a folder's path field, said to a screen reader. {0} is the path recorded.</comment>
+  </data>
+  <data name="Adopt_RecordedAs" xml:space="preserve">
+    <value>recorded as {0}</value>
+    <comment>An adoption's preview of the set an archive recorded: under a folder's path field. {0} is the path recorded.</comment>
+  </data>
+  <data name="Adopt_Here" xml:space="preserve">
+    <value>on this machine</value>
+    <comment>An adoption's preview of the set an archive recorded: a folder that is there.</comment>
+  </data>
+  <data name="Adopt_NotHere" xml:space="preserve">
+    <value>not on this machine</value>
+    <comment>An adoption's preview of the set an archive recorded: a folder that is not there.</comment>
+  </data>
+  <data name="Adopt_NoFolders" xml:space="preserve">
+    <value>The archive records no folders.</value>
+    <comment>An adoption's preview of the set an archive recorded, for an archive that recorded none.</comment>
+  </data>
+  <data name="Adopt_Schedule" xml:space="preserve">
+    <value>schedule</value>
+    <comment>An adoption's preview of the set an archive recorded: the label of the line that says its schedule; the lines' values start in one column after the longest label.</comment>
+  </data>
+  <data name="Adopt_Include" xml:space="preserve">
+    <value>include</value>
+    <comment>An adoption's preview of the set an archive recorded: the label of the line that says a selection filter; the lines' values start in one column after the longest label.</comment>
+  </data>
+  <data name="Adopt_Exclude" xml:space="preserve">
+    <value>exclude</value>
+    <comment>An adoption's preview of the set an archive recorded: the label of the line that says an exclusion; the lines' values start in one column after the longest label.</comment>
+  </data>
+  <data name="Adopt_Retention" xml:space="preserve">
+    <value>retention</value>
+    <comment>An adoption's preview of the set an archive recorded: the label of the line that says its retention; the lines' values start in one column after the longest label.</comment>
+  </data>
+  <data name="Adopt_History" xml:space="preserve">
+    <value>history</value>
+    <comment>An adoption's preview of the set an archive recorded: the label of the line that says the backups it holds; the lines' values start in one column after the longest label.</comment>
+  </data>
+  <data name="Adopt_Snapshots_one" xml:space="preserve">
+    <value>{0} snapshot</value>
+    <comment>An adoption's preview of the set an archive recorded: the backups the archive holds. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Adopt_Snapshots_other" xml:space="preserve">
+    <value>{0} snapshots</value>
+    <comment>An adoption's preview of the set an archive recorded: the backups the archive holds. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Adopt_SnapshotsNewest_one" xml:space="preserve">
+    <value>{0} snapshot, the newest {1}</value>
+    <comment>An adoption's preview of the set an archive recorded: the backups the archive holds. {0} is how many, {1} the date and time of the newest. The form for a count of one.</comment>
+  </data>
+  <data name="Adopt_SnapshotsNewest_other" xml:space="preserve">
+    <value>{0} snapshots, the newest {1}</value>
+    <comment>An adoption's preview of the set an archive recorded: the backups the archive holds. {0} is how many, {1} the date and time of the newest. The form for any other count.</comment>
+  </data>
+  <data name="Adopt_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>An adoption's preview of the set an archive recorded: the button that closes it, adopting nothing.</comment>
+  </data>
+  <data name="Adopt_Confirm" xml:space="preserve">
+    <value>Adopt as shown</value>
+    <comment>An adoption's preview of the set an archive recorded: the button that adopts the set as it shows.</comment>
+  </data>
 </root>

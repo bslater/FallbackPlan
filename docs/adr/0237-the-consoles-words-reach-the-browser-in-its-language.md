@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)). The title's frame, the dialogs (the set editor among them), the gates, toasts and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)). The title's frame, the rest of the dialogs (the set editor's parts, steps and tree among them), the gates, toasts and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -378,6 +378,55 @@ The Configuration view is the seventh and last view: its heading and lead; the b
 
 **What remains.** The page title's frame; the dialogs, the set editor with its tree, rules and adoption among them; the gates; toasts; and the stale banner. Opened before the service has answered, the view shows its empty states until the answers arrive, as it did before.
 
+## Amendment 10 (2026-12) — what the set editor says a set is
+
+The dialogs move next, the set editor's first. What it says a set is reads in three places: an existing set's summary, a row for each part of the set with the button that changes it; the note on the new-set wizard's steps of what Create leaves as it stands; and an adoption's preview of the set an archive recorded. The three say a schedule and a retention the same way, so they move together. The rest of the editor (each part's dialog, the wizard's steps, the folder tree, the rules and the destinations' choices) and the adoption's other dialogs do not move yet.
+
+**Decision.**
+
+- **Each part is marked where it is drawn** ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)): the summary and the preview whole, the wizard's note, and the heading of the dialog a part of the set is changed in, which is the summary row's label too. The dialog itself is not marked: the toasts are drawn inside it while it is open, and they are not yet moved.
+- **A schedule is said a unit at a time.** Every so many minutes, hours or days is a counted word for each unit. Daily at a time is a word with the time as written. A form the page does not read is shown as it came ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)).
+- **A retention is said a clause at a time.** The versions kept are listed as the words' language lists, each later clause is joined to the sentence by a word, and the counts are counted. The destinations that keep by policies of their own are counted after it.
+- **The adoption's lines keep their column.** Each label is a word, and each value starts two spaces past the longest label in the words' language. What the service says of the archive is its own.
+- **A new name is a sentence of its own.** The preview's lead is one word for an archive taken back under the name it recorded and another for a name the person chose, so a language orders the two names as it says them.
+- **What only a new set showed goes.** A new set is made in the wizard, so the summary's heading and button for one were never drawn. The wizard's note has no word for a new set that stages, since none does ([ADR-0233](0233-every-set-ships-straight-to-its-destinations.md)).
+
+**What moved.** 70 words in 78 forms:
+- six of a schedule;
+- nine of a retention;
+- twenty-one of the summary;
+- the names of seven parts of a set, each a row's label and its dialog's heading;
+- seven of the wizard's note;
+- twenty of the preview.
+
+`Page.resx` holds 671.
+
+**What holds it.**
+
+- `Web.DomTests/SetSummaryPseudoLocalisedDomTests` opens the summaries of seven sets in a browser asking for `qps-ploc`. Between them the sets are:
+  - scheduled every few minutes, hours or days, daily at a time, by hand, or in a form of their own;
+  - walked in full by default or on a schedule;
+  - with folders or none, rules or none, and destinations or none;
+  - kept by every rule, by some or by none, with one override or two;
+  - at a priority or by default, shipped straight or staged, with online-only files left and a volume snapshot taken;
+  - and one with no name.
+
+  The test changes a part and opens each part's dialog. It walks the new-set wizard to read its note with exclusions and without. No word is cut short, and none is English the page wrote; the configuration's spellings and the names are set aside. Each part is marked with the pseudo culture and nothing inside it marks itself, while the wizard's own words carry no mark. A browser naming no language reads every part in English, a count of one in the singular, unmarked.
+- `Web.DomTests/AdoptionPreviewPseudoLocalisedDomTests` previews two archives in the same browser:
+  - one that recorded folders here and not here, a schedule, rules, a retention and several backups, adopted under a new name;
+  - one that recorded no folder, no schedule, no retention and one backup.
+
+  The service's words are set aside. Its English twin holds each line's column.
+- `Web.Tests/ConsoleAdminScriptTests` names the schedule's and the retention's words by their keys.
+- **The red** was the summary unmarked and in English, and the preview with no region of its own.
+- **Forty-nine mutants put back a fault each**, and each failed a test:
+  - the summary, a part's heading, the wizard's note or the preview not marked;
+  - a manual schedule, minutes, a time of day, the default full walk, the versions kept, the weekly versions, the fewest backups, everything kept, the overrides, the changed mark, a row's label, the schedule's row, nothing selected, an exclusion, online-only files, a priority, the default priority, a set with no name, a row's button, a part's heading, the wizard's note, no exclusion, the retention and the full walk left, the preview's heading, a recorded path, a path's field's name, no folders, a line's label, the backups held, the newest backup, a column heading, the standing's column's name and the confirm, each in English;
+  - hours said as days, a schedule of its own said as manual, the daily versions said as weekly, a day said as days, a filter said as an exclusion, the shape said the other way, changes to discard said as none, a new name left unsaid, the two names said the other way, a folder here said as not, and the values out of their column.
+- **What the reading cannot see**: the word that joins a retention's clauses is punctuation, as [Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame) found; the English tests hold each sentence.
+
+**What remains.** The set editor's part dialogs, its wizard's steps, its folder tree, its rules and its destinations' choices; the adoption's other dialogs; the other dialogs; the page title's frame; the gates; toasts; and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -392,3 +441,4 @@ The Configuration view is the seventh and last view: its heading and lead; the b
 | 2026-12 | Accepted (partly built) | [Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame): a set's card's frame moved, 70 words in 88 forms, each part marked where it is drawn and the destinations' rows not yet. A sentence a count changes is a word for each form it takes, the punctuation that joins two is a word's, and the glance groups the derived states by the keys they name. What the service said stays its own text. Held by `Web.DomTests/SetCardPseudoLocalisedDomTests`; 23 of 23 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved): a set's destinations moved, 91 words in 115 forms, and with them the whole Overview: its region is marked and named by a word, and its parts no longer mark themselves. A destination's state, failure domain and possession are words over the service's tokens; its kind, a drill's own words, an archived object, a blob, a backup's identity, a verb and a store's prefix stay as they came. A count is said in full. Held by `Web.DomTests/DestinationRowPseudoLocalisedDomTests`; 26 of 26 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved): the Configuration view moved whole, 82 words in 84 forms, so every view is said in the words and marked and named by a word. A field's examples and default, a schedule, a kind, an address and a setting's value stay the configuration's spellings in holes; a pairing's role is a word over the service's token, and a set's rules are counted. The loading card the view never showed goes. Held by `Web.DomTests/ConfigurationPseudoLocalisedDomTests`; 27 of 27 mutants killed, two after the test was tightened |
+| 2026-12 | Accepted (partly built) | [Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is): what the set editor says a set is moved, 70 words in 78 forms, the first of the dialogs: an existing set's summary, the new-set wizard's note of what Create leaves, and an adoption's preview, each marked where it is drawn. A schedule is said a unit at a time and a retention a clause at a time, and the adoption's lines keep their column in the words' language. What only a new set showed goes from the summary. Held by `Web.DomTests/SetSummaryPseudoLocalisedDomTests` and `Web.DomTests/AdoptionPreviewPseudoLocalisedDomTests`; 49 of 49 mutants killed |

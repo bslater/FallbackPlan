@@ -1796,4 +1796,238 @@
   <data name="Config_Invites" xml:space="preserve">
     <value>⟦Þáíŕíñĝ íñṽíťéš⟧</value>
   </data>
+  <data name="Schedule_Manual" xml:space="preserve">
+    <value>⟦ɱáñúáĺ — ŕúñš óñĺý ŵĥéñ ýóú šťáŕť íť⟧</value>
+  </data>
+  <data name="Schedule_EveryMinute_one" xml:space="preserve">
+    <value>⟦éṽéŕý ɱíñúťé⟧</value>
+  </data>
+  <data name="Schedule_EveryMinute_other" xml:space="preserve">
+    <value>⟦éṽéŕý {0} ɱíñúťéš⟧</value>
+  </data>
+  <data name="Schedule_EveryHour_one" xml:space="preserve">
+    <value>⟦éṽéŕý ĥóúŕ⟧</value>
+  </data>
+  <data name="Schedule_EveryHour_other" xml:space="preserve">
+    <value>⟦éṽéŕý {0} ĥóúŕš⟧</value>
+  </data>
+  <data name="Schedule_EveryDay_one" xml:space="preserve">
+    <value>⟦éṽéŕý ďáý⟧</value>
+  </data>
+  <data name="Schedule_EveryDay_other" xml:space="preserve">
+    <value>⟦éṽéŕý {0} ďáýš⟧</value>
+  </data>
+  <data name="Schedule_DailyAt" xml:space="preserve">
+    <value>⟦ďáíĺý áť {0}⟧</value>
+  </data>
+  <data name="Schedule_FullWalkDefault" xml:space="preserve">
+    <value>⟦ŵééķĺý (ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="Prose_Kept" xml:space="preserve">
+    <value>⟦ķééþ {0} ṽéŕšíóñš⟧</value>
+  </data>
+  <data name="Prose_Daily" xml:space="preserve">
+    <value>⟦{0} ďáíĺý⟧</value>
+  </data>
+  <data name="Prose_Weekly" xml:space="preserve">
+    <value>⟦{0} ŵééķĺý⟧</value>
+  </data>
+  <data name="Prose_Monthly" xml:space="preserve">
+    <value>⟦{0} ɱóñťĥĺý⟧</value>
+  </data>
+  <data name="Prose_AtLeast_one" xml:space="preserve">
+    <value>⟦áĺŵáýš ķééþ áť ĺéášť {0} ƀáçķúþ⟧</value>
+  </data>
+  <data name="Prose_AtLeast_other" xml:space="preserve">
+    <value>⟦áĺŵáýš ķééþ áť ĺéášť {0} ƀáçķúþš⟧</value>
+  </data>
+  <data name="Prose_Deleted_one" xml:space="preserve">
+    <value>⟦á ďéĺéťéď ƒíĺé šťáýš ŕéšťóŕáƀĺé ƒóŕ {0} ďáý⟧</value>
+  </data>
+  <data name="Prose_Deleted_other" xml:space="preserve">
+    <value>⟦á ďéĺéťéď ƒíĺé šťáýš ŕéšťóŕáƀĺé ƒóŕ {0} ďáýš⟧</value>
+  </data>
+  <data name="Prose_And" xml:space="preserve">
+    <value>⟦{0}; {1}⟧</value>
+  </data>
+  <data name="Prose_Everything" xml:space="preserve">
+    <value>⟦ķééþš éṽéŕýťĥíñĝ — ñó ŕúĺé éṽéŕ éẋþíŕéš á ƀáçķúþ⟧</value>
+  </data>
+  <data name="Prose_Overrides_one" xml:space="preserve">
+    <value>⟦{1} · {0} ďéšťíñáťíóñ óṽéŕŕíďé⟧</value>
+  </data>
+  <data name="Prose_Overrides_other" xml:space="preserve">
+    <value>⟦{1} · {0} ďéšťíñáťíóñ óṽéŕŕíďéš⟧</value>
+  </data>
+  <data name="SetSummary_Title" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť šéťťíñĝš⟧</value>
+  </data>
+  <data name="SetSummary_Unnamed" xml:space="preserve">
+    <value>⟦(úññáɱéď)⟧</value>
+  </data>
+  <data name="SetSummary_Rename" xml:space="preserve">
+    <value>⟦Ŕéñáɱé…⟧</value>
+  </data>
+  <data name="SetSummary_Changed" xml:space="preserve">
+    <value>⟦çĥáñĝéď⟧</value>
+  </data>
+  <data name="SetSummary_Label" xml:space="preserve">
+    <value>⟦{0}:⟧</value>
+  </data>
+  <data name="SetSummary_Schedule" xml:space="preserve">
+    <value>⟦{0} · ŵáĺķéď íñ ƒúĺĺ {1}⟧</value>
+  </data>
+  <data name="SetSummary_NothingSelected" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ šéĺéçťéď ýéť⟧</value>
+  </data>
+  <data name="SetSummary_NoRules" xml:space="preserve">
+    <value>⟦ñóñé⟧</value>
+  </data>
+  <data name="SetSummary_Exclude" xml:space="preserve">
+    <value>⟦éẋçĺúďé {0}⟧</value>
+  </data>
+  <data name="SetSummary_Include" xml:space="preserve">
+    <value>⟦íñçĺúďé {0}⟧</value>
+  </data>
+  <data name="SetSummary_NoDestinations" xml:space="preserve">
+    <value>⟦ñóñé çĥóšéñ ýéť⟧</value>
+  </data>
+  <data name="SetSummary_Priority" xml:space="preserve">
+    <value>⟦þŕíóŕíťý {0}⟧</value>
+  </data>
+  <data name="SetSummary_DefaultPriority" xml:space="preserve">
+    <value>⟦ďéƒáúĺť þŕíóŕíťý⟧</value>
+  </data>
+  <data name="SetSummary_ShipsStraight" xml:space="preserve">
+    <value>⟦šĥíþš šťŕáíĝĥť ťó ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="SetSummary_Stages" xml:space="preserve">
+    <value>⟦šťáĝéš ĺóçáĺĺý, ťĥéñ çóþíéš óúť⟧</value>
+  </data>
+  <data name="SetSummary_LeavesOnlineOnly" xml:space="preserve">
+    <value>⟦óñĺíñé-óñĺý ƒíĺéš ĺéƒť ťó ťĥéíŕ çĺóúď þŕóṽíďéŕ⟧</value>
+  </data>
+  <data name="SetSummary_VolumeSnapshot" xml:space="preserve">
+    <value>⟦çáþťúŕéď ťĥŕóúĝĥ á ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="SetSummary_Change" xml:space="preserve">
+    <value>⟦Çĥáñĝé…⟧</value>
+  </data>
+  <data name="SetSummary_Discard" xml:space="preserve">
+    <value>⟦Ďíšçáŕď çĥáñĝéš⟧</value>
+  </data>
+  <data name="SetSummary_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="SetSummary_Confirm" xml:space="preserve">
+    <value>⟦Çóñƒíŕɱ çĥáñĝéš⟧</value>
+  </data>
+  <data name="SetSection_Name" xml:space="preserve">
+    <value>⟦Ŕéñáɱé ťĥé šéť⟧</value>
+  </data>
+  <data name="SetSection_Schedule" xml:space="preserve">
+    <value>⟦Šçĥéďúĺé⟧</value>
+  </data>
+  <data name="SetSection_Locations" xml:space="preserve">
+    <value>⟦Ŵĥáť íš ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="SetSection_Exclusions" xml:space="preserve">
+    <value>⟦Éẋçĺúšíóñš⟧</value>
+  </data>
+  <data name="SetSection_Destinations" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="SetSection_Retention" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="SetSection_Other" xml:space="preserve">
+    <value>⟦Óťĥéŕ šéťťíñĝš⟧</value>
+  </data>
+  <data name="Wizard_Rest" xml:space="preserve">
+    <value>⟦Çŕéáťéď ñóŵ, ťĥé ŕéšť šťáýš áš íť íš — {0}.⟧</value>
+  </data>
+  <data name="Wizard_RestExclusions" xml:space="preserve">
+    <value>⟦éẋçĺúšíóñš: {0}⟧</value>
+  </data>
+  <data name="Wizard_RestNone" xml:space="preserve">
+    <value>⟦ñóñé⟧</value>
+  </data>
+  <data name="Wizard_RestRetention" xml:space="preserve">
+    <value>⟦ŕéťéñťíóñ: {0}⟧</value>
+  </data>
+  <data name="Wizard_RestSchedule" xml:space="preserve">
+    <value>⟦šçĥéďúĺé: {0}⟧</value>
+  </data>
+  <data name="Wizard_RestFullWalk" xml:space="preserve">
+    <value>⟦ŵáĺķéď íñ ƒúĺĺ {0}⟧</value>
+  </data>
+  <data name="Wizard_RestShips" xml:space="preserve">
+    <value>⟦šĥíþš šťŕáíĝĥť ťó íťš ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Adopt_Title" xml:space="preserve">
+    <value>⟦Áďóþť šéť '{0}' ƒŕóɱ '{1}'?⟧</value>
+  </data>
+  <data name="Adopt_Lead" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ĥáš ƀééñ áďóþťéď ýéť. Ťĥíš íš ťĥé šéť áš áŕçĥíṽé {0} ŕéçóŕďéď íť; áďóþťíñĝ ťáķéš íť ƀáçķ áš šĥóŵñ, áñď íťš ñéẋť ƀáçķúþ íš íñçŕéɱéñťáĺ áĝáíñšť ťĥíš áŕçĥíṽé. Á ƒóĺďéŕ ťĥáť ĺíṽéš šóɱéŵĥéŕé éĺšé óñ ťĥíš ɱáçĥíñé çáñ ƀé ŕé-þóíñťéď ĥéŕé — á ƀáçķúþ ŕéƒúšéš á ƒóĺďéŕ ťĥáť íš ñóť ťĥéŕé.⟧</value>
+  </data>
+  <data name="Adopt_LeadRenamed" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ĥáš ƀééñ áďóþťéď ýéť. Ťĥíš íš ťĥé šéť áš áŕçĥíṽé {0} ŕéçóŕďéď íť; áďóþťíñĝ ťáķéš íť ƀáçķ áš šĥóŵñ, áñď íťš ñéẋť ƀáçķúþ íš íñçŕéɱéñťáĺ áĝáíñšť ťĥíš áŕçĥíṽé. Íť ŕéçóŕďéď ťĥé ñáɱé '{1}'; íť çóɱéš ƀáçķ áš '{2}'. Á ƒóĺďéŕ ťĥáť ĺíṽéš šóɱéŵĥéŕé éĺšé óñ ťĥíš ɱáçĥíñé çáñ ƀé ŕé-þóíñťéď ĥéŕé — á ƀáçķúþ ŕéƒúšéš á ƒóĺďéŕ ťĥáť íš ñóť ťĥéŕé.⟧</value>
+  </data>
+  <data name="Adopt_ColumnFolder" xml:space="preserve">
+    <value>⟦Ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Adopt_ColumnPath" xml:space="preserve">
+    <value>⟦Þáťĥ óñ ťĥíš ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Adopt_ColumnActions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Adopt_PathOf" xml:space="preserve">
+    <value>⟦Þáťĥ óƒ ťĥé ƒóĺďéŕ ŕéçóŕďéď áš {0}⟧</value>
+  </data>
+  <data name="Adopt_RecordedAs" xml:space="preserve">
+    <value>⟦ŕéçóŕďéď áš {0}⟧</value>
+  </data>
+  <data name="Adopt_Here" xml:space="preserve">
+    <value>⟦óñ ťĥíš ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Adopt_NotHere" xml:space="preserve">
+    <value>⟦ñóť óñ ťĥíš ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Adopt_NoFolders" xml:space="preserve">
+    <value>⟦Ťĥé áŕçĥíṽé ŕéçóŕďš ñó ƒóĺďéŕš.⟧</value>
+  </data>
+  <data name="Adopt_Schedule" xml:space="preserve">
+    <value>⟦šçĥéďúĺé⟧</value>
+  </data>
+  <data name="Adopt_Include" xml:space="preserve">
+    <value>⟦íñçĺúďé⟧</value>
+  </data>
+  <data name="Adopt_Exclude" xml:space="preserve">
+    <value>⟦éẋçĺúďé⟧</value>
+  </data>
+  <data name="Adopt_Retention" xml:space="preserve">
+    <value>⟦ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="Adopt_History" xml:space="preserve">
+    <value>⟦ĥíšťóŕý⟧</value>
+  </data>
+  <data name="Adopt_Snapshots_one" xml:space="preserve">
+    <value>⟦{0} šñáþšĥóť⟧</value>
+  </data>
+  <data name="Adopt_Snapshots_other" xml:space="preserve">
+    <value>⟦{0} šñáþšĥóťš⟧</value>
+  </data>
+  <data name="Adopt_SnapshotsNewest_one" xml:space="preserve">
+    <value>⟦{0} šñáþšĥóť, ťĥé ñéŵéšť {1}⟧</value>
+  </data>
+  <data name="Adopt_SnapshotsNewest_other" xml:space="preserve">
+    <value>⟦{0} šñáþšĥóťš, ťĥé ñéŵéšť {1}⟧</value>
+  </data>
+  <data name="Adopt_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Adopt_Confirm" xml:space="preserve">
+    <value>⟦Áďóþť áš šĥóŵñ⟧</value>
+  </data>
 </root>

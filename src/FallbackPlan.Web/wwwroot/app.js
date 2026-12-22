@@ -72,6 +72,12 @@ const LIST = new Intl.ListFormat(WORDS_LANG, { style: "short", type: "unit" });
 
 function fmtList(items) { return LIST.format(items); }
 
+// A part said from the words, drawn inside one that is not, says its language
+// itself while the page is declared English (Amendment 6 of ADR-0237).
+function inWords() {
+  return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
+}
+
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
 // accessible name. While the page is declared English, each part said from
@@ -4685,40 +4691,38 @@ function openSetEditor(set) {
 // "daily at 02:30", "manual"). An unrecognised form is shown verbatim —
 // hiding it would be worse than reading oddly.
 function describeSchedule(schedule) {
-  if (!schedule) return "manual — runs only when you start it";
+  if (!schedule) return word("Schedule_Manual");
   const every = /^every (\d+)([mhd])$/.exec(schedule);
   if (every) {
-    const unit = { m: "minute", h: "hour", d: "day" }[every[2]];
     const n = Number(every[1]);
-    return n === 1 ? `every ${unit}` : `every ${n} ${unit}s`;
+    if (every[2] === "m") return counted(n, "Schedule_EveryMinute", n);
+    if (every[2] === "h") return counted(n, "Schedule_EveryHour", n);
+    return counted(n, "Schedule_EveryDay", n);
   }
   const daily = /^daily at (.+)$/.exec(schedule);
-  return daily ? `daily at ${daily[1]}` : schedule;
+  return daily ? word("Schedule_DailyAt", daily[1]) : schedule;
 }
 
 // A set's full walk in the schedule's words; none named is the default.
 function describeFullWalk(fullWalk) {
-  return fullWalk ? describeSchedule(fullWalk) : "weekly (the default)";
+  return fullWalk ? describeSchedule(fullWalk) : word("Schedule_FullWalkDefault");
 }
 
 // The retention policy as a sentence. Absent fields are "no rule"; with no
 // rules at all the truth is stated plainly rather than as blanks.
 function retentionProse(policy, overrides) {
   const kept = [];
-  if (policy?.keepDaily != null) kept.push(`${policy.keepDaily} daily`);
-  if (policy?.keepWeekly != null) kept.push(`${policy.keepWeekly} weekly`);
-  if (policy?.keepMonthly != null) kept.push(`${policy.keepMonthly} monthly`);
-  let text = kept.length ? `keep ${kept.join(", ")} versions` : "";
-  if (policy?.minGenerations != null) {
-    text += `${text ? "; " : ""}always keep at least ${policy.minGenerations} backup${policy.minGenerations === 1 ? "" : "s"}`;
-  }
+  if (policy?.keepDaily != null) kept.push(word("Prose_Daily", policy.keepDaily));
+  if (policy?.keepWeekly != null) kept.push(word("Prose_Weekly", policy.keepWeekly));
+  if (policy?.keepMonthly != null) kept.push(word("Prose_Monthly", policy.keepMonthly));
+  let text = kept.length ? word("Prose_Kept", fmtList(kept)) : "";
+  const and = clause => { text = text ? word("Prose_And", text, clause) : clause; };
+  if (policy?.minGenerations != null) and(counted(policy.minGenerations, "Prose_AtLeast", policy.minGenerations));
   // Beside no rule the duration has nothing to keep that is not kept already.
-  if (text && policy?.keepDeletedDays) {
-    text += `; a deleted file stays restorable for ${policy.keepDeletedDays} day${policy.keepDeletedDays === 1 ? "" : "s"}`;
-  }
-  if (!text) text = "keeps everything — no rule ever expires a backup";
+  if (text && policy?.keepDeletedDays) and(counted(policy.keepDeletedDays, "Prose_Deleted", policy.keepDeletedDays));
+  if (!text) text = word("Prose_Everything");
   const named = Object.keys(overrides ?? {}).length;
-  return named ? `${text} · ${named} destination override${named === 1 ? "" : "s"}` : text;
+  return named ? counted(named, "Prose_Overrides", named, text) : text;
 }
 
 // The landing view: what is set, per section, in prose — each with its own
@@ -4726,47 +4730,46 @@ function retentionProse(policy, overrides) {
 // service until that confirm; Cancel discards every staged change.
 function renderSetSummary() {
   dialog.classList.add("wide");
-  const pending = key => E.touched.has(key) ? ` <span class="chip accent">changed</span>` : "";
+  const pending = key => E.touched.has(key) ? ` <span class="chip accent">${esc(word("SetSummary_Changed"))}</span>` : "";
   const compiled = compileMarks();
   const roots = compiled.roots.length ? compiled.roots : E.roots;
   const ruleCount = E.handIncludes.length + E.handExcludes.length;
   const rows = [
-    ["sec-schedule", "schedule", "Schedule",
-      `${esc(describeSchedule(E.schedule))} · walked in full ${esc(describeFullWalk(E.fullWalk))}`],
-    ["sec-locations", "locations", "What is backed up",
+    ["sec-schedule", "schedule", esc(word("SetSummary_Schedule", describeSchedule(E.schedule), describeFullWalk(E.fullWalk)))],
+    ["sec-locations", "locations",
       roots.length
         ? roots.map(root => `<span class="mono" title="${esc(root.path)}">${esc(truncateMiddle(root.path, 58))}</span>`).join(" · ")
-        : `<span class="subtle">nothing selected yet</span>`],
-    ["sec-exclusions", "exclusions", "Exclusions",
-      ruleCount === 0 ? "none"
-        : [...E.handExcludes.map(rule => `exclude ${esc(rule)}`),
-           ...E.handIncludes.map(rule => `include ${esc(rule)}`)].join(" · ")],
-    ["sec-destinations", "destinations", "Destinations",
-      E.destinations.size ? esc([...E.destinations].join(", ")) : `<span class="subtle">none chosen yet</span>`],
-    ["sec-retention", "retention", "Retention", esc(retentionProse(E.retention, E.overrides))],
-    ["sec-other", "other", "Other settings",
-      `${E.priority != null ? `priority ${esc(String(E.priority))}` : "default priority"} · `
-        + (directShipOf(E) ? "ships straight to destinations" : "stages locally, then copies out")
-        + (E.leaveOnlineOnly ? " · online-only files left to their cloud provider" : "")
-        + (E.captureThroughVolumeSnapshot ? " · captured through a volume snapshot" : "")],
+        : `<span class="subtle">${esc(word("SetSummary_NothingSelected"))}</span>`],
+    ["sec-exclusions", "exclusions",
+      ruleCount === 0 ? esc(word("SetSummary_NoRules"))
+        : [...E.handExcludes.map(rule => esc(word("SetSummary_Exclude", rule))),
+           ...E.handIncludes.map(rule => esc(word("SetSummary_Include", rule)))].join(" · ")],
+    ["sec-destinations", "destinations",
+      E.destinations.size ? esc(fmtList([...E.destinations])) : `<span class="subtle">${esc(word("SetSummary_NoDestinations"))}</span>`],
+    ["sec-retention", "retention", esc(retentionProse(E.retention, E.overrides))],
+    ["sec-other", "other",
+      [E.priority != null ? word("SetSummary_Priority", E.priority) : word("SetSummary_DefaultPriority"),
+       directShipOf(E) ? word("SetSummary_ShipsStraight") : word("SetSummary_Stages"),
+       ...(E.leaveOnlineOnly ? [word("SetSummary_LeavesOnlineOnly")] : []),
+       ...(E.captureThroughVolumeSnapshot ? [word("SetSummary_VolumeSnapshot")] : [])].map(esc).join(" · ")],
   ];
 
   openDialog(`
-    <div id="set-summary">
-    <h3>${E.isNew ? "New backup set" : "Backup set settings"}</h3>
-    <p class="dlg-sub set-title-row"><b>${esc(E.name || "(unnamed)")}</b>
-      <button type="button" class="btn small" data-action="sec-name">Rename…</button>${pending("name")}</p>
+    <div id="set-summary"${inWords()}>
+    <h3>${esc(word("SetSummary_Title"))}</h3>
+    <p class="dlg-sub set-title-row"><b>${esc(E.name || word("SetSummary_Unnamed"))}</b>
+      <button type="button" class="btn small" data-action="sec-name">${esc(word("SetSummary_Rename"))}</button>${pending("name")}</p>
     <div class="cfg-rows">
-      ${rows.map(([action, key, label, value]) => `
+      ${rows.map(([action, key, value]) => `
       <div class="cfg-row">
-        <div class="cfg-row-text"><b>${label}:</b> <span class="cfg-value">${value}</span>${pending(key)}</div>
-        <button type="button" class="btn small" data-action="${action}">Change…</button>
+        <div class="cfg-row-text"><b>${esc(word("SetSummary_Label", sectionTitle(key)))}</b> <span class="cfg-value">${value}</span>${pending(key)}</div>
+        <button type="button" class="btn small" data-action="${action}">${esc(word("SetSummary_Change"))}</button>
       </div>`).join("")}
     </div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="set-cancel-all">${E.touched.size ? "Discard changes" : "Close"}</button>
+      <button type="button" class="btn" data-action="set-cancel-all">${esc(E.touched.size ? word("SetSummary_Discard") : word("SetSummary_Close"))}</button>
       <button type="button" class="btn primary" data-action="set-confirm-all"
-        ${E.touched.size || E.isNew ? "" : "disabled"}>${E.isNew ? "Create set" : "Confirm changes"}</button>
+        ${E.touched.size ? "" : "disabled"}>${esc(word("SetSummary_Confirm"))}</button>
     </div>
     </div>`);
 }
@@ -4820,7 +4823,7 @@ function renderSetWizard() {
     <div id="set-editor" data-section="${step.key}">
     <h3>New backup set</h3>
     <div class="rst-steps">${steps}</div>
-    <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest">${esc(rest)}</p>` : ""}</div>
+    <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest"${inWords()}>${esc(rest)}</p>` : ""}</div>
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="set-cancel-all">Cancel</button>
       ${index > 0 ? `<button type="button" class="btn" data-action="wiz-back">‹ Back</button>` : ""}
@@ -4888,15 +4891,16 @@ function wizardRest(index) {
   const ahead = key => NEW_SET_STEPS.findIndex(step => step.key === key) > index;
   const parts = [];
   if (ahead("exclusions")) {
-    parts.push(`exclusions: ${E.handExcludes.length ? E.handExcludes.join(", ") : "none"}`);
+    parts.push(word("Wizard_RestExclusions", E.handExcludes.length ? fmtList(E.handExcludes) : word("Wizard_RestNone")));
   }
-  if (ahead("retention")) parts.push(`retention: ${retentionProse(E.retention, E.overrides)}`);
+  if (ahead("retention")) parts.push(word("Wizard_RestRetention", retentionProse(E.retention, E.overrides)));
   if (ahead("other")) {
-    parts.push(`schedule: ${describeSchedule(E.schedule)}`);
-    parts.push(`walked in full ${describeFullWalk(E.fullWalk)}`);
-    parts.push(directShipOf(E) ? "ships straight to its destinations" : "stages here, then copies out");
+    parts.push(word("Wizard_RestSchedule", describeSchedule(E.schedule)));
+    parts.push(word("Wizard_RestFullWalk", describeFullWalk(E.fullWalk)));
+    // No new set stages (ADR-0233).
+    parts.push(word("Wizard_RestShips"));
   }
-  return parts.length ? `Created now, the rest stays as it is — ${parts.join(" · ")}.` : "";
+  return parts.length ? word("Wizard_Rest", parts.join(" · ")) : "";
 }
 
 // The first required step the draft leaves unanswered, or -1. Back keeps a
@@ -4923,9 +4927,9 @@ async function wizardStepClear() {
 
 function sectionTitle(key) {
   return {
-    name: "Rename the set", schedule: "Schedule", locations: "What is backed up",
-    exclusions: "Exclusions", destinations: "Destinations", retention: "Retention",
-    other: "Other settings",
+    name: word("SetSection_Name"), schedule: word("SetSection_Schedule"), locations: word("SetSection_Locations"),
+    exclusions: word("SetSection_Exclusions"), destinations: word("SetSection_Destinations"),
+    retention: word("SetSection_Retention"), other: word("SetSection_Other"),
   }[key];
 }
 
@@ -5101,7 +5105,7 @@ function openSetSection(key, opener) {
   E.opener = placeOf(opener, dialog);
   openDialog(`
     <div id="set-editor" data-section="${esc(key)}">
-    <h3>${sectionTitle(key)}</h3>
+    <h3${inWords()}>${esc(sectionTitle(key))}</h3>
     ${setSectionHtml(key)}
     <div class="dlg-actions">
       <button type="button" class="btn" data-action="sec-cancel">Cancel</button>
@@ -5853,37 +5857,45 @@ async function postAdoption(request) {
 function renderAdoptionPreview() {
   const preview = A.preview;
   const name = A.setName || preview.setName || "";
-  const renamed = A.setName && preview.setName && A.setName !== preview.setName
-    ? ` It recorded the name '${esc(preview.setName)}'; it comes back as '${esc(A.setName)}'.` : "";
+  const archive = `<span class="mono">${esc(preview.repositoryId.slice(0, 12))}…</span>`;
+  const lead = A.setName && preview.setName && A.setName !== preview.setName
+    ? wordHtml("Adopt_LeadRenamed", archive, esc(preview.setName), esc(A.setName)) : wordHtml("Adopt_Lead", archive);
   const roots = (preview.roots ?? []).map((root, index) => `
     <tr>
       <td>${esc(root.label ?? "")}</td>
       <td><input type="text" id="adopt-root-${index}" value="${esc(root.recordedPath)}" autocomplete="off" spellcheck="false"
-          aria-label="Path of the folder recorded as ${esc(root.recordedPath)}">
-        <div class="detail">recorded as <span class="mono">${esc(root.recordedPath)}</span></div></td>
-      <td>${root.resolves ? `<span class="badge ok">on this machine</span>` : `<span class="badge bad">not on this machine</span>`}</td>
+          aria-label="${esc(word("Adopt_PathOf", root.recordedPath))}">
+        <div class="detail">${wordHtml("Adopt_RecordedAs", `<span class="mono">${esc(root.recordedPath)}</span>`)}</div></td>
+      <td>${root.resolves ? `<span class="badge ok">${esc(word("Adopt_Here"))}</span>` : `<span class="badge bad">${esc(word("Adopt_NotHere"))}</span>`}</td>
     </tr>`).join("");
+  const count = preview.snapshotCount;
+  const label = {
+    schedule: word("Adopt_Schedule"), include: word("Adopt_Include"), exclude: word("Adopt_Exclude"),
+    retention: word("Adopt_Retention"), history: word("Adopt_History"),
+  };
   const shape = [
-    `schedule   ${describeSchedule(preview.schedule)}`,
-    ...(preview.includeRules ?? []).map(rule => `include    ${rule}`),
-    ...(preview.excludeRules ?? []).map(rule => `exclude    ${rule}`),
-    `retention  ${retentionProse(preview.retention)}`,
-    `history    ${preview.snapshotCount} snapshot${preview.snapshotCount === 1 ? "" : "s"}`
-      + (preview.newestSnapshotAt ? `, the newest ${new Date(Number(preview.newestSnapshotAt)).toLocaleString()}` : ""),
+    [label.schedule, describeSchedule(preview.schedule)],
+    ...(preview.includeRules ?? []).map(rule => [label.include, rule]),
+    ...(preview.excludeRules ?? []).map(rule => [label.exclude, rule]),
+    [label.retention, retentionProse(preview.retention)],
+    [label.history, preview.newestSnapshotAt
+      ? counted(count, "Adopt_SnapshotsNewest", count, new Date(Number(preview.newestSnapshotAt)).toLocaleString())
+      : counted(count, "Adopt_Snapshots", count)],
   ];
+  // The values start in one column, past the longest label and two spaces.
+  const width = Math.max(...Object.values(label).map(said => said.length)) + 2;
   openDialog(`
-    <h3>Adopt set '${esc(name)}' from '${esc(preview.destinationName)}'?</h3>
-    <p class="dlg-sub">Nothing has been adopted yet. This is the set as archive
-    <span class="mono">${esc(preview.repositoryId.slice(0, 12))}…</span> recorded it; adopting takes it back as shown,
-    and its next backup is incremental against this archive.${renamed} A folder that lives somewhere else on this
-    machine can be re-pointed here — a backup refuses a folder that is not there.</p>
-    ${roots ? `<table class="table"><thead><tr><th>Folder</th><th>Path on this machine</th><th aria-label="Actions"></th></tr></thead><tbody>${roots}</tbody></table>`
-            : `<p class="detail">The archive records no folders.</p>`}
-    <pre class="report">${esc(shape.join("\n"))}</pre>
+    <div id="adopt-preview"${inWords()}>
+    <h3>${esc(word("Adopt_Title", name, preview.destinationName))}</h3>
+    <p class="dlg-sub">${lead}</p>
+    ${roots ? `<table class="table"><thead><tr><th>${esc(word("Adopt_ColumnFolder"))}</th><th>${esc(word("Adopt_ColumnPath"))}</th><th aria-label="${esc(word("Adopt_ColumnActions"))}"></th></tr></thead><tbody>${roots}</tbody></table>`
+            : `<p class="detail">${esc(word("Adopt_NoFolders"))}</p>`}
+    <pre class="report">${esc(shape.map(([said, value]) => said.padEnd(width) + value).join("\n"))}</pre>
     <pre class="report">${esc((preview.lines ?? []).join("\n"))}</pre>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-      <button type="button" class="btn primary" data-action="dest-adopt-confirm">Adopt as shown</button>
+      <button type="button" class="btn" data-action="close-dialog">${esc(word("Adopt_Cancel"))}</button>
+      <button type="button" class="btn primary" data-action="dest-adopt-confirm">${esc(word("Adopt_Confirm"))}</button>
+    </div>
     </div>`);
 }
 
