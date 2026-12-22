@@ -2552,20 +2552,22 @@ function jobChangesReport(result) {
   // The comparisonReport idiom over the run diff's coarser buckets: counts
   // are exact, samples bounded, and the report says when it shows a sample.
   const buckets = [
-    ["new", result.new], ["changed", result.changed], ["removed", result.removed],
+    [count => counted(count, "JobChanges_New", fmtCount(count)), result.new],
+    [count => counted(count, "JobChanges_Changed", fmtCount(count)), result.changed],
+    [count => counted(count, "JobChanges_Removed", fmtCount(count)), result.removed],
   ].filter(([, bucket]) => bucket.count > 0);
 
   const baseline = result.baselineSnapshotId
-    ? `vs the previous backup: ${fmtCount(result.unchanged)} unchanged`
-    : "the set's first backup — everything is new";
-  const detail = buckets.map(([label, bucket]) => {
-    const more = bucket.count > bucket.sample.length
-      ? `\n  … and ${fmtCount(bucket.count - bucket.sample.length)} more` : "";
-    return `${fmtCount(bucket.count)} ${label}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
+    ? counted(result.unchanged, "JobChanges_Baseline", fmtCount(result.unchanged))
+    : word("JobChanges_First");
+  const detail = buckets.map(([said, bucket]) => {
+    const unshown = bucket.count - bucket.sample.length;
+    const more = unshown > 0 ? `\n  ${counted(unshown, "JobChanges_More", fmtCount(unshown))}` : "";
+    return `${said(bucket.count)}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
   }).join("\n");
 
   return {
-    summary: `${baseline}${buckets.length === 0 ? " — nothing else changed" : ""}`,
+    summary: buckets.length === 0 ? word("JobChanges_NothingElse", baseline) : baseline,
     detail,
   };
 }
@@ -2576,34 +2578,37 @@ function jobReport(job, snapshot) {
   // Duration from the row's own two timestamps — started, and the terminal
   // transition that settled it.
   const tookMs = Math.max(0, (job.updatedAt ?? 0) - (job.startedAt ?? 0));
-  const took = tookMs >= 3_600_000 ? `${(tookMs / 3_600_000).toFixed(1)}h`
-    : tookMs >= 60_000 ? `${Math.round(tookMs / 60_000)}m`
-    : `${Math.max(1, Math.round(tookMs / 1000))}s`;
-  lines.push(`took ${took}`);
+  const took = tookMs >= 3_600_000 ? word("Span_Hours", fmtDecimals(tookMs / 3_600_000, 1))
+    : tookMs >= 60_000 ? word("Span_Minutes", fmtCount(Math.round(tookMs / 60_000)))
+    : word("Span_Seconds", fmtCount(Math.max(1, Math.round(tookMs / 1000))));
+  lines.push(word("JobRun_Took", took));
 
   if (job.filesDone == null && job.filesSeen == null) {
     // A row from before the run record existed (pre-1.22): only its detail
     // line survives, so say that rather than rendering invented zeroes.
-    lines.push(job.detail ?? "no run record survives for this job");
-    lines.push("(this run predates the per-run record; newer runs carry their numbers)");
+    lines.push(job.detail ?? word("JobRun_NoRecord"));
+    lines.push(word("JobRun_Predates"));
   } else {
-    const total = job.totalFiles != null ? ` of ${fmtCount(job.totalFiles)} planned` : "";
-    lines.push(`${fmtCount(job.filesDone)} file(s) captured${total}`);
-    lines.push(`${fmtCount(job.filesReused)} unchanged (re-used without re-reading their bytes)`);
-    if ((job.filesFailed ?? 0) > 0) lines.push(`${fmtCount(job.filesFailed)} unreadable — see Failures`);
-    lines.push(`${fmtBytes(job.bytesSeen ?? 0)} read · ${fmtBytes(job.bytesStored ?? 0)} newly stored`);
+    lines.push(job.totalFiles != null
+      ? counted(job.filesDone, "JobRun_CapturedOf", fmtCount(job.filesDone), fmtCount(job.totalFiles))
+      : counted(job.filesDone, "JobRun_Captured", fmtCount(job.filesDone)));
+    lines.push(counted(job.filesReused, "JobRun_Reused", fmtCount(job.filesReused)));
+    if ((job.filesFailed ?? 0) > 0) lines.push(counted(job.filesFailed, "JobRun_Unreadable", fmtCount(job.filesFailed)));
+    lines.push(word("JobRun_Read", fmtBytes(job.bytesSeen ?? 0), fmtBytes(job.bytesStored ?? 0)));
   }
 
   if (snapshot) {
     lines.push("");
-    lines.push(`snapshot ${snapshot.snapshotId.slice(0, 16)}… · ${fmtCount(snapshot.files)} file(s) · ${snapshot.captureStatus === 2 ? "partial capture" : "complete capture"}`);
+    lines.push(word("JobRun_Snapshot", snapshot.snapshotId.slice(0, 16),
+      counted(snapshot.files, "JobRun_Files", fmtCount(snapshot.files)),
+      snapshot.captureStatus === 2 ? word("JobRun_Partial") : word("JobRun_Complete")));
     for (const line of snapshot.destinations ?? []) lines.push(`  ${line}`);
   } else if (job.snapshotId) {
     lines.push("");
-    lines.push(`snapshot ${job.snapshotId.slice(0, 16)}…`);
+    lines.push(word("JobRun_SnapshotUnlisted", job.snapshotId.slice(0, 16)));
   } else {
     lines.push("");
-    lines.push("no snapshot was committed by this run");
+    lines.push(word("JobRun_NoSnapshot"));
   }
 
   return lines;
@@ -3472,8 +3477,10 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "sync", backupSetName: el.dataset.set ?? null, destinationName: null },
-        { errToast: "Sync refused" });
-      if (result?.result === "sync") reportDialog("Sync", result.lines, "One line per (set, destination) pair, from the refreshed ledger.");
+        { errToast: word("MaintAct_SyncRefused"), words: true });
+      if (result?.result === "sync") {
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+      }
       refreshStatus();
     });
   },
@@ -3482,8 +3489,12 @@ const actions = {
     const set = document.getElementById("sync-set").value || null;
     const dest = document.getElementById("sync-dest").value || null;
     await withBusy(el, async () => {
-      const result = await run({ command: "sync", backupSetName: set, destinationName: dest }, { errToast: "Sync refused" });
-      if (result?.result === "sync") reportDialog("Sync", result.lines, "One line per (set, destination) pair, from the refreshed ledger.");
+      const result = await run(
+        { command: "sync", backupSetName: set, destinationName: dest },
+        { errToast: word("MaintAct_SyncRefused"), words: true });
+      if (result?.result === "sync") {
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+      }
       refreshStatus();
     });
   },
@@ -3508,15 +3519,18 @@ const actions = {
   async "verify"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "verify", level }, { errToast: "Verify refused" });
+      const result = await run({ command: "verify", level }, { errToast: word("MaintAct_VerifyRefused"), words: true });
       if (result?.result === "verification") {
         const clean = Number(result.failures) === 0;
         // Sealed records on a write-only set are a stated incapacity, not
         // damage and not a clean content check (ADR-0042).
         const sealed = Number(result.sealedRecords ?? 0);
+        const verified = word("MaintAct_Verified",
+          counted(result.objectsChecked, "MaintAct_Blobs", fmtCount(result.objectsChecked)), result.level,
+          counted(result.failures, "MaintAct_Failures", fmtCount(result.failures)));
         toast(clean ? "ok" : "bad",
-          `Verified ${fmtCount(result.objectsChecked)} blob(s) at ${result.level} — ${fmtCount(result.failures)} failure(s).`
-          + (sealed ? ` ${fmtCount(sealed)} sealed record(s) need a restore grant for content checks.` : ""));
+          sealed ? word("MaintAct_VerifiedThen", verified, counted(sealed, "MaintAct_Sealed", fmtCount(sealed))) : verified,
+          { words: true });
       }
     });
   },
@@ -3524,10 +3538,10 @@ const actions = {
   async "check"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "check", level }, { errToast: "Check refused" });
+      const result = await run({ command: "check", level }, { errToast: word("MaintAct_CheckRefused"), words: true });
       if (result?.result === "check") {
-        if (result.findings.length === 0) toast("ok", "Check: OK — no findings.");
-        else reportDialog("Health check findings", result.findings);
+        if (result.findings.length === 0) toast("ok", word("MaintAct_CheckClean"), { words: true });
+        else reportDialog(word("MaintAct_Findings"), result.findings, null, { words: true });
       }
     });
   },
@@ -3539,11 +3553,13 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "verify_destination", backupSetName: set, destinationName: dest, full: depth === "full", probe: depth === "probe" },
-        { errToast: "Destination verification refused" });
+        { errToast: word("MaintAct_DestinationRefused"), words: true });
       if (result?.result === "verify_destination") {
         reportDialog(
-          Number(result.damaged) === 0 ? "Destination verification — clean" : `Destination verification — ${fmtCount(result.damaged)} damaged`,
-          result.lines);
+          Number(result.damaged) === 0
+            ? word("MaintAct_DestinationClean")
+            : counted(result.damaged, "MaintAct_DestinationDamaged", fmtCount(result.damaged)),
+          result.lines, null, { words: true });
       }
     });
   },
@@ -3568,8 +3584,12 @@ const actions = {
 
   async "retention-dry"(el) {
     await withBusy(el, async () => {
-      const result = await run({ command: "retention", apply: false }, { errToast: "Retention refused" });
-      if (result?.result === "retention") reportDialog("Retention — dry run", result.lines, "Nothing was deleted. Apply is a separate, confirmed act.");
+      const result = await run(
+        { command: "retention", apply: false },
+        { errToast: word("MaintAct_RetentionRefused"), words: true });
+      if (result?.result === "retention") {
+        reportDialog(word("MaintAct_DryRun"), result.lines, word("MaintAct_DryRunLead"), { words: true });
+      }
     });
   },
 
@@ -3579,31 +3599,29 @@ const actions = {
   // and sends the service only the sealed envelopes.
   "retention-apply"() {
     openDialog(`
-      <h3>Apply retention</h3>
-      <p class="dlg-sub">This tombstones every snapshot the policy condemns and deletes what an earlier
-      pass condemned and the grace period has released. The dry-run report is shown after the pass.
-      Destinations converge under their own policies.</p>
-      <p class="dlg-sub">The service can add to your backups but cannot delete from them on its own.
-      The passphrase gives it that authority for this one pass. It is used in this console and is never
-      sent to the service.</p>
-      <label class="field" for="retention-passphrase">Passphrase</label>
+      <div id="retention-confirm"${inWords()}>
+      <h3>${esc(word("RetApply_Title"))}</h3>
+      <p class="dlg-sub">${esc(word("RetApply_Lead"))}</p>
+      <p class="dlg-sub">${esc(word("RetApply_Authority"))}</p>
+      <label class="field" for="retention-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="retention-passphrase" autocomplete="current-password" data-arms="confirm-word"
         aria-describedby="retention-said">
       <div id="retention-said" role="alert"></div>
-      <label class="field" for="confirm-word">Type <b>apply</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>apply</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="apply" data-enables="retention-apply-go"
              data-needs="retention-passphrase">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="retention-apply-go" data-action="retention-apply-go" disabled>Apply retention</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn danger" id="retention-apply-go" data-action="retention-apply-go" disabled>${esc(word("RetApply_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("retention-passphrase").focus();
   },
 
   async "retention-apply-go"(el) {
     const passphrase = document.getElementById("retention-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       let response;
       try {
@@ -3615,13 +3633,17 @@ const actions = {
           body: JSON.stringify({ passphrase }),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Confirming_NotAnswering"), { words: true });
         return;
       }
       const body = await safeJson(response);
-      if (!response.ok) { toast("bad", body?.message ?? "Retention refused."); return; }
+      if (!response.ok) {
+        if (body?.message) toast("bad", body.message);
+        else toast("bad", word("RetApply_Refused"), { words: true });
+        return;
+      }
       if (body?.outcome === "applied") {
-        reportDialog("Retention — applied", body.lines ?? []);
+        reportDialog(word("RetApply_Applied"), body.lines ?? [], null, { words: true });
         refreshStatus(); refreshSnapshots();
         return;
       }
@@ -3634,8 +3656,11 @@ const actions = {
       // (WCAG 3.3.3, ADR-0036 Amendment 52).
       const wrong = body?.outcome === "wrong";
       const said = document.getElementById("retention-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}${wrong
-        ? " Enter the passphrase the backup sets here were set up with." : ""}</li></ul>`;
+      const why = body?.detail ?? word("RetApply_Refused");
+      if (said) {
+        said.innerHTML = `<ul class="warnings"><li>${esc(wrong
+          ? word("Confirming_Suggested", why, word("RetApply_WhichPassphrase")) : why)}</li></ul>`;
+      }
       markRefused(document.getElementById("retention-passphrase"), wrong);
     });
   },
@@ -3649,19 +3674,22 @@ const actions = {
     const snapshotId = el.dataset.snapshot;
     const setId = el.dataset.set;
     const snapshot = S.snapshots.find(s => s.snapshotId === snapshotId);
-    const which = `${snapshot ? esc(fmtWhen(snapshot.capturedAt)) + " of " : ""}<b>${esc(setName(setId))}</b>`;
+    const named = `<b>${esc(setName(setId))}</b>`;
+    const which = snapshot ? wordHtml("SnapDelete_Which", esc(fmtWhen(snapshot.capturedAt)), named) : named;
     const asking = `delete-asking-${++deletionDialogs}`;
     openDialog(`
-      <h3>Delete snapshot</h3>
-      <p class="dlg-sub" id="${asking}">Asking the service what deleting the snapshot ${which} would do…</p>
-      <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">Cancel</button></div>`);
+      <div id="snapshot-delete"${inWords()}>
+      <h3>${esc(word("SnapDelete_Title"))}</h3>
+      <p class="dlg-sub" id="${asking}">${wordHtml("SnapDelete_Asking", which)}</p>
+      <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button></div>
+      </div>`);
 
     let preview = null;
     let refusal = null;
     try {
       const result = await api({ command: "delete_snapshots", setId, snapshotIds: [snapshotId], apply: false });
       if (result.result === "snapshots_deleted") preview = result;
-      else refusal = result.message ?? "the service answered unexpectedly";
+      else refusal = result.message ?? word("SnapDelete_Unexpected");
     } catch (error) {
       refusal = error.message;
     }
@@ -3671,41 +3699,41 @@ const actions = {
     if (!document.getElementById(asking)) return;
     if (refusal !== null) {
       openDialog(`
-        <h3>Delete snapshot</h3>
-        <p class="dlg-sub">The snapshot ${which} cannot be deleted.</p>
+        <div id="snapshot-delete"${inWords()}>
+        <h3>${esc(word("SnapDelete_Title"))}</h3>
+        <p class="dlg-sub">${wordHtml("SnapDelete_CannotGo", which)}</p>
         <ul class="warnings"><li>${esc(refusal)}</li></ul>
-        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
+        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button></div>
+        </div>`);
       return;
     }
 
     openDialog(`
-      <h3>Delete snapshot</h3>
-      <p class="dlg-sub">This deletes the snapshot ${which} from this machine and from every copy that holds it, and
-      cannot be undone. Files another snapshot also holds stay. A copy that cannot be reached holds the deletion
-      until it can, and deleting the snapshot again then finishes it.</p>
-      <pre class="report">${esc((preview.lines ?? []).join("\n") || "(nothing to report)")}</pre>
-      <p class="dlg-sub">The service can add to your backups but cannot delete from them on its own.
-      The passphrase gives it that authority for this deletion. It is used in this console and is never
-      sent to the service.</p>
-      <label class="field" for="delete-passphrase">Passphrase</label>
+      <div id="snapshot-delete"${inWords()}>
+      <h3>${esc(word("SnapDelete_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("SnapDelete_Lead", which)}</p>
+      <pre class="report">${esc((preview.lines ?? []).join("\n") || word("Report_Nothing"))}</pre>
+      <p class="dlg-sub">${esc(word("SnapDelete_Authority"))}</p>
+      <label class="field" for="delete-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word"
         aria-describedby="delete-said">
       <div id="delete-said" role="alert"></div>
-      <label class="field" for="confirm-word">Type <b>delete</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>delete</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="delete" data-enables="delete-snapshot-go"
              data-needs="delete-passphrase">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
         <button type="button" class="btn danger" id="delete-snapshot-go" data-action="delete-snapshot-go"
-                data-snapshot="${esc(snapshotId)}" data-set="${esc(setId)}" disabled>Delete snapshot</button>
+                data-snapshot="${esc(snapshotId)}" data-set="${esc(setId)}" disabled>${esc(word("SnapDelete_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("delete-passphrase").focus();
   },
 
   async "delete-snapshot-go"(el) {
     const passphrase = document.getElementById("delete-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       let response;
       try {
@@ -3717,20 +3745,24 @@ const actions = {
           body: JSON.stringify({ setId: el.dataset.set, snapshotIds: [el.dataset.snapshot], passphrase }),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Confirming_NotAnswering"), { words: true });
         return;
       }
       const body = await safeJson(response);
-      if (!response.ok) { toast("bad", body?.message ?? "The deletion was refused."); return; }
+      if (!response.ok) {
+        if (body?.message) toast("bad", body.message);
+        else toast("bad", word("SnapDelete_Refused"), { words: true });
+        return;
+      }
       if (body?.outcome === "applied") {
         const outcome = body.snapshots?.[0];
         const awaiting = outcome?.awaiting ?? [];
         if (outcome?.state === "deleted") {
-          reportDialog("Snapshot deleted", body.lines ?? [], "Gone from this machine and from every copy.");
+          reportDialog(word("SnapDelete_Deleted"), body.lines ?? [], word("SnapDelete_DeletedLead"), { words: true });
         } else {
-          reportDialog("Deletion pending", body.lines ?? [], awaiting.length
-            ? `Requested, and waiting on ${awaiting.join(", ")}: the snapshot stays on this machine until each has let it go. Delete it again once they can be reached to finish.`
-            : "Requested. Delete it again to finish.");
+          reportDialog(word("SnapDelete_Pending"), body.lines ?? [], awaiting.length
+            ? word("SnapDelete_PendingOn", fmtList(awaiting))
+            : word("SnapDelete_PendingAgain"), { words: true });
         }
         refreshStatus(); refreshSnapshots();
         return;
@@ -3739,25 +3771,30 @@ const actions = {
       const wrong = body?.outcome === "wrong";
       const named = setById(el.dataset.set)?.name;
       const said = document.getElementById("delete-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}${wrong
-        ? esc(named ? ` Enter the passphrase the set ${named} was set up with.` : " Enter the passphrase this snapshot's set was set up with.")
-        : ""}</li></ul>`;
+      const why = body?.detail ?? word("SnapDelete_Refused");
+      if (said) {
+        said.innerHTML = `<ul class="warnings"><li>${esc(wrong
+          ? word("Confirming_Suggested", why,
+            named ? word("SnapDelete_WhichPassphrase", named) : word("SnapDelete_WhichPassphraseUnnamed"))
+          : why)}</li></ul>`;
+      }
       markRefused(document.getElementById("delete-passphrase"), wrong);
     });
   },
 
   async "show-config"() {
-    const result = await run({ command: "export_configuration" }, { errToast: "Export refused" });
+    const result = await run(
+      { command: "export_configuration" },
+      { errToast: word("MaintAct_ExportRefused"), words: true });
     if (result?.result === "configuration") {
       let pretty = result.json;
       try { pretty = JSON.stringify(JSON.parse(result.json), null, 2); } catch { /* shown raw */ }
-      reportDialog("Configuration", [pretty],
-        "Exported without secrets — though with destinations in it, it names who stores your backups and where.");
+      reportDialog(word("MaintAct_Configuration"), [pretty], word("MaintAct_ConfigurationLead"), { words: true });
     }
   },
 
   async "browse"(el) {
-    const source = await unlockSource(() => setById(el.dataset.setId), "Browsing a snapshot");
+    const source = await unlockSource(() => setById(el.dataset.setId), word("Gate_ForBrowsing"));
     if (!source) return;
     B = { source, snapshot: el.dataset.snapshot };
     await openBrowser(el.dataset.snapshot, "");
@@ -3918,29 +3955,31 @@ const actions = {
   async "gate-unlock"(el) {
     if (!G) return;
     const passphrase = document.getElementById("gate-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Gate_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       const answer = await gateGrants(passphrase);
       if (!G) return; // closed while the passphrase was being checked
       const grant = answer.grants?.[G.set.id];
       if (answer.outcome !== "verified" || !grant) {
         if (answer.outcome === "unavailable") {
-          gateSay(`The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`);
+          const detail = answer.detail
+            ?? (answer.unanswered ? word("Gate_NotAnswering") : answer.unsaid ? word("Gate_Refused") : null);
+          gateSay(detail ? word("Gate_CannotCheck", detail) : word("Gate_CannotCheckUnsaid"));
         } else {
-          gateSay("That passphrase does not open this backup. Enter the passphrase this backup was set up with.", true);
+          gateSay(word("Gate_Wrong"), true);
         }
         return;
       }
       let why = null;
       const opened = await run(
         { command: "open_restore_source", setName: G.set.name, envelope: grant },
-        { errToast: "The backup would not open", refused: reason => { why = reason; } });
+        { errToast: word("Gate_WouldNotOpen"), words: true, refused: reason => { why = reason; } });
       if (!G) {
         if (opened?.result === "restore_source") run({ command: "close_restore_source", sourceId: opened.sourceId });
         return;
       }
       if (opened?.result !== "restore_source") {
-        gateSay(why ? `The backup would not open: ${why}` : "The backup would not open.");
+        gateSay(why ? word("Gate_WouldNotOpenBecause", why) : word("Gate_WouldNotOpenUnsaid"));
         return;
       }
       const pending = G;
@@ -3951,7 +3990,7 @@ const actions = {
 
   async "what-changed"(el) {
     const name = el.dataset.set;
-    const source = await unlockSource(() => S.sets.find(s => s.name === name) ?? null, "Comparing with the last backup");
+    const source = await unlockSource(() => S.sets.find(s => s.name === name) ?? null, word("Gate_ForComparing"));
     if (!source) return;
     try {
       const result = await run(
@@ -3969,7 +4008,7 @@ const actions = {
 
   async "restore-receipt-files"(el) {
     const { run: name, setId } = el.dataset;
-    const source = await unlockSource(() => S.sets.find(s => s.id === setId) ?? null, "Reading what the restore did not restore");
+    const source = await unlockSource(() => S.sets.find(s => s.id === setId) ?? null, word("Gate_ForReceipt"));
     if (!source) return;
     try {
       const result = await run(
@@ -3994,31 +4033,33 @@ const actions = {
     const snapshot = job.snapshotId ? S.snapshots.find(s => s.snapshotId === job.snapshotId) : null;
     const state = JOBSTATE[job.state] ?? { cls: "", label: job.state };
     openDialog(`
-      <h3>${esc(setName(job.backupSetId))} — ${esc(state.label)}</h3>
-      <p class="dlg-sub">Started ${esc(fmtWhen(job.startedAt))} · what this run did, from its own record.</p>
+      <div id="job-details"${inWords()}>
+      <h3>${esc(word("JobDialog_Title", setName(job.backupSetId), state.label))}</h3>
+      <p class="dlg-sub">${esc(word("JobDialog_Lead", fmtWhen(job.startedAt)))}</p>
       <pre class="report">${esc(jobReport(job, snapshot).join("\n"))}</pre>
       <div class="dlg-actions">
         ${job.snapshotId ? `
-          <button type="button" class="btn" data-action="job-changes" data-job="${esc(job.id)}">What changed</button>
-          <button type="button" class="btn" data-action="job-failures" data-job="${esc(job.id)}">Failures</button>
-          <button type="button" class="btn" data-action="browse" data-snapshot="${esc(job.snapshotId)}" data-set-id="${esc(job.backupSetId)}">Browse snapshot</button>` : ""}
-        <button type="button" class="btn primary" data-action="close-dialog">Close</button>
+          <button type="button" class="btn" data-action="job-changes" data-job="${esc(job.id)}">${esc(word("JobDialog_Changes"))}</button>
+          <button type="button" class="btn" data-action="job-failures" data-job="${esc(job.id)}">${esc(word("JobDialog_Failures"))}</button>
+          <button type="button" class="btn" data-action="browse" data-snapshot="${esc(job.snapshotId)}" data-set-id="${esc(job.backupSetId)}">${esc(word("JobDialog_Browse"))}</button>` : ""}
+        <button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button>
+      </div>
       </div>`);
   },
 
   async "job-changes"(el) {
     const job = S.jobs.find(j => j.id === el.dataset.job);
-    const source = await unlockSource(() => setById(job?.backupSetId), "What a run changed");
+    const source = await unlockSource(() => setById(job?.backupSetId), word("Gate_ForChanges"));
     if (!source) return;
     try {
       const result = await run(
         { command: "job_changes", jobId: el.dataset.job, source },
-        { errToast: "The service could not diff this run" });
+        { errToast: word("JobChanges_Refused"), words: true });
       if (result?.result !== "job_changes") { closeDialog(); return; }
       const report = jobChangesReport(result);
-      reportDialog(`What this run changed under '${result.setName}'`,
+      reportDialog(word("JobChanges_Title", result.setName),
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        "Against the set's previous snapshot, from the repository's own record.");
+        word("JobChanges_Lead"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4026,21 +4067,22 @@ const actions = {
 
   async "job-failures"(el) {
     const job = S.jobs.find(j => j.id === el.dataset.job);
-    const source = await unlockSource(() => setById(job?.backupSetId), "What a run could not capture");
+    const source = await unlockSource(() => setById(job?.backupSetId), word("Gate_ForFailures"));
     if (!source) return;
     try {
       const result = await run(
         { command: "job_failures", jobId: el.dataset.job, source },
-        { errToast: "The service could not read the failure record" });
+        { errToast: word("JobFailures_Refused"), words: true });
       if (result?.result !== "job_failures") { closeDialog(); return; }
+      // A failure's reason is the service's name for it, as the command line prints it.
       const lines = result.failures === 0
-        ? ["nothing failed — every file the run saw was captured"]
-        : result.sample.map(f => `${f.path}\n  ${f.reason} — ${f.detail}`);
-      const more = result.failures > result.sample.length
-        ? [`… and ${result.failures - result.sample.length} more`] : [];
-      reportDialog(`Failures of this run under '${result.setName}'`,
-        [`${result.failures} failure(s)`, "", ...lines, ...more],
-        "From the snapshot's error manifest — each path with its typed reason.");
+        ? [word("JobFailures_None")]
+        : result.sample.map(f => `${f.path}\n  ${word("JobFailures_Why", f.reason, f.detail)}`);
+      const unshown = result.failures - result.sample.length;
+      const more = unshown > 0 ? [counted(unshown, "JobFailures_More", fmtCount(unshown))] : [];
+      reportDialog(word("JobFailures_Title", result.setName),
+        [counted(result.failures, "JobFailures_Count", fmtCount(result.failures)), "", ...lines, ...more],
+        word("JobFailures_Lead"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4090,26 +4132,26 @@ const actions = {
 
   "restart-service"() {
     openDialog(`
-      <h3>Restart the service</h3>
-      <p class="dlg-sub">The service tears itself down and starts again in the same process (ADR-0049). Running
-      backups are interrupted — they are resume-safe and retry on the next pass — and everyone is signed out,
-      this browser included. The page reconnects on its own once the service is back.</p>
-      <label class="field" for="confirm-word">Type <b>restart</b> to confirm</label>
+      <div id="restart-confirm"${inWords()}>
+      <h3>${esc(word("Restart_Title"))}</h3>
+      <p class="dlg-sub">${esc(word("Restart_Lead"))}</p>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>restart</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="restart" data-enables="restart-service-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="restart-service-go" data-action="restart-service-go" disabled>Restart service</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn danger" id="restart-service-go" data-action="restart-service-go" disabled>${esc(word("Restart_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("confirm-word").focus();
   },
 
   async "restart-service-go"(el) {
     await withBusy(el, async () => {
-      const result = await run({ command: "restart_service" }, { errToast: "Restart refused" });
+      const result = await run({ command: "restart_service" }, { errToast: word("Restart_Refused"), words: true });
       if (result?.result === "acknowledged") {
         closeDialog();
-        toast("ok", "Restart commanded — the service is recycling; sign in again when it returns.");
+        toast("ok", word("Restart_Commanded"), { words: true });
         // The restart signs everybody out by design (FR-USR-003): drop this
         // browser's dead session now rather than discovering it refusal by
         // refusal while the pollers reconnect.
@@ -4244,7 +4286,7 @@ const actions = {
   // notice counts what it found, and its names are a look at the backup's
   // files like any other — unlocked with the set's passphrase, then closed.
   async "notice-names"(el) {
-    const source = await unlockSource(() => setById(el.dataset.set), "Showing this notice's files");
+    const source = await unlockSource(() => setById(el.dataset.set), word("Gate_ForNotice"));
     if (!source) return;
     try {
       const result = await run(
@@ -6860,10 +6902,11 @@ async function gateGrants(passphrase) {
       body: JSON.stringify({ passphrase }),
     });
   } catch {
-    return { outcome: "unavailable", detail: "the console process stopped answering" };
+    return { outcome: "unavailable", detail: null, unanswered: true };
   }
+  // When the console process gives no reason, each place that asked says so in its own words.
   const body = await safeJson(response);
-  if (!response.ok) return { outcome: "unavailable", detail: body?.message ?? "the gate refused" };
+  if (!response.ok) return { outcome: "unavailable", detail: body?.message ?? null, unsaid: !body?.message };
   return { outcome: body?.outcome ?? "unavailable", detail: body?.detail ?? null, grants: body?.grants ?? {} };
 }
 
@@ -6877,7 +6920,7 @@ async function unlockSource(find, why) {
   let set = find();
   if (!set) { await refreshSets(); set = find(); }
   if (!set) {
-    toast("warn", "That backup's set is not configured here, so there is nothing to unlock it with.");
+    toast("warn", word("Gate_NotConfigured"), { words: true });
     return null;
   }
   if (G) { const pending = G; G = null; pending.resolve(null); }
@@ -6889,16 +6932,16 @@ async function unlockSource(find, why) {
 
 function gateRender() {
   openDialog(`
-    <h3>Enter the passphrase</h3>
-    <p class="dlg-sub">${esc(G.why)} shows the names of files in <b>${esc(G.set.name)}</b>, so it
-    needs the passphrase the backup was set up with. It is checked here, in this console process, and goes no
-    further; it is asked for again next time.</p>
-    <label class="field" for="gate-passphrase">Passphrase</label>
+    <div id="passphrase-gate"${inWords()}>
+    <h3>${esc(word("Gate_Title"))}</h3>
+    <p class="dlg-sub">${wordHtml("Gate_Lead", esc(G.why), `<b>${esc(G.set.name)}</b>`)}</p>
+    <label class="field" for="gate-passphrase">${esc(word("Gate_Passphrase"))}</label>
     <input type="password" id="gate-passphrase" autocomplete="current-password" aria-describedby="gate-said"${G.refused ? ` aria-invalid="true"` : ""}>
     <div id="gate-said" role="alert">${gateSaidHtml()}</div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-      <button type="button" class="btn primary" data-action="gate-unlock">Unlock</button>
+      <button type="button" class="btn" data-action="close-dialog">${esc(word("Gate_Cancel"))}</button>
+      <button type="button" class="btn primary" data-action="gate-unlock">${esc(word("Gate_Unlock"))}</button>
+    </div>
     </div>`);
   document.getElementById("gate-passphrase")?.focus();
 }
@@ -7667,7 +7710,8 @@ async function rstGateCheck() {
   if (!W.passphrase) { toast("warn", "Enter the passphrase."); return false; }
   const answer = await gateGrants(W.passphrase);
   W.gate = answer.outcome;
-  W.gateDetail = answer.detail;
+  W.gateDetail = answer.detail
+    ?? (answer.unanswered ? "the console process stopped answering" : answer.unsaid ? "the gate refused" : null);
   // One sealed grant per set the passphrase opens (ADR-0042): opaque here,
   // opened only by the service; the chosen set's rides the source open at
   // step 2. A passphrase that could not be checked opens nothing.

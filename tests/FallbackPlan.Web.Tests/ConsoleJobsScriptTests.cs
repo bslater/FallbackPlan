@@ -127,7 +127,7 @@ public sealed class ConsoleJobsScriptTests
                 $"the report no longer renders the '{bucket}' bucket");
         }
 
-        Assert.Contains("… and", report, StringComparison.Ordinal,
+        Assert.Contains("\"JobChanges_More\"", report, StringComparison.Ordinal,
             "counts are exact while samples are bounded — the report must say when it is showing a sample");
     }
 
