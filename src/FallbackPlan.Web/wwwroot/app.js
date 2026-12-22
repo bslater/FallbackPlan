@@ -6382,34 +6382,34 @@ Object.assign(actions, {
       // Contract 1.110: the days it may be away before it is warned of.
       offlineWarningDays: Number(awayText),
     };
-    if (!descriptor.name) { toast("warn", "A destination needs a name."); return; }
+    if (!descriptor.name) { toast("warn", word("DestToast_NameNeeded"), { words: true }); return; }
     if (!Number.isInteger(descriptor.drillIntervalDays) || descriptor.drillIntervalDays < 0) {
-      toast("warn", "A drill cadence is a whole number of days."); return;
+      toast("warn", word("DestToast_DrillNotNumber"), { words: true }); return;
     }
     if (!Number.isInteger(descriptor.newBackupProofShare) || descriptor.newBackupProofShare < 0) {
-      toast("warn", "A proof share is a whole number of blobs."); return;
+      toast("warn", word("DestToast_ShareNotNumber"), { words: true }); return;
     }
     if (!Number.isInteger(descriptor.rotationSample) || descriptor.rotationSample < 0) {
-      toast("warn", "A rotating sample is a whole number of keys."); return;
+      toast("warn", word("DestToast_SampleNotNumber"), { words: true }); return;
     }
     if (!Number.isInteger(descriptor.offlineWarningDays) || descriptor.offlineWarningDays < 0) {
-      toast("warn", "An offline warning is a whole number of days."); return;
+      toast("warn", word("DestToast_AwayNotNumber"), { words: true }); return;
     }
     if (document.getElementById("dest-priority").value.trim() !== "" && descriptor.priority === null) {
-      toast("warn", "Priority is a whole number."); return;
+      toast("warn", word("Toast_PriorityNotNumber"), { words: true }); return;
     }
     // The secret is read here and sent only to the console's own endpoint,
     // which seals it to the service; nothing typed is sent when nothing was.
     const keyId = s3 ? field("dest-key-id") : "";
     const secret = s3 || azure ? (document.getElementById("dest-secret")?.value ?? "") : "";
     const credentialKind = azure ? document.getElementById("dest-credential-kind").value : "access-key";
-    if (s3 && secret && !keyId) { toast("warn", "An access key needs its id too."); return; }
+    if (s3 && secret && !keyId) { toast("warn", word("DestToast_KeyIdNeeded"), { words: true }); return; }
 
     await withBusy(el, async () => {
       const result = await run(
-        { command: "upsert_destination", destination: descriptor }, { errToast: "The service refused the destination" });
+        { command: "upsert_destination", destination: descriptor }, { errToast: word("DestToast_Refused"), words: true });
       if (!result) return;
-      toast("ok", `Destination '${descriptor.name}' saved.`);
+      toast("ok", word("DestToast_Saved", descriptor.name), { words: true });
       closeDialog();
       // The service answers with lines only when it has something to say
       // back: a relative path it resolved, or a move onto a root's drive
@@ -6419,29 +6419,28 @@ Object.assign(actions, {
         const stored = await storeCredential(descriptor.name, credentialKind, keyId, secret);
         if (stored) lines.push(...stored);
       }
-      if (lines.length) reportDialog(`Destination '${descriptor.name}' saved`, lines);
+      if (lines.length) reportDialog(word("DestReport_Saved", descriptor.name), lines, null, { words: true });
       refreshConfigData(); refreshStatus();
     });
   },
 
   "cfg-delete-dest"(el) {
     const name = el.dataset.name;
-    openDialog(`
-      <h3>Remove destination</h3>
-      <p class="dlg-sub">This stops the hub managing '<b>${esc(name)}</b>'. Nothing stored there is deleted —
-      the copies it holds stay until you deal with them where they live (FR-DEST-007).</p>
+    openDialog(`<div id="dest-remove"${inWords()}>
+      <h3>${esc(word("DestRemove_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("DestRemove_Lead", `<b>${esc(name)}</b>`)}</p>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" data-action="cfg-delete-dest-go" data-name="${esc(name)}">Remove destination</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("DestRemove_Cancel"))}</button>
+        <button type="button" class="btn danger" data-action="cfg-delete-dest-go" data-name="${esc(name)}">${esc(word("DestRemove_Go"))}</button>
+      </div></div>`);
   },
 
   async "cfg-delete-dest-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "delete_destination", name: el.dataset.name }, { errToast: "The service refused to remove the destination" });
+        { command: "delete_destination", name: el.dataset.name }, { errToast: word("DestToast_RemoveRefused"), words: true });
       if (result?.result === "configuration_change") {
-        reportDialog("Destination removed", result.lines);
+        reportDialog(word("DestReport_Removed"), result.lines, null, { words: true });
         refreshConfigData(); refreshStatus();
       }
     });
@@ -6644,8 +6643,6 @@ function signatureLapsed(destination) {
 // purpose (ADR-0091, ADR-0093): the command relay is never sent the secret.
 // Answers the service's lines, or null when refused.
 async function storeCredential(destinationName, credentialKind, accessKeyId, secret) {
-  const noun = credentialKind === "shared-key" ? "account key"
-    : credentialKind === "sas" ? "shared access signature" : "access key";
   let response;
   try {
     response = await fetch("/api/destination-credentials", {
@@ -6658,49 +6655,54 @@ async function storeCredential(destinationName, credentialKind, accessKeyId, sec
         : { destinationName, credentialKind, secret }),
     });
   } catch {
-    toast("warn", `The console process stopped answering; the ${noun} was not stored.`);
+    toast("warn", credentialKind === "shared-key" ? word("Cred_NoAnswerAccountKey")
+      : credentialKind === "sas" ? word("Cred_NoAnswerSas") : word("Cred_NoAnswerAccessKey"), { words: true });
     return null;
   }
   const body = await safeJson(response);
   if (response.ok && body?.outcome === "stored") return body.lines ?? [];
-  toast("bad", body?.detail ?? body?.message ?? `The ${noun} was not stored.`);
+  // Why the console process did not store it is its own words, not the page's.
+  const why = body?.detail ?? body?.message;
+  if (why) toast("bad", why);
+  else {
+    toast("bad", credentialKind === "shared-key" ? word("Cred_NotStoredAccountKey")
+      : credentialKind === "sas" ? word("Cred_NotStoredSas") : word("Cred_NotStoredAccessKey"), { words: true });
+  }
   return null;
 }
 
 function destinationHeading(kind, isNew) {
-  if (!isNew) return "Edit destination";
-  return kind === "peer" ? "New peer destination"
-    : kind === "s3" ? "New S3-compatible destination"
-    : kind === "azure-blob" ? "New Azure Blob destination"
-    : "New local destination";
+  if (!isNew) return word("DestEdit_TitleEdit");
+  return kind === "peer" ? word("DestEdit_TitlePeer")
+    : kind === "s3" ? word("DestEdit_TitleS3")
+    : kind === "azure-blob" ? word("DestEdit_TitleAzure")
+    : word("DestEdit_TitleLocal");
 }
 
 function s3Fields(destination) {
   const held = destination?.accessKeyStored === true;
   const addressing = destination?.addressing ?? "path";
   return `
-      <label class="field" for="dest-endpoint">Endpoint <span class="plain">— the store's base URL, https://…</span></label>
+      <label class="field" for="dest-endpoint">${esc(word("DestEdit_Endpoint"))} <span class="plain">${esc(word("DestEdit_EndpointS3", "https://…"))}</span></label>
       <input type="text" id="dest-endpoint" class="mono" spellcheck="false" value="${esc(destination?.endpoint ?? "")}"
         placeholder="https://objects.example.net">
       <div class="field-row wrap">
-        <label class="mini">bucket <input type="text" id="dest-bucket" class="mono" spellcheck="false"
+        <label class="mini">${esc(word("S3_Bucket"))} <input type="text" id="dest-bucket" class="mono" spellcheck="false"
           value="${esc(destination?.bucket ?? "")}"></label>
-        <label class="mini">region (as the store names it, e.g. us-east-1) <input type="text" id="dest-region" class="mono" spellcheck="false"
+        <label class="mini">${esc(word("S3_Region", "us-east-1"))} <input type="text" id="dest-region" class="mono" spellcheck="false"
           value="${esc(destination?.region ?? "")}" placeholder="us-east-1"></label>
-        <label class="mini">prefix (blank = the whole bucket) <input type="text" id="dest-prefix" class="mono" spellcheck="false"
-          value="${esc(destination?.prefix ?? "")}" placeholder="the bucket's top"></label>
-        <label class="mini">addressing
+        <label class="mini">${esc(word("S3_Prefix"))} <input type="text" id="dest-prefix" class="mono" spellcheck="false"
+          value="${esc(destination?.prefix ?? "")}" placeholder="${esc(word("S3_PrefixPlaceholder"))}"></label>
+        <label class="mini">${esc(word("S3_Addressing"))}
           <select id="dest-addressing">${["path", "virtual-host"].map(option =>
             `<option value="${option}" ${option === addressing ? "selected" : ""}>${option}</option>`).join("")}
           </select></label>
       </div>
-      <p class="subtle" id="dest-key-held">${held
-        ? "An access key is held. Type a new one only to replace it."
-        : "No access key is held yet: nothing is sent to the store until one is."}</p>
+      <p class="subtle" id="dest-key-held">${esc(held ? word("S3_KeyHeld") : word("S3_KeyNone"))}</p>
       <div class="field-row wrap">
-        <label class="mini">access key id <input type="text" id="dest-key-id" class="mono" spellcheck="false"
+        <label class="mini">${esc(word("S3_KeyId"))} <input type="text" id="dest-key-id" class="mono" spellcheck="false"
           autocomplete="off"></label>
-        <label class="mini">secret access key <input type="password" id="dest-secret" autocomplete="new-password"></label>
+        <label class="mini">${esc(word("S3_Secret"))} <input type="password" id="dest-secret" autocomplete="new-password"></label>
       </div>`;
 }
 
@@ -6708,98 +6710,92 @@ function azureBlobFields(destination) {
   const held = destination?.accessKeyStored === true ? destination?.authorisedBy : null;
   const expires = destination?.signatureExpires ? destination.signatureExpires.slice(0, 10) : null;
   const heldText = held === "sas"
-    ? `A shared access signature is held${expires ? `, honoured until ${expires}` : ""}${signatureLapsed(destination)
-      ? " — it has expired, and nothing is sent under it" : ""}. Type a credential only to replace it.`
-    : held === "shared-key" ? "The account key is held. Type a credential only to replace it."
-    : "No account key or shared access signature is held yet: nothing is sent to the container until one is.";
+    ? (!expires ? word("Azure_HeldSas")
+      : signatureLapsed(destination) ? word("Azure_HeldSasExpired", expires) : word("Azure_HeldSasUntil", expires))
+    : held === "shared-key" ? word("Azure_HeldKey")
+    : word("Azure_HeldNone");
   const kind = held === "sas" ? "sas" : "shared-key";
   return `
       <div class="field-row wrap">
-        <label class="mini">storage account <input type="text" id="dest-account" class="mono" spellcheck="false"
+        <label class="mini">${esc(word("Azure_Account"))} <input type="text" id="dest-account" class="mono" spellcheck="false"
           value="${esc(destination?.account ?? "")}"></label>
-        <label class="mini">container <input type="text" id="dest-container" class="mono" spellcheck="false"
+        <label class="mini">${esc(word("Azure_Container"))} <input type="text" id="dest-container" class="mono" spellcheck="false"
           value="${esc(destination?.container ?? "")}"></label>
-        <label class="mini">prefix (blank = the whole container) <input type="text" id="dest-prefix" class="mono" spellcheck="false"
-          value="${esc(destination?.prefix ?? "")}" placeholder="the container's top"></label>
+        <label class="mini">${esc(word("Azure_Prefix"))} <input type="text" id="dest-prefix" class="mono" spellcheck="false"
+          value="${esc(destination?.prefix ?? "")}" placeholder="${esc(word("Azure_PrefixPlaceholder"))}"></label>
       </div>
-      <label class="field" for="dest-endpoint">Endpoint <span class="plain">— a URL, https://…, only for an account the
-        public service does not host; blank = the public service</span></label>
+      <label class="field" for="dest-endpoint">${esc(word("DestEdit_Endpoint"))} <span class="plain">${esc(word("DestEdit_EndpointAzure", "https://…"))}</span></label>
       <input type="text" id="dest-endpoint" class="mono" spellcheck="false" value="${esc(destination?.endpoint ?? "")}"
-        placeholder="the account at the public service">
+        placeholder="${esc(word("Azure_EndpointPlaceholder"))}">
       <p class="subtle" id="dest-key-held">${esc(heldText)}</p>
       <div class="field-row wrap">
-        <label class="mini">credential
-          <select id="dest-credential-kind">${[["shared-key", "account key"], ["sas", "shared access signature"]].map(
-            ([value, label]) => `<option value="${value}" ${value === kind ? "selected" : ""}>${label}</option>`).join("")}
+        <label class="mini">${esc(word("Azure_Credential"))}
+          <select id="dest-credential-kind">${[["shared-key", word("Azure_KindKey")], ["sas", word("Azure_KindSas")]].map(
+            ([value, label]) => `<option value="${value}" ${value === kind ? "selected" : ""}>${esc(label)}</option>`).join("")}
           </select></label>
-        <label class="mini">secret <input type="password" id="dest-secret" autocomplete="new-password"></label>
+        <label class="mini">${esc(word("Azure_Secret"))} <input type="password" id="dest-secret" autocomplete="new-password"></label>
       </div>`;
 }
 
 function openDestEditor(kind, destination) {
   const isNew = !destination?.id;
   const domains = ["", "same-volume", "same-machine", "same-site", "independent"];
-  openDialog(`
-    <h3>${destinationHeading(kind, isNew)}</h3>
-    ${kind === "peer" ? `<p class="dlg-sub">A peer destination points a set at a machine you have paired with.
-      The grant holds the key; this holds the address (FR-DEST-006).</p>` : ""}
-    ${kind === "s3" ? `<p class="dlg-sub">A bucket at any store that speaks the S3 API. Everything written there is
-      sealed before it leaves this machine; the access key is sealed to the service here and held in its state
-      directory, never in the configuration (ADR-0091).</p>` : ""}
-    ${kind === "azure-blob" ? `<p class="dlg-sub">A container in a storage account that speaks the Azure Blob API.
-      Everything written there is sealed before it leaves this machine; the account key or shared access signature
-      is sealed to the service here and held in its state directory, never in the configuration (ADR-0093).</p>` : ""}
-    <label class="field" for="dest-name">Name <span class="plain">— what sets reference</span></label>
+  // A local destination's cadences left blank take the default; any other's are off.
+  const local = kind === "local-path";
+  const blank = local ? word("DestEdit_Default") : word("DestEdit_Never");
+  openDialog(`<div id="dest-editor"${inWords()}>
+    <h3>${esc(destinationHeading(kind, isNew))}</h3>
+    ${kind === "peer" ? `<p class="dlg-sub">${esc(word("DestEdit_LeadPeer"))}</p>` : ""}
+    ${kind === "s3" ? `<p class="dlg-sub">${esc(word("DestEdit_LeadS3"))}</p>` : ""}
+    ${kind === "azure-blob" ? `<p class="dlg-sub">${esc(word("DestEdit_LeadAzure"))}</p>` : ""}
+    <label class="field" for="dest-name">${esc(word("DestEdit_Name"))} <span class="plain">${esc(word("DestEdit_NameNote"))}</span></label>
     <input type="text" id="dest-name" spellcheck="false" value="${esc(destination?.name ?? "")}">
     ${kind === "local-path" ? `
-      <label class="field" for="dest-path">Folder — on the service's machine</label>
+      <label class="field" for="dest-path">${esc(word("DestEdit_Folder"))}</label>
       <div class="field-row">
         <input type="text" id="dest-path" class="mono" spellcheck="false" value="${esc(destination?.path ?? "")}">
         <button type="button" class="btn" data-action="picker-browse" data-browser="dest-browser" data-input="dest-path"
-          aria-expanded="false" aria-controls="dest-browser">Browse…</button>
+          aria-expanded="false" aria-controls="dest-browser">${esc(word("DestEdit_Browse"))}</button>
       </div>
       <div id="dest-browser" hidden></div>` : kind === "s3" ? s3Fields(destination)
       : kind === "azure-blob" ? azureBlobFields(destination) : `
-      <label class="field" for="dest-fp">Paired peer</label>
+      <label class="field" for="dest-fp">${esc(word("DestEdit_Peer"))}</label>
       <select id="dest-fp">${S.pairings.map(pairing =>
         `<option value="${esc(pairing.fingerprint)}" ${pairing.fingerprint === destination?.fingerprint ? "selected" : ""}>
-           ${esc(pairing.label)} — ${esc(pairing.fingerprint.slice(0, 12))}… (${esc(pairing.role)})</option>`).join("")}
+           ${esc(word("DestEdit_PeerChoice", pairing.label, pairing.fingerprint.slice(0, 12), pairing.role))}</option>`).join("")}
       </select>
-      <label class="field" for="dest-endpoint">Endpoint <span class="plain">host:port</span></label>
+      <label class="field" for="dest-endpoint">${esc(word("DestEdit_Endpoint"))} <span class="plain">${esc(word("DestEdit_EndpointPeer"))}</span></label>
       <input type="text" id="dest-endpoint" class="mono" spellcheck="false" value="${esc(destination?.endpoint ?? "")}">`}
     <div class="field-row wrap">
-      <label class="mini">failure domain
+      <label class="mini">${esc(word("DestEdit_Domain"))}
         <select id="dest-domain">${domains.map(domain =>
-          `<option value="${domain}" ${domain === (destination?.failureDomain ?? "") ? "selected" : ""}>${domain || "derive by kind"}</option>`).join("")}
+          `<option value="${domain}" ${domain === (destination?.failureDomain ?? "") ? "selected" : ""}>${esc(domain || word("DestEdit_DomainDerive"))}</option>`).join("")}
         </select></label>
-      <label class="mini">deep-verify every (days; blank = ${kind === "local-path" ? "the default" : "never"})
+      <label class="mini">${esc(local ? word("DestEdit_SweepLocal") : word("DestEdit_SweepOther"))}
         <input type="text" id="dest-sweep" class="num"
-        value="${destination?.deepVerifyIntervalDays ?? ""}" placeholder="${kind === "local-path" ? "default" : "never"}"></label>
-      <label class="mini">priority (a whole number; higher goes first) <input type="text" id="dest-priority" class="num" value="${destination?.priority ?? ""}"></label>
-      <label class="mini">transfer limit (a rate, e.g. 2 MiB/s; blank = unlimited) <input type="text" id="dest-limit"
-        value="${esc(destination?.transferLimit ?? "")}" placeholder="unlimited — e.g. 2 MiB/s"></label>
-      <label class="mini">drill every (days; blank = ${kind === "local-path" ? "the default" : "never"})
+        value="${destination?.deepVerifyIntervalDays ?? ""}" placeholder="${esc(blank)}"></label>
+      <label class="mini">${esc(word("DestEdit_Priority"))} <input type="text" id="dest-priority" class="num" value="${destination?.priority ?? ""}"></label>
+      <label class="mini">${esc(word("DestEdit_Limit", "2 MiB/s"))} <input type="text" id="dest-limit"
+        value="${esc(destination?.transferLimit ?? "")}" placeholder="${esc(word("DestEdit_LimitPlaceholder", "2 MiB/s"))}"></label>
+      <label class="mini">${esc(local ? word("DestEdit_DrillLocal") : word("DestEdit_DrillOther"))}
         <input type="text" id="dest-drill" class="num"
-        value="${esc(destination?.drillIntervalDays ?? "")}" placeholder="${kind === "local-path" ? "default" : "never"}"></label>
-      <label class="mini">new-backup blobs proven a pass (a whole number; blank = the default)
+        value="${esc(destination?.drillIntervalDays ?? "")}" placeholder="${esc(blank)}"></label>
+      <label class="mini">${esc(word("DestEdit_ProofShare"))}
         <input type="text" id="dest-proof-share" class="num"
-        value="${esc(destination?.newBackupProofShare ?? "")}" placeholder="default"></label>
-      <label class="mini">keys sampled a pass (a whole number; blank = the default)
+        value="${esc(destination?.newBackupProofShare ?? "")}" placeholder="${esc(word("DestEdit_Default"))}"></label>
+      <label class="mini">${esc(word("DestEdit_Rotation"))}
         <input type="text" id="dest-rotation-sample" class="num"
-        value="${esc(destination?.rotationSample ?? "")}" placeholder="default"></label>
-      <label class="mini">warn after this many days away (blank = the default)
+        value="${esc(destination?.rotationSample ?? "")}" placeholder="${esc(word("DestEdit_Default"))}"></label>
+      <label class="mini">${esc(word("DestEdit_Away"))}
         <input type="text" id="dest-offline-days" class="num"
-        value="${esc(destination?.offlineWarningDays ?? "")}" placeholder="default"></label>
+        value="${esc(destination?.offlineWarningDays ?? "")}" placeholder="${esc(word("DestEdit_Default"))}"></label>
     </div>
-    <p class="subtle">Among waiting transfers, the higher-priority destination ships first; a prioritised backup writes
-    to its destinations in priority order. A pass proves at most the share of a new backup's blobs here: a larger
-    share proves a first backup in fewer passes, with more reads in each. A destination that answers nothing for
-    longer than its days away is warned of here.</p>
+    <p class="subtle">${esc(word("DestEdit_Note"))}</p>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+      <button type="button" class="btn" data-action="close-dialog">${esc(word("DestEdit_Cancel"))}</button>
       <button type="button" class="btn primary" data-action="dest-save" data-kind="${esc(kind)}" data-id="${esc(destination?.id ?? "")}">
-        ${isNew ? "Declare destination" : "Save changes"}</button>
-    </div>`);
+        ${esc(isNew ? word("DestEdit_Declare") : word("DestEdit_Save"))}</button>
+    </div></div>`);
   document.getElementById("dest-name").focus();
 }
 
@@ -6824,7 +6820,7 @@ async function renderFolderPicker(browserId, inputId, path) {
   host.hidden = false;
   document.querySelector(`[data-action="picker-browse"][data-browser="${CSS.escape(browserId)}"]`)
     ?.setAttribute("aria-expanded", "true");
-  const listing = await run({ command: "browse_folders", path }, { errToast: "Listing refused" });
+  const listing = await run({ command: "browse_folders", path }, { errToast: word("Toast_ListingRefused"), words: true });
   if (listing?.result !== "folder_listing") {
     const held = host.contains(document.activeElement) || document.activeElement === document.body;
     const browse = shutFolderPicker(browserId);
@@ -6834,21 +6830,24 @@ async function renderFolderPicker(browserId, inputId, path) {
   host.dataset.path = listing.path ?? "";
 
   const ids = `data-browser="${esc(browserId)}" data-input="${esc(inputId)}"`;
+  // A picker drawn inside a part said from the words takes that part's mark;
+  // drawn anywhere else, it carries its own.
+  const mark = host.closest("[lang]")?.lang === WORDS_LANG ? "" : inWords();
   host.innerHTML = `
-    <div class="picker">
+    <div class="picker"${mark}>
       <div class="picker-head">
-        <span class="mono">${esc(listing.path ?? "This machine")}</span>
+        <span class="mono">${esc(listing.path ?? word("Picker_ThisMachine"))}</span>
         <span>
-          ${listing.path ? `<button type="button" class="btn tiny" data-action="picker-to" ${ids} data-path="${esc(listing.parent ?? "")}">${ico("↑")} up</button>
-          <button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(listing.path)}">choose this folder</button>` : ""}
+          ${listing.path ? `<button type="button" class="btn tiny" data-action="picker-to" ${ids} data-path="${esc(listing.parent ?? "")}">${ico("↑")} ${esc(word("Picker_Up"))}</button>
+          <button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(listing.path)}">${esc(word("Picker_ChooseHere"))}</button>` : ""}
         </span>
       </div>
       ${listing.folders.map(folder => `
         <div class="picker-row ${folder.hidden ? "dim" : ""}">
           <button type="button" class="link-button" data-action="picker-to" ${ids} data-path="${esc(folder.path)}">${ico("📁")} ${esc(folder.name)}</button>
-          ${folder.inaccessible ? `<span class="detail">not readable</span>`
-            : `<button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(folder.path)}">choose</button>`}
-        </div>`).join("") || `<p class="subtle">No folders in here.</p>`}
+          ${folder.inaccessible ? `<span class="detail">${esc(word("Picker_NotReadable"))}</span>`
+            : `<button type="button" class="btn tiny" data-action="picker-choose" ${ids} data-path="${esc(folder.path)}">${esc(word("Picker_Choose"))}</button>`}
+        </div>`).join("") || `<p class="subtle">${esc(word("Picker_Empty"))}</p>`}
     </div>`;
   leaveRoomForOverlays();
 }

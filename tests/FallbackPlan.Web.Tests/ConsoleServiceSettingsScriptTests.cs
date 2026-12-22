@@ -103,8 +103,10 @@ public sealed class ConsoleServiceSettingsScriptTests
         Assert.IsGreaterThanOrEqualTo(0, start, "the form has no deep-verify field");
         var tag = script[start..script.IndexOf('>', start)];
 
-        Assert.Contains(
-            "placeholder=\"${kind === \"local-path\" ? \"default\" : \"never\"}\"", tag, StringComparison.Ordinal,
+        Assert.Contains("placeholder=\"${esc(blank)}\"", tag, StringComparison.Ordinal,
             "the deep-verify field must say what an empty value means for this kind");
+        Assert.Contains("const local = kind === \"local-path\";", script, StringComparison.Ordinal);
+        Assert.Contains("const blank = local ? word(\"DestEdit_Default\") : word(\"DestEdit_Never\");", script, StringComparison.Ordinal,
+            "a local path's empty cadence takes the default, and any other kind's is never");
     }
 }

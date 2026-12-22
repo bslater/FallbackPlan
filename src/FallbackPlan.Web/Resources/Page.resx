@@ -3469,4 +3469,348 @@
     <value>Backup set '{0}' saved.</value>
     <comment>A message the page shows for a moment, beside what it is about, in the set editor: a set saved. {0} is its name.</comment>
   </data>
+  <data name="DestEdit_TitleEdit" xml:space="preserve">
+    <value>Edit destination</value>
+    <comment>A destination's dialog: its heading, for a destination already declared.</comment>
+  </data>
+  <data name="DestEdit_TitleLocal" xml:space="preserve">
+    <value>New local destination</value>
+    <comment>A destination's dialog: its heading, for a folder to be declared as one.</comment>
+  </data>
+  <data name="DestEdit_TitlePeer" xml:space="preserve">
+    <value>New peer destination</value>
+    <comment>A destination's dialog: its heading, for a paired peer to be declared as one.</comment>
+  </data>
+  <data name="DestEdit_TitleS3" xml:space="preserve">
+    <value>New S3-compatible destination</value>
+    <comment>A destination's dialog: its heading, for a bucket at a store that speaks the S3 API.</comment>
+  </data>
+  <data name="DestEdit_TitleAzure" xml:space="preserve">
+    <value>New Azure Blob destination</value>
+    <comment>A destination's dialog: its heading, for a container in a storage account.</comment>
+  </data>
+  <data name="DestEdit_LeadPeer" xml:space="preserve">
+    <value>A peer destination points a set at a machine you have paired with. The grant holds the key; this holds the address (FR-DEST-006).</value>
+    <comment>A destination's dialog: the line under a peer's heading.</comment>
+  </data>
+  <data name="DestEdit_LeadS3" xml:space="preserve">
+    <value>A bucket at any store that speaks the S3 API. Everything written there is sealed before it leaves this machine; the access key is sealed to the service here and held in its state directory, never in the configuration (ADR-0091).</value>
+    <comment>A destination's dialog: the line under a bucket's heading.</comment>
+  </data>
+  <data name="DestEdit_LeadAzure" xml:space="preserve">
+    <value>A container in a storage account that speaks the Azure Blob API. Everything written there is sealed before it leaves this machine; the account key or shared access signature is sealed to the service here and held in its state directory, never in the configuration (ADR-0093).</value>
+    <comment>A destination's dialog: the line under a container's heading.</comment>
+  </data>
+  <data name="DestEdit_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>A destination's dialog: the label of the destination's name.</comment>
+  </data>
+  <data name="DestEdit_NameNote" xml:space="preserve">
+    <value>— what sets reference</value>
+    <comment>A destination's dialog: said after the name's label.</comment>
+  </data>
+  <data name="DestEdit_Folder" xml:space="preserve">
+    <value>Folder — on the service's machine</value>
+    <comment>A destination's dialog: the label of a local destination's folder.</comment>
+  </data>
+  <data name="DestEdit_Browse" xml:space="preserve">
+    <value>Browse…</value>
+    <comment>A destination's dialog: the button that opens a picker of the service's folders.</comment>
+  </data>
+  <data name="DestEdit_Peer" xml:space="preserve">
+    <value>Paired peer</value>
+    <comment>A destination's dialog: the label of the peer a peer destination points at.</comment>
+  </data>
+  <data name="DestEdit_PeerChoice" xml:space="preserve">
+    <value>{0} — {1}… ({2})</value>
+    <comment>A destination's dialog: a paired peer to choose. {0} is what the peer is called here, {1} the start of its fingerprint, {2} its role as the configuration spells it.</comment>
+  </data>
+  <data name="DestEdit_Endpoint" xml:space="preserve">
+    <value>Endpoint</value>
+    <comment>A destination's dialog: the label of the address it is reached at.</comment>
+  </data>
+  <data name="DestEdit_EndpointPeer" xml:space="preserve">
+    <value>host:port</value>
+    <comment>A destination's dialog: said after a peer's endpoint label, the shape its address takes.</comment>
+  </data>
+  <data name="DestEdit_EndpointS3" xml:space="preserve">
+    <value>— the store's base URL, {0}</value>
+    <comment>A destination's dialog: said after a bucket's endpoint label. {0} is how such an address begins.</comment>
+  </data>
+  <data name="DestEdit_EndpointAzure" xml:space="preserve">
+    <value>— a URL, {0}, only for an account the public service does not host; blank = the public service</value>
+    <comment>A destination's dialog: said after a container's endpoint label. {0} is how such an address begins.</comment>
+  </data>
+  <data name="DestEdit_Domain" xml:space="preserve">
+    <value>failure domain</value>
+    <comment>A destination's dialog: the label of what it shares a failure with.</comment>
+  </data>
+  <data name="DestEdit_DomainDerive" xml:space="preserve">
+    <value>derive by kind</value>
+    <comment>A destination's dialog: the failure domain's choice that leaves it to the destination's kind.</comment>
+  </data>
+  <data name="DestEdit_SweepLocal" xml:space="preserve">
+    <value>deep-verify every (days; blank = the default)</value>
+    <comment>A destination's dialog: the label of a local destination's deep verify cadence.</comment>
+  </data>
+  <data name="DestEdit_SweepOther" xml:space="preserve">
+    <value>deep-verify every (days; blank = never)</value>
+    <comment>A destination's dialog: the label of any other destination's deep verify cadence.</comment>
+  </data>
+  <data name="DestEdit_Default" xml:space="preserve">
+    <value>default</value>
+    <comment>A destination's dialog: what a field left blank takes, shown in it.</comment>
+  </data>
+  <data name="DestEdit_Never" xml:space="preserve">
+    <value>never</value>
+    <comment>A destination's dialog: what a cadence left blank means for a destination that is not local, shown in it.</comment>
+  </data>
+  <data name="DestEdit_Priority" xml:space="preserve">
+    <value>priority (a whole number; higher goes first)</value>
+    <comment>A destination's dialog: the label of its priority.</comment>
+  </data>
+  <data name="DestEdit_Limit" xml:space="preserve">
+    <value>transfer limit (a rate, e.g. {0}; blank = unlimited)</value>
+    <comment>A destination's dialog: the label of its transfer limit. {0} is a rate as the configuration spells one.</comment>
+  </data>
+  <data name="DestEdit_LimitPlaceholder" xml:space="preserve">
+    <value>unlimited — e.g. {0}</value>
+    <comment>A destination's dialog: shown in an empty transfer limit. {0} is a rate as the configuration spells one.</comment>
+  </data>
+  <data name="DestEdit_DrillLocal" xml:space="preserve">
+    <value>drill every (days; blank = the default)</value>
+    <comment>A destination's dialog: the label of a local destination's restore drill cadence.</comment>
+  </data>
+  <data name="DestEdit_DrillOther" xml:space="preserve">
+    <value>drill every (days; blank = never)</value>
+    <comment>A destination's dialog: the label of any other destination's restore drill cadence.</comment>
+  </data>
+  <data name="DestEdit_ProofShare" xml:space="preserve">
+    <value>new-backup blobs proven a pass (a whole number; blank = the default)</value>
+    <comment>A destination's dialog: the label of how many of a new backup's blobs a pass proves.</comment>
+  </data>
+  <data name="DestEdit_Rotation" xml:space="preserve">
+    <value>keys sampled a pass (a whole number; blank = the default)</value>
+    <comment>A destination's dialog: the label of how many keys a pass samples.</comment>
+  </data>
+  <data name="DestEdit_Away" xml:space="preserve">
+    <value>warn after this many days away (blank = the default)</value>
+    <comment>A destination's dialog: the label of how long it may answer nothing before it is warned of.</comment>
+  </data>
+  <data name="DestEdit_Note" xml:space="preserve">
+    <value>Among waiting transfers, the higher-priority destination ships first; a prioritised backup writes to its destinations in priority order. A pass proves at most the share of a new backup's blobs here: a larger share proves a first backup in fewer passes, with more reads in each. A destination that answers nothing for longer than its days away is warned of here.</value>
+    <comment>A destination's dialog: what its priority, proof share and days away do, under its fields.</comment>
+  </data>
+  <data name="DestEdit_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>A destination's dialog: the button that leaves it unsaved.</comment>
+  </data>
+  <data name="DestEdit_Declare" xml:space="preserve">
+    <value>Declare destination</value>
+    <comment>A destination's dialog: the button that declares a new destination.</comment>
+  </data>
+  <data name="DestEdit_Save" xml:space="preserve">
+    <value>Save changes</value>
+    <comment>A destination's dialog: the button that saves a destination already declared.</comment>
+  </data>
+  <data name="S3_Bucket" xml:space="preserve">
+    <value>bucket</value>
+    <comment>A bucket's fields in a destination's dialog: the label of the bucket's name.</comment>
+  </data>
+  <data name="S3_Region" xml:space="preserve">
+    <value>region (as the store names it, e.g. {0})</value>
+    <comment>A bucket's fields in a destination's dialog: the label of its region. {0} is a region as a store names one.</comment>
+  </data>
+  <data name="S3_Prefix" xml:space="preserve">
+    <value>prefix (blank = the whole bucket)</value>
+    <comment>A bucket's fields in a destination's dialog: the label of the part of the bucket it writes under.</comment>
+  </data>
+  <data name="S3_PrefixPlaceholder" xml:space="preserve">
+    <value>the bucket's top</value>
+    <comment>A bucket's fields in a destination's dialog: shown in an empty prefix.</comment>
+  </data>
+  <data name="S3_Addressing" xml:space="preserve">
+    <value>addressing</value>
+    <comment>A bucket's fields in a destination's dialog: the label of how the bucket is named in its address.</comment>
+  </data>
+  <data name="S3_KeyHeld" xml:space="preserve">
+    <value>An access key is held. Type a new one only to replace it.</value>
+    <comment>A bucket's fields in a destination's dialog: said when the service holds its access key.</comment>
+  </data>
+  <data name="S3_KeyNone" xml:space="preserve">
+    <value>No access key is held yet: nothing is sent to the store until one is.</value>
+    <comment>A bucket's fields in a destination's dialog: said when the service holds no access key for it.</comment>
+  </data>
+  <data name="S3_KeyId" xml:space="preserve">
+    <value>access key id</value>
+    <comment>A bucket's fields in a destination's dialog: the label of the access key's id.</comment>
+  </data>
+  <data name="S3_Secret" xml:space="preserve">
+    <value>secret access key</value>
+    <comment>A bucket's fields in a destination's dialog: the label of the access key's secret.</comment>
+  </data>
+  <data name="Azure_Account" xml:space="preserve">
+    <value>storage account</value>
+    <comment>A container's fields in a destination's dialog: the label of the storage account's name.</comment>
+  </data>
+  <data name="Azure_Container" xml:space="preserve">
+    <value>container</value>
+    <comment>A container's fields in a destination's dialog: the label of the container's name.</comment>
+  </data>
+  <data name="Azure_Prefix" xml:space="preserve">
+    <value>prefix (blank = the whole container)</value>
+    <comment>A container's fields in a destination's dialog: the label of the part of the container it writes under.</comment>
+  </data>
+  <data name="Azure_PrefixPlaceholder" xml:space="preserve">
+    <value>the container's top</value>
+    <comment>A container's fields in a destination's dialog: shown in an empty prefix.</comment>
+  </data>
+  <data name="Azure_EndpointPlaceholder" xml:space="preserve">
+    <value>the account at the public service</value>
+    <comment>A container's fields in a destination's dialog: shown in an empty endpoint.</comment>
+  </data>
+  <data name="Azure_HeldSas" xml:space="preserve">
+    <value>A shared access signature is held. Type a credential only to replace it.</value>
+    <comment>A container's fields in a destination's dialog: said when the service holds a shared access signature for it that names no end.</comment>
+  </data>
+  <data name="Azure_HeldSasUntil" xml:space="preserve">
+    <value>A shared access signature is held, honoured until {0}. Type a credential only to replace it.</value>
+    <comment>A container's fields in a destination's dialog: said when the service holds a shared access signature for it. {0} is the day it ends, as the service gives it.</comment>
+  </data>
+  <data name="Azure_HeldSasExpired" xml:space="preserve">
+    <value>A shared access signature is held, honoured until {0} — it has expired, and nothing is sent under it. Type a credential only to replace it.</value>
+    <comment>A container's fields in a destination's dialog: said when the shared access signature the service holds has ended. {0} is the day it ended, as the service gives it.</comment>
+  </data>
+  <data name="Azure_HeldKey" xml:space="preserve">
+    <value>The account key is held. Type a credential only to replace it.</value>
+    <comment>A container's fields in a destination's dialog: said when the service holds the account key.</comment>
+  </data>
+  <data name="Azure_HeldNone" xml:space="preserve">
+    <value>No account key or shared access signature is held yet: nothing is sent to the container until one is.</value>
+    <comment>A container's fields in a destination's dialog: said when the service holds no credential for it.</comment>
+  </data>
+  <data name="Azure_Credential" xml:space="preserve">
+    <value>credential</value>
+    <comment>A container's fields in a destination's dialog: the label of the kind of credential to give.</comment>
+  </data>
+  <data name="Azure_KindKey" xml:space="preserve">
+    <value>account key</value>
+    <comment>A container's fields in a destination's dialog: the kind of credential that is the account's key.</comment>
+  </data>
+  <data name="Azure_KindSas" xml:space="preserve">
+    <value>shared access signature</value>
+    <comment>A container's fields in a destination's dialog: the kind of credential that is a shared access signature.</comment>
+  </data>
+  <data name="Azure_Secret" xml:space="preserve">
+    <value>secret</value>
+    <comment>A container's fields in a destination's dialog: the label of the credential's secret.</comment>
+  </data>
+  <data name="DestToast_NameNeeded" xml:space="preserve">
+    <value>A destination needs a name.</value>
+    <comment>A toast a destination's dialog raises: the name was left empty.</comment>
+  </data>
+  <data name="DestToast_DrillNotNumber" xml:space="preserve">
+    <value>A drill cadence is a whole number of days.</value>
+    <comment>A toast a destination's dialog raises: the drill cadence is not a whole number.</comment>
+  </data>
+  <data name="DestToast_ShareNotNumber" xml:space="preserve">
+    <value>A proof share is a whole number of blobs.</value>
+    <comment>A toast a destination's dialog raises: the proof share is not a whole number.</comment>
+  </data>
+  <data name="DestToast_SampleNotNumber" xml:space="preserve">
+    <value>A rotating sample is a whole number of keys.</value>
+    <comment>A toast a destination's dialog raises: the keys sampled a pass are not a whole number.</comment>
+  </data>
+  <data name="DestToast_AwayNotNumber" xml:space="preserve">
+    <value>An offline warning is a whole number of days.</value>
+    <comment>A toast a destination's dialog raises: the days away are not a whole number.</comment>
+  </data>
+  <data name="DestToast_KeyIdNeeded" xml:space="preserve">
+    <value>An access key needs its id too.</value>
+    <comment>A toast a destination's dialog raises: a secret access key was typed without its id.</comment>
+  </data>
+  <data name="DestToast_Refused" xml:space="preserve">
+    <value>The service refused the destination</value>
+    <comment>A toast a destination's dialog raises: the lead of the service's refusal of a save, which follows it.</comment>
+  </data>
+  <data name="DestToast_Saved" xml:space="preserve">
+    <value>Destination '{0}' saved.</value>
+    <comment>A toast a destination's dialog raises: the save was done. {0} is the destination's name.</comment>
+  </data>
+  <data name="DestToast_RemoveRefused" xml:space="preserve">
+    <value>The service refused to remove the destination</value>
+    <comment>A toast a destination's dialog raises: the lead of the service's refusal of a removal, which follows it.</comment>
+  </data>
+  <data name="DestReport_Saved" xml:space="preserve">
+    <value>Destination '{0}' saved</value>
+    <comment>A report of what the service did with a destination, for a save it had something to say of: its heading. {0} is the destination's name.</comment>
+  </data>
+  <data name="DestReport_Removed" xml:space="preserve">
+    <value>Destination removed</value>
+    <comment>A report of what the service did with a destination, for a removal: its heading.</comment>
+  </data>
+  <data name="DestRemove_Title" xml:space="preserve">
+    <value>Remove destination</value>
+    <comment>The dialog that removes a destination: its heading.</comment>
+  </data>
+  <data name="DestRemove_Lead" xml:space="preserve">
+    <value>This stops the hub managing '{0}'. Nothing stored there is deleted — the copies it holds stay until you deal with them where they live (FR-DEST-007).</value>
+    <comment>The dialog that removes a destination: what removing does. {0} is the destination's name.</comment>
+  </data>
+  <data name="DestRemove_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>The dialog that removes a destination: the button that keeps it.</comment>
+  </data>
+  <data name="DestRemove_Go" xml:space="preserve">
+    <value>Remove destination</value>
+    <comment>The dialog that removes a destination: the button that removes it.</comment>
+  </data>
+  <data name="Cred_NoAnswerAccessKey" xml:space="preserve">
+    <value>The console process stopped answering; the access key was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, an access key, when the console process did not answer.</comment>
+  </data>
+  <data name="Cred_NoAnswerAccountKey" xml:space="preserve">
+    <value>The console process stopped answering; the account key was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, an account key, when the console process did not answer.</comment>
+  </data>
+  <data name="Cred_NoAnswerSas" xml:space="preserve">
+    <value>The console process stopped answering; the shared access signature was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, a shared access signature, when the console process did not answer.</comment>
+  </data>
+  <data name="Cred_NotStoredAccessKey" xml:space="preserve">
+    <value>The access key was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, an access key, when it said nothing of why.</comment>
+  </data>
+  <data name="Cred_NotStoredAccountKey" xml:space="preserve">
+    <value>The account key was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, an account key, when it said nothing of why.</comment>
+  </data>
+  <data name="Cred_NotStoredSas" xml:space="preserve">
+    <value>The shared access signature was not stored.</value>
+    <comment>A toast for a destination's credential the console process did not store, a shared access signature, when it said nothing of why.</comment>
+  </data>
+  <data name="Picker_ThisMachine" xml:space="preserve">
+    <value>This machine</value>
+    <comment>The picker of the service's folders: where it stands before a folder is opened.</comment>
+  </data>
+  <data name="Picker_Up" xml:space="preserve">
+    <value>up</value>
+    <comment>The picker of the service's folders: the button to the folder above.</comment>
+  </data>
+  <data name="Picker_ChooseHere" xml:space="preserve">
+    <value>choose this folder</value>
+    <comment>The picker of the service's folders: the button that chooses the folder open in it.</comment>
+  </data>
+  <data name="Picker_Choose" xml:space="preserve">
+    <value>choose</value>
+    <comment>The picker of the service's folders: the button that chooses a folder listed in it.</comment>
+  </data>
+  <data name="Picker_NotReadable" xml:space="preserve">
+    <value>not readable</value>
+    <comment>The picker of the service's folders: said of a folder the service cannot read.</comment>
+  </data>
+  <data name="Picker_Empty" xml:space="preserve">
+    <value>No folders in here.</value>
+    <comment>The picker of the service's folders: said of a folder that holds none.</comment>
+  </data>
 </root>
