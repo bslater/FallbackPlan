@@ -2450,4 +2450,130 @@
   <data name="Compare_More_other" xml:space="preserve">
     <value>⟦… áñď {0} ɱóŕé⟧</value>
   </data>
+  <data name="Confirm_Title" xml:space="preserve">
+    <value>⟦Çóñƒíŕɱ çĥáñĝéš ťó '{0}'⟧</value>
+  </data>
+  <data name="Confirm_Lead" xml:space="preserve">
+    <value>⟦Šťéþ ťŵó óƒ ťŵó — ñóťĥíñĝ íš šáṽéď ýéť. Ťĥíš íš ŵĥáť ťĥé éďíť ɱéáñš, çóɱþáŕéď ŵíťĥ ťĥé ĺášť ƀáçķúþ.⟧</value>
+  </data>
+  <data name="Confirm_FolderAdded" xml:space="preserve">
+    <value>⟦ƒóĺďéŕ áďďéď: '{0}'⟧</value>
+  </data>
+  <data name="Confirm_FolderRemoved" xml:space="preserve">
+    <value>⟦ƒóĺďéŕ ŕéɱóṽéď: '{0}'⟧</value>
+  </data>
+  <data name="Confirm_IncludeRules" xml:space="preserve">
+    <value>⟦íñçĺúďé ŕúĺéš: ƒŕóɱ {0} ťó {1}⟧</value>
+  </data>
+  <data name="Confirm_ExcludeRules" xml:space="preserve">
+    <value>⟦éẋçĺúďé ŕúĺéš: ƒŕóɱ {0} ťó {1}⟧</value>
+  </data>
+  <data name="Confirm_FoldersChanged" xml:space="preserve">
+    <value>⟦Ťĥé ƒóĺďéŕš çĥáñĝéď: ṽéŕšíóñ ĥíšťóŕý ďóéš ñóť ƒóĺĺóŵ ƒíĺéš áçŕóšš ƒóĺďéŕš, áñď éṽéŕýťĥíñĝ úñďéŕ á ñéŵĺý áďďéď ƒóĺďéŕ íš çáþťúŕéď áš ñéŵ. Ĝŕóŵíñĝ þášť óñé ƒóĺďéŕ (óŕ ƀáçķ ťó óñé) áĺšó ɱóṽéš þáťĥš íñ ťĥé šñáþšĥóť — ťĥé šéŕṽíçé ŕé-áñçĥóŕš ťĥé šáṽéď ŕúĺéš ťó ɱáťçĥ.⟧</value>
+  </data>
+  <data name="Confirm_NoLongerIncluded_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé ťĥé ĺášť ƀáçķúþ ĥóĺďš ŵíĺĺ ñó ĺóñĝéŕ ƀé íñçĺúďéď — ƒúťúŕé ƀáçķúþš šķíþ íť, áñď ŕéťéñťíóñ ŵíĺĺ éṽéñťúáĺĺý áĝé íťš óĺď ṽéŕšíóñš óúť.⟧</value>
+  </data>
+  <data name="Confirm_NoLongerIncluded_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš ťĥé ĺášť ƀáçķúþ ĥóĺďš ŵíĺĺ ñó ĺóñĝéŕ ƀé íñçĺúďéď — ƒúťúŕé ƀáçķúþš šķíþ ťĥéɱ, áñď ŕéťéñťíóñ ŵíĺĺ éṽéñťúáĺĺý áĝé ťĥéíŕ óĺď ṽéŕšíóñš óúť.⟧</value>
+  </data>
+  <data name="Confirm_NotCompared" xml:space="preserve">
+    <value>⟦Ťĥé šóúŕçé çóúĺď ñóť ƀé çóɱþáŕéď ({0}), šó ŵĥáť íť ŵóúĺď çĥáñĝé íš úñķñóŵñ. Áþþĺý óñĺý íƒ ýóú éẋþéçťéď ťĥáť — ƒóŕ éẋáɱþĺé, á ďŕíṽé ťĥáť íš ñóť ɱóúñťéď ýéť.⟧</value>
+  </data>
+  <data name="Confirm_Unexpected" xml:space="preserve">
+    <value>⟦ťĥé šéŕṽíçé áñšŵéŕéď úñéẋþéçťéďĺý⟧</value>
+  </data>
+  <data name="Confirm_Comparing" xml:space="preserve">
+    <value>⟦Çóɱþáŕíñĝ ŵíťĥ ťĥé ĺášť ƀáçķúþ íñ ťĥé ƀáçķĝŕóúñď — ťĥéŕé íš ñó ñééď ťó ŵáíť. Áþþĺýíñĝ ŕúñš ťĥé šáɱé çóɱþáŕíšóñ áš á šéŕṽíçé ĵóƀ, áñď íťš ƒíñďíñĝš ĺáñď úñďéŕ Ñóťíçéš.⟧</value>
+  </data>
+  <data name="Confirm_Back" xml:space="preserve">
+    <value>⟦Ɓáçķ ťó éďíťíñĝ⟧</value>
+  </data>
+  <data name="Confirm_Apply" xml:space="preserve">
+    <value>⟦Áþþĺý ťĥéšé çĥáñĝéš⟧</value>
+  </data>
+  <data name="Report_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="Report_Nothing" xml:space="preserve">
+    <value>⟦(ñóťĥíñĝ ťó ŕéþóŕť)⟧</value>
+  </data>
+  <data name="Saved_Title" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť '{0}' šáṽéď⟧</value>
+  </data>
+  <data name="Saved_Queued" xml:space="preserve">
+    <value>⟦Á ƀáçķúþ úñďéŕ ťĥé ñéŵ šéťťíñĝš ĥáš ƀééñ ǫúéúéď; Ĵóƀš šĥóŵš íť.⟧</value>
+  </data>
+  <data name="Saved_Listed" xml:space="preserve">
+    <value>⟦Ŵĥáť ťĥé šéŕṽíçé ďíď ŵíťĥ ťĥé šáṽé íš ĺíšťéď ƀéĺóŵ.⟧</value>
+  </data>
+  <data name="Changed_Title" xml:space="preserve">
+    <value>⟦Ŵĥáť çĥáñĝéď úñďéŕ '{0}'⟧</value>
+  </data>
+  <data name="Changed_Sub" xml:space="preserve">
+    <value>⟦Çóɱþáŕéď ŵíťĥ ťĥé ĺášť ƀáçķúþ — á ďŕý šçáñ; ñóťĥíñĝ ŵáš çáþťúŕéď.⟧</value>
+  </data>
+  <data name="Toast_Dismiss" xml:space="preserve">
+    <value>⟦Ďíšɱíšš⟧</value>
+  </data>
+  <data name="Toast_Times_one" xml:space="preserve">
+    <value>⟦({0} ťíɱé)⟧</value>
+  </data>
+  <data name="Toast_Times_other" xml:space="preserve">
+    <value>⟦({0} ťíɱéš)⟧</value>
+  </data>
+  <data name="Toast_Refusal" xml:space="preserve">
+    <value>⟦{0}: {1}⟧</value>
+  </data>
+  <data name="Toast_ServiceRefused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Toast_RefusedSet" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťĥé šéť⟧</value>
+  </data>
+  <data name="Toast_CouldNotCompare" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çóúĺď ñóť çóɱþáŕé⟧</value>
+  </data>
+  <data name="Toast_ListingRefused" xml:space="preserve">
+    <value>⟦Ĺíšťíñĝ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Toast_NameNeeded" xml:space="preserve">
+    <value>⟦Á šéť ñééďš á ñáɱé.⟧</value>
+  </data>
+  <data name="Toast_NameTaken" xml:space="preserve">
+    <value>⟦Á šéť ñáɱéď '{0}' áĺŕéáďý éẋíšťš.⟧</value>
+  </data>
+  <data name="Toast_TickFolder" xml:space="preserve">
+    <value>⟦Ťíçķ áť ĺéášť óñé ƒóĺďéŕ ƒíŕšť.⟧</value>
+  </data>
+  <data name="Toast_ChooseDestination" xml:space="preserve">
+    <value>⟦Çĥóóšé áť ĺéášť óñé ďéšťíñáťíóñ.⟧</value>
+  </data>
+  <data name="Toast_OverrideNotNumber" xml:space="preserve">
+    <value>⟦Ťĥé óṽéŕŕíďé ƒóŕ '{0}' ĥáš á ñóñ-ñúɱéŕíç ṽáĺúé.⟧</value>
+  </data>
+  <data name="Toast_RetentionNotNumber" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ ṽáĺúéš áŕé ŵĥóĺé ñúɱƀéŕš óƒ ďáýš, ŵééķš, ɱóñťĥš óŕ šñáþšĥóťš.⟧</value>
+  </data>
+  <data name="Toast_PriorityNotNumber" xml:space="preserve">
+    <value>⟦Þŕíóŕíťý íš á ŵĥóĺé ñúɱƀéŕ.⟧</value>
+  </data>
+  <data name="Toast_Resolve" xml:space="preserve">
+    <value>⟦Ŕéšóĺṽé ŵĥáť ťĥíš šťéþ šáýš ƒíŕšť.⟧</value>
+  </data>
+  <data name="Toast_StepUnanswered" xml:space="preserve">
+    <value>⟦Šťéþ {0}, {1}, šťíĺĺ ñééďš áñ áñšŵéŕ.⟧</value>
+  </data>
+  <data name="Toast_ConfirmNameNeeded" xml:space="preserve">
+    <value>⟦Á šéť ñééďš á ñáɱé — Ŕéñáɱé… ťó ĝíṽé íť óñé.⟧</value>
+  </data>
+  <data name="Toast_ConfirmFolderNeeded" xml:space="preserve">
+    <value>⟦Á šéť ñééďš áť ĺéášť óñé ƒóĺďéŕ — Çĥáñĝé… úñďéŕ '{0}'.⟧</value>
+  </data>
+  <data name="Toast_Created" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť '{0}' çŕéáťéď.⟧</value>
+  </data>
+  <data name="Toast_Saved" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť '{0}' šáṽéď.⟧</value>
+  </data>
 </root>

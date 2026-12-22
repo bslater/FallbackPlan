@@ -3301,4 +3301,172 @@
     <value>… and {0} more</value>
     <comment>What a backup would capture, compared with the last backup: after the files shown of a count. {0} is how many are not shown. The form for any other count.</comment>
   </data>
+  <data name="Confirm_Title" xml:space="preserve">
+    <value>Confirm changes to '{0}'</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Confirm_Lead" xml:space="preserve">
+    <value>Step two of two — nothing is saved yet. This is what the edit means, compared with the last backup.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: the line under its heading.</comment>
+  </data>
+  <data name="Confirm_FolderAdded" xml:space="preserve">
+    <value>folder added: '{0}'</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a folder the edit adds. {0} is its path.</comment>
+  </data>
+  <data name="Confirm_FolderRemoved" xml:space="preserve">
+    <value>folder removed: '{0}'</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a folder the edit removes. {0} is its path.</comment>
+  </data>
+  <data name="Confirm_IncludeRules" xml:space="preserve">
+    <value>include rules: from {0} to {1}</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: how many selection filters the set had and will have.</comment>
+  </data>
+  <data name="Confirm_ExcludeRules" xml:space="preserve">
+    <value>exclude rules: from {0} to {1}</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: how many exclusions the set had and will have.</comment>
+  </data>
+  <data name="Confirm_FoldersChanged" xml:space="preserve">
+    <value>The folders changed: version history does not follow files across folders, and everything under a newly added folder is captured as new. Growing past one folder (or back to one) also moves paths in the snapshot — the service re-anchors the saved rules to match.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a warning, where the folders change.</comment>
+  </data>
+  <data name="Confirm_NoLongerIncluded_one" xml:space="preserve">
+    <value>{0} file the last backup holds will no longer be included — future backups skip it, and retention will eventually age its old versions out.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a warning. {0} is how many files the rules stop capturing. The form for a count of one.</comment>
+  </data>
+  <data name="Confirm_NoLongerIncluded_other" xml:space="preserve">
+    <value>{0} files the last backup holds will no longer be included — future backups skip them, and retention will eventually age their old versions out.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a warning. {0} is how many files the rules stop capturing. The form for any other count.</comment>
+  </data>
+  <data name="Confirm_NotCompared" xml:space="preserve">
+    <value>The source could not be compared ({0}), so what it would change is unknown. Apply only if you expected that — for example, a drive that is not mounted yet.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: a warning, where the comparison failed. {0} is why, in the service's words or Confirm_Unexpected.</comment>
+  </data>
+  <data name="Confirm_Unexpected" xml:space="preserve">
+    <value>the service answered unexpectedly</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: why the comparison failed, where the service said nothing of why.</comment>
+  </data>
+  <data name="Confirm_Comparing" xml:space="preserve">
+    <value>Comparing with the last backup in the background — there is no need to wait. Applying runs the same comparison as a service job, and its findings land under Notices.</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: while the comparison runs.</comment>
+  </data>
+  <data name="Confirm_Back" xml:space="preserve">
+    <value>Back to editing</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: the button that goes back to the set's summary, saving nothing.</comment>
+  </data>
+  <data name="Confirm_Apply" xml:space="preserve">
+    <value>Apply these changes</value>
+    <comment>The confirm step an edit to a set's folders or rules opens: the button that saves the edit.</comment>
+  </data>
+  <data name="Report_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>A report of what the service did: the button that closes it.</comment>
+  </data>
+  <data name="Report_Nothing" xml:space="preserve">
+    <value>(nothing to report)</value>
+    <comment>A report of what the service did, with nothing in it.</comment>
+  </data>
+  <data name="Saved_Title" xml:space="preserve">
+    <value>Backup set '{0}' saved</value>
+    <comment>A report of what the service did, for a set saved: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Saved_Queued" xml:space="preserve">
+    <value>A backup under the new settings has been queued; Jobs shows it.</value>
+    <comment>A report of what the service did, for a set saved with its folders or rules changed: the line under its heading.</comment>
+  </data>
+  <data name="Saved_Listed" xml:space="preserve">
+    <value>What the service did with the save is listed below.</value>
+    <comment>A report of what the service did, for a set saved: the line under its heading.</comment>
+  </data>
+  <data name="Changed_Title" xml:space="preserve">
+    <value>What changed under '{0}'</value>
+    <comment>A report of what the service did, for what a backup of a set would capture: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Changed_Sub" xml:space="preserve">
+    <value>Compared with the last backup — a dry scan; nothing was captured.</value>
+    <comment>A report of what the service did, for what a backup of a set would capture: the line under its heading.</comment>
+  </data>
+  <data name="Toast_Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+    <comment>A message the page shows for a moment, beside what it is about: the button that lets it go.</comment>
+  </data>
+  <data name="Toast_Times_one" xml:space="preserve">
+    <value>({0} time)</value>
+    <comment>A message the page shows for a moment, beside what it is about: how many times it was said. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Toast_Times_other" xml:space="preserve">
+    <value>({0} times)</value>
+    <comment>A message the page shows for a moment, beside what it is about: how many times it was said. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Toast_Refusal" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A message the page shows for a moment, beside what it is about: a refusal. {0} is what was refused, from the Toast_ words; {1} is why, in the service's words.</comment>
+  </data>
+  <data name="Toast_ServiceRefused" xml:space="preserve">
+    <value>The service refused</value>
+    <comment>A message the page shows for a moment, beside what it is about: a request refused, where nothing more particular is said; Toast_Refusal says why.</comment>
+  </data>
+  <data name="Toast_RefusedSet" xml:space="preserve">
+    <value>The service refused the set</value>
+    <comment>A message the page shows for a moment, beside what it is about: a set's save, refused; Toast_Refusal says why.</comment>
+  </data>
+  <data name="Toast_CouldNotCompare" xml:space="preserve">
+    <value>The service could not compare</value>
+    <comment>A message the page shows for a moment, beside what it is about: a comparison of what a backup would capture, refused; Toast_Refusal says why.</comment>
+  </data>
+  <data name="Toast_ListingRefused" xml:space="preserve">
+    <value>Listing refused</value>
+    <comment>A message the page shows for a moment, beside what it is about: a folder's listing, refused; Toast_Refusal says why.</comment>
+  </data>
+  <data name="Toast_NameNeeded" xml:space="preserve">
+    <value>A set needs a name.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: its name left empty.</comment>
+  </data>
+  <data name="Toast_NameTaken" xml:space="preserve">
+    <value>A set named '{0}' already exists.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a name another set has. {0} is the name.</comment>
+  </data>
+  <data name="Toast_TickFolder" xml:space="preserve">
+    <value>Tick at least one folder first.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: no folder ticked.</comment>
+  </data>
+  <data name="Toast_ChooseDestination" xml:space="preserve">
+    <value>Choose at least one destination.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: no destination chosen.</comment>
+  </data>
+  <data name="Toast_OverrideNotNumber" xml:space="preserve">
+    <value>The override for '{0}' has a non-numeric value.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a destination's own retention with a field that is not a whole number. {0} is the destination's name.</comment>
+  </data>
+  <data name="Toast_RetentionNotNumber" xml:space="preserve">
+    <value>Retention values are whole numbers of days, weeks, months or snapshots.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a retention field that is not a whole number.</comment>
+  </data>
+  <data name="Toast_PriorityNotNumber" xml:space="preserve">
+    <value>Priority is a whole number.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a priority that is not a whole number.</comment>
+  </data>
+  <data name="Toast_Resolve" xml:space="preserve">
+    <value>Resolve what this step says first.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a wizard step the service names a defect in.</comment>
+  </data>
+  <data name="Toast_StepUnanswered" xml:space="preserve">
+    <value>Step {0}, {1}, still needs an answer.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a wizard step left unanswered. {0} is its number, {1} its name.</comment>
+  </data>
+  <data name="Toast_ConfirmNameNeeded" xml:space="preserve">
+    <value>A set needs a name — Rename… to give it one.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a set confirmed with no name.</comment>
+  </data>
+  <data name="Toast_ConfirmFolderNeeded" xml:space="preserve">
+    <value>A set needs at least one folder — Change… under '{0}'.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a set confirmed with no folder. {0} is the part of the set its folders are changed under, SetSection_Locations.</comment>
+  </data>
+  <data name="Toast_Created" xml:space="preserve">
+    <value>Backup set '{0}' created.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a new set created. {0} is its name.</comment>
+  </data>
+  <data name="Toast_Saved" xml:space="preserve">
+    <value>Backup set '{0}' saved.</value>
+    <comment>A message the page shows for a moment, beside what it is about, in the set editor: a set saved. {0} is its name.</comment>
+  </data>
 </root>

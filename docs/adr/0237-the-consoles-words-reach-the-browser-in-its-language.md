@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)). The title's frame, the rest of the dialogs (a set's confirm step, a destination's, a pairing's and the restore wizard among them), the gates, toasts and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)). The title's frame, the rest of the dialogs (a destination's, a pairing's and the restore wizard among them), the gates, the other toasts and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -491,6 +491,58 @@ What is not moved is the set's save, the confirm step an edit to the folders or 
 
 **What remains.** The set's save and its confirm step; the other dialogs (a destination's, a pairing's, an invite's, an archive's discovery and the passphrase before an adoption, and the restore wizard); the page title's frame; the gates; toasts; and the stale banner.
 
+## Amendment 12 (2026-12) — a set's save, and the toasts and reports it raises
+
+What a set's save says moves:
+- the confirm step an edit to a set's folders or rules opens: what the edit changes, what it warns of, where the comparison stands, and its two buttons;
+- the report of what the service did with a save, and the report of what changed under a set;
+- every toast the set editor raises: a name missing or taken, no folder ticked, no destination chosen, an override, a retention or a priority that is not a whole number, a step not answered or not yet resolved, a set confirmed with no name or no folder, a set created or saved, and the editor's refusals (a save, a comparison, a draft's check and a folder's listing);
+- what every toast and every report says of itself: a toast's Dismiss and the count of times it was said, a report's Close and its line when there is nothing to report.
+
+**Decision.**
+
+- **The confirm step is marked as one region**, so its comparison no longer marks itself ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)). A report whose heading and lead are said from the words is marked whole too: a saved set's report and What changed.
+- **A toast said from the words is marked whole.** Its caller says so. A refusal's toast is then a word of its own, with the caller's lead and the service's message in holes; the service's words are as they came.
+- **What every toast and report says of itself is said from the words for all of them.** In a toast or a report not yet moved it is marked where it is drawn: a toast's Dismiss and its count, a report's Close and its line when there is nothing to report. The heading, lead and lines stay its caller's English.
+- **The files the rules stop capturing are counted.** "2 files the last backup holds will no longer be included — future backups skip them …" replaces "2 file(s) …", and one file is said in the singular. That is the only change to the English.
+- **A step's name and a section's title go in a hole as the page says them:** "Step 2, Sources, still needs an answer"; "Change… under 'What is backed up'".
+
+**What moved.** 40 words in 42 forms:
+- thirteen of the confirm step;
+- two of every report, three of a saved set's report and two of What changed;
+- four of every toast and a refusal's frame;
+- three of the editor's refusals, eleven of what it checks, and two of a set created or saved.
+
+`Page.resx` holds 853.
+
+**What holds it.**
+
+- `Web.DomTests/SetSavePseudoLocalisedDomTests` works through a set's save in a browser asking for `qps-ploc`:
+  - It confirms an edit to a set's folders and rules four ways: while the comparison runs, once it has run with files the rules stop capturing, once it could not run, and once the service answered it oddly.
+  - It applies the edit and reads what the service did, and reads the same of a save that needed no confirm and of one the service said nothing of.
+  - It asks what changed under a set, once while the comparison is refused.
+  - It meets each toast the editor raises, a refusal with no lead of its own among them, and a toast said twice.
+  - On the Maintenance view it reads a toast said twice and a report, neither yet moved: their Dismiss, count and Close are marked, and nothing else in them is.
+
+  No word is cut short, and none is English the page wrote; the service's words, the names, the paths and the rules are set aside. The confirm step, the two reports and each toast the editor raises are marked with the pseudo culture, and nothing inside them marks itself. A browser naming no language reads the same parts in English, a count of one in the singular, unmarked.
+- `Web.DomTests/SetEditorPseudoLocalisedDomTests` now holds the comparison to the confirm step's mark and the report's, and `Web.Tests/ConsoleAdminScriptTests` names a material save's word by its key.
+- **The red** was the confirm step, the reports and the toasts in English and unmarked, and the English twin finding no report region and "2 file(s)".
+- **Fifty-five mutants put back a fault each**, and each failed a test:
+  - the confirm step, a moved report, a moved toast, a refusal's toast, a listing's refusal, the live comparison's refusal, the draft check's refusal, What changed or a saved set's report not marked;
+  - a report not yet moved marked whole, or its Close left unmarked; a toast not yet moved leaving its Dismiss or its count unmarked; a moved report marking its Close again, or a moved toast its Dismiss;
+  - in English, one each of:
+    - every toast and report: the Dismiss, the count, the Close and the line when there is nothing to report;
+    - the confirm step: its title, its lead, a folder added, the rules' counts, the folders changed, not compared, comparing, Back, Apply and an odd answer;
+    - the reports: a saved set's title, What changed's title and its lead;
+    - the refusals: a refusal with no lead of its own, the save's, the comparison's and the listing's;
+    - what the editor checks: a name needed or taken, no folder, no destination, an override, a retention, a priority, a step not resolved or not answered, a set confirmed with no name or no folder, and a set saved;
+  - a count of two said as one, files no longer included said of one, a material save said as a plain one and the reverse, and a set created said as saved and the reverse.
+- **Five first survived, and the test was tightened for them:**
+  - a moved toast marking its Dismiss again passed because a toast's own parts were not read for a mark; each toast is now held to carry none inside it;
+  - a refusal said in English with no lead of its own, What changed's refusal in English, the line of a report with nothing in it, and the live comparison's refusal unmarked each passed because nothing reached them. The test now has the service refuse a live comparison, a draft check and What changed, and answer a save with nothing to say.
+
+**What remains.** The other dialogs (a destination's, a pairing's, an invite's, an archive's discovery and the passphrase before an adoption, and the restore wizard); the other reports' headings and lines; the other toasts; the page title's frame; the gates; and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -507,3 +559,4 @@ What is not moved is the set's save, the confirm step an edit to the folders or 
 | 2026-12 | Accepted (partly built) | [Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved): the Configuration view moved whole, 82 words in 84 forms, so every view is said in the words and marked and named by a word. A field's examples and default, a schedule, a kind, an address and a setting's value stay the configuration's spellings in holes; a pairing's role is a word over the service's token, and a set's rules are counted. The loading card the view never showed goes. Held by `Web.DomTests/ConfigurationPseudoLocalisedDomTests`; 27 of 27 mutants killed, two after the test was tightened |
 | 2026-12 | Accepted (partly built) | [Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is): what the set editor says a set is moved, 70 words in 78 forms, the first of the dialogs: an existing set's summary, the new-set wizard's note of what Create leaves, and an adoption's preview, each marked where it is drawn. A schedule is said a unit at a time and a retention a clause at a time, and the adoption's lines keep their column in the words' language. What only a new set showed goes from the summary. Held by `Web.DomTests/SetSummaryPseudoLocalisedDomTests` and `Web.DomTests/AdoptionPreviewPseudoLocalisedDomTests`; 49 of 49 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole): the set editor moved whole, 129 words in 140 forms: each part's dialog, the new-set wizard, the folder tree, the rules, the destinations' choices, what the service says of the draft, the volumes and the comparison of what a backup would capture. The editor is marked as one region; the comparison beside words not yet moved, and the restore wizard's folder toggle, are marked where they are drawn. A field inside a label is a hole, and what the ticks select is counted. Held by `Web.DomTests/SetEditorPseudoLocalisedDomTests`; 65 of 65 mutants killed, one after the test was tightened |
+| 2026-12 | Accepted (partly built) | [Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises): a set's save moved, 40 words in 42 forms: the confirm step, a saved set's report, What changed and every toast the set editor raises, and what every toast and report says of itself (its Dismiss, its count, its Close). The confirm step, and a report or a toast said from the words, are marked whole; one not yet moved marks what it says of itself where it is drawn. The files the rules stop capturing are counted. Held by `Web.DomTests/SetSavePseudoLocalisedDomTests`; 55 of 55 mutants killed, five after the test was tightened |

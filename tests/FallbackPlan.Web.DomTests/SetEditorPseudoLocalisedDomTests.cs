@@ -24,11 +24,11 @@ namespace FallbackPlan.Web.DomTests;
 /// service says is its own; a folder's, a file's, a set's and a
 /// destination's name, a path, a rule, a schedule, a file system and a
 /// destination's kind are as they came; a date is the browser's own
-/// formatting. The editor is marked with the words' language and nothing in
-/// it marks itself; a comparison drawn where nothing else has moved is
-/// marked where it is drawn, while the page is declared English (ADR-0036
-/// Amendment 57). So is the restore wizard's toggle for a folder, the tree's
-/// own. A browser naming no language reads the same parts in English, a
+/// formatting. The editor, the confirm step and the report of what changed
+/// are each marked with the words' language and nothing in them marks
+/// itself, while the page is declared English (ADR-0036 Amendment 57). The
+/// restore wizard's toggle for a folder, the tree's own, is marked where it
+/// is drawn. A browser naming no language reads the same parts in English, a
 /// count of one in the singular, unmarked.
 /// </summary>
 [TestClass]
@@ -207,7 +207,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await Expect(page.Locator("#rule-chips .chip")).ToHaveCountAsync(chips + 1);
     }
 
-    /// <summary>The confirm step of an edit to the rules, where the comparison is drawn beside words not yet moved.</summary>
+    /// <summary>The confirm step of an edit to the rules.</summary>
     private static async Task<ILocator> ConfirmAnEditAsync(IPage page)
     {
         await SectionAsync(page, "docs", "exclusions");
@@ -219,7 +219,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         return confirm;
     }
 
-    /// <summary>What changed under a set, asked for from its card, where the comparison is drawn beside words not yet moved.</summary>
+    /// <summary>The report of what changed under a set, asked for from its card.</summary>
     private static async Task<ILocator> WhatChangedAsync(IPage page, DomHarness harness)
     {
         await page.GotoAsync(harness.TokenedUrl);
@@ -227,8 +227,8 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await Expect(page.Locator("#gate-passphrase")).ToBeVisibleAsync();
         await page.FillAsync("#gate-passphrase", Wire.Passphrase);
         await page.ClickAsync("[data-action=\"gate-unlock\"]");
-        var report = page.Locator("#dialog pre.report");
-        await Expect(report).ToContainTextAsync("/home/docs/a.txt");
+        var report = page.Locator("#dialog #report");
+        await Expect(report.Locator("pre.report")).ToContainTextAsync("/home/docs/a.txt");
         return report;
     }
 
@@ -319,12 +319,12 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
 
         var confirm = await ConfirmAnEditAsync(page);
+        Assert.AreEqual("qps-ploc", await confirm.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
         foreach (var part in new[] { confirm.Locator("p.subtle").First, confirm.Locator("pre.report").Last })
         {
-            Assert.AreEqual("qps-ploc", await part.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.IsNull(await part.GetAttributeAsync("lang"), "the comparison is the confirm step's own");
             said.Add(("confirm", await part.TextContentAsync() ?? ""));
         }
-        Assert.IsNull(await confirm.GetAttributeAsync("lang"), "the confirm step's own words are not yet moved");
         await page.ClickAsync("[data-action=\"set-save-back\"]");
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
 
@@ -362,7 +362,8 @@ public sealed class SetEditorPseudoLocalisedDomTests
 
         var changed = await WhatChangedAsync(page, harness);
         Assert.AreEqual("qps-ploc", await changed.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        said.Add(("what changed", await changed.TextContentAsync() ?? ""));
+        Assert.IsNull(await changed.Locator("pre.report").GetAttributeAsync("lang"), "the comparison is the report's own");
+        said.Add(("what changed", await changed.Locator("pre.report").TextContentAsync() ?? ""));
 
         var runs = new List<string>();
         foreach (var run in Runs) runs.Add(await page.EvaluateAsync<string>(WhenScript, (double)run.ToUnixTimeMilliseconds()));
@@ -495,7 +496,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
 
         var confirm = await ConfirmAnEditAsync(page);
-        Assert.IsNull(await confirm.Locator("pre.report").Last.GetAttributeAsync("lang"));
+        Assert.IsNull(await confirm.GetAttributeAsync("lang"));
         await Expect(confirm.Locator("p.subtle").First).ToHaveTextAsync("vs the last backup: 10 unchanged · 1 unreadable");
         await page.ClickAsync("[data-action=\"set-save-back\"]");
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
