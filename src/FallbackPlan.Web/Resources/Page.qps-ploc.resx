@@ -3227,4 +3227,211 @@
   <data name="Restart_Commanded" xml:space="preserve">
     <value>⟦Ŕéšťáŕť çóɱɱáñďéď — ťĥé šéŕṽíçé íš ŕéçýçĺíñĝ; šíĝñ íñ áĝáíñ ŵĥéñ íť ŕéťúŕñš.⟧</value>
   </data>
+  <data name="Gate_Title" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Gate_Lead" xml:space="preserve">
+    <value>⟦{0} šĥóŵš ťĥé ñáɱéš óƒ ƒíĺéš íñ {1}, šó íť ñééďš ťĥé þáššþĥŕášé ťĥé ƀáçķúþ ŵáš šéť úþ ŵíťĥ. Íť íš çĥéçķéď ĥéŕé, íñ ťĥíš çóñšóĺé þŕóçéšš, áñď ĝóéš ñó ƒúŕťĥéŕ; íť íš ášķéď ƒóŕ áĝáíñ ñéẋť ťíɱé.⟧</value>
+  </data>
+  <data name="Gate_ForBrowsing" xml:space="preserve">
+    <value>⟦Ɓŕóŵšíñĝ á šñáþšĥóť⟧</value>
+  </data>
+  <data name="Gate_ForComparing" xml:space="preserve">
+    <value>⟦Çóɱþáŕíñĝ ŵíťĥ ťĥé ĺášť ƀáçķúþ⟧</value>
+  </data>
+  <data name="Gate_ForReceipt" xml:space="preserve">
+    <value>⟦Ŕéáďíñĝ ŵĥáť ťĥé ŕéšťóŕé ďíď ñóť ŕéšťóŕé⟧</value>
+  </data>
+  <data name="Gate_ForChanges" xml:space="preserve">
+    <value>⟦Ŵĥáť á ŕúñ çĥáñĝéď⟧</value>
+  </data>
+  <data name="Gate_ForFailures" xml:space="preserve">
+    <value>⟦Ŵĥáť á ŕúñ çóúĺď ñóť çáþťúŕé⟧</value>
+  </data>
+  <data name="Gate_ForNotice" xml:space="preserve">
+    <value>⟦Šĥóŵíñĝ ťĥíš ñóťíçé'š ƒíĺéš⟧</value>
+  </data>
+  <data name="Gate_Passphrase" xml:space="preserve">
+    <value>⟦Þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Gate_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Gate_Unlock" xml:space="preserve">
+    <value>⟦Úñĺóçķ⟧</value>
+  </data>
+  <data name="Gate_EnterPassphrase" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé.⟧</value>
+  </data>
+  <data name="Gate_NotConfigured" xml:space="preserve">
+    <value>⟦Ťĥáť ƀáçķúþ'š šéť íš ñóť çóñƒíĝúŕéď ĥéŕé, šó ťĥéŕé íš ñóťĥíñĝ ťó úñĺóçķ íť ŵíťĥ.⟧</value>
+  </data>
+  <data name="Gate_Wrong" xml:space="preserve">
+    <value>⟦Ťĥáť þáššþĥŕášé ďóéš ñóť óþéñ ťĥíš ƀáçķúþ. Éñťéŕ ťĥé þáššþĥŕášé ťĥíš ƀáçķúþ ŵáš šéť úþ ŵíťĥ.⟧</value>
+  </data>
+  <data name="Gate_CannotCheck" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé çáññóť ƀé çĥéçķéď — {0}. Ñóťĥíñĝ çáñ ƀé šĥóŵñ ŵíťĥóúť íť.⟧</value>
+  </data>
+  <data name="Gate_CannotCheckUnsaid" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé çáññóť ƀé çĥéçķéď. Ñóťĥíñĝ çáñ ƀé šĥóŵñ ŵíťĥóúť íť.⟧</value>
+  </data>
+  <data name="Gate_NotAnswering" xml:space="preserve">
+    <value>⟦ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ⟧</value>
+  </data>
+  <data name="Gate_Refused" xml:space="preserve">
+    <value>⟦ťĥé ĝáťé ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Gate_WouldNotOpen" xml:space="preserve">
+    <value>⟦Ťĥé ƀáçķúþ ŵóúĺď ñóť óþéñ⟧</value>
+  </data>
+  <data name="Gate_WouldNotOpenBecause" xml:space="preserve">
+    <value>⟦Ťĥé ƀáçķúþ ŵóúĺď ñóť óþéñ: {0}⟧</value>
+  </data>
+  <data name="Gate_WouldNotOpenUnsaid" xml:space="preserve">
+    <value>⟦Ťĥé ƀáçķúþ ŵóúĺď ñóť óþéñ.⟧</value>
+  </data>
+  <data name="JobDialog_Title" xml:space="preserve">
+    <value>⟦{0} — {1}⟧</value>
+  </data>
+  <data name="JobDialog_Lead" xml:space="preserve">
+    <value>⟦Šťáŕťéď {0} · ŵĥáť ťĥíš ŕúñ ďíď, ƒŕóɱ íťš óŵñ ŕéçóŕď.⟧</value>
+  </data>
+  <data name="JobDialog_Changes" xml:space="preserve">
+    <value>⟦Ŵĥáť çĥáñĝéď⟧</value>
+  </data>
+  <data name="JobDialog_Failures" xml:space="preserve">
+    <value>⟦Ƒáíĺúŕéš⟧</value>
+  </data>
+  <data name="JobDialog_Browse" xml:space="preserve">
+    <value>⟦Ɓŕóŵšé šñáþšĥóť⟧</value>
+  </data>
+  <data name="JobRun_Took" xml:space="preserve">
+    <value>⟦ťóóķ {0}⟧</value>
+  </data>
+  <data name="JobRun_NoRecord" xml:space="preserve">
+    <value>⟦ñó ŕúñ ŕéçóŕď šúŕṽíṽéš ƒóŕ ťĥíš ĵóƀ⟧</value>
+  </data>
+  <data name="JobRun_Predates" xml:space="preserve">
+    <value>⟦(ťĥíš ŕúñ þŕéďáťéš ťĥé þéŕ-ŕúñ ŕéçóŕď; ñéŵéŕ ŕúñš çáŕŕý ťĥéíŕ ñúɱƀéŕš)⟧</value>
+  </data>
+  <data name="JobRun_Captured_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé çáþťúŕéď⟧</value>
+  </data>
+  <data name="JobRun_Captured_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš çáþťúŕéď⟧</value>
+  </data>
+  <data name="JobRun_CapturedOf_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé çáþťúŕéď óƒ {1} þĺáññéď⟧</value>
+  </data>
+  <data name="JobRun_CapturedOf_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš çáþťúŕéď óƒ {1} þĺáññéď⟧</value>
+  </data>
+  <data name="JobRun_Reused_one" xml:space="preserve">
+    <value>⟦{0} úñçĥáñĝéď (ŕé-úšéď ŵíťĥóúť ŕé-ŕéáďíñĝ ťĥéíŕ ƀýťéš)⟧</value>
+  </data>
+  <data name="JobRun_Reused_other" xml:space="preserve">
+    <value>⟦{0} úñçĥáñĝéď (ŕé-úšéď ŵíťĥóúť ŕé-ŕéáďíñĝ ťĥéíŕ ƀýťéš)⟧</value>
+  </data>
+  <data name="JobRun_Unreadable_one" xml:space="preserve">
+    <value>⟦{0} úñŕéáďáƀĺé — šéé Ƒáíĺúŕéš⟧</value>
+  </data>
+  <data name="JobRun_Unreadable_other" xml:space="preserve">
+    <value>⟦{0} úñŕéáďáƀĺé — šéé Ƒáíĺúŕéš⟧</value>
+  </data>
+  <data name="JobRun_Read" xml:space="preserve">
+    <value>⟦{0} ŕéáď · {1} ñéŵĺý šťóŕéď⟧</value>
+  </data>
+  <data name="JobRun_Snapshot" xml:space="preserve">
+    <value>⟦šñáþšĥóť {0}… · {1} · {2}⟧</value>
+  </data>
+  <data name="JobRun_Files_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé⟧</value>
+  </data>
+  <data name="JobRun_Files_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš⟧</value>
+  </data>
+  <data name="JobRun_Partial" xml:space="preserve">
+    <value>⟦þáŕťíáĺ çáþťúŕé⟧</value>
+  </data>
+  <data name="JobRun_Complete" xml:space="preserve">
+    <value>⟦çóɱþĺéťé çáþťúŕé⟧</value>
+  </data>
+  <data name="JobRun_SnapshotUnlisted" xml:space="preserve">
+    <value>⟦šñáþšĥóť {0}…⟧</value>
+  </data>
+  <data name="JobRun_NoSnapshot" xml:space="preserve">
+    <value>⟦ñó šñáþšĥóť ŵáš çóɱɱíťťéď ƀý ťĥíš ŕúñ⟧</value>
+  </data>
+  <data name="JobChanges_Title" xml:space="preserve">
+    <value>⟦Ŵĥáť ťĥíš ŕúñ çĥáñĝéď úñďéŕ '{0}'⟧</value>
+  </data>
+  <data name="JobChanges_Lead" xml:space="preserve">
+    <value>⟦Áĝáíñšť ťĥé šéť'š þŕéṽíóúš šñáþšĥóť, ƒŕóɱ ťĥé ŕéþóšíťóŕý'š óŵñ ŕéçóŕď.⟧</value>
+  </data>
+  <data name="JobChanges_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çóúĺď ñóť ďíƒƒ ťĥíš ŕúñ⟧</value>
+  </data>
+  <data name="JobChanges_Baseline_one" xml:space="preserve">
+    <value>⟦ṽš ťĥé þŕéṽíóúš ƀáçķúþ: {0} úñçĥáñĝéď⟧</value>
+  </data>
+  <data name="JobChanges_Baseline_other" xml:space="preserve">
+    <value>⟦ṽš ťĥé þŕéṽíóúš ƀáçķúþ: {0} úñçĥáñĝéď⟧</value>
+  </data>
+  <data name="JobChanges_First" xml:space="preserve">
+    <value>⟦ťĥé šéť'š ƒíŕšť ƀáçķúþ — éṽéŕýťĥíñĝ íš ñéŵ⟧</value>
+  </data>
+  <data name="JobChanges_NothingElse" xml:space="preserve">
+    <value>⟦{0} — ñóťĥíñĝ éĺšé çĥáñĝéď⟧</value>
+  </data>
+  <data name="JobChanges_New_one" xml:space="preserve">
+    <value>⟦{0} ñéŵ⟧</value>
+  </data>
+  <data name="JobChanges_New_other" xml:space="preserve">
+    <value>⟦{0} ñéŵ⟧</value>
+  </data>
+  <data name="JobChanges_Changed_one" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď⟧</value>
+  </data>
+  <data name="JobChanges_Changed_other" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď⟧</value>
+  </data>
+  <data name="JobChanges_Removed_one" xml:space="preserve">
+    <value>⟦{0} ŕéɱóṽéď⟧</value>
+  </data>
+  <data name="JobChanges_Removed_other" xml:space="preserve">
+    <value>⟦{0} ŕéɱóṽéď⟧</value>
+  </data>
+  <data name="JobChanges_More_one" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
+  <data name="JobChanges_More_other" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
+  <data name="JobFailures_Title" xml:space="preserve">
+    <value>⟦Ƒáíĺúŕéš óƒ ťĥíš ŕúñ úñďéŕ '{0}'⟧</value>
+  </data>
+  <data name="JobFailures_Lead" xml:space="preserve">
+    <value>⟦Ƒŕóɱ ťĥé šñáþšĥóť'š éŕŕóŕ ɱáñíƒéšť — éáçĥ þáťĥ ŵíťĥ íťš ťýþéď ŕéášóñ.⟧</value>
+  </data>
+  <data name="JobFailures_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çóúĺď ñóť ŕéáď ťĥé ƒáíĺúŕé ŕéçóŕď⟧</value>
+  </data>
+  <data name="JobFailures_Count_one" xml:space="preserve">
+    <value>⟦{0} ƒáíĺúŕé⟧</value>
+  </data>
+  <data name="JobFailures_Count_other" xml:space="preserve">
+    <value>⟦{0} ƒáíĺúŕéš⟧</value>
+  </data>
+  <data name="JobFailures_None" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ ƒáíĺéď — éṽéŕý ƒíĺé ťĥé ŕúñ šáŵ ŵáš çáþťúŕéď⟧</value>
+  </data>
+  <data name="JobFailures_Why" xml:space="preserve">
+    <value>⟦{0} — {1}⟧</value>
+  </data>
+  <data name="JobFailures_More_one" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
+  <data name="JobFailures_More_other" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
 </root>

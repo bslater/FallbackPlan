@@ -4337,4 +4337,280 @@
     <value>Restart commanded — the service is recycling; sign in again when it returns.</value>
     <comment>The dialog that restarts the service: a toast, when the service took the restart.</comment>
   </data>
+  <data name="Gate_Title" xml:space="preserve">
+    <value>Enter the passphrase</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: its heading.</comment>
+  </data>
+  <data name="Gate_Lead" xml:space="preserve">
+    <value>{0} shows the names of files in {1}, so it needs the passphrase the backup was set up with. It is checked here, in this console process, and goes no further; it is asked for again next time.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: why it asks. {0} is the look it stands before, said as one of the gate's reasons; {1} is the set's name, in bold.</comment>
+  </data>
+  <data name="Gate_ForBrowsing" xml:space="preserve">
+    <value>Browsing a snapshot</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when a person browses a snapshot's files; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_ForComparing" xml:space="preserve">
+    <value>Comparing with the last backup</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when the set editor compares the folders with the last backup; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_ForReceipt" xml:space="preserve">
+    <value>Reading what the restore did not restore</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when a person reads the files a kept restore did not restore; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_ForChanges" xml:space="preserve">
+    <value>What a run changed</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when a person reads what a run changed; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_ForFailures" xml:space="preserve">
+    <value>What a run could not capture</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when a person reads what a run could not capture; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_ForNotice" xml:space="preserve">
+    <value>Showing this notice's files</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the look it stands before, when a person asks for the files a notice names; it begins the line under the heading.</comment>
+  </data>
+  <data name="Gate_Passphrase" xml:space="preserve">
+    <value>Passphrase</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the label of the field the passphrase is typed in.</comment>
+  </data>
+  <data name="Gate_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the button that leaves the gate.</comment>
+  </data>
+  <data name="Gate_Unlock" xml:space="preserve">
+    <value>Unlock</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the button that checks the passphrase.</comment>
+  </data>
+  <data name="Gate_EnterPassphrase" xml:space="preserve">
+    <value>Enter the passphrase.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: a toast, when the passphrase was left empty.</comment>
+  </data>
+  <data name="Gate_NotConfigured" xml:space="preserve">
+    <value>That backup's set is not configured here, so there is nothing to unlock it with.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: a toast, when the backup's set is not configured on this machine.</comment>
+  </data>
+  <data name="Gate_Wrong" xml:space="preserve">
+    <value>That passphrase does not open this backup. Enter the passphrase this backup was set up with.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: said beside the field, when the passphrase opens nothing here.</comment>
+  </data>
+  <data name="Gate_CannotCheck" xml:space="preserve">
+    <value>The passphrase cannot be checked — {0}. Nothing can be shown without it.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: said beside the field, when the console process could not check the passphrase. {0} is why, as the console process said it or as the gate says it.</comment>
+  </data>
+  <data name="Gate_CannotCheckUnsaid" xml:space="preserve">
+    <value>The passphrase cannot be checked. Nothing can be shown without it.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: said beside the field, when the console process could not check the passphrase and said no more.</comment>
+  </data>
+  <data name="Gate_NotAnswering" xml:space="preserve">
+    <value>the console process stopped answering</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: why the passphrase cannot be checked, when the console process gave no answer.</comment>
+  </data>
+  <data name="Gate_Refused" xml:space="preserve">
+    <value>the gate refused</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: why the passphrase cannot be checked, when the console process refused it and said no more.</comment>
+  </data>
+  <data name="Gate_WouldNotOpen" xml:space="preserve">
+    <value>The backup would not open</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: the lead of the service's refusal to open the backup, which follows it in a toast.</comment>
+  </data>
+  <data name="Gate_WouldNotOpenBecause" xml:space="preserve">
+    <value>The backup would not open: {0}</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: said beside the field, when the service would not open the backup. {0} is its reason.</comment>
+  </data>
+  <data name="Gate_WouldNotOpenUnsaid" xml:space="preserve">
+    <value>The backup would not open.</value>
+    <comment>The gate that asks for the passphrase before a look at a backup's files: said beside the field, when the service would not open the backup and gave no reason.</comment>
+  </data>
+  <data name="JobDialog_Title" xml:space="preserve">
+    <value>{0} — {1}</value>
+    <comment>The dialog that shows one run of a backup: its heading. {0} is the set's name, {1} the run's state.</comment>
+  </data>
+  <data name="JobDialog_Lead" xml:space="preserve">
+    <value>Started {0} · what this run did, from its own record.</value>
+    <comment>The dialog that shows one run of a backup: the line under its heading. {0} is when the run started, as the browser formats a date.</comment>
+  </data>
+  <data name="JobDialog_Changes" xml:space="preserve">
+    <value>What changed</value>
+    <comment>The dialog that shows one run of a backup: the button that shows what the run changed.</comment>
+  </data>
+  <data name="JobDialog_Failures" xml:space="preserve">
+    <value>Failures</value>
+    <comment>The dialog that shows one run of a backup: the button that shows what the run could not capture.</comment>
+  </data>
+  <data name="JobDialog_Browse" xml:space="preserve">
+    <value>Browse snapshot</value>
+    <comment>The dialog that shows one run of a backup: the button that browses the snapshot the run committed.</comment>
+  </data>
+  <data name="JobRun_Took" xml:space="preserve">
+    <value>took {0}</value>
+    <comment>The report of one run, in the dialog that shows it: how long it took. {0} is a span of hours, minutes or seconds.</comment>
+  </data>
+  <data name="JobRun_NoRecord" xml:space="preserve">
+    <value>no run record survives for this job</value>
+    <comment>The report of one run, in the dialog that shows it: said of a run from before the service kept a record of each run.</comment>
+  </data>
+  <data name="JobRun_Predates" xml:space="preserve">
+    <value>(this run predates the per-run record; newer runs carry their numbers)</value>
+    <comment>The report of one run, in the dialog that shows it: why such a run has no numbers.</comment>
+  </data>
+  <data name="JobRun_Captured_one" xml:space="preserve">
+    <value>{0} file captured</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it captured. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobRun_Captured_other" xml:space="preserve">
+    <value>{0} files captured</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it captured. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobRun_CapturedOf_one" xml:space="preserve">
+    <value>{0} file captured of {1} planned</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it captured of those it planned to. {0} is the count captured, {1} the count planned. The form for a count of one.</comment>
+  </data>
+  <data name="JobRun_CapturedOf_other" xml:space="preserve">
+    <value>{0} files captured of {1} planned</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it captured of those it planned to. {0} is the count captured, {1} the count planned. The form for any other count.</comment>
+  </data>
+  <data name="JobRun_Reused_one" xml:space="preserve">
+    <value>{0} unchanged (re-used without re-reading their bytes)</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it found unchanged and kept as they were. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobRun_Reused_other" xml:space="preserve">
+    <value>{0} unchanged (re-used without re-reading their bytes)</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it found unchanged and kept as they were. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobRun_Unreadable_one" xml:space="preserve">
+    <value>{0} unreadable — see Failures</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it could not read, which its Failures button lists. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobRun_Unreadable_other" xml:space="preserve">
+    <value>{0} unreadable — see Failures</value>
+    <comment>The report of one run, in the dialog that shows it: how many files it could not read, which its Failures button lists. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobRun_Read" xml:space="preserve">
+    <value>{0} read · {1} newly stored</value>
+    <comment>The report of one run, in the dialog that shows it: how much it read and how much it stored afresh. {0} and {1} are sizes.</comment>
+  </data>
+  <data name="JobRun_Snapshot" xml:space="preserve">
+    <value>snapshot {0}… · {1} · {2}</value>
+    <comment>The report of one run, in the dialog that shows it: the snapshot it committed. {0} is the start of its id, {1} how many files it holds, {2} whether its capture was whole.</comment>
+  </data>
+  <data name="JobRun_Files_one" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>The report of one run, in the dialog that shows it: how many files the snapshot it committed holds. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobRun_Files_other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>The report of one run, in the dialog that shows it: how many files the snapshot it committed holds. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobRun_Partial" xml:space="preserve">
+    <value>partial capture</value>
+    <comment>The report of one run, in the dialog that shows it: a snapshot that left files out.</comment>
+  </data>
+  <data name="JobRun_Complete" xml:space="preserve">
+    <value>complete capture</value>
+    <comment>The report of one run, in the dialog that shows it: a snapshot that left nothing out.</comment>
+  </data>
+  <data name="JobRun_SnapshotUnlisted" xml:space="preserve">
+    <value>snapshot {0}…</value>
+    <comment>The report of one run, in the dialog that shows it: the snapshot it committed, when the page does not list it. {0} is the start of its id.</comment>
+  </data>
+  <data name="JobRun_NoSnapshot" xml:space="preserve">
+    <value>no snapshot was committed by this run</value>
+    <comment>The report of one run, in the dialog that shows it: said of a run that committed no snapshot.</comment>
+  </data>
+  <data name="JobChanges_Title" xml:space="preserve">
+    <value>What this run changed under '{0}'</value>
+    <comment>The report of what a run changed: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="JobChanges_Lead" xml:space="preserve">
+    <value>Against the set's previous snapshot, from the repository's own record.</value>
+    <comment>The report of what a run changed: the line under its heading.</comment>
+  </data>
+  <data name="JobChanges_Refused" xml:space="preserve">
+    <value>The service could not diff this run</value>
+    <comment>The report of what a run changed: the lead of the service's refusal, which follows it in a toast.</comment>
+  </data>
+  <data name="JobChanges_Baseline_one" xml:space="preserve">
+    <value>vs the previous backup: {0} unchanged</value>
+    <comment>The report of what a run changed: what it compares against, with how many files did not change. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobChanges_Baseline_other" xml:space="preserve">
+    <value>vs the previous backup: {0} unchanged</value>
+    <comment>The report of what a run changed: what it compares against, with how many files did not change. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobChanges_First" xml:space="preserve">
+    <value>the set's first backup — everything is new</value>
+    <comment>The report of what a run changed: what it compares against, when the run was the set's first.</comment>
+  </data>
+  <data name="JobChanges_NothingElse" xml:space="preserve">
+    <value>{0} — nothing else changed</value>
+    <comment>The report of what a run changed: what it compares against, when nothing changed. {0} is that comparison.</comment>
+  </data>
+  <data name="JobChanges_New_one" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>The report of what a run changed: how many files are new, before a sample of them. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobChanges_New_other" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>The report of what a run changed: how many files are new, before a sample of them. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobChanges_Changed_one" xml:space="preserve">
+    <value>{0} changed</value>
+    <comment>The report of what a run changed: how many files changed, before a sample of them. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobChanges_Changed_other" xml:space="preserve">
+    <value>{0} changed</value>
+    <comment>The report of what a run changed: how many files changed, before a sample of them. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobChanges_Removed_one" xml:space="preserve">
+    <value>{0} removed</value>
+    <comment>The report of what a run changed: how many files went, before a sample of them. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobChanges_Removed_other" xml:space="preserve">
+    <value>{0} removed</value>
+    <comment>The report of what a run changed: how many files went, before a sample of them. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobChanges_More_one" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>The report of what a run changed: how many files a sample leaves out. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobChanges_More_other" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>The report of what a run changed: how many files a sample leaves out. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobFailures_Title" xml:space="preserve">
+    <value>Failures of this run under '{0}'</value>
+    <comment>The report of what a run could not capture: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="JobFailures_Lead" xml:space="preserve">
+    <value>From the snapshot's error manifest — each path with its typed reason.</value>
+    <comment>The report of what a run could not capture: the line under its heading.</comment>
+  </data>
+  <data name="JobFailures_Refused" xml:space="preserve">
+    <value>The service could not read the failure record</value>
+    <comment>The report of what a run could not capture: the lead of the service's refusal, which follows it in a toast.</comment>
+  </data>
+  <data name="JobFailures_Count_one" xml:space="preserve">
+    <value>{0} failure</value>
+    <comment>The report of what a run could not capture: how many files it could not capture. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobFailures_Count_other" xml:space="preserve">
+    <value>{0} failures</value>
+    <comment>The report of what a run could not capture: how many files it could not capture. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="JobFailures_None" xml:space="preserve">
+    <value>nothing failed — every file the run saw was captured</value>
+    <comment>The report of what a run could not capture: said when it captured every file.</comment>
+  </data>
+  <data name="JobFailures_Why" xml:space="preserve">
+    <value>{0} — {1}</value>
+    <comment>The report of what a run could not capture: why a file was not captured, under its path. {0} is the reason as the service names it, {1} the service's detail.</comment>
+  </data>
+  <data name="JobFailures_More_one" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>The report of what a run could not capture: how many failures the sample leaves out. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="JobFailures_More_other" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>The report of what a run could not capture: how many failures the sample leaves out. {0} is the count. The form for any other count.</comment>
+  </data>
 </root>

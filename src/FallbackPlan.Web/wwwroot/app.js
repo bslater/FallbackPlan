@@ -2552,20 +2552,22 @@ function jobChangesReport(result) {
   // The comparisonReport idiom over the run diff's coarser buckets: counts
   // are exact, samples bounded, and the report says when it shows a sample.
   const buckets = [
-    ["new", result.new], ["changed", result.changed], ["removed", result.removed],
+    [count => counted(count, "JobChanges_New", fmtCount(count)), result.new],
+    [count => counted(count, "JobChanges_Changed", fmtCount(count)), result.changed],
+    [count => counted(count, "JobChanges_Removed", fmtCount(count)), result.removed],
   ].filter(([, bucket]) => bucket.count > 0);
 
   const baseline = result.baselineSnapshotId
-    ? `vs the previous backup: ${fmtCount(result.unchanged)} unchanged`
-    : "the set's first backup — everything is new";
-  const detail = buckets.map(([label, bucket]) => {
-    const more = bucket.count > bucket.sample.length
-      ? `\n  … and ${fmtCount(bucket.count - bucket.sample.length)} more` : "";
-    return `${fmtCount(bucket.count)} ${label}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
+    ? counted(result.unchanged, "JobChanges_Baseline", fmtCount(result.unchanged))
+    : word("JobChanges_First");
+  const detail = buckets.map(([said, bucket]) => {
+    const unshown = bucket.count - bucket.sample.length;
+    const more = unshown > 0 ? `\n  ${counted(unshown, "JobChanges_More", fmtCount(unshown))}` : "";
+    return `${said(bucket.count)}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
   }).join("\n");
 
   return {
-    summary: `${baseline}${buckets.length === 0 ? " — nothing else changed" : ""}`,
+    summary: buckets.length === 0 ? word("JobChanges_NothingElse", baseline) : baseline,
     detail,
   };
 }
@@ -2576,34 +2578,37 @@ function jobReport(job, snapshot) {
   // Duration from the row's own two timestamps — started, and the terminal
   // transition that settled it.
   const tookMs = Math.max(0, (job.updatedAt ?? 0) - (job.startedAt ?? 0));
-  const took = tookMs >= 3_600_000 ? `${(tookMs / 3_600_000).toFixed(1)}h`
-    : tookMs >= 60_000 ? `${Math.round(tookMs / 60_000)}m`
-    : `${Math.max(1, Math.round(tookMs / 1000))}s`;
-  lines.push(`took ${took}`);
+  const took = tookMs >= 3_600_000 ? word("Span_Hours", fmtDecimals(tookMs / 3_600_000, 1))
+    : tookMs >= 60_000 ? word("Span_Minutes", fmtCount(Math.round(tookMs / 60_000)))
+    : word("Span_Seconds", fmtCount(Math.max(1, Math.round(tookMs / 1000))));
+  lines.push(word("JobRun_Took", took));
 
   if (job.filesDone == null && job.filesSeen == null) {
     // A row from before the run record existed (pre-1.22): only its detail
     // line survives, so say that rather than rendering invented zeroes.
-    lines.push(job.detail ?? "no run record survives for this job");
-    lines.push("(this run predates the per-run record; newer runs carry their numbers)");
+    lines.push(job.detail ?? word("JobRun_NoRecord"));
+    lines.push(word("JobRun_Predates"));
   } else {
-    const total = job.totalFiles != null ? ` of ${fmtCount(job.totalFiles)} planned` : "";
-    lines.push(`${fmtCount(job.filesDone)} file(s) captured${total}`);
-    lines.push(`${fmtCount(job.filesReused)} unchanged (re-used without re-reading their bytes)`);
-    if ((job.filesFailed ?? 0) > 0) lines.push(`${fmtCount(job.filesFailed)} unreadable — see Failures`);
-    lines.push(`${fmtBytes(job.bytesSeen ?? 0)} read · ${fmtBytes(job.bytesStored ?? 0)} newly stored`);
+    lines.push(job.totalFiles != null
+      ? counted(job.filesDone, "JobRun_CapturedOf", fmtCount(job.filesDone), fmtCount(job.totalFiles))
+      : counted(job.filesDone, "JobRun_Captured", fmtCount(job.filesDone)));
+    lines.push(counted(job.filesReused, "JobRun_Reused", fmtCount(job.filesReused)));
+    if ((job.filesFailed ?? 0) > 0) lines.push(counted(job.filesFailed, "JobRun_Unreadable", fmtCount(job.filesFailed)));
+    lines.push(word("JobRun_Read", fmtBytes(job.bytesSeen ?? 0), fmtBytes(job.bytesStored ?? 0)));
   }
 
   if (snapshot) {
     lines.push("");
-    lines.push(`snapshot ${snapshot.snapshotId.slice(0, 16)}… · ${fmtCount(snapshot.files)} file(s) · ${snapshot.captureStatus === 2 ? "partial capture" : "complete capture"}`);
+    lines.push(word("JobRun_Snapshot", snapshot.snapshotId.slice(0, 16),
+      counted(snapshot.files, "JobRun_Files", fmtCount(snapshot.files)),
+      snapshot.captureStatus === 2 ? word("JobRun_Partial") : word("JobRun_Complete")));
     for (const line of snapshot.destinations ?? []) lines.push(`  ${line}`);
   } else if (job.snapshotId) {
     lines.push("");
-    lines.push(`snapshot ${job.snapshotId.slice(0, 16)}…`);
+    lines.push(word("JobRun_SnapshotUnlisted", job.snapshotId.slice(0, 16)));
   } else {
     lines.push("");
-    lines.push("no snapshot was committed by this run");
+    lines.push(word("JobRun_NoSnapshot"));
   }
 
   return lines;
@@ -3789,7 +3794,7 @@ const actions = {
   },
 
   async "browse"(el) {
-    const source = await unlockSource(() => setById(el.dataset.setId), "Browsing a snapshot");
+    const source = await unlockSource(() => setById(el.dataset.setId), word("Gate_ForBrowsing"));
     if (!source) return;
     B = { source, snapshot: el.dataset.snapshot };
     await openBrowser(el.dataset.snapshot, "");
@@ -3950,29 +3955,31 @@ const actions = {
   async "gate-unlock"(el) {
     if (!G) return;
     const passphrase = document.getElementById("gate-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Gate_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       const answer = await gateGrants(passphrase);
       if (!G) return; // closed while the passphrase was being checked
       const grant = answer.grants?.[G.set.id];
       if (answer.outcome !== "verified" || !grant) {
         if (answer.outcome === "unavailable") {
-          gateSay(`The passphrase cannot be checked${answer.detail ? ` — ${answer.detail}` : ""}. Nothing can be shown without it.`);
+          const detail = answer.detail
+            ?? (answer.unanswered ? word("Gate_NotAnswering") : answer.unsaid ? word("Gate_Refused") : null);
+          gateSay(detail ? word("Gate_CannotCheck", detail) : word("Gate_CannotCheckUnsaid"));
         } else {
-          gateSay("That passphrase does not open this backup. Enter the passphrase this backup was set up with.", true);
+          gateSay(word("Gate_Wrong"), true);
         }
         return;
       }
       let why = null;
       const opened = await run(
         { command: "open_restore_source", setName: G.set.name, envelope: grant },
-        { errToast: "The backup would not open", refused: reason => { why = reason; } });
+        { errToast: word("Gate_WouldNotOpen"), words: true, refused: reason => { why = reason; } });
       if (!G) {
         if (opened?.result === "restore_source") run({ command: "close_restore_source", sourceId: opened.sourceId });
         return;
       }
       if (opened?.result !== "restore_source") {
-        gateSay(why ? `The backup would not open: ${why}` : "The backup would not open.");
+        gateSay(why ? word("Gate_WouldNotOpenBecause", why) : word("Gate_WouldNotOpenUnsaid"));
         return;
       }
       const pending = G;
@@ -3983,7 +3990,7 @@ const actions = {
 
   async "what-changed"(el) {
     const name = el.dataset.set;
-    const source = await unlockSource(() => S.sets.find(s => s.name === name) ?? null, "Comparing with the last backup");
+    const source = await unlockSource(() => S.sets.find(s => s.name === name) ?? null, word("Gate_ForComparing"));
     if (!source) return;
     try {
       const result = await run(
@@ -4001,7 +4008,7 @@ const actions = {
 
   async "restore-receipt-files"(el) {
     const { run: name, setId } = el.dataset;
-    const source = await unlockSource(() => S.sets.find(s => s.id === setId) ?? null, "Reading what the restore did not restore");
+    const source = await unlockSource(() => S.sets.find(s => s.id === setId) ?? null, word("Gate_ForReceipt"));
     if (!source) return;
     try {
       const result = await run(
@@ -4026,31 +4033,33 @@ const actions = {
     const snapshot = job.snapshotId ? S.snapshots.find(s => s.snapshotId === job.snapshotId) : null;
     const state = JOBSTATE[job.state] ?? { cls: "", label: job.state };
     openDialog(`
-      <h3>${esc(setName(job.backupSetId))} — ${esc(state.label)}</h3>
-      <p class="dlg-sub">Started ${esc(fmtWhen(job.startedAt))} · what this run did, from its own record.</p>
+      <div id="job-details"${inWords()}>
+      <h3>${esc(word("JobDialog_Title", setName(job.backupSetId), state.label))}</h3>
+      <p class="dlg-sub">${esc(word("JobDialog_Lead", fmtWhen(job.startedAt)))}</p>
       <pre class="report">${esc(jobReport(job, snapshot).join("\n"))}</pre>
       <div class="dlg-actions">
         ${job.snapshotId ? `
-          <button type="button" class="btn" data-action="job-changes" data-job="${esc(job.id)}">What changed</button>
-          <button type="button" class="btn" data-action="job-failures" data-job="${esc(job.id)}">Failures</button>
-          <button type="button" class="btn" data-action="browse" data-snapshot="${esc(job.snapshotId)}" data-set-id="${esc(job.backupSetId)}">Browse snapshot</button>` : ""}
-        <button type="button" class="btn primary" data-action="close-dialog">Close</button>
+          <button type="button" class="btn" data-action="job-changes" data-job="${esc(job.id)}">${esc(word("JobDialog_Changes"))}</button>
+          <button type="button" class="btn" data-action="job-failures" data-job="${esc(job.id)}">${esc(word("JobDialog_Failures"))}</button>
+          <button type="button" class="btn" data-action="browse" data-snapshot="${esc(job.snapshotId)}" data-set-id="${esc(job.backupSetId)}">${esc(word("JobDialog_Browse"))}</button>` : ""}
+        <button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button>
+      </div>
       </div>`);
   },
 
   async "job-changes"(el) {
     const job = S.jobs.find(j => j.id === el.dataset.job);
-    const source = await unlockSource(() => setById(job?.backupSetId), "What a run changed");
+    const source = await unlockSource(() => setById(job?.backupSetId), word("Gate_ForChanges"));
     if (!source) return;
     try {
       const result = await run(
         { command: "job_changes", jobId: el.dataset.job, source },
-        { errToast: "The service could not diff this run" });
+        { errToast: word("JobChanges_Refused"), words: true });
       if (result?.result !== "job_changes") { closeDialog(); return; }
       const report = jobChangesReport(result);
-      reportDialog(`What this run changed under '${result.setName}'`,
+      reportDialog(word("JobChanges_Title", result.setName),
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        "Against the set's previous snapshot, from the repository's own record.");
+        word("JobChanges_Lead"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4058,21 +4067,22 @@ const actions = {
 
   async "job-failures"(el) {
     const job = S.jobs.find(j => j.id === el.dataset.job);
-    const source = await unlockSource(() => setById(job?.backupSetId), "What a run could not capture");
+    const source = await unlockSource(() => setById(job?.backupSetId), word("Gate_ForFailures"));
     if (!source) return;
     try {
       const result = await run(
         { command: "job_failures", jobId: el.dataset.job, source },
-        { errToast: "The service could not read the failure record" });
+        { errToast: word("JobFailures_Refused"), words: true });
       if (result?.result !== "job_failures") { closeDialog(); return; }
+      // A failure's reason is the service's name for it, as the command line prints it.
       const lines = result.failures === 0
-        ? ["nothing failed — every file the run saw was captured"]
-        : result.sample.map(f => `${f.path}\n  ${f.reason} — ${f.detail}`);
-      const more = result.failures > result.sample.length
-        ? [`… and ${result.failures - result.sample.length} more`] : [];
-      reportDialog(`Failures of this run under '${result.setName}'`,
-        [`${result.failures} failure(s)`, "", ...lines, ...more],
-        "From the snapshot's error manifest — each path with its typed reason.");
+        ? [word("JobFailures_None")]
+        : result.sample.map(f => `${f.path}\n  ${word("JobFailures_Why", f.reason, f.detail)}`);
+      const unshown = result.failures - result.sample.length;
+      const more = unshown > 0 ? [counted(unshown, "JobFailures_More", fmtCount(unshown))] : [];
+      reportDialog(word("JobFailures_Title", result.setName),
+        [counted(result.failures, "JobFailures_Count", fmtCount(result.failures)), "", ...lines, ...more],
+        word("JobFailures_Lead"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4276,7 +4286,7 @@ const actions = {
   // notice counts what it found, and its names are a look at the backup's
   // files like any other — unlocked with the set's passphrase, then closed.
   async "notice-names"(el) {
-    const source = await unlockSource(() => setById(el.dataset.set), "Showing this notice's files");
+    const source = await unlockSource(() => setById(el.dataset.set), word("Gate_ForNotice"));
     if (!source) return;
     try {
       const result = await run(
@@ -6892,10 +6902,11 @@ async function gateGrants(passphrase) {
       body: JSON.stringify({ passphrase }),
     });
   } catch {
-    return { outcome: "unavailable", detail: "the console process stopped answering" };
+    return { outcome: "unavailable", detail: null, unanswered: true };
   }
+  // When the console process gives no reason, each place that asked says so in its own words.
   const body = await safeJson(response);
-  if (!response.ok) return { outcome: "unavailable", detail: body?.message ?? "the gate refused" };
+  if (!response.ok) return { outcome: "unavailable", detail: body?.message ?? null, unsaid: !body?.message };
   return { outcome: body?.outcome ?? "unavailable", detail: body?.detail ?? null, grants: body?.grants ?? {} };
 }
 
@@ -6909,7 +6920,7 @@ async function unlockSource(find, why) {
   let set = find();
   if (!set) { await refreshSets(); set = find(); }
   if (!set) {
-    toast("warn", "That backup's set is not configured here, so there is nothing to unlock it with.");
+    toast("warn", word("Gate_NotConfigured"), { words: true });
     return null;
   }
   if (G) { const pending = G; G = null; pending.resolve(null); }
@@ -6921,16 +6932,16 @@ async function unlockSource(find, why) {
 
 function gateRender() {
   openDialog(`
-    <h3>Enter the passphrase</h3>
-    <p class="dlg-sub">${esc(G.why)} shows the names of files in <b>${esc(G.set.name)}</b>, so it
-    needs the passphrase the backup was set up with. It is checked here, in this console process, and goes no
-    further; it is asked for again next time.</p>
-    <label class="field" for="gate-passphrase">Passphrase</label>
+    <div id="passphrase-gate"${inWords()}>
+    <h3>${esc(word("Gate_Title"))}</h3>
+    <p class="dlg-sub">${wordHtml("Gate_Lead", esc(G.why), `<b>${esc(G.set.name)}</b>`)}</p>
+    <label class="field" for="gate-passphrase">${esc(word("Gate_Passphrase"))}</label>
     <input type="password" id="gate-passphrase" autocomplete="current-password" aria-describedby="gate-said"${G.refused ? ` aria-invalid="true"` : ""}>
     <div id="gate-said" role="alert">${gateSaidHtml()}</div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-      <button type="button" class="btn primary" data-action="gate-unlock">Unlock</button>
+      <button type="button" class="btn" data-action="close-dialog">${esc(word("Gate_Cancel"))}</button>
+      <button type="button" class="btn primary" data-action="gate-unlock">${esc(word("Gate_Unlock"))}</button>
+    </div>
     </div>`);
   document.getElementById("gate-passphrase")?.focus();
 }
@@ -7699,7 +7710,8 @@ async function rstGateCheck() {
   if (!W.passphrase) { toast("warn", "Enter the passphrase."); return false; }
   const answer = await gateGrants(W.passphrase);
   W.gate = answer.outcome;
-  W.gateDetail = answer.detail;
+  W.gateDetail = answer.detail
+    ?? (answer.unanswered ? "the console process stopped answering" : answer.unsaid ? "the gate refused" : null);
   // One sealed grant per set the passphrase opens (ADR-0042): opaque here,
   // opened only by the service; the chosen set's rides the source open at
   // step 2. A passphrase that could not be checked opens nothing.
