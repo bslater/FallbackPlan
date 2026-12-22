@@ -578,4 +578,325 @@
   <data name="Diagnostics_ColumnMessage" xml:space="preserve">
     <value>⟦Ṁéššáĝé⟧</value>
   </data>
+  <data name="Maintenance_Lead" xml:space="preserve">
+    <value>⟦Ṽéŕíƒíçáťíóñ ŕéáďš áñď ŕéþóŕťš; ŕéťéñťíóñ'š áþþĺý íš ťĥé óñé ďéšťŕúçťíṽé áçť ĥéŕé, áñď íť ášķš ťŵíçé.⟧</value>
+  </data>
+  <data name="Maintenance_VerifyHeading" xml:space="preserve">
+    <value>⟦Ṽéŕíƒý éṽéŕý šéť'š ƀáçķúþš⟧</value>
+  </data>
+  <data name="Maintenance_VerifyLead" xml:space="preserve">
+    <value>⟦Ŕé-ŕéáďš éáçĥ šéť'š šťóŕéď ƀĺóƀš áĝáíñšť ťĥéíŕ šéáĺš, ŵĥéŕé íťš ďéšťíñáťíóñš ķééþ ťĥéɱ.⟧</value>
+  </data>
+  <data name="Maintenance_Depth" xml:space="preserve">
+    <value>⟦Ďéþťĥ⟧</value>
+  </data>
+  <data name="Maintenance_DepthLocator" xml:space="preserve">
+    <value>⟦{0} — ĥéáďéŕš áñď ƒóóťéŕš⟧</value>
+  </data>
+  <data name="Maintenance_DepthDigest" xml:space="preserve">
+    <value>⟦{0} — ŵĥóĺé-ƀĺóƀ ďíĝéšťš⟧</value>
+  </data>
+  <data name="Maintenance_DepthRecords" xml:space="preserve">
+    <value>⟦{0} — éṽéŕý ŕéçóŕď ďéçŕýþťéď⟧</value>
+  </data>
+  <data name="Maintenance_Verify" xml:space="preserve">
+    <value>⟦Ṽéŕíƒý⟧</value>
+  </data>
+  <data name="Maintenance_Check" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ĥéáĺťĥ çĥéçķ⟧</value>
+  </data>
+  <data name="Maintenance_DestinationHeading" xml:space="preserve">
+    <value>⟦Ṽéŕíƒý á ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Maintenance_DestinationLead" xml:space="preserve">
+    <value>⟦Ášķš ŵĥáť á ďéšťíñáťíóñ çáñ šťíĺĺ ƀé ťŕúšťéď ƒóŕ (ƑŔ-ṼÉŔ-002).⟧</value>
+  </data>
+  <data name="Maintenance_Set" xml:space="preserve">
+    <value>⟦Šéť⟧</value>
+  </data>
+  <data name="Maintenance_EverySet" xml:space="preserve">
+    <value>⟦Éṽéŕý šéť⟧</value>
+  </data>
+  <data name="Maintenance_Destination" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Maintenance_EveryDestination" xml:space="preserve">
+    <value>⟦Éṽéŕý ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Maintenance_DepthProbe" xml:space="preserve">
+    <value>⟦{0} — ŕéáçĥáƀĺé áñď ŵŕíťáƀĺé, ŕéáďš ñóťĥíñĝ⟧</value>
+  </data>
+  <data name="Maintenance_DepthSample" xml:space="preserve">
+    <value>⟦{0} — óñé ƀóúñďéď šéĝɱéñť⟧</value>
+  </data>
+  <data name="Maintenance_DepthFull" xml:space="preserve">
+    <value>⟦{0} — éṽéŕý šťóŕéď óƀĵéçť⟧</value>
+  </data>
+  <data name="Maintenance_Run" xml:space="preserve">
+    <value>⟦Ŕúñ⟧</value>
+  </data>
+  <data name="Maintenance_SyncHeading" xml:space="preserve">
+    <value>⟦Šýñç ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Maintenance_SyncLead" xml:space="preserve">
+    <value>⟦Çóñṽéŕĝéš ďéçĺáŕéď ďéšťíñáťíóñš ñóŵ, óúťšíďé ťĥé šçĥéďúĺé.⟧</value>
+  </data>
+  <data name="Maintenance_SyncNow" xml:space="preserve">
+    <value>⟦Šýñç ñóŵ⟧</value>
+  </data>
+  <data name="Maintenance_RetentionHeading" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="Maintenance_RetentionLead" xml:space="preserve">
+    <value>⟦Ťĥé ďŕý ŕúñ íš áĺŵáýš þŕóďúçéď; áþþĺý ťóɱƀšťóñéš ťĥé çóñďéɱñéď áñď šŵééþš ťĥé ĝŕáçé-éẋþíŕéď (ƑŔ-ĜÇ-005).⟧</value>
+  </data>
+  <data name="Maintenance_DryRun" xml:space="preserve">
+    <value>⟦Ďŕý ŕúñ⟧</value>
+  </data>
+  <data name="Maintenance_Apply" xml:space="preserve">
+    <value>⟦Áþþĺý…⟧</value>
+  </data>
+  <data name="Maintenance_ServiceHeading" xml:space="preserve">
+    <value>⟦Ťĥíš šéŕṽíçé⟧</value>
+  </data>
+  <data name="Maintenance_Machine" xml:space="preserve">
+    <value>⟦Ṁáçĥíñé⟧</value>
+  </data>
+  <data name="Maintenance_ServiceVersion" xml:space="preserve">
+    <value>⟦Šéŕṽíçé ṽéŕšíóñ⟧</value>
+  </data>
+  <data name="Maintenance_Contract" xml:space="preserve">
+    <value>⟦Çóñťŕáçť⟧</value>
+  </data>
+  <data name="Maintenance_StateDirectory" xml:space="preserve">
+    <value>⟦Šťáťé ďíŕéçťóŕý⟧</value>
+  </data>
+  <data name="Maintenance_RemoteBinding" xml:space="preserve">
+    <value>⟦Ŕéɱóťé ƀíñďíñĝ⟧</value>
+  </data>
+  <data name="Maintenance_ActiveJobs" xml:space="preserve">
+    <value>⟦Áçťíṽé ĵóƀš⟧</value>
+  </data>
+  <data name="Maintenance_BindingEnabled" xml:space="preserve">
+    <value>⟦éñáƀĺéď⟧</value>
+  </data>
+  <data name="Maintenance_BindingOff" xml:space="preserve">
+    <value>⟦óƒƒ (ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="Maintenance_Describing" xml:space="preserve">
+    <value>⟦Ŵáíťíñĝ ƒóŕ ťĥé šéŕṽíçé ťó ďéšçŕíƀé íťšéĺƒ…⟧</value>
+  </data>
+  <data name="Maintenance_ViewConfiguration" xml:space="preserve">
+    <value>⟦Ṽíéŵ çóñƒíĝúŕáťíóñ⟧</value>
+  </data>
+  <data name="Maintenance_Restart" xml:space="preserve">
+    <value>⟦Ŕéšťáŕť šéŕṽíçé⟧</value>
+  </data>
+  <data name="Receipts_Heading" xml:space="preserve">
+    <value>⟦Ŕéçéíþťš⟧</value>
+  </data>
+  <data name="Receipts_Lead" xml:space="preserve">
+    <value>⟦Ŵĥáť þééŕš áťťéšťéď úñďéŕ ťĥéíŕ óŵñ šíĝñáťúŕéš — ďéĺéťíóñš óñ ťĥíš íñšťáĺĺáťíóñ'š íñšťŕúçťíóñ, áñď ŵĥáť ťĥéý ĥóĺď áƒťéŕ éáçĥ þúšĥ (ÁĎŔ-0063, ÁĎŔ-0064). Éṽéŕý šíĝñáťúŕé ŕé-çĥéçķéď áš íť íš ŕéáď.⟧</value>
+  </data>
+  <data name="Receipts_Showing_one" xml:space="preserve">
+    <value>⟦Šĥóŵíñĝ ťĥé ñéŵéšť {0} óƒ {1} óñ ƒíĺé.⟧</value>
+  </data>
+  <data name="Receipts_Showing_other" xml:space="preserve">
+    <value>⟦Šĥóŵíñĝ ťĥé ñéŵéšť {0} óƒ {1} óñ ƒíĺé.⟧</value>
+  </data>
+  <data name="Receipts_Reading" xml:space="preserve">
+    <value>⟦Ŕéáďíñĝ ťĥé ŕéçéíþťš ƒíĺéď ĥéŕé…⟧</value>
+  </data>
+  <data name="Receipts_None" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ƒíĺéď ýéť. Á þééŕ'š šíĝñéď šťáťéɱéñť — óƒ ŵĥáť íť ďéĺéťéď óñ ťĥíš íñšťáĺĺáťíóñ'š íñšťŕúçťíóñ, óŕ óƒ ŵĥáť íť ĥóĺďš áƒťéŕ á þúšĥ — íš ƒíĺéď ĥéŕé áš íť áŕŕíṽéš, áñď ťĥíš íñšťáĺĺáťíóñ'š óŵñ šťáťéɱéñťš ťó íťš þééŕš ƀéšíďé ťĥéɱ.⟧</value>
+  </data>
+  <data name="Receipts_ColumnWhen" xml:space="preserve">
+    <value>⟦Ŵĥéñ⟧</value>
+  </data>
+  <data name="Receipts_ColumnKind" xml:space="preserve">
+    <value>⟦Ķíñď⟧</value>
+  </data>
+  <data name="Receipts_ColumnWhere" xml:space="preserve">
+    <value>⟦Šéť {0} ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Receipts_To" xml:space="preserve">
+    <value>⟦ťó⟧</value>
+  </data>
+  <data name="Receipts_ColumnRole" xml:space="preserve">
+    <value>⟦Ŕóĺé⟧</value>
+  </data>
+  <data name="Receipts_ColumnSummary" xml:space="preserve">
+    <value>⟦Šúɱɱáŕý⟧</value>
+  </data>
+  <data name="Receipts_ColumnStatus" xml:space="preserve">
+    <value>⟦Šťáťúš⟧</value>
+  </data>
+  <data name="ReceiptKind_Deletion" xml:space="preserve">
+    <value>⟦ďéĺéťíóñ⟧</value>
+  </data>
+  <data name="ReceiptKind_Replication" xml:space="preserve">
+    <value>⟦ŕéþĺíçáťíóñ⟧</value>
+  </data>
+  <data name="ReceiptRole_Destination" xml:space="preserve">
+    <value>⟦ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="ReceiptRole_Commander" xml:space="preserve">
+    <value>⟦çóɱɱáñďéŕ⟧</value>
+  </data>
+  <data name="ReceiptStatus_Verified" xml:space="preserve">
+    <value>⟦ṽéŕíƒíéď⟧</value>
+  </data>
+  <data name="ReceiptStatus_SignatureInvalid" xml:space="preserve">
+    <value>⟦šíĝñáťúŕé íñṽáĺíď⟧</value>
+  </data>
+  <data name="ReceiptStatus_Unreadable" xml:space="preserve">
+    <value>⟦úñŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="ReceiptStatus_Unknown" xml:space="preserve">
+    <value>⟦úñķñóŵñ⟧</value>
+  </data>
+  <data name="Receipts_NotRead" xml:space="preserve">
+    <value>⟦çóúĺď ñóť ƀé ŕéáď áš á ŕéçéíþť⟧</value>
+  </data>
+  <data name="Receipts_Deleted_one" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď⟧</value>
+  </data>
+  <data name="Receipts_Deleted_other" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď⟧</value>
+  </data>
+  <data name="Receipts_DeletedNotHeld_one" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď, {1} ñóť ĥéĺď⟧</value>
+  </data>
+  <data name="Receipts_DeletedNotHeld_other" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď, {1} ñóť ĥéĺď⟧</value>
+  </data>
+  <data name="Receipts_Held_one" xml:space="preserve">
+    <value>⟦{0} çóɱɱíťťéď · ĥóĺďš {1} óƀĵéçť, {2}⟧</value>
+  </data>
+  <data name="Receipts_Held_other" xml:space="preserve">
+    <value>⟦{0} çóɱɱíťťéď · ĥóĺďš {1} óƀĵéçťš, {2}⟧</value>
+  </data>
+  <data name="Restores_Heading" xml:space="preserve">
+    <value>⟦Ŕéšťóŕéš⟧</value>
+  </data>
+  <data name="Restores_Lead" xml:space="preserve">
+    <value>⟦Éáçĥ ŕéšťóŕé ťĥíš šéŕṽíçé ŕáñ, ñéŵéšť ƒíŕšť, áš íťš ŕéçéíþť ķééþš íť: ŵĥáť ƀéçáɱé óƒ íťš ƒíĺéš áñď ŵĥéŕé íť ŵŕóťé ťĥéɱ (ÁĎŔ-0125).⟧</value>
+  </data>
+  <data name="Restores_Showing_one" xml:space="preserve">
+    <value>⟦Šĥóŵíñĝ ťĥé ñéŵéšť {0} óƒ {1} ķéþť.⟧</value>
+  </data>
+  <data name="Restores_Showing_other" xml:space="preserve">
+    <value>⟦Šĥóŵíñĝ ťĥé ñéŵéšť {0} óƒ {1} ķéþť.⟧</value>
+  </data>
+  <data name="Restores_Reading" xml:space="preserve">
+    <value>⟦Ŕéáďíñĝ ťĥé ŕéšťóŕéš ķéþť ĥéŕé…⟧</value>
+  </data>
+  <data name="Restores_None" xml:space="preserve">
+    <value>⟦Ñó ŕéšťóŕé ĥáš ķéþť á ŕéçéíþť ĥéŕé ýéť. Éáçĥ ŕéšťóŕé ķééþš óñé áš íť éñďš, šáýíñĝ ŵĥáť ƀéçáɱé óƒ éṽéŕý ƒíĺé íť ŵáš ášķéď ƒóŕ.⟧</value>
+  </data>
+  <data name="Restores_ColumnEnded" xml:space="preserve">
+    <value>⟦Éñďéď⟧</value>
+  </data>
+  <data name="Restores_ColumnRun" xml:space="preserve">
+    <value>⟦Ŕúñ⟧</value>
+  </data>
+  <data name="Restores_ColumnSet" xml:space="preserve">
+    <value>⟦Šéť⟧</value>
+  </data>
+  <data name="Restores_ColumnOutcome" xml:space="preserve">
+    <value>⟦Óúťçóɱé⟧</value>
+  </data>
+  <data name="Restores_ColumnFiles" xml:space="preserve">
+    <value>⟦Ƒíĺéš⟧</value>
+  </data>
+  <data name="Restores_ColumnWrittenTo" xml:space="preserve">
+    <value>⟦Ŵŕíťťéñ ťó⟧</value>
+  </data>
+  <data name="Restores_ColumnActions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Restores_Unreadable" xml:space="preserve">
+    <value>⟦úñŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="RestoreOutcome_Complete" xml:space="preserve">
+    <value>⟦çóɱþĺéťé⟧</value>
+  </data>
+  <data name="RestoreOutcome_Partial" xml:space="preserve">
+    <value>⟦þáŕťíáĺ⟧</value>
+  </data>
+  <data name="RestoreOutcome_Failed" xml:space="preserve">
+    <value>⟦ƒáíĺéď⟧</value>
+  </data>
+  <data name="RestoreOutcome_Cancelled" xml:space="preserve">
+    <value>⟦çáñçéĺĺéď⟧</value>
+  </data>
+  <data name="Restores_Restored_one" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď⟧</value>
+  </data>
+  <data name="Restores_Restored_other" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď⟧</value>
+  </data>
+  <data name="Restores_RestoredAmong_one" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď ({1})⟧</value>
+  </data>
+  <data name="Restores_RestoredAmong_other" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď ({1})⟧</value>
+  </data>
+  <data name="Restores_FoundInPlace_one" xml:space="preserve">
+    <value>⟦{0} ƒóúñď íñ þĺáçé⟧</value>
+  </data>
+  <data name="Restores_FoundInPlace_other" xml:space="preserve">
+    <value>⟦{0} ƒóúñď íñ þĺáçé⟧</value>
+  </data>
+  <data name="Restores_ResumedWithin_one" xml:space="preserve">
+    <value>⟦{0} ŕéšúɱéď ŵíťĥíñ⟧</value>
+  </data>
+  <data name="Restores_ResumedWithin_other" xml:space="preserve">
+    <value>⟦{0} ŕéšúɱéď ŵíťĥíñ⟧</value>
+  </data>
+  <data name="Restores_Skipped_one" xml:space="preserve">
+    <value>⟦{0} šķíþþéď⟧</value>
+  </data>
+  <data name="Restores_Skipped_other" xml:space="preserve">
+    <value>⟦{0} šķíþþéď⟧</value>
+  </data>
+  <data name="Restores_Failed_one" xml:space="preserve">
+    <value>⟦{0} ƒáíĺéď⟧</value>
+  </data>
+  <data name="Restores_Failed_other" xml:space="preserve">
+    <value>⟦{0} ƒáíĺéď⟧</value>
+  </data>
+  <data name="Restores_Degraded_one" xml:space="preserve">
+    <value>⟦{0} ďéĝŕáďéď⟧</value>
+  </data>
+  <data name="Restores_Degraded_other" xml:space="preserve">
+    <value>⟦{0} ďéĝŕáďéď⟧</value>
+  </data>
+  <data name="Restores_Earlier_one" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď áš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="Restores_Earlier_other" xml:space="preserve">
+    <value>⟦{0} ŕéšťóŕéď áš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="Restores_Then" xml:space="preserve">
+    <value>⟦{0}; {1}⟧</value>
+  </data>
+  <data name="Restores_Read" xml:space="preserve">
+    <value>⟦ŕéáď {0}⟧</value>
+  </data>
+  <data name="Restores_ReadOfItFrom" xml:space="preserve">
+    <value>⟦{0} óƒ íť ƒŕóɱ {1}⟧</value>
+  </data>
+  <data name="Restores_ReadFrom" xml:space="preserve">
+    <value>⟦{0} ƒŕóɱ {1}⟧</value>
+  </data>
+  <data name="Restores_NotRestored" xml:space="preserve">
+    <value>⟦Ñóť ŕéšťóŕéď…⟧</value>
+  </data>
+  <data name="Restores_LetGo" xml:space="preserve">
+    <value>⟦Ĺéť ĝó…⟧</value>
+  </data>
+  <data name="Restores_LetAllGo" xml:space="preserve">
+    <value>⟦Ĺéť ťĥéɱ áĺĺ ĝó…⟧</value>
+  </data>
 </root>

@@ -83,7 +83,7 @@ public sealed class ConsoleRestoreReceiptsScriptTests
         var card = FunctionBody(AppJs(), "drawRestoreReceiptsCard");
 
         Assert.Contains("row.problem", card, StringComparison.Ordinal);
-        Assert.Contains("unreadable", card, StringComparison.Ordinal);
+        Assert.Contains("\"Restores_Unreadable\"", card, StringComparison.Ordinal);
         Assert.Contains("S.restoreReceipts === null", card, StringComparison.Ordinal, "not yet fetched is not empty");
         Assert.DoesNotContain("style=", card, StringComparison.Ordinal, "inline style is refused by the CSP");
     }
