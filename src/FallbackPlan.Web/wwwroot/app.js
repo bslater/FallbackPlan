@@ -4421,24 +4421,31 @@ async function refreshRestoreReceipts() {
 function renderConfig() {
   const el = document.getElementById("view-config");
   el.innerHTML = `
-    <h2 tabindex="-1">Configuration</h2>
-    <p class="view-sub">Sets, destinations and pairings — edited through the service, validated before anything is saved.
-       Removals never delete data, and they say so.</p>
-    <div id="config-body"><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Loading configuration…</div></div>`;
+    <h2 tabindex="-1">${esc(word("View_Configuration"))}</h2>
+    <p class="view-sub">${esc(word("Config_Lead"))}</p>
+    <div id="config-body"></div>`;
   renderConfigBody();
 }
 
 function retentionSummary(policy) {
-  if (!policy) return "keeps everything";
+  if (!policy) return word("Retention_Everything");
   const parts = [];
-  if (policy.keepDaily) parts.push(`${policy.keepDaily}d`);
-  if (policy.keepWeekly) parts.push(`${policy.keepWeekly}w`);
-  if (policy.keepMonthly) parts.push(`${policy.keepMonthly}m`);
-  if (policy.minGenerations) parts.push(`≥${policy.minGenerations}`);
+  if (policy.keepDaily) parts.push(word("Retention_Daily", policy.keepDaily));
+  if (policy.keepWeekly) parts.push(word("Retention_Weekly", policy.keepWeekly));
+  if (policy.keepMonthly) parts.push(word("Retention_Monthly", policy.keepMonthly));
+  if (policy.minGenerations) parts.push(word("Retention_AtLeast", policy.minGenerations));
   // The deleted-file duration only keeps more, so beside no rule it says nothing.
-  if (policy.keepDeletedDays && parts.length) parts.push(`${policy.keepDeletedDays}d deleted`);
-  return parts.length ? "retention " + parts.join("/") : "keeps everything";
+  if (policy.keepDeletedDays && parts.length) parts.push(word("Retention_Deleted", policy.keepDeletedDays));
+  return parts.length ? word("Retention_Summary", parts.join("/")) : word("Retention_Everything");
 }
+
+// What a pairing records of a peer, a token of the service's: one the page
+// does not know is shown as it came.
+const PAIRING_ROLE = {
+  "stores-here": word("Role_StoresHere"),
+  "stores-for-us": word("Role_StoresForUs"),
+  "both": word("Role_Both"),
+};
 
 // The installation's own settings (contract 1.44, ADR-0037 Amendment 1):
 // the control ADR-0069 §8 and ADR-0074 §7 named as owed. The pool is sized
@@ -4451,25 +4458,24 @@ function serviceSettingsCard() {
   const waiting = stored !== s.effectiveMaxConcurrentBackups;
   return `
     <div class="cfg-section">
-      <div class="cfg-head"><h3>Service settings</h3></div>
+      <div class="cfg-head"><h3>${esc(word("Settings_Heading"))}</h3></div>
       <div class="card">
         <div class="field-row wrap">
-          <label class="mini">background window (two times, e.g. 22:00-06:00; blank = any hour) <input type="text" id="svc-window"
-            value="${esc(s.backgroundWindow ?? "")}" placeholder="any hour — e.g. 22:00-06:00"></label>
-          <label class="mini">background read limit (a rate, e.g. 40 MiB/s; blank = unlimited) <input type="text" id="svc-read-limit"
-            value="${esc(s.backgroundReadLimit ?? "")}" placeholder="unlimited — e.g. 40 MiB/s"></label>
-          <label class="mini">max concurrent backups (a whole number; blank = 2) <input type="text" id="svc-max-backups" class="num"
+          <label class="mini">${esc(word("Settings_Window", "22:00-06:00"))} <input type="text" id="svc-window"
+            value="${esc(s.backgroundWindow ?? "")}" placeholder="${esc(word("Settings_WindowPlaceholder", "22:00-06:00"))}"></label>
+          <label class="mini">${esc(word("Settings_ReadLimit", "40 MiB/s"))} <input type="text" id="svc-read-limit"
+            value="${esc(s.backgroundReadLimit ?? "")}" placeholder="${esc(word("Settings_LimitPlaceholder", "40 MiB/s"))}"></label>
+          <label class="mini">${esc(word("Settings_MaxBackups", "2"))} <input type="text" id="svc-max-backups" class="num"
             value="${esc(s.maxConcurrentBackups ?? "")}" placeholder="2"></label>
-          <label class="mini">background CPU limit, of this machine's processors (a percentage, e.g. 25%; blank = unlimited)
+          <label class="mini">${esc(word("Settings_CpuLimit", "25%"))}
             <input type="text" id="svc-cpu-limit"
-            value="${esc(s.backgroundCpuLimit ?? "")}" placeholder="unlimited — e.g. 25%"></label>
-          <label class="mini">write-behind room, kept for stores beside a peer (a size, e.g. 256 MiB, or 0 B for none;
-            blank = 1 GiB) <input type="text" id="svc-write-behind-room"
-            value="${esc(s.writeBehindRoom ?? "")}" placeholder="1 GiB — e.g. 256 MiB, or 0 B for none"></label>
+            value="${esc(s.backgroundCpuLimit ?? "")}" placeholder="${esc(word("Settings_LimitPlaceholder", "25%"))}"></label>
+          <label class="mini">${esc(word("Settings_WriteBehind", "256 MiB", "0 B", "1 GiB"))} <input type="text" id="svc-write-behind-room"
+            value="${esc(s.writeBehindRoom ?? "")}" placeholder="${esc(word("Settings_WriteBehindPlaceholder", "1 GiB", "256 MiB", "0 B"))}"></label>
         </div>
-        ${waiting ? `<p class="sub">The pool runs ${esc(s.effectiveMaxConcurrentBackups)} until the service restarts.</p>` : ""}
+        ${waiting ? `<p class="sub">${esc(word("Settings_PoolWaiting", s.effectiveMaxConcurrentBackups))}</p>` : ""}
         <div class="actions-row">
-          <button type="button" class="btn small primary" data-action="svc-settings-save">Save settings</button>
+          <button type="button" class="btn small primary" data-action="svc-settings-save">${esc(word("Settings_Save"))}</button>
         </div>
       </div>
     </div>`;
@@ -4488,32 +4494,32 @@ function drawConfigBody() {
 
   const sets = S.sets.map(set => `
     <div class="card">
-      <h3>${esc(set.name)} <span class="chip">${retentionSummary(set.retention)}</span></h3>
+      <h3>${esc(set.name)} <span class="chip">${esc(retentionSummary(set.retention))}</span></h3>
       <p class="sub mono">${rootsOf(set).map(esc).join("<br>")}</p>
-      <p class="sub">${set.schedule ? "runs " + esc(set.schedule) : "manual only"}
-         ${set.includeRules.length ? `· ${set.includeRules.length} include rule(s)` : ""}
-         ${set.excludeRules.length ? `· ${set.excludeRules.length} exclude rule(s)` : ""}</p>
-      <div>${set.destinations.map(name => `<span class="chip">${said("→", "to")} ${esc(name)}</span>`).join(" ")}</div>
+      <p class="sub">${esc(set.schedule ? word("Config_Runs", set.schedule) : word("Set_ManualOnly"))}
+         ${set.includeRules.length ? `· ${esc(counted(set.includeRules.length, "Config_IncludeRules", fmtCount(set.includeRules.length)))}` : ""}
+         ${set.excludeRules.length ? `· ${esc(counted(set.excludeRules.length, "Config_ExcludeRules", fmtCount(set.excludeRules.length)))}` : ""}</p>
+      <div>${set.destinations.map(name => `<span class="chip">${said("→", word("Config_To"))} ${esc(name)}</span>`).join(" ")}</div>
       <div class="actions-row">
-        <button type="button" class="btn small" data-action="cfg-edit-set" data-name="${esc(set.name)}">Edit</button>
-        <button type="button" class="btn small" data-action="cfg-write-only" data-name="${esc(set.name)}">Write-only…</button>
-        <button type="button" class="btn small" data-action="cfg-delete-set" data-name="${esc(set.name)}">Remove…</button>
+        <button type="button" class="btn small" data-action="cfg-edit-set" data-name="${esc(set.name)}">${esc(word("Config_Edit"))}</button>
+        <button type="button" class="btn small" data-action="cfg-write-only" data-name="${esc(set.name)}">${esc(word("Config_WriteOnly"))}</button>
+        <button type="button" class="btn small" data-action="cfg-delete-set" data-name="${esc(set.name)}">${esc(word("Config_Remove"))}</button>
       </div>
     </div>`).join("");
 
   const destinations = S.destinations.map(destination => `
     <tr>
       <td><b>${esc(destination.name)}</b>
-          ${destination.addressDefect ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, "address defect")} ${esc(destination.addressDefect)}</div>` : ""}
-          ${isObjectStore(destination) && destination.accessKeyStored === false ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, destination.kind === "azure-blob" ? "no credential" : "no access key")} nothing is sent until one is stored</div>` : ""}
-          ${signatureLapsed(destination) ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, "signature expired")} nothing is sent until a new one is stored</div>` : ""}</td>
+          ${destination.addressDefect ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, word("Config_AddressDefect"))} ${esc(destination.addressDefect)}</div>` : ""}
+          ${isObjectStore(destination) && destination.accessKeyStored === false ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, destination.kind === "azure-blob" ? word("Config_NoCredential") : word("Config_NoAccessKey"))} ${esc(word("Config_NothingSentUntilStored"))}</div>` : ""}
+          ${signatureLapsed(destination) ? `<div class="detail">${badge({ cls: "warn", icon: "⚠" }, word("Config_SignatureExpired"))} ${esc(word("Config_NothingSentUntilRenewed"))}</div>` : ""}</td>
       <td>${esc(destination.kind)}</td>
       <td class="mono detail">${esc(destinationAddress(destination))}</td>
-      <td class="detail">${esc(destination.failureDomain ?? "derived")}</td>
+      <td class="detail">${esc(destination.failureDomain == null ? word("Config_Derived") : FAILURE_DOMAIN[destination.failureDomain] ?? destination.failureDomain)}</td>
       <td>
-        <button type="button" class="btn small" data-action="cfg-edit-dest" data-id="${esc(destination.id)}">Edit</button>
-        ${destination.kind === "local-path" || isObjectStore(destination) ? `<button type="button" class="btn small" data-action="dest-discover" data-name="${esc(destination.name)}">Find backups…</button>` : ""}
-        <button type="button" class="btn small" data-action="cfg-delete-dest" data-name="${esc(destination.name)}">Remove…</button>
+        <button type="button" class="btn small" data-action="cfg-edit-dest" data-id="${esc(destination.id)}">${esc(word("Config_Edit"))}</button>
+        ${destination.kind === "local-path" || isObjectStore(destination) ? `<button type="button" class="btn small" data-action="dest-discover" data-name="${esc(destination.name)}">${esc(word("Config_FindBackups"))}</button>` : ""}
+        <button type="button" class="btn small" data-action="cfg-delete-dest" data-name="${esc(destination.name)}">${esc(word("Config_Remove"))}</button>
       </td>
     </tr>`).join("");
 
@@ -4521,10 +4527,10 @@ function drawConfigBody() {
     <tr>
       <td class="mono" title="${esc(pairing.fingerprint)}">${esc(pairing.fingerprint.slice(0, 12))}…</td>
       <td>${esc(pairing.label)}</td>
-      <td class="detail">${esc(pairing.role)}</td>
+      <td class="detail">${esc(PAIRING_ROLE[pairing.role] ?? pairing.role)}</td>
       <td class="detail">${esc(rel(pairing.pairedAt))}</td>
       <td><button type="button" class="btn small" data-action="unpair-open"
-            data-fingerprint="${esc(pairing.fingerprint)}" data-label="${esc(pairing.label)}">End the pairing…</button></td>
+            data-fingerprint="${esc(pairing.fingerprint)}" data-label="${esc(pairing.label)}">${esc(word("Config_EndPairing"))}</button></td>
     </tr>`).join("");
 
   // Whose each stored replica is, and whether its owner's passphrase can
@@ -4537,18 +4543,18 @@ function drawConfigBody() {
   const attributions = S.attributions.map(row => `
     <tr>
       <td class="mono" title="${esc(row.repositoryId)}">${esc(row.repositoryId.slice(0, 12))}…</td>
-      <td>${row.ownerLabel ? esc(row.ownerLabel) : `<span class="detail">no pairing</span>`}
+      <td>${row.ownerLabel ? esc(row.ownerLabel) : `<span class="detail">${esc(word("Config_NoPairing"))}</span>`}
           <span class="mono detail" title="${esc(row.ownerFingerprint)}">${esc(row.ownerFingerprint.slice(0, 10))}…</span>
           ${row.claimAwaitingAcknowledgement ? `<span class="badge warn"
-             title="Claimed with its owner's passphrase: the claimant reads it now, and deletes nothing from it until the claim is acknowledged">claim awaiting acknowledgement</span>` : ""}</td>
-      <td class="detail">${row.claimable ? "its owner, with the passphrase" : "the operator only — no claim key on record"}</td>
+             title="${esc(word("Config_ClaimHeldTitle"))}">${esc(word("Config_ClaimHeld"))}</span>` : ""}</td>
+      <td class="detail">${esc(row.claimable ? word("Config_ClaimableByOwner") : word("Config_ClaimableByOperator"))}</td>
       <td>${S.signedInRole === "Owner" && row.claimAwaitingAcknowledgement
         ? `<button type="button" class="btn small" data-action="claim-ack-open"
-             data-repository="${esc(row.repositoryId)}">Acknowledge claim…</button>`
+             data-repository="${esc(row.repositoryId)}">${esc(word("Config_AcknowledgeClaim"))}</button>`
         : ""}${S.signedInRole === "Owner" && row.claimable === false
         ? `<button type="button" class="btn small" data-action="reattribute-open"
              data-repository="${esc(row.repositoryId)}" data-owner="${esc(row.ownerFingerprint)}"
-             data-label="${esc(row.ownerLabel ?? row.ownerFingerprint.slice(0, 10))}">Re-point…</button>`
+             data-label="${esc(row.ownerLabel ?? row.ownerFingerprint.slice(0, 10))}">${esc(word("Config_RePoint"))}</button>`
         : ""}</td>
     </tr>`).join("");
 
@@ -4556,60 +4562,60 @@ function drawConfigBody() {
     <tr>
       <td class="mono">${esc(invite.inviteId)}</td>
       <td>${esc(invite.label)}</td>
-      <td class="detail">${esc(invite.role)}</td>
+      <td class="detail">${esc(PAIRING_ROLE[invite.role] ?? invite.role)}</td>
       <td class="detail">${invite.consumedBy
-        ? `redeemed by <span class="mono">${esc(invite.consumedBy.slice(0, 10))}…</span>`
-        : Number(invite.expiresAt) < Date.now() ? "expired" : "expires " + esc(fmtWhen(invite.expiresAt))}</td>
-      <td>${invite.consumedBy ? "" : `<button type="button" class="btn small" data-action="invite-revoke" data-id="${esc(invite.inviteId)}">Revoke</button>`}</td>
+        ? wordHtml("Config_RedeemedBy", `<span class="mono">${esc(invite.consumedBy.slice(0, 10))}…</span>`)
+        : esc(Number(invite.expiresAt) < Date.now() ? word("Config_Expired") : word("Config_Expires", fmtWhen(invite.expiresAt)))}</td>
+      <td>${invite.consumedBy ? "" : `<button type="button" class="btn small" data-action="invite-revoke" data-id="${esc(invite.inviteId)}">${esc(word("Config_Revoke"))}</button>`}</td>
     </tr>`).join("");
 
   const markup = `
     <div class="cfg-section">
-      <div class="cfg-head"><h3>Backup sets</h3>
-        <button type="button" class="btn primary small" data-action="cfg-add-set" ${S.destinations.length ? "" : "disabled title='Declare a destination first (FR-DEST-001)'"}>＋ Add backup set</button>
+      <div class="cfg-head"><h3>${esc(word("Config_Sets"))}</h3>
+        <button type="button" class="btn primary small" data-action="cfg-add-set" ${S.destinations.length ? "" : `disabled title="${esc(word("Config_AddSetFirst"))}"`}>＋ ${esc(word("Config_AddSet"))}</button>
       </div>
       ${S.sets.length ? `<div class="grid cols-2">${sets}</div>`
-        : `<div class="card empty"><span class="big" aria-hidden="true">🗂</span>No backup sets yet.${S.destinations.length ? "" : "<br>Declare a destination below first — every set needs at least one."}</div>`}
+        : `<div class="card empty"><span class="big" aria-hidden="true">🗂</span>${esc(word("Config_NoSets"))}${S.destinations.length ? "" : `<br>${esc(word("Config_DestinationFirst"))}`}</div>`}
     </div>
 
     <div class="cfg-section">
-      <div class="cfg-head"><h3>Destinations</h3>
+      <div class="cfg-head"><h3>${esc(word("Config_Destinations"))}</h3>
         <span>
-          <button type="button" class="btn small" data-action="dest-add-local">＋ Local folder</button>
-          <button type="button" class="btn small" data-action="dest-add-peer" ${S.pairings.length ? "" : "disabled title='Pair with a peer first'"}>＋ Peer destination</button>
-          <button type="button" class="btn small" data-action="dest-add-s3">＋ S3-compatible storage</button>
-          <button type="button" class="btn small" data-action="dest-add-azure-blob">＋ Azure Blob container</button>
-          <button type="button" class="btn small" data-action="invite-open">${ico("✉")} Invite a peer</button>
-          <button type="button" class="btn small" data-action="pair-open">${ico("🔗")} Pair with a remote service</button>
+          <button type="button" class="btn small" data-action="dest-add-local">＋ ${esc(word("Config_AddLocal"))}</button>
+          <button type="button" class="btn small" data-action="dest-add-peer" ${S.pairings.length ? "" : `disabled title="${esc(word("Config_PairFirst"))}"`}>＋ ${esc(word("Config_AddPeer"))}</button>
+          <button type="button" class="btn small" data-action="dest-add-s3">＋ ${esc(word("Config_AddS3"))}</button>
+          <button type="button" class="btn small" data-action="dest-add-azure-blob">＋ ${esc(word("Config_AddAzure"))}</button>
+          <button type="button" class="btn small" data-action="invite-open">${ico("✉")} ${esc(word("Config_Invite"))}</button>
+          <button type="button" class="btn small" data-action="pair-open">${ico("🔗")} ${esc(word("Config_Pair"))}</button>
         </span>
       </div>
       ${S.destinations.length ? `<div class="card"><div class="table-wrap"><table class="data">
-          <thead><tr><th>Name</th><th>Kind</th><th>Address</th><th>Failure domain</th><th aria-label="Actions"></th></tr></thead>
+          <thead><tr><th>${esc(word("Config_ColumnName"))}</th><th>${esc(word("Config_ColumnKind"))}</th><th>${esc(word("Config_ColumnAddress"))}</th><th>${esc(word("Config_ColumnFailureDomain"))}</th><th aria-label="${esc(word("Config_ColumnActions"))}"></th></tr></thead>
           <tbody>${destinations}</tbody></table></div></div>`
-        : `<div class="card empty"><span class="big" aria-hidden="true">📦</span>No destinations declared. A local folder is the quickest start; a paired peer survives losing this machine.</div>`}
+        : `<div class="card empty"><span class="big" aria-hidden="true">📦</span>${esc(word("Config_NoDestinations"))}</div>`}
     </div>
 
     ${serviceSettingsCard()}
 
     ${S.pairings.length ? `<div class="cfg-section">
-      <div class="cfg-head"><h3>Pairings</h3></div>
+      <div class="cfg-head"><h3>${esc(word("Config_Pairings"))}</h3></div>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Fingerprint</th><th>Label</th><th>Role</th><th>Paired</th><th aria-label="Actions"></th></tr></thead>
+        <thead><tr><th>${esc(word("Config_ColumnFingerprint"))}</th><th>${esc(word("Config_ColumnLabel"))}</th><th>${esc(word("Config_ColumnRole"))}</th><th>${esc(word("Config_ColumnPaired"))}</th><th aria-label="${esc(word("Config_ColumnActions"))}"></th></tr></thead>
         <tbody>${pairings}</tbody></table></div></div>
     </div>` : ""}
 
     ${S.attributions.length ? `<div class="cfg-section">
-      <div class="cfg-head"><h3>Replicas stored here</h3></div>
-      <p class="sub">What paired devices keep on this machine, and who may claim each back after losing theirs.</p>
+      <div class="cfg-head"><h3>${esc(word("Config_Replicas"))}</h3></div>
+      <p class="sub">${esc(word("Config_ReplicasLead"))}</p>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Repository</th><th>Belongs to</th><th>Reclaimable by</th><th aria-label="Actions"></th></tr></thead>
+        <thead><tr><th>${esc(word("Config_ColumnRepository"))}</th><th>${esc(word("Config_ColumnBelongsTo"))}</th><th>${esc(word("Config_ColumnReclaimable"))}</th><th aria-label="${esc(word("Config_ColumnActions"))}"></th></tr></thead>
         <tbody>${attributions}</tbody></table></div></div>
     </div>` : ""}
 
     ${S.invites.length ? `<div class="cfg-section">
-      <div class="cfg-head"><h3>Pairing invites</h3></div>
+      <div class="cfg-head"><h3>${esc(word("Config_Invites"))}</h3></div>
       <div class="card"><div class="table-wrap"><table class="data">
-        <thead><tr><th>Id</th><th>For</th><th>Role</th><th>State</th><th aria-label="Actions"></th></tr></thead>
+        <thead><tr><th>${esc(word("Config_ColumnId"))}</th><th>${esc(word("Config_ColumnFor"))}</th><th>${esc(word("Config_ColumnRole"))}</th><th>${esc(word("Config_ColumnState"))}</th><th aria-label="${esc(word("Config_ColumnActions"))}"></th></tr></thead>
         <tbody>${invites}</tbody></table></div></div>
     </div>` : ""}`;
 

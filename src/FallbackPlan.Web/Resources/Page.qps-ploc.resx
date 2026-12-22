@@ -1544,4 +1544,256 @@
   <data name="Archived_HeldSince" xml:space="preserve">
     <value>⟦Ťĥé šťóŕé ĥáš ĥéĺď {0} óñĺý íñ áñ áŕçĥíṽáĺ ťíéŕ šíñçé {1}, áñď éṽéŕý ŕéšťóŕé óþéñš ťĥé ŕéþĺíçá ťĥŕóúĝĥ íť. Ŕéĥýďŕáťé íť áť ťĥé šťóŕé, áñď ķééþ éṽéŕýťĥíñĝ ƀúť {2} óúť óƒ ťĥé šťóŕé'š ĺíƒéçýçĺé ŕúĺé: óñĺý ťĥé ďáťá ƀĺóƀš ɱáý ƀé ĥéĺď áŕçĥíṽéď.⟧</value>
   </data>
+  <data name="Config_Lead" xml:space="preserve">
+    <value>⟦Šéťš, ďéšťíñáťíóñš áñď þáíŕíñĝš — éďíťéď ťĥŕóúĝĥ ťĥé šéŕṽíçé, ṽáĺíďáťéď ƀéƒóŕé áñýťĥíñĝ íš šáṽéď. Ŕéɱóṽáĺš ñéṽéŕ ďéĺéťé ďáťá, áñď ťĥéý šáý šó.⟧</value>
+  </data>
+  <data name="Retention_Everything" xml:space="preserve">
+    <value>⟦ķééþš éṽéŕýťĥíñĝ⟧</value>
+  </data>
+  <data name="Retention_Daily" xml:space="preserve">
+    <value>⟦{0}ď⟧</value>
+  </data>
+  <data name="Retention_Weekly" xml:space="preserve">
+    <value>⟦{0}ŵ⟧</value>
+  </data>
+  <data name="Retention_Monthly" xml:space="preserve">
+    <value>⟦{0}ɱ⟧</value>
+  </data>
+  <data name="Retention_AtLeast" xml:space="preserve">
+    <value>⟦≥{0}⟧</value>
+  </data>
+  <data name="Retention_Deleted" xml:space="preserve">
+    <value>⟦{0}ď ďéĺéťéď⟧</value>
+  </data>
+  <data name="Retention_Summary" xml:space="preserve">
+    <value>⟦ŕéťéñťíóñ {0}⟧</value>
+  </data>
+  <data name="Role_StoresHere" xml:space="preserve">
+    <value>⟦šťóŕéš-ĥéŕé⟧</value>
+  </data>
+  <data name="Role_StoresForUs" xml:space="preserve">
+    <value>⟦šťóŕéš-ƒóŕ-úš⟧</value>
+  </data>
+  <data name="Role_Both" xml:space="preserve">
+    <value>⟦ƀóťĥ⟧</value>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>⟦Šéŕṽíçé šéťťíñĝš⟧</value>
+  </data>
+  <data name="Settings_Window" xml:space="preserve">
+    <value>⟦ƀáçķĝŕóúñď ŵíñďóŵ (ťŵó ťíɱéš, é.ĝ. {0}; ƀĺáñķ = áñý ĥóúŕ)⟧</value>
+  </data>
+  <data name="Settings_WindowPlaceholder" xml:space="preserve">
+    <value>⟦áñý ĥóúŕ — é.ĝ. {0}⟧</value>
+  </data>
+  <data name="Settings_ReadLimit" xml:space="preserve">
+    <value>⟦ƀáçķĝŕóúñď ŕéáď ĺíɱíť (á ŕáťé, é.ĝ. {0}; ƀĺáñķ = úñĺíɱíťéď)⟧</value>
+  </data>
+  <data name="Settings_LimitPlaceholder" xml:space="preserve">
+    <value>⟦úñĺíɱíťéď — é.ĝ. {0}⟧</value>
+  </data>
+  <data name="Settings_MaxBackups" xml:space="preserve">
+    <value>⟦ɱáẋ çóñçúŕŕéñť ƀáçķúþš (á ŵĥóĺé ñúɱƀéŕ; ƀĺáñķ = {0})⟧</value>
+  </data>
+  <data name="Settings_CpuLimit" xml:space="preserve">
+    <value>⟦ƀáçķĝŕóúñď ÇÞÚ ĺíɱíť, óƒ ťĥíš ɱáçĥíñé'š þŕóçéššóŕš (á þéŕçéñťáĝé, é.ĝ. {0}; ƀĺáñķ = úñĺíɱíťéď)⟧</value>
+  </data>
+  <data name="Settings_WriteBehind" xml:space="preserve">
+    <value>⟦ŵŕíťé-ƀéĥíñď ŕóóɱ, ķéþť ƒóŕ šťóŕéš ƀéšíďé á þééŕ (á šížé, é.ĝ. {0}, óŕ {1} ƒóŕ ñóñé; ƀĺáñķ = {2})⟧</value>
+  </data>
+  <data name="Settings_WriteBehindPlaceholder" xml:space="preserve">
+    <value>⟦{0} — é.ĝ. {1}, óŕ {2} ƒóŕ ñóñé⟧</value>
+  </data>
+  <data name="Settings_PoolWaiting" xml:space="preserve">
+    <value>⟦Ťĥé þóóĺ ŕúñš {0} úñťíĺ ťĥé šéŕṽíçé ŕéšťáŕťš.⟧</value>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>⟦Šáṽé šéťťíñĝš⟧</value>
+  </data>
+  <data name="Config_Runs" xml:space="preserve">
+    <value>⟦ŕúñš {0}⟧</value>
+  </data>
+  <data name="Config_IncludeRules_one" xml:space="preserve">
+    <value>⟦{0} íñçĺúďé ŕúĺé⟧</value>
+  </data>
+  <data name="Config_IncludeRules_other" xml:space="preserve">
+    <value>⟦{0} íñçĺúďé ŕúĺéš⟧</value>
+  </data>
+  <data name="Config_ExcludeRules_one" xml:space="preserve">
+    <value>⟦{0} éẋçĺúďé ŕúĺé⟧</value>
+  </data>
+  <data name="Config_ExcludeRules_other" xml:space="preserve">
+    <value>⟦{0} éẋçĺúďé ŕúĺéš⟧</value>
+  </data>
+  <data name="Config_To" xml:space="preserve">
+    <value>⟦ťó⟧</value>
+  </data>
+  <data name="Config_Edit" xml:space="preserve">
+    <value>⟦Éďíť⟧</value>
+  </data>
+  <data name="Config_WriteOnly" xml:space="preserve">
+    <value>⟦Ŵŕíťé-óñĺý…⟧</value>
+  </data>
+  <data name="Config_Remove" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé…⟧</value>
+  </data>
+  <data name="Config_AddressDefect" xml:space="preserve">
+    <value>⟦áďďŕéšš ďéƒéçť⟧</value>
+  </data>
+  <data name="Config_NoCredential" xml:space="preserve">
+    <value>⟦ñó çŕéďéñťíáĺ⟧</value>
+  </data>
+  <data name="Config_NoAccessKey" xml:space="preserve">
+    <value>⟦ñó áççéšš ķéý⟧</value>
+  </data>
+  <data name="Config_NothingSentUntilStored" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ íš šéñť úñťíĺ óñé íš šťóŕéď⟧</value>
+  </data>
+  <data name="Config_SignatureExpired" xml:space="preserve">
+    <value>⟦šíĝñáťúŕé éẋþíŕéď⟧</value>
+  </data>
+  <data name="Config_NothingSentUntilRenewed" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ íš šéñť úñťíĺ á ñéŵ óñé íš šťóŕéď⟧</value>
+  </data>
+  <data name="Config_Derived" xml:space="preserve">
+    <value>⟦ďéŕíṽéď⟧</value>
+  </data>
+  <data name="Config_FindBackups" xml:space="preserve">
+    <value>⟦Ƒíñď ƀáçķúþš…⟧</value>
+  </data>
+  <data name="Config_EndPairing" xml:space="preserve">
+    <value>⟦Éñď ťĥé þáíŕíñĝ…⟧</value>
+  </data>
+  <data name="Config_NoPairing" xml:space="preserve">
+    <value>⟦ñó þáíŕíñĝ⟧</value>
+  </data>
+  <data name="Config_ClaimHeld" xml:space="preserve">
+    <value>⟦çĺáíɱ áŵáíťíñĝ áçķñóŵĺéďĝéɱéñť⟧</value>
+  </data>
+  <data name="Config_ClaimHeldTitle" xml:space="preserve">
+    <value>⟦Çĺáíɱéď ŵíťĥ íťš óŵñéŕ'š þáššþĥŕášé: ťĥé çĺáíɱáñť ŕéáďš íť ñóŵ, áñď ďéĺéťéš ñóťĥíñĝ ƒŕóɱ íť úñťíĺ ťĥé çĺáíɱ íš áçķñóŵĺéďĝéď⟧</value>
+  </data>
+  <data name="Config_ClaimableByOwner" xml:space="preserve">
+    <value>⟦íťš óŵñéŕ, ŵíťĥ ťĥé þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Config_ClaimableByOperator" xml:space="preserve">
+    <value>⟦ťĥé óþéŕáťóŕ óñĺý — ñó çĺáíɱ ķéý óñ ŕéçóŕď⟧</value>
+  </data>
+  <data name="Config_AcknowledgeClaim" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé çĺáíɱ…⟧</value>
+  </data>
+  <data name="Config_RePoint" xml:space="preserve">
+    <value>⟦Ŕé-þóíñť…⟧</value>
+  </data>
+  <data name="Config_RedeemedBy" xml:space="preserve">
+    <value>⟦ŕéďééɱéď ƀý {0}⟧</value>
+  </data>
+  <data name="Config_Expired" xml:space="preserve">
+    <value>⟦éẋþíŕéď⟧</value>
+  </data>
+  <data name="Config_Expires" xml:space="preserve">
+    <value>⟦éẋþíŕéš {0}⟧</value>
+  </data>
+  <data name="Config_Revoke" xml:space="preserve">
+    <value>⟦Ŕéṽóķé⟧</value>
+  </data>
+  <data name="Config_Sets" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéťš⟧</value>
+  </data>
+  <data name="Config_AddSet" xml:space="preserve">
+    <value>⟦Áďď ƀáçķúþ šéť⟧</value>
+  </data>
+  <data name="Config_AddSetFirst" xml:space="preserve">
+    <value>⟦Ďéçĺáŕé á ďéšťíñáťíóñ ƒíŕšť (ƑŔ-ĎÉŠŤ-001)⟧</value>
+  </data>
+  <data name="Config_NoSets" xml:space="preserve">
+    <value>⟦Ñó ƀáçķúþ šéťš ýéť.⟧</value>
+  </data>
+  <data name="Config_DestinationFirst" xml:space="preserve">
+    <value>⟦Ďéçĺáŕé á ďéšťíñáťíóñ ƀéĺóŵ ƒíŕšť — éṽéŕý šéť ñééďš áť ĺéášť óñé.⟧</value>
+  </data>
+  <data name="Config_Destinations" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Config_AddLocal" xml:space="preserve">
+    <value>⟦Ĺóçáĺ ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Config_AddPeer" xml:space="preserve">
+    <value>⟦Þééŕ ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Config_PairFirst" xml:space="preserve">
+    <value>⟦Þáíŕ ŵíťĥ á þééŕ ƒíŕšť⟧</value>
+  </data>
+  <data name="Config_AddS3" xml:space="preserve">
+    <value>⟦Š3-çóɱþáťíƀĺé šťóŕáĝé⟧</value>
+  </data>
+  <data name="Config_AddAzure" xml:space="preserve">
+    <value>⟦Ážúŕé Ɓĺóƀ çóñťáíñéŕ⟧</value>
+  </data>
+  <data name="Config_Invite" xml:space="preserve">
+    <value>⟦Íñṽíťé á þééŕ⟧</value>
+  </data>
+  <data name="Config_Pair" xml:space="preserve">
+    <value>⟦Þáíŕ ŵíťĥ á ŕéɱóťé šéŕṽíçé⟧</value>
+  </data>
+  <data name="Config_ColumnName" xml:space="preserve">
+    <value>⟦Ñáɱé⟧</value>
+  </data>
+  <data name="Config_ColumnKind" xml:space="preserve">
+    <value>⟦Ķíñď⟧</value>
+  </data>
+  <data name="Config_ColumnAddress" xml:space="preserve">
+    <value>⟦Áďďŕéšš⟧</value>
+  </data>
+  <data name="Config_ColumnFailureDomain" xml:space="preserve">
+    <value>⟦Ƒáíĺúŕé ďóɱáíñ⟧</value>
+  </data>
+  <data name="Config_ColumnActions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Config_ColumnFingerprint" xml:space="preserve">
+    <value>⟦Ƒíñĝéŕþŕíñť⟧</value>
+  </data>
+  <data name="Config_ColumnLabel" xml:space="preserve">
+    <value>⟦Ĺáƀéĺ⟧</value>
+  </data>
+  <data name="Config_ColumnRole" xml:space="preserve">
+    <value>⟦Ŕóĺé⟧</value>
+  </data>
+  <data name="Config_ColumnPaired" xml:space="preserve">
+    <value>⟦Þáíŕéď⟧</value>
+  </data>
+  <data name="Config_ColumnRepository" xml:space="preserve">
+    <value>⟦Ŕéþóšíťóŕý⟧</value>
+  </data>
+  <data name="Config_ColumnBelongsTo" xml:space="preserve">
+    <value>⟦Ɓéĺóñĝš ťó⟧</value>
+  </data>
+  <data name="Config_ColumnReclaimable" xml:space="preserve">
+    <value>⟦Ŕéçĺáíɱáƀĺé ƀý⟧</value>
+  </data>
+  <data name="Config_ColumnId" xml:space="preserve">
+    <value>⟦Íď⟧</value>
+  </data>
+  <data name="Config_ColumnFor" xml:space="preserve">
+    <value>⟦Ƒóŕ⟧</value>
+  </data>
+  <data name="Config_ColumnState" xml:space="preserve">
+    <value>⟦Šťáťé⟧</value>
+  </data>
+  <data name="Config_NoDestinations" xml:space="preserve">
+    <value>⟦Ñó ďéšťíñáťíóñš ďéçĺáŕéď. Á ĺóçáĺ ƒóĺďéŕ íš ťĥé ǫúíçķéšť šťáŕť; á þáíŕéď þééŕ šúŕṽíṽéš ĺóšíñĝ ťĥíš ɱáçĥíñé.⟧</value>
+  </data>
+  <data name="Config_Pairings" xml:space="preserve">
+    <value>⟦Þáíŕíñĝš⟧</value>
+  </data>
+  <data name="Config_Replicas" xml:space="preserve">
+    <value>⟦Ŕéþĺíçáš šťóŕéď ĥéŕé⟧</value>
+  </data>
+  <data name="Config_ReplicasLead" xml:space="preserve">
+    <value>⟦Ŵĥáť þáíŕéď ďéṽíçéš ķééþ óñ ťĥíš ɱáçĥíñé, áñď ŵĥó ɱáý çĺáíɱ éáçĥ ƀáçķ áƒťéŕ ĺóšíñĝ ťĥéíŕš.⟧</value>
+  </data>
+  <data name="Config_Invites" xml:space="preserve">
+    <value>⟦Þáíŕíñĝ íñṽíťéš⟧</value>
+  </data>
 </root>

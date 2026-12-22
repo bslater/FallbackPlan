@@ -71,7 +71,7 @@ public sealed class ConsolePairingScriptTests
         Assert.Contains("signedInRole === \"Owner\" && row.claimable === false", body, StringComparison.Ordinal,
             "an operator would only be refused, and a claimable replica is its owner's to claim — the button "
             + "renders for the Owner alone and never on a replica that carries a claim key");
-        Assert.Contains("Replicas stored here", body, StringComparison.Ordinal);
+        Assert.Contains("\"Config_Replicas\"", body, StringComparison.Ordinal);
     }
 
     [TestMethod]

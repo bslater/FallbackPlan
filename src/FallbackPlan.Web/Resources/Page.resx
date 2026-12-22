@@ -2093,4 +2093,340 @@
     <value>The store has held {0} only in an archival tier since {1}, and every restore opens the replica through it. Rehydrate it at the store, and keep everything but {2} out of the store's lifecycle rule: only the data blobs may be held archived.</value>
     <comment>A destination's row on a set's card, opened: what the store holds archived, since when, and what to do. {0} is the object, {1} how long ago it was found so, {2} the prefix of the data blobs.</comment>
   </data>
+  <data name="Config_Lead" xml:space="preserve">
+    <value>Sets, destinations and pairings — edited through the service, validated before anything is saved. Removals never delete data, and they say so.</value>
+    <comment>The Configuration view: the line under its heading.</comment>
+  </data>
+  <data name="Retention_Everything" xml:space="preserve">
+    <value>keeps everything</value>
+    <comment>The Configuration view: a set's retention, where its policy deletes nothing.</comment>
+  </data>
+  <data name="Retention_Daily" xml:space="preserve">
+    <value>{0}d</value>
+    <comment>The Configuration view: a set's retention in short, the daily backups kept. {0} is how many.</comment>
+  </data>
+  <data name="Retention_Weekly" xml:space="preserve">
+    <value>{0}w</value>
+    <comment>The Configuration view: a set's retention in short, the weekly backups kept. {0} is how many.</comment>
+  </data>
+  <data name="Retention_Monthly" xml:space="preserve">
+    <value>{0}m</value>
+    <comment>The Configuration view: a set's retention in short, the monthly backups kept. {0} is how many.</comment>
+  </data>
+  <data name="Retention_AtLeast" xml:space="preserve">
+    <value>≥{0}</value>
+    <comment>The Configuration view: a set's retention in short, the fewest backups it ever keeps. {0} is how many.</comment>
+  </data>
+  <data name="Retention_Deleted" xml:space="preserve">
+    <value>{0}d deleted</value>
+    <comment>The Configuration view: a set's retention in short, the days a deleted file is kept. {0} is how many.</comment>
+  </data>
+  <data name="Retention_Summary" xml:space="preserve">
+    <value>retention {0}</value>
+    <comment>The Configuration view: a set's retention in short. {0} is its parts, parted by slashes.</comment>
+  </data>
+  <data name="Role_StoresHere" xml:space="preserve">
+    <value>stores-here</value>
+    <comment>The Configuration view: the service's token for a paired peer that stores its backups on this machine.</comment>
+  </data>
+  <data name="Role_StoresForUs" xml:space="preserve">
+    <value>stores-for-us</value>
+    <comment>The Configuration view: the service's token for a paired peer that stores this machine's backups.</comment>
+  </data>
+  <data name="Role_Both" xml:space="preserve">
+    <value>both</value>
+    <comment>The Configuration view: the service's token for a paired peer that stores for this machine and on it.</comment>
+  </data>
+  <data name="Settings_Heading" xml:space="preserve">
+    <value>Service settings</value>
+    <comment>The Configuration view: the heading over the installation's own settings.</comment>
+  </data>
+  <data name="Settings_Window" xml:space="preserve">
+    <value>background window (two times, e.g. {0}; blank = any hour)</value>
+    <comment>The Configuration view: the label of the background window's field. {0} is an example as the configuration spells it.</comment>
+  </data>
+  <data name="Settings_WindowPlaceholder" xml:space="preserve">
+    <value>any hour — e.g. {0}</value>
+    <comment>The Configuration view: shown in an empty background window's field. {0} is an example as the configuration spells it.</comment>
+  </data>
+  <data name="Settings_ReadLimit" xml:space="preserve">
+    <value>background read limit (a rate, e.g. {0}; blank = unlimited)</value>
+    <comment>The Configuration view: the label of the background read limit's field. {0} is an example as the configuration spells it.</comment>
+  </data>
+  <data name="Settings_LimitPlaceholder" xml:space="preserve">
+    <value>unlimited — e.g. {0}</value>
+    <comment>The Configuration view: shown in an empty limit's field. {0} is an example as the configuration spells it.</comment>
+  </data>
+  <data name="Settings_MaxBackups" xml:space="preserve">
+    <value>max concurrent backups (a whole number; blank = {0})</value>
+    <comment>The Configuration view: the label of the field for how many backups run at once. {0} is the default.</comment>
+  </data>
+  <data name="Settings_CpuLimit" xml:space="preserve">
+    <value>background CPU limit, of this machine's processors (a percentage, e.g. {0}; blank = unlimited)</value>
+    <comment>The Configuration view: the label of the background CPU limit's field. {0} is an example as the configuration spells it.</comment>
+  </data>
+  <data name="Settings_WriteBehind" xml:space="preserve">
+    <value>write-behind room, kept for stores beside a peer (a size, e.g. {0}, or {1} for none; blank = {2})</value>
+    <comment>The Configuration view: the label of the write-behind room's field. {0} and {1} are examples and {2} the default, as the configuration spells them.</comment>
+  </data>
+  <data name="Settings_WriteBehindPlaceholder" xml:space="preserve">
+    <value>{0} — e.g. {1}, or {2} for none</value>
+    <comment>The Configuration view: shown in an empty write-behind room's field. {0} is the default, {1} and {2} examples, as the configuration spells them.</comment>
+  </data>
+  <data name="Settings_PoolWaiting" xml:space="preserve">
+    <value>The pool runs {0} until the service restarts.</value>
+    <comment>The Configuration view: a saved number of concurrent backups not yet in force. {0} is the number running.</comment>
+  </data>
+  <data name="Settings_Save" xml:space="preserve">
+    <value>Save settings</value>
+    <comment>The Configuration view: the button that saves the service's settings.</comment>
+  </data>
+  <data name="Config_Runs" xml:space="preserve">
+    <value>runs {0}</value>
+    <comment>The Configuration view: a set's schedule. {0} is the schedule as the configuration spells it.</comment>
+  </data>
+  <data name="Config_IncludeRules_one" xml:space="preserve">
+    <value>{0} include rule</value>
+    <comment>The Configuration view: how many include rules a set has. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Config_IncludeRules_other" xml:space="preserve">
+    <value>{0} include rules</value>
+    <comment>The Configuration view: how many include rules a set has. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Config_ExcludeRules_one" xml:space="preserve">
+    <value>{0} exclude rule</value>
+    <comment>The Configuration view: how many exclude rules a set has. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Config_ExcludeRules_other" xml:space="preserve">
+    <value>{0} exclude rules</value>
+    <comment>The Configuration view: how many exclude rules a set has. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Config_To" xml:space="preserve">
+    <value>to</value>
+    <comment>The Configuration view: what the arrow before a set's destination means, said to a screen reader.</comment>
+  </data>
+  <data name="Config_Edit" xml:space="preserve">
+    <value>Edit</value>
+    <comment>The Configuration view: the button that edits a set or a destination.</comment>
+  </data>
+  <data name="Config_WriteOnly" xml:space="preserve">
+    <value>Write-only…</value>
+    <comment>The Configuration view: the button that makes a set write-only, after asking.</comment>
+  </data>
+  <data name="Config_Remove" xml:space="preserve">
+    <value>Remove…</value>
+    <comment>The Configuration view: the button that removes a set or a destination, after asking.</comment>
+  </data>
+  <data name="Config_AddressDefect" xml:space="preserve">
+    <value>address defect</value>
+    <comment>The Configuration view: a destination's address does not hold; the service's words follow.</comment>
+  </data>
+  <data name="Config_NoCredential" xml:space="preserve">
+    <value>no credential</value>
+    <comment>The Configuration view: an Azure Blob container destination has no credential stored.</comment>
+  </data>
+  <data name="Config_NoAccessKey" xml:space="preserve">
+    <value>no access key</value>
+    <comment>The Configuration view: an S3-compatible destination has no access key stored.</comment>
+  </data>
+  <data name="Config_NothingSentUntilStored" xml:space="preserve">
+    <value>nothing is sent until one is stored</value>
+    <comment>The Configuration view: what follows Config_NoCredential or Config_NoAccessKey.</comment>
+  </data>
+  <data name="Config_SignatureExpired" xml:space="preserve">
+    <value>signature expired</value>
+    <comment>The Configuration view: a container's shared access signature has lapsed.</comment>
+  </data>
+  <data name="Config_NothingSentUntilRenewed" xml:space="preserve">
+    <value>nothing is sent until a new one is stored</value>
+    <comment>The Configuration view: what follows Config_SignatureExpired.</comment>
+  </data>
+  <data name="Config_Derived" xml:space="preserve">
+    <value>derived</value>
+    <comment>The Configuration view: a destination's failure domain, where none is declared and the service derives it by kind.</comment>
+  </data>
+  <data name="Config_FindBackups" xml:space="preserve">
+    <value>Find backups…</value>
+    <comment>The Configuration view: the button that looks at a destination for backups it already holds.</comment>
+  </data>
+  <data name="Config_EndPairing" xml:space="preserve">
+    <value>End the pairing…</value>
+    <comment>The Configuration view: the button that ends a pairing, after asking.</comment>
+  </data>
+  <data name="Config_NoPairing" xml:space="preserve">
+    <value>no pairing</value>
+    <comment>The Configuration view: a replica stored here whose owner is no longer paired.</comment>
+  </data>
+  <data name="Config_ClaimHeld" xml:space="preserve">
+    <value>claim awaiting acknowledgement</value>
+    <comment>The Configuration view: a replica claimed with its owner's passphrase, held until the claim is acknowledged.</comment>
+  </data>
+  <data name="Config_ClaimHeldTitle" xml:space="preserve">
+    <value>Claimed with its owner's passphrase: the claimant reads it now, and deletes nothing from it until the claim is acknowledged</value>
+    <comment>On hover over Config_ClaimHeld.</comment>
+  </data>
+  <data name="Config_ClaimableByOwner" xml:space="preserve">
+    <value>its owner, with the passphrase</value>
+    <comment>The Configuration view: who may claim a replica stored here back, where it records a claim key.</comment>
+  </data>
+  <data name="Config_ClaimableByOperator" xml:space="preserve">
+    <value>the operator only — no claim key on record</value>
+    <comment>The Configuration view: who may claim a replica stored here back, where it records no claim key.</comment>
+  </data>
+  <data name="Config_AcknowledgeClaim" xml:space="preserve">
+    <value>Acknowledge claim…</value>
+    <comment>The Configuration view: the button that acknowledges a held claim, after asking.</comment>
+  </data>
+  <data name="Config_RePoint" xml:space="preserve">
+    <value>Re-point…</value>
+    <comment>The Configuration view: the button that hands a replica stored here to another device, after asking.</comment>
+  </data>
+  <data name="Config_RedeemedBy" xml:space="preserve">
+    <value>redeemed by {0}</value>
+    <comment>The Configuration view: an invite that was used. {0} is the start of the redeeming device's fingerprint.</comment>
+  </data>
+  <data name="Config_Expired" xml:space="preserve">
+    <value>expired</value>
+    <comment>The Configuration view: an invite that lapsed unused.</comment>
+  </data>
+  <data name="Config_Expires" xml:space="preserve">
+    <value>expires {0}</value>
+    <comment>The Configuration view: when an unused invite lapses. {0} is the date and time.</comment>
+  </data>
+  <data name="Config_Revoke" xml:space="preserve">
+    <value>Revoke</value>
+    <comment>The Configuration view: the button that withdraws an unused invite.</comment>
+  </data>
+  <data name="Config_Sets" xml:space="preserve">
+    <value>Backup sets</value>
+    <comment>The Configuration view: the heading over the sets.</comment>
+  </data>
+  <data name="Config_AddSet" xml:space="preserve">
+    <value>Add backup set</value>
+    <comment>The Configuration view: the button that starts a new set.</comment>
+  </data>
+  <data name="Config_AddSetFirst" xml:space="preserve">
+    <value>Declare a destination first (FR-DEST-001)</value>
+    <comment>On hover over Config_AddSet while no destination is declared.</comment>
+  </data>
+  <data name="Config_NoSets" xml:space="preserve">
+    <value>No backup sets yet.</value>
+    <comment>The Configuration view, with no set configured.</comment>
+  </data>
+  <data name="Config_DestinationFirst" xml:space="preserve">
+    <value>Declare a destination below first — every set needs at least one.</value>
+    <comment>The Configuration view, with no set and no destination configured.</comment>
+  </data>
+  <data name="Config_Destinations" xml:space="preserve">
+    <value>Destinations</value>
+    <comment>The Configuration view: the heading over the destinations.</comment>
+  </data>
+  <data name="Config_AddLocal" xml:space="preserve">
+    <value>Local folder</value>
+    <comment>The Configuration view: the button that declares a destination in a local folder.</comment>
+  </data>
+  <data name="Config_AddPeer" xml:space="preserve">
+    <value>Peer destination</value>
+    <comment>The Configuration view: the button that declares a destination at a paired peer.</comment>
+  </data>
+  <data name="Config_PairFirst" xml:space="preserve">
+    <value>Pair with a peer first</value>
+    <comment>On hover over Config_AddPeer while nothing is paired.</comment>
+  </data>
+  <data name="Config_AddS3" xml:space="preserve">
+    <value>S3-compatible storage</value>
+    <comment>The Configuration view: the button that declares a destination in S3-compatible storage.</comment>
+  </data>
+  <data name="Config_AddAzure" xml:space="preserve">
+    <value>Azure Blob container</value>
+    <comment>The Configuration view: the button that declares a destination in an Azure Blob container.</comment>
+  </data>
+  <data name="Config_Invite" xml:space="preserve">
+    <value>Invite a peer</value>
+    <comment>The Configuration view: the button that invites a peer to pair.</comment>
+  </data>
+  <data name="Config_Pair" xml:space="preserve">
+    <value>Pair with a remote service</value>
+    <comment>The Configuration view: the button that pairs with a remote service.</comment>
+  </data>
+  <data name="Config_ColumnName" xml:space="preserve">
+    <value>Name</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnKind" xml:space="preserve">
+    <value>Kind</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnAddress" xml:space="preserve">
+    <value>Address</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnFailureDomain" xml:space="preserve">
+    <value>Failure domain</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnFingerprint" xml:space="preserve">
+    <value>Fingerprint</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnLabel" xml:space="preserve">
+    <value>Label</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnRole" xml:space="preserve">
+    <value>Role</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnPaired" xml:space="preserve">
+    <value>Paired</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnRepository" xml:space="preserve">
+    <value>Repository</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnBelongsTo" xml:space="preserve">
+    <value>Belongs to</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnReclaimable" xml:space="preserve">
+    <value>Reclaimable by</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnId" xml:space="preserve">
+    <value>Id</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnFor" xml:space="preserve">
+    <value>For</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_ColumnState" xml:space="preserve">
+    <value>State</value>
+    <comment>The Configuration view: a table's column heading.</comment>
+  </data>
+  <data name="Config_NoDestinations" xml:space="preserve">
+    <value>No destinations declared. A local folder is the quickest start; a paired peer survives losing this machine.</value>
+    <comment>The Configuration view, with no destination declared.</comment>
+  </data>
+  <data name="Config_Pairings" xml:space="preserve">
+    <value>Pairings</value>
+    <comment>The Configuration view: the heading over the paired peers.</comment>
+  </data>
+  <data name="Config_Replicas" xml:space="preserve">
+    <value>Replicas stored here</value>
+    <comment>The Configuration view: the heading over the replicas paired devices keep on this machine.</comment>
+  </data>
+  <data name="Config_ReplicasLead" xml:space="preserve">
+    <value>What paired devices keep on this machine, and who may claim each back after losing theirs.</value>
+    <comment>The Configuration view: the line under Config_Replicas.</comment>
+  </data>
+  <data name="Config_Invites" xml:space="preserve">
+    <value>Pairing invites</value>
+    <comment>The Configuration view: the heading over the invites to pair.</comment>
+  </data>
 </root>
