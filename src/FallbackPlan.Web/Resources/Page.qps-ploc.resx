@@ -2576,4 +2576,262 @@
   <data name="Toast_Saved" xml:space="preserve">
     <value>⟦Ɓáçķúþ šéť '{0}' šáṽéď.⟧</value>
   </data>
+  <data name="DestEdit_TitleEdit" xml:space="preserve">
+    <value>⟦Éďíť ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_TitleLocal" xml:space="preserve">
+    <value>⟦Ñéŵ ĺóçáĺ ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_TitlePeer" xml:space="preserve">
+    <value>⟦Ñéŵ þééŕ ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_TitleS3" xml:space="preserve">
+    <value>⟦Ñéŵ Š3-çóɱþáťíƀĺé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_TitleAzure" xml:space="preserve">
+    <value>⟦Ñéŵ Ážúŕé Ɓĺóƀ ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_LeadPeer" xml:space="preserve">
+    <value>⟦Á þééŕ ďéšťíñáťíóñ þóíñťš á šéť áť á ɱáçĥíñé ýóú ĥáṽé þáíŕéď ŵíťĥ. Ťĥé ĝŕáñť ĥóĺďš ťĥé ķéý; ťĥíš ĥóĺďš ťĥé áďďŕéšš (ƑŔ-ĎÉŠŤ-006).⟧</value>
+  </data>
+  <data name="DestEdit_LeadS3" xml:space="preserve">
+    <value>⟦Á ƀúçķéť áť áñý šťóŕé ťĥáť šþéáķš ťĥé Š3 ÁÞÍ. Éṽéŕýťĥíñĝ ŵŕíťťéñ ťĥéŕé íš šéáĺéď ƀéƒóŕé íť ĺéáṽéš ťĥíš ɱáçĥíñé; ťĥé áççéšš ķéý íš šéáĺéď ťó ťĥé šéŕṽíçé ĥéŕé áñď ĥéĺď íñ íťš šťáťé ďíŕéçťóŕý, ñéṽéŕ íñ ťĥé çóñƒíĝúŕáťíóñ (ÁĎŔ-0091).⟧</value>
+  </data>
+  <data name="DestEdit_LeadAzure" xml:space="preserve">
+    <value>⟦Á çóñťáíñéŕ íñ á šťóŕáĝé áççóúñť ťĥáť šþéáķš ťĥé Ážúŕé Ɓĺóƀ ÁÞÍ. Éṽéŕýťĥíñĝ ŵŕíťťéñ ťĥéŕé íš šéáĺéď ƀéƒóŕé íť ĺéáṽéš ťĥíš ɱáçĥíñé; ťĥé áççóúñť ķéý óŕ šĥáŕéď áççéšš šíĝñáťúŕé íš šéáĺéď ťó ťĥé šéŕṽíçé ĥéŕé áñď ĥéĺď íñ íťš šťáťé ďíŕéçťóŕý, ñéṽéŕ íñ ťĥé çóñƒíĝúŕáťíóñ (ÁĎŔ-0093).⟧</value>
+  </data>
+  <data name="DestEdit_Name" xml:space="preserve">
+    <value>⟦Ñáɱé⟧</value>
+  </data>
+  <data name="DestEdit_NameNote" xml:space="preserve">
+    <value>⟦— ŵĥáť šéťš ŕéƒéŕéñçé⟧</value>
+  </data>
+  <data name="DestEdit_Folder" xml:space="preserve">
+    <value>⟦Ƒóĺďéŕ — óñ ťĥé šéŕṽíçé'š ɱáçĥíñé⟧</value>
+  </data>
+  <data name="DestEdit_Browse" xml:space="preserve">
+    <value>⟦Ɓŕóŵšé…⟧</value>
+  </data>
+  <data name="DestEdit_Peer" xml:space="preserve">
+    <value>⟦Þáíŕéď þééŕ⟧</value>
+  </data>
+  <data name="DestEdit_PeerChoice" xml:space="preserve">
+    <value>⟦{0} — {1}… ({2})⟧</value>
+  </data>
+  <data name="DestEdit_Endpoint" xml:space="preserve">
+    <value>⟦Éñďþóíñť⟧</value>
+  </data>
+  <data name="DestEdit_EndpointPeer" xml:space="preserve">
+    <value>⟦ĥóšť:þóŕť⟧</value>
+  </data>
+  <data name="DestEdit_EndpointS3" xml:space="preserve">
+    <value>⟦— ťĥé šťóŕé'š ƀášé ÚŔĹ, {0}⟧</value>
+  </data>
+  <data name="DestEdit_EndpointAzure" xml:space="preserve">
+    <value>⟦— á ÚŔĹ, {0}, óñĺý ƒóŕ áñ áççóúñť ťĥé þúƀĺíç šéŕṽíçé ďóéš ñóť ĥóšť; ƀĺáñķ = ťĥé þúƀĺíç šéŕṽíçé⟧</value>
+  </data>
+  <data name="DestEdit_Domain" xml:space="preserve">
+    <value>⟦ƒáíĺúŕé ďóɱáíñ⟧</value>
+  </data>
+  <data name="DestEdit_DomainDerive" xml:space="preserve">
+    <value>⟦ďéŕíṽé ƀý ķíñď⟧</value>
+  </data>
+  <data name="DestEdit_SweepLocal" xml:space="preserve">
+    <value>⟦ďééþ-ṽéŕíƒý éṽéŕý (ďáýš; ƀĺáñķ = ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="DestEdit_SweepOther" xml:space="preserve">
+    <value>⟦ďééþ-ṽéŕíƒý éṽéŕý (ďáýš; ƀĺáñķ = ñéṽéŕ)⟧</value>
+  </data>
+  <data name="DestEdit_Default" xml:space="preserve">
+    <value>⟦ďéƒáúĺť⟧</value>
+  </data>
+  <data name="DestEdit_Never" xml:space="preserve">
+    <value>⟦ñéṽéŕ⟧</value>
+  </data>
+  <data name="DestEdit_Priority" xml:space="preserve">
+    <value>⟦þŕíóŕíťý (á ŵĥóĺé ñúɱƀéŕ; ĥíĝĥéŕ ĝóéš ƒíŕšť)⟧</value>
+  </data>
+  <data name="DestEdit_Limit" xml:space="preserve">
+    <value>⟦ťŕáñšƒéŕ ĺíɱíť (á ŕáťé, é.ĝ. {0}; ƀĺáñķ = úñĺíɱíťéď)⟧</value>
+  </data>
+  <data name="DestEdit_LimitPlaceholder" xml:space="preserve">
+    <value>⟦úñĺíɱíťéď — é.ĝ. {0}⟧</value>
+  </data>
+  <data name="DestEdit_DrillLocal" xml:space="preserve">
+    <value>⟦ďŕíĺĺ éṽéŕý (ďáýš; ƀĺáñķ = ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="DestEdit_DrillOther" xml:space="preserve">
+    <value>⟦ďŕíĺĺ éṽéŕý (ďáýš; ƀĺáñķ = ñéṽéŕ)⟧</value>
+  </data>
+  <data name="DestEdit_ProofShare" xml:space="preserve">
+    <value>⟦ñéŵ-ƀáçķúþ ƀĺóƀš þŕóṽéñ á þášš (á ŵĥóĺé ñúɱƀéŕ; ƀĺáñķ = ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="DestEdit_Rotation" xml:space="preserve">
+    <value>⟦ķéýš šáɱþĺéď á þášš (á ŵĥóĺé ñúɱƀéŕ; ƀĺáñķ = ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="DestEdit_Away" xml:space="preserve">
+    <value>⟦ŵáŕñ áƒťéŕ ťĥíš ɱáñý ďáýš áŵáý (ƀĺáñķ = ťĥé ďéƒáúĺť)⟧</value>
+  </data>
+  <data name="DestEdit_Note" xml:space="preserve">
+    <value>⟦Áɱóñĝ ŵáíťíñĝ ťŕáñšƒéŕš, ťĥé ĥíĝĥéŕ-þŕíóŕíťý ďéšťíñáťíóñ šĥíþš ƒíŕšť; á þŕíóŕíťíšéď ƀáçķúþ ŵŕíťéš ťó íťš ďéšťíñáťíóñš íñ þŕíóŕíťý óŕďéŕ. Á þášš þŕóṽéš áť ɱóšť ťĥé šĥáŕé óƒ á ñéŵ ƀáçķúþ'š ƀĺóƀš ĥéŕé: á ĺáŕĝéŕ šĥáŕé þŕóṽéš á ƒíŕšť ƀáçķúþ íñ ƒéŵéŕ þáššéš, ŵíťĥ ɱóŕé ŕéáďš íñ éáçĥ. Á ďéšťíñáťíóñ ťĥáť áñšŵéŕš ñóťĥíñĝ ƒóŕ ĺóñĝéŕ ťĥáñ íťš ďáýš áŵáý íš ŵáŕñéď óƒ ĥéŕé.⟧</value>
+  </data>
+  <data name="DestEdit_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="DestEdit_Declare" xml:space="preserve">
+    <value>⟦Ďéçĺáŕé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestEdit_Save" xml:space="preserve">
+    <value>⟦Šáṽé çĥáñĝéš⟧</value>
+  </data>
+  <data name="S3_Bucket" xml:space="preserve">
+    <value>⟦ƀúçķéť⟧</value>
+  </data>
+  <data name="S3_Region" xml:space="preserve">
+    <value>⟦ŕéĝíóñ (áš ťĥé šťóŕé ñáɱéš íť, é.ĝ. {0})⟧</value>
+  </data>
+  <data name="S3_Prefix" xml:space="preserve">
+    <value>⟦þŕéƒíẋ (ƀĺáñķ = ťĥé ŵĥóĺé ƀúçķéť)⟧</value>
+  </data>
+  <data name="S3_PrefixPlaceholder" xml:space="preserve">
+    <value>⟦ťĥé ƀúçķéť'š ťóþ⟧</value>
+  </data>
+  <data name="S3_Addressing" xml:space="preserve">
+    <value>⟦áďďŕéššíñĝ⟧</value>
+  </data>
+  <data name="S3_KeyHeld" xml:space="preserve">
+    <value>⟦Áñ áççéšš ķéý íš ĥéĺď. Ťýþé á ñéŵ óñé óñĺý ťó ŕéþĺáçé íť.⟧</value>
+  </data>
+  <data name="S3_KeyNone" xml:space="preserve">
+    <value>⟦Ñó áççéšš ķéý íš ĥéĺď ýéť: ñóťĥíñĝ íš šéñť ťó ťĥé šťóŕé úñťíĺ óñé íš.⟧</value>
+  </data>
+  <data name="S3_KeyId" xml:space="preserve">
+    <value>⟦áççéšš ķéý íď⟧</value>
+  </data>
+  <data name="S3_Secret" xml:space="preserve">
+    <value>⟦šéçŕéť áççéšš ķéý⟧</value>
+  </data>
+  <data name="Azure_Account" xml:space="preserve">
+    <value>⟦šťóŕáĝé áççóúñť⟧</value>
+  </data>
+  <data name="Azure_Container" xml:space="preserve">
+    <value>⟦çóñťáíñéŕ⟧</value>
+  </data>
+  <data name="Azure_Prefix" xml:space="preserve">
+    <value>⟦þŕéƒíẋ (ƀĺáñķ = ťĥé ŵĥóĺé çóñťáíñéŕ)⟧</value>
+  </data>
+  <data name="Azure_PrefixPlaceholder" xml:space="preserve">
+    <value>⟦ťĥé çóñťáíñéŕ'š ťóþ⟧</value>
+  </data>
+  <data name="Azure_EndpointPlaceholder" xml:space="preserve">
+    <value>⟦ťĥé áççóúñť áť ťĥé þúƀĺíç šéŕṽíçé⟧</value>
+  </data>
+  <data name="Azure_HeldSas" xml:space="preserve">
+    <value>⟦Á šĥáŕéď áççéšš šíĝñáťúŕé íš ĥéĺď. Ťýþé á çŕéďéñťíáĺ óñĺý ťó ŕéþĺáçé íť.⟧</value>
+  </data>
+  <data name="Azure_HeldSasUntil" xml:space="preserve">
+    <value>⟦Á šĥáŕéď áççéšš šíĝñáťúŕé íš ĥéĺď, ĥóñóúŕéď úñťíĺ {0}. Ťýþé á çŕéďéñťíáĺ óñĺý ťó ŕéþĺáçé íť.⟧</value>
+  </data>
+  <data name="Azure_HeldSasExpired" xml:space="preserve">
+    <value>⟦Á šĥáŕéď áççéšš šíĝñáťúŕé íš ĥéĺď, ĥóñóúŕéď úñťíĺ {0} — íť ĥáš éẋþíŕéď, áñď ñóťĥíñĝ íš šéñť úñďéŕ íť. Ťýþé á çŕéďéñťíáĺ óñĺý ťó ŕéþĺáçé íť.⟧</value>
+  </data>
+  <data name="Azure_HeldKey" xml:space="preserve">
+    <value>⟦Ťĥé áççóúñť ķéý íš ĥéĺď. Ťýþé á çŕéďéñťíáĺ óñĺý ťó ŕéþĺáçé íť.⟧</value>
+  </data>
+  <data name="Azure_HeldNone" xml:space="preserve">
+    <value>⟦Ñó áççóúñť ķéý óŕ šĥáŕéď áççéšš šíĝñáťúŕé íš ĥéĺď ýéť: ñóťĥíñĝ íš šéñť ťó ťĥé çóñťáíñéŕ úñťíĺ óñé íš.⟧</value>
+  </data>
+  <data name="Azure_Credential" xml:space="preserve">
+    <value>⟦çŕéďéñťíáĺ⟧</value>
+  </data>
+  <data name="Azure_KindKey" xml:space="preserve">
+    <value>⟦áççóúñť ķéý⟧</value>
+  </data>
+  <data name="Azure_KindSas" xml:space="preserve">
+    <value>⟦šĥáŕéď áççéšš šíĝñáťúŕé⟧</value>
+  </data>
+  <data name="Azure_Secret" xml:space="preserve">
+    <value>⟦šéçŕéť⟧</value>
+  </data>
+  <data name="DestToast_NameNeeded" xml:space="preserve">
+    <value>⟦Á ďéšťíñáťíóñ ñééďš á ñáɱé.⟧</value>
+  </data>
+  <data name="DestToast_DrillNotNumber" xml:space="preserve">
+    <value>⟦Á ďŕíĺĺ çáďéñçé íš á ŵĥóĺé ñúɱƀéŕ óƒ ďáýš.⟧</value>
+  </data>
+  <data name="DestToast_ShareNotNumber" xml:space="preserve">
+    <value>⟦Á þŕóóƒ šĥáŕé íš á ŵĥóĺé ñúɱƀéŕ óƒ ƀĺóƀš.⟧</value>
+  </data>
+  <data name="DestToast_SampleNotNumber" xml:space="preserve">
+    <value>⟦Á ŕóťáťíñĝ šáɱþĺé íš á ŵĥóĺé ñúɱƀéŕ óƒ ķéýš.⟧</value>
+  </data>
+  <data name="DestToast_AwayNotNumber" xml:space="preserve">
+    <value>⟦Áñ óƒƒĺíñé ŵáŕñíñĝ íš á ŵĥóĺé ñúɱƀéŕ óƒ ďáýš.⟧</value>
+  </data>
+  <data name="DestToast_KeyIdNeeded" xml:space="preserve">
+    <value>⟦Áñ áççéšš ķéý ñééďš íťš íď ťóó.⟧</value>
+  </data>
+  <data name="DestToast_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťĥé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestToast_Saved" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ '{0}' šáṽéď.⟧</value>
+  </data>
+  <data name="DestToast_RemoveRefused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťó ŕéɱóṽé ťĥé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestReport_Saved" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ '{0}' šáṽéď⟧</value>
+  </data>
+  <data name="DestReport_Removed" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ ŕéɱóṽéď⟧</value>
+  </data>
+  <data name="DestRemove_Title" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="DestRemove_Lead" xml:space="preserve">
+    <value>⟦Ťĥíš šťóþš ťĥé ĥúƀ ɱáñáĝíñĝ '{0}'. Ñóťĥíñĝ šťóŕéď ťĥéŕé íš ďéĺéťéď — ťĥé çóþíéš íť ĥóĺďš šťáý úñťíĺ ýóú ďéáĺ ŵíťĥ ťĥéɱ ŵĥéŕé ťĥéý ĺíṽé (ƑŔ-ĎÉŠŤ-007).⟧</value>
+  </data>
+  <data name="DestRemove_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="DestRemove_Go" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Cred_NoAnswerAccessKey" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ; ťĥé áççéšš ķéý ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Cred_NoAnswerAccountKey" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ; ťĥé áççóúñť ķéý ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Cred_NoAnswerSas" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ; ťĥé šĥáŕéď áççéšš šíĝñáťúŕé ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Cred_NotStoredAccessKey" xml:space="preserve">
+    <value>⟦Ťĥé áççéšš ķéý ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Cred_NotStoredAccountKey" xml:space="preserve">
+    <value>⟦Ťĥé áççóúñť ķéý ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Cred_NotStoredSas" xml:space="preserve">
+    <value>⟦Ťĥé šĥáŕéď áççéšš šíĝñáťúŕé ŵáš ñóť šťóŕéď.⟧</value>
+  </data>
+  <data name="Picker_ThisMachine" xml:space="preserve">
+    <value>⟦Ťĥíš ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Picker_Up" xml:space="preserve">
+    <value>⟦úþ⟧</value>
+  </data>
+  <data name="Picker_ChooseHere" xml:space="preserve">
+    <value>⟦çĥóóšé ťĥíš ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Picker_Choose" xml:space="preserve">
+    <value>⟦çĥóóšé⟧</value>
+  </data>
+  <data name="Picker_NotReadable" xml:space="preserve">
+    <value>⟦ñóť ŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="Picker_Empty" xml:space="preserve">
+    <value>⟦Ñó ƒóĺďéŕš íñ ĥéŕé.⟧</value>
+  </data>
 </root>
