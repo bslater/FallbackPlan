@@ -5035,7 +5035,7 @@
   </data>
   <data name="Ceremony_Understand" xml:space="preserve">
     <value>I understand that losing this passphrase loses the backup, permanently.</value>
-    <comment>Said in both of the ceremonies that set a backup's passphrase for good: making a set write-only and adopting an archive: the box a person ticks to say they understand the loss.</comment>
+    <comment>Said in each of the ceremonies that set a backup's passphrase for good: the installation's setup, making a set write-only and adopting an archive: the box a person ticks to say they understand the loss.</comment>
   </data>
   <data name="Ceremony_Refused" xml:space="preserve">
     <value>The ceremony refused.</value>
@@ -5200,5 +5200,225 @@
   <data name="Settings_Saved" xml:space="preserve">
     <value>Settings saved.</value>
     <comment>What the service settings' save answers: a toast, once saved, when the service says nothing of what changed.</comment>
+  </data>
+  <data name="Token_Title" xml:space="preserve">
+    <value>This console needs its key</value>
+    <comment>The page that asks for its key, shown when the console is opened without the address that carries it: its heading, which also titles the page.</comment>
+  </data>
+  <data name="Token_Launch" xml:space="preserve">
+    <value>Every run of {0} prints a URL carrying a fresh access token. Open the console through that URL — the address alone is deliberately not enough, so a stray page on this machine cannot read your backups.</value>
+    <comment>The page that asks for its key, shown when the console is opened without the address that carries it. {0} is the console's command, as the command line spells it.</comment>
+  </data>
+  <data name="Token_Hint" xml:space="preserve">
+    <value>Look for the line starting {0} in the terminal that launched it.</value>
+    <comment>The page that asks for its key, shown when the console is opened without the address that carries it: where its address is found. {0} is the word the console prints at the start of that line, as it prints it.</comment>
+  </data>
+  <data name="Api_TokenRefused" xml:space="preserve">
+    <value>Token refused.</value>
+    <comment>What the page says when the console process refuses the key this page was opened with: a toast, or the sign-in screen's line.</comment>
+  </data>
+  <data name="SignIn_First" xml:space="preserve">
+    <value>Create the first account</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: its heading and its button, while the installation has no account yet.</comment>
+  </data>
+  <data name="SignIn_Title" xml:space="preserve">
+    <value>Sign in</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: its heading and its button.</comment>
+  </data>
+  <data name="SignIn_FirstBlurb" xml:space="preserve">
+    <value>This installation is set up and has no accounts yet. The first account is its {0}: it cannot be deleted, and for now only it may add or remove other accounts. Until one exists, anyone who can reach this service is indistinguishable from anyone else.</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in, while the installation has no account yet. {0} is the word below, shown in bold.</comment>
+  </data>
+  <data name="SignIn_Owner" xml:space="preserve">
+    <value>owner</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: the role the first account holds, shown in bold in the sentence above.</comment>
+  </data>
+  <data name="SignIn_Blurb" xml:space="preserve">
+    <value>This service knows who is acting. Signing in is what makes a restore attributable to a person and lets one person be revoked without affecting anybody else.</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: why it asks.</comment>
+  </data>
+  <data name="SignIn_AccountName" xml:space="preserve">
+    <value>Account name</value>
+    <comment>Said as the label of the field an account's name is typed in: on the sign-in screen, and at the setup ceremony's account step.</comment>
+  </data>
+  <data name="SignIn_Password" xml:space="preserve">
+    <value>Password</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: the label of the field the password is typed in.</comment>
+  </data>
+  <data name="SignIn_Working" xml:space="preserve">
+    <value>Working…</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: its button, while the service answers.</comment>
+  </data>
+  <data name="SignIn_DidNotWork" xml:space="preserve">
+    <value>That did not work.</value>
+    <comment>The sign-in screen, shown in place of the console's views until this browser signs in: why, when the service gave no session and said nothing of why.</comment>
+  </data>
+  <data name="Setup_StepWhat" xml:space="preserve">
+    <value>What this is</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the name of its first step, in the row of its steps.</comment>
+  </data>
+  <data name="Setup_StepPassphrase" xml:space="preserve">
+    <value>Passphrase</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the name of its second step, in the row of its steps.</comment>
+  </data>
+  <data name="Setup_StepAccount" xml:space="preserve">
+    <value>Account</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the name of its third step, in the row of its steps.</comment>
+  </data>
+  <data name="Setup_StepDone" xml:space="preserve">
+    <value>done</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the tick beside a finished step says.</comment>
+  </data>
+  <data name="Setup_Title" xml:space="preserve">
+    <value>Set up this installation</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the heading of its first step.</comment>
+  </data>
+  <data name="Setup_NotYet" xml:space="preserve">
+    <value>FallbackPlan is not protecting anything yet. It needs one passphrase, and everything else follows from it.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its first step opens with.</comment>
+  </data>
+  <data name="Setup_FactKey" xml:space="preserve">
+    <value>{0} Every key protecting your backups is derived from it.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for. {0} is the sentence below, shown in bold.</comment>
+  </data>
+  <data name="Setup_FactKeyBold" xml:space="preserve">
+    <value>The passphrase is the master key for this installation.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for: its part in bold.</comment>
+  </data>
+  <data name="Setup_FactStored" xml:space="preserve">
+    <value>{0} — not on this machine, not in the backup, not anywhere. This service will be able to add to your backup history and see its structure, but it will never be able to read your files back.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for. {0} is the words below, shown in bold.</comment>
+  </data>
+  <data name="Setup_FactStoredBold" xml:space="preserve">
+    <value>It is never stored</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for: its part in bold.</comment>
+  </data>
+  <data name="Setup_FactChange" xml:space="preserve">
+    <value>{0} There is no reset and no export.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for. {0} is the sentence below, shown in bold.</comment>
+  </data>
+  <data name="Setup_FactChangeBold" xml:space="preserve">
+    <value>It can never be changed.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for: its part in bold.</comment>
+  </data>
+  <data name="Setup_FactLose" xml:space="preserve">
+    <value>{0} Nobody can recover it for you — not us, not support, not with the machine in front of them.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for, said as a danger. {0} is the sentence below, shown in bold.</comment>
+  </data>
+  <data name="Setup_FactLoseBold" xml:space="preserve">
+    <value>If you lose it, every backup this installation ever makes is permanently unrecoverable.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: one of the facts its first step states before a passphrase is asked for: its part in bold.</comment>
+  </data>
+  <data name="Setup_WriteItDown" xml:space="preserve">
+    <value>Write it down and put it somewhere safe before you continue. A password manager, or paper somewhere only you can reach.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the advice its first step ends with.</comment>
+  </data>
+  <data name="Setup_Choose" xml:space="preserve">
+    <value>Choose the passphrase</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the button that goes to its second step, and that step's heading.</comment>
+  </data>
+  <data name="Setup_Rules" xml:space="preserve">
+    <value>At least 16 characters, with an uppercase letter, two digits and a special character. Several unrelated words you will remember beat a short string of symbols you will not.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its second step asks of the passphrase.</comment>
+  </data>
+  <data name="Setup_PassphraseHint" xml:space="preserve">
+    <value>the passphrase for this installation</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the hint shown in the passphrase's field while it is empty.</comment>
+  </data>
+  <data name="Setup_Again" xml:space="preserve">
+    <value>The same passphrase, again</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the label of the field the passphrase is typed in a second time.</comment>
+  </data>
+  <data name="Setup_AgainHint" xml:space="preserve">
+    <value>the same passphrase, again</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the hint shown in that second field while it is empty.</comment>
+  </data>
+  <data name="Setup_Back" xml:space="preserve">
+    <value>‹ Back</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the button that goes back to its first step.</comment>
+  </data>
+  <data name="Setup_Finish" xml:space="preserve">
+    <value>Set the passphrase</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the button that sets the passphrase.</comment>
+  </data>
+  <data name="Setup_Setting" xml:space="preserve">
+    <value>Setting…</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: that button, while the passphrase is set.</comment>
+  </data>
+  <data name="Setup_StrengthAccepted" xml:space="preserve">
+    <value>Strength: {0} — accepted.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it, when it is strong enough. {0} is one of the bands below.</comment>
+  </data>
+  <data name="Setup_StrengthRefused" xml:space="preserve">
+    <value>Strength: {0} — refused.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it, when it is not strong enough. {0} is one of the bands below.</comment>
+  </data>
+  <data name="Setup_BandTooShort" xml:space="preserve">
+    <value>too short</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it: its band for one too short to score.</comment>
+  </data>
+  <data name="Setup_BandWeak" xml:space="preserve">
+    <value>weak</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it: its weakest band past too short.</comment>
+  </data>
+  <data name="Setup_BandFair" xml:space="preserve">
+    <value>fair</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it: its band between weak and strong.</comment>
+  </data>
+  <data name="Setup_BandStrong" xml:space="preserve">
+    <value>strong</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what the meter beneath the passphrase says of it: its strongest band.</comment>
+  </data>
+  <data name="Setup_Mismatch" xml:space="preserve">
+    <value>These do not match. Type the same passphrase in both fields.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its second step says while the two fields differ.</comment>
+  </data>
+  <data name="Setup_MeterUnreached" xml:space="preserve">
+    <value>The passphrase meter could not be reached; '{0}' stays off until it answers.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: a toast, when the meter gave no answer. {0} is the button that sets the passphrase.</comment>
+  </data>
+  <data name="Setup_DidNotComplete" xml:space="preserve">
+    <value>Setup did not complete.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: a toast, when the console process did not set the passphrase and said nothing of why.</comment>
+  </data>
+  <data name="Setup_AccountTitle" xml:space="preserve">
+    <value>Create the first account</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the heading of its third step.</comment>
+  </data>
+  <data name="Setup_AccountWhy" xml:space="preserve">
+    <value>The installation is set up. Actions on it are recorded against a person, so it needs its owner account — this one.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its third step opens with.</comment>
+  </data>
+  <data name="Setup_AccountPassword" xml:space="preserve">
+    <value>Password — at least 10 characters, with an uppercase letter, two digits and a special character; not the installation passphrase</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the label of the first account's password, with what is asked of it.</comment>
+  </data>
+  <data name="Setup_ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the label of the field the password is typed in a second time.</comment>
+  </data>
+  <data name="Setup_Create" xml:space="preserve">
+    <value>Create User</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the button that creates the first account.</comment>
+  </data>
+  <data name="Setup_Creating" xml:space="preserve">
+    <value>Creating…</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: that button, while the account is created.</comment>
+  </data>
+  <data name="Setup_NotThePassphrase" xml:space="preserve">
+    <value>The password must not be the installation passphrase. Choose another password.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its third step says while the password is the passphrase.</comment>
+  </data>
+  <data name="Setup_PasswordsMismatch" xml:space="preserve">
+    <value>The two passwords do not match. Type the same password in both fields.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: what its third step says while the two password fields differ.</comment>
+  </data>
+  <data name="Setup_NotCreated" xml:space="preserve">
+    <value>The account was not created.</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: a toast, when the service did not create the account and said nothing of why.</comment>
+  </data>
+  <data name="Setup_Complete" xml:space="preserve">
+    <value>Setup complete</value>
+    <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the heading of the report it ends with.</comment>
   </data>
 </root>

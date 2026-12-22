@@ -83,9 +83,9 @@ function markInWords(el) {
   if (WORDS_LANG !== document.documentElement.lang) el.lang = WORDS_LANG;
 }
 
-// The markup names its words rather than writing them: a word on show, a
-// control's name (its title and accessible name alike), or a region's
-// accessible name. While the page is declared English, each part said from
+// The markup names its words rather than writing them: a word on show, one
+// holding what the command line spells, set apart as code, a control's name
+// (its title and accessible name alike), or a region's accessible name. While the page is declared English, each part said from
 // words in another language says so itself (WCAG 3.1.2, ADR-0036
 // Amendment 57).
 function fillWords() {
@@ -96,6 +96,9 @@ function fillWords() {
     el.setAttribute("aria-label", label);
   }
   for (const el of document.querySelectorAll("[data-say-aria]")) el.setAttribute("aria-label", word(el.dataset.sayAria));
+  for (const el of document.querySelectorAll("[data-say-html]")) {
+    el.innerHTML = wordHtml(el.dataset.sayHtml, `<code>${esc(el.dataset.sayCode)}</code>`);
+  }
   if (WORDS_LANG !== document.documentElement.lang) {
     for (const el of document.querySelectorAll("[data-words]")) el.lang = WORDS_LANG;
   }
@@ -428,15 +431,15 @@ async function api(command, { signal } = {}) {
     // the command's work.
     if (error.name === "AbortError") throw new ConsoleError("aborted", "This request was superseded.");
     setConnected(false);
-    throw new ConsoleError("unreachable", word("Api_NotAnswering"));
+    throw new ConsoleError("unreachable", word("Api_NotAnswering"), true);
   }
 
-  if (response.status === 401) { trace("api", `${command?.command ?? "?"} — 401, token refused`); gateEl.hidden = false; appEl.hidden = true; throw new ConsoleError("token", "Token refused."); }
+  if (response.status === 401) { trace("api", `${command?.command ?? "?"} — 401, token refused`); gateEl.hidden = false; appEl.hidden = true; throw new ConsoleError("token", word("Api_TokenRefused"), true); }
   if (response.status === 503) {
     trace("api", `${command?.command ?? "?"} — 503, service not listening`);
     setConnected(false);
     const body = await safeJson(response);
-    throw body?.message ? new ConsoleError("unreachable", body.message) : new ConsoleError("unreachable", word("Api_NotListening"));
+    throw body?.message ? new ConsoleError("unreachable", body.message) : new ConsoleError("unreachable", word("Api_NotListening"), true);
   }
   if (!response.ok) {
     trace("api", `${command?.command ?? "?"} — HTTP ${response.status}`);
@@ -493,9 +496,8 @@ function sessionExpired() {
 
 async function safeJson(response) { try { return await response.json(); } catch { return null; } }
 
-// `words` says a message shown alone is the page's own sentence, said from the
-// words, and not the console process's. One the service cannot be reached by
-// is always said inside the page's own sentence, so needs no such mark.
+// `words` says a message is the page's own sentence, said from the words, and
+// not the console process's, for a place that shows it alone.
 class ConsoleError extends Error {
   constructor(kind, message, words = false) { super(message); this.kind = kind; this.words = words; }
 }
@@ -2746,7 +2748,7 @@ function setupView() {
   };
 }
 
-const SETUP_STEPS = ["What this is", "Passphrase", "Account"];
+const SETUP_STEPS = [word("Setup_StepWhat"), word("Setup_StepPassphrase"), word("Setup_StepAccount")];
 
 /* ------------------------------------------------------------- sign-in */
 
@@ -2796,15 +2798,10 @@ function drawSignIn() {
   appEl.hidden = true;
   host.hidden = false;
 
-  const heading = SI.first ? "Create the first account" : "Sign in";
+  const heading = SI.first ? word("SignIn_First") : word("SignIn_Title");
   const blurb = SI.first
-    ? `This installation is set up and has no accounts yet. The first account is
-       its <b>owner</b>: it cannot be deleted, and for now only it may add or
-       remove other accounts. Until one exists, anyone who can reach this
-       service is indistinguishable from anyone else.`
-    : `This service knows who is acting. Signing in is what makes a restore
-       attributable to a person and lets one person be revoked without
-       affecting anybody else.`;
+    ? wordHtml("SignIn_FirstBlurb", `<b>${wordHtml("SignIn_Owner")}</b>`)
+    : wordHtml("SignIn_Blurb");
 
   // The card is drawn once for what it asks, and what changes as a person
   // signs in is patched into it: a refusal lands in the alert region the
@@ -2815,9 +2812,9 @@ function drawSignIn() {
     host.innerHTML = `<div class="gate-card">
       <h1>${esc(heading)}</h1>
       <p class="muted">${blurb}</p>
-      <label>Account name<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"
+      <label>${wordHtml("SignIn_AccountName")}<input type="text" id="signin-user" autocomplete="username" value="${esc(SI.user)}"
         aria-describedby="signin-said"></label>
-      <label>Password<input id="signin-pass" type="password" aria-describedby="signin-said"
+      <label>${wordHtml("SignIn_Password")}<input id="signin-pass" type="password" aria-describedby="signin-said"
         autocomplete="${SI.first ? "new-password" : "current-password"}"></label>
       <div id="signin-said" role="alert"></div>
       <button id="signin-go"></button>
@@ -2828,7 +2825,7 @@ function drawSignIn() {
   }
 
   const go = document.getElementById("signin-go");
-  if (go) { go.disabled = SI.busy; go.textContent = SI.busy ? "Working…" : heading; }
+  if (go) { go.disabled = SI.busy; go.textContent = SI.busy ? word("SignIn_Working") : heading; }
   const said = document.getElementById("signin-said");
   if (said) say(said, SI.message ? `<p class="warn">${esc(SI.message)}</p>` : "");
   // The name and password are refused together: the service says which
@@ -2858,7 +2855,7 @@ async function signInSubmit() {
 
     const answered = await api({ command: "login", user, password });
     if (answered.result !== "session") {
-      SI.message = answered.message ?? "That did not work.";
+      SI.message = answered.message ?? word("SignIn_DidNotWork");
       SI.refused = true;
       return;
     }
@@ -2873,7 +2870,7 @@ async function signInSubmit() {
     refreshAll();
     await refreshDesc();
   } catch (failure) {
-    SI.message = failure?.message ?? "The console could not reach the service.";
+    SI.message = failure?.message;
   } finally {
     if (SI) { SI.busy = false; renderSignIn(); document.getElementById("signin-user")?.focus(); }
   }
@@ -2940,7 +2937,7 @@ function setupRender() {
   keepPlace("setup", () => {
     host.innerHTML = `<div class="gate-card setup-card">
       <div class="rst-steps">${SETUP_STEPS.map((label, index) =>
-        `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}${index + 1 < U.step ? ` ${said("✓", "done")}` : ""}</span>`).join("")}</div>
+        `<span class="rst-step ${index + 1 === U.step ? "now" : index + 1 < U.step ? "done" : ""}"${index + 1 === U.step ? ` aria-current="step"` : ""}>${esc(label)}${index + 1 < U.step ? ` ${said("✓", word("Setup_StepDone"))}` : ""}</span>`).join("")}</div>
       ${body}
     </div>`;
   });
@@ -2963,52 +2960,43 @@ function setupStep1() {
   // The wording IS the feature. Everything here is stated before a
   // passphrase field exists, so nobody types one having skipped it.
   return `
-    <h1>Set up this installation</h1>
-    <p>FallbackPlan is not protecting anything yet. It needs one passphrase, and
-    everything else follows from it.</p>
+    <h1>${wordHtml("Setup_Title")}</h1>
+    <p>${wordHtml("Setup_NotYet")}</p>
     <ul class="setup-facts">
-      <li><b>The passphrase is the master key for this installation.</b> Every
-      key protecting your backups is derived from it.</li>
-      <li><b>It is never stored</b> — not on this machine, not in the backup, not
-      anywhere. This service will be able to add to your backup history and see
-      its structure, but it will never be able to read your files back.</li>
-      <li><b>It can never be changed.</b> There is no reset and no export.</li>
-      <li class="setup-danger"><b>If you lose it, every backup this installation
-      ever makes is permanently unrecoverable.</b> Nobody can recover it for you
-      — not us, not support, not with the machine in front of them.</li>
+      <li>${wordHtml("Setup_FactKey", `<b>${wordHtml("Setup_FactKeyBold")}</b>`)}</li>
+      <li>${wordHtml("Setup_FactStored", `<b>${wordHtml("Setup_FactStoredBold")}</b>`)}</li>
+      <li>${wordHtml("Setup_FactChange", `<b>${wordHtml("Setup_FactChangeBold")}</b>`)}</li>
+      <li class="setup-danger">${wordHtml("Setup_FactLose", `<b>${wordHtml("Setup_FactLoseBold")}</b>`)}</li>
     </ul>
-    <p class="gate-hint">Write it down and put it somewhere safe before you
-    continue. A password manager, or paper somewhere only you can reach.</p>
+    <p class="gate-hint">${wordHtml("Setup_WriteItDown")}</p>
     <label class="check-row"><input type="checkbox" id="setup-ack" ${U.acknowledged ? "checked" : ""}
       data-action-change="setup-ack">
-      I understand that losing this passphrase loses the backup, permanently.</label>
+      ${wordHtml("Ceremony_Understand")}</label>
     <div class="dlg-actions">
       <button type="button" class="btn danger" data-action="setup-begin"
-        ${U.acknowledged ? "" : "disabled"}>Choose the passphrase</button>
+        ${U.acknowledged ? "" : "disabled"}>${wordHtml("Setup_Choose")}</button>
     </div>`;
 }
 
 function setupStep2() {
   return `
-    <h1>Choose the passphrase</h1>
-    <p>At least 16 characters, with an uppercase letter, two digits and a
-    special character. Several unrelated words you will remember beat a short
-    string of symbols you will not.</p>
-    <label class="setup-label" for="setup-pass">Passphrase</label>
+    <h1>${wordHtml("Setup_Choose")}</h1>
+    <p>${wordHtml("Setup_Rules")}</p>
+    <label class="setup-label" for="setup-pass">${wordHtml("Confirming_Passphrase")}</label>
     <input type="password" id="setup-pass" class="setup-field" autocomplete="new-password"
-      spellcheck="false" placeholder="the passphrase for this installation"
+      spellcheck="false" placeholder="${wordHtml("Setup_PassphraseHint")}"
       value="${esc(U.passphrase)}" data-action-input="setup-pass" aria-describedby="setup-found">
     <div id="setup-strength"><div id="setup-meter"></div><div id="setup-found" role="status"></div></div>
-    <label class="setup-label" for="setup-confirm">The same passphrase, again</label>
+    <label class="setup-label" for="setup-confirm">${wordHtml("Setup_Again")}</label>
     <input type="password" id="setup-confirm" class="setup-field" autocomplete="new-password"
-      spellcheck="false" placeholder="the same passphrase, again" value="${esc(U.confirmation)}"
+      spellcheck="false" placeholder="${wordHtml("Setup_AgainHint")}" value="${esc(U.confirmation)}"
       data-action-input="setup-confirm" aria-describedby="setup-match">
     <div id="setup-match" role="status"></div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="setup-back">‹ Back</button>
+      <button type="button" class="btn" data-action="setup-back">${wordHtml("Setup_Back")}</button>
       <button type="button" class="btn danger" data-action="setup-finish"
         ${setupBuildReady() ? "" : "disabled"}>
-        ${U.busy ? "Setting…" : "Set the passphrase"}</button>
+        ${U.busy ? wordHtml("Setup_Setting") : wordHtml("Setup_Finish")}</button>
     </div>`;
 }
 
@@ -3025,12 +3013,15 @@ function setupMeterMarkup() {
 // The band the meter's colour shows, in words: the colour alone would leave
 // a person who cannot tell it apart, or who hears the console, with only the
 // bar's length (ADR-0036 Amendment 54).
-const STRENGTH_BANDS = { too_short: "too short", weak: "weak", fair: "fair", strong: "strong" };
+const STRENGTH_BANDS = {
+  too_short: word("Setup_BandTooShort"), weak: word("Setup_BandWeak"), fair: word("Setup_BandFair"), strong: word("Setup_BandStrong"),
+};
 
 function setupFindingsMarkup() {
   const meter = U?.strength;
+  const band = esc(STRENGTH_BANDS[meter?.band] ?? meter?.band);
   return meter
-    ? `<p class="setup-band">Strength: ${esc(STRENGTH_BANDS[meter.band] ?? meter.band)} — ${meter.acceptable ? "accepted" : "refused"}.</p>`
+    ? `<p class="setup-band">${meter.acceptable ? wordHtml("Setup_StrengthAccepted", band) : wordHtml("Setup_StrengthRefused", band)}</p>`
       + `<ul class="setup-findings">${meter.findings.map(line => `<li>${esc(line)}</li>`).join("")}</ul>`
     : "";
 }
@@ -3040,7 +3031,7 @@ function setupMismatched() {
 }
 
 function setupMatchMarkup() {
-  return setupMismatched() ? `<p class="setup-danger">These do not match. Type the same passphrase in both fields.</p>` : "";
+  return setupMismatched() ? `<p class="setup-danger">${wordHtml("Setup_Mismatch")}</p>` : "";
 }
 
 // The one gate for "Set the passphrase": the server's strength verdict,
@@ -3097,26 +3088,22 @@ function setupStep3() {
   // policy is the server's; the checklist below only repeats its verdict.
   const a = U.account;
   return `
-    <h1>Create the first account</h1>
-    <p>The installation is set up. Actions on it are recorded against a
-    person, so it needs its owner account — this one.</p>
-    <label class="setup-label">Account name
+    <h1>${wordHtml("Setup_AccountTitle")}</h1>
+    <p>${wordHtml("Setup_AccountWhy")}</p>
+    <label class="setup-label">${wordHtml("SignIn_AccountName")}
       <input type="text" id="setup-user" class="setup-field" autocomplete="username"
         spellcheck="false" maxlength="64" value="${esc(a.user)}" data-action-input="setup-user"></label>
-    <label class="setup-label">Password — at least 10 characters, with an uppercase letter, two digits
-      and a special character; not the installation passphrase
+    <label class="setup-label">${wordHtml("Setup_AccountPassword")}
       <input type="password" id="setup-user-pass" class="setup-field" autocomplete="new-password"
         spellcheck="false" value="${esc(a.password)}" data-action-input="setup-user-pass"
         aria-describedby="setup-account-rules"></label>
-    <label class="setup-label">Confirm password
+    <label class="setup-label">${wordHtml("Setup_ConfirmPassword")}
       <input type="password" id="setup-user-confirm" class="setup-field" autocomplete="new-password"
         spellcheck="false" value="${esc(a.confirm)}" data-action-input="setup-user-confirm"
         aria-describedby="setup-account-rules"></label>
     <div id="setup-account-rules" role="status"></div>
     <div class="dlg-actions">
-      <button type="button" class="btn danger" data-action="setup-create-user"
-        ${setupAccountReady() ? "" : "disabled"}>
-        ${U.busy ? "Creating…" : "Create User"}</button>
+      <button type="button" class="btn danger" data-action="setup-create-user"></button>
     </div>`;
 }
 
@@ -3142,23 +3129,28 @@ function setupAccountRulesMarkup() {
   if (!a) return "";
   const rules = [...(a.check?.findings ?? []).map(line => `<li>${esc(line)}</li>`)];
   if (a.hash !== null && U.passHash && a.hash === U.passHash) {
-    rules.push("<li>The password must not be the installation passphrase. Choose another password.</li>");
+    rules.push(`<li>${wordHtml("Setup_NotThePassphrase")}</li>`);
   }
   if (setupAccountMismatched()) {
-    rules.push("<li>The two passwords do not match. Type the same password in both fields.</li>");
+    rules.push(`<li>${wordHtml("Setup_PasswordsMismatch")}</li>`);
   }
   return rules.length ? `<ul class="setup-findings">${rules.join("")}</ul>` : "";
 }
 
 // Same in-place discipline as the strength meter: the checklist and the
 // button change while the operator types, so only they are touched, and the
-// checklist is said only when it changes (ADR-0036 Amendment 17).
+// checklist is said only when it changes (ADR-0036 Amendment 17). The step is
+// drawn with the button bare, and this, which ends every drawing of it, gives
+// the button its state and its words.
 function setupApplyAccount() {
   const host = document.getElementById("setup-account-rules");
   if (host) say(host, setupAccountRulesMarkup());
   markRefused(document.getElementById("setup-user-confirm"), setupAccountMismatched());
   const go = document.querySelector('[data-action="setup-create-user"]');
-  if (go) go.disabled = !setupAccountReady();
+  if (go) {
+    go.disabled = !setupAccountReady();
+    go.textContent = U.busy ? word("Setup_Creating") : word("Setup_Create");
+  }
 }
 
 // Debounced like the strength meter, and for the same reason: the policy is
@@ -3232,7 +3224,7 @@ function setupScheduleStrength() {
       trace("setupScheduleStrength", "strength probe failed — Continue stays disabled until it answers");
       if (!setupStrengthWarned) {
         setupStrengthWarned = true;
-        toast("warn", "The passphrase meter could not be reached; the Continue button stays off until it answers.");
+        toast("warn", word("Setup_MeterUnreached", word("Setup_Finish")), { words: true });
       }
     }
   }, 250);
@@ -3274,7 +3266,7 @@ const setupActions = {
     } catch {
       trace("setup-finish", "fetch failed — console unreachable");
       U.busy = false;
-      toast("bad", "The console process stopped answering.");
+      toast("bad", word("Api_NotAnswering"), { words: true });
       setupRender();
       return;
     }
@@ -3282,7 +3274,8 @@ const setupActions = {
     trace("setup-finish", { outcome: body?.outcome ?? null });
     U.busy = false;
     if (body?.outcome !== "provisioned") {
-      toast("warn", body?.detail ?? "Setup did not complete.");
+      if (body?.detail) toast("warn", body.detail);
+      else toast("warn", word("Setup_DidNotComplete"), { words: true });
       if (body?.outcome === "weak") { U.step = 2; U.strength = null; setupScheduleStrength(); }
       setupRender();
       return;
@@ -3319,7 +3312,7 @@ const setupActions = {
     S.setupRequired = false;
     renderSetupGate();
     renderSignIn();
-    reportDialog("Setup complete", lines);
+    reportDialog(word("Setup_Complete"), lines, null, { words: true });
     refreshAll();
   },
 
@@ -3356,14 +3349,15 @@ const setupActions = {
       });
     } catch (error) {
       U.busy = false;
-      toast("bad", error?.message ?? "The console process stopped answering.");
+      toast("bad", error?.message, { words: error?.words });
       setupApplyAccount();
       return;
     }
 
     if (created?.result === "error") {
       U.busy = false;
-      toast("warn", created.message ?? "The account was not created.");
+      if (created.message) toast("warn", created.message);
+      else toast("warn", word("Setup_NotCreated"), { words: true });
       setupApplyAccount();
       return;
     }
@@ -3392,7 +3386,7 @@ const setupActions = {
     renderSetupGate();
     renderSignIn();
     connectEvents();
-    reportDialog("Setup complete", lines);
+    reportDialog(word("Setup_Complete"), lines, null, { words: true });
     refreshAll();
     refreshDesc();
   },
@@ -8283,7 +8277,6 @@ function letToastGo(shown) {
 
 function boot() {
   trace("boot", { assetVersion: CONSOLE_ASSET_VERSION, hash: location.hash, hasToken: !!token });
-  fillWords();
   // Theme: system by default; the toggle pins an explicit choice.
   const savedTheme = localStorage.getItem("fbp-theme");
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;
@@ -8454,6 +8447,9 @@ function boot() {
 // Last, after every module-level binding above exists: boot reaches all of
 // them, and a call from the top of the file lands in the temporal dead zone.
 
+// The gate that asks for the key is the page's as much as the views are, and
+// is shown without the boot that draws them.
+fillWords();
 if (!token) {
   gateEl.hidden = false;
   titlePage();

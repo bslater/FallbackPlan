@@ -3875,4 +3875,169 @@
   <data name="Settings_Saved" xml:space="preserve">
     <value>⟦Šéťťíñĝš šáṽéď.⟧</value>
   </data>
+  <data name="Token_Title" xml:space="preserve">
+    <value>⟦Ťĥíš çóñšóĺé ñééďš íťš ķéý⟧</value>
+  </data>
+  <data name="Token_Launch" xml:space="preserve">
+    <value>⟦Éṽéŕý ŕúñ óƒ {0} þŕíñťš á ÚŔĹ çáŕŕýíñĝ á ƒŕéšĥ áççéšš ťóķéñ. Óþéñ ťĥé çóñšóĺé ťĥŕóúĝĥ ťĥáť ÚŔĹ — ťĥé áďďŕéšš áĺóñé íš ďéĺíƀéŕáťéĺý ñóť éñóúĝĥ, šó á šťŕáý þáĝé óñ ťĥíš ɱáçĥíñé çáññóť ŕéáď ýóúŕ ƀáçķúþš.⟧</value>
+  </data>
+  <data name="Token_Hint" xml:space="preserve">
+    <value>⟦Ĺóóķ ƒóŕ ťĥé ĺíñé šťáŕťíñĝ {0} íñ ťĥé ťéŕɱíñáĺ ťĥáť ĺáúñçĥéď íť.⟧</value>
+  </data>
+  <data name="Api_TokenRefused" xml:space="preserve">
+    <value>⟦Ťóķéñ ŕéƒúšéď.⟧</value>
+  </data>
+  <data name="SignIn_First" xml:space="preserve">
+    <value>⟦Çŕéáťé ťĥé ƒíŕšť áççóúñť⟧</value>
+  </data>
+  <data name="SignIn_Title" xml:space="preserve">
+    <value>⟦Šíĝñ íñ⟧</value>
+  </data>
+  <data name="SignIn_FirstBlurb" xml:space="preserve">
+    <value>⟦Ťĥíš íñšťáĺĺáťíóñ íš šéť úþ áñď ĥáš ñó áççóúñťš ýéť. Ťĥé ƒíŕšť áççóúñť íš íťš {0}: íť çáññóť ƀé ďéĺéťéď, áñď ƒóŕ ñóŵ óñĺý íť ɱáý áďď óŕ ŕéɱóṽé óťĥéŕ áççóúñťš. Úñťíĺ óñé éẋíšťš, áñýóñé ŵĥó çáñ ŕéáçĥ ťĥíš šéŕṽíçé íš íñďíšťíñĝúíšĥáƀĺé ƒŕóɱ áñýóñé éĺšé.⟧</value>
+  </data>
+  <data name="SignIn_Owner" xml:space="preserve">
+    <value>⟦óŵñéŕ⟧</value>
+  </data>
+  <data name="SignIn_Blurb" xml:space="preserve">
+    <value>⟦Ťĥíš šéŕṽíçé ķñóŵš ŵĥó íš áçťíñĝ. Šíĝñíñĝ íñ íš ŵĥáť ɱáķéš á ŕéšťóŕé áťťŕíƀúťáƀĺé ťó á þéŕšóñ áñď ĺéťš óñé þéŕšóñ ƀé ŕéṽóķéď ŵíťĥóúť áƒƒéçťíñĝ áñýƀóďý éĺšé.⟧</value>
+  </data>
+  <data name="SignIn_AccountName" xml:space="preserve">
+    <value>⟦Áççóúñť ñáɱé⟧</value>
+  </data>
+  <data name="SignIn_Password" xml:space="preserve">
+    <value>⟦Þáššŵóŕď⟧</value>
+  </data>
+  <data name="SignIn_Working" xml:space="preserve">
+    <value>⟦Ŵóŕķíñĝ…⟧</value>
+  </data>
+  <data name="SignIn_DidNotWork" xml:space="preserve">
+    <value>⟦Ťĥáť ďíď ñóť ŵóŕķ.⟧</value>
+  </data>
+  <data name="Setup_StepWhat" xml:space="preserve">
+    <value>⟦Ŵĥáť ťĥíš íš⟧</value>
+  </data>
+  <data name="Setup_StepPassphrase" xml:space="preserve">
+    <value>⟦Þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Setup_StepAccount" xml:space="preserve">
+    <value>⟦Áççóúñť⟧</value>
+  </data>
+  <data name="Setup_StepDone" xml:space="preserve">
+    <value>⟦ďóñé⟧</value>
+  </data>
+  <data name="Setup_Title" xml:space="preserve">
+    <value>⟦Šéť úþ ťĥíš íñšťáĺĺáťíóñ⟧</value>
+  </data>
+  <data name="Setup_NotYet" xml:space="preserve">
+    <value>⟦ƑáĺĺƀáçķÞĺáñ íš ñóť þŕóťéçťíñĝ áñýťĥíñĝ ýéť. Íť ñééďš óñé þáššþĥŕášé, áñď éṽéŕýťĥíñĝ éĺšé ƒóĺĺóŵš ƒŕóɱ íť.⟧</value>
+  </data>
+  <data name="Setup_FactKey" xml:space="preserve">
+    <value>⟦{0} Éṽéŕý ķéý þŕóťéçťíñĝ ýóúŕ ƀáçķúþš íš ďéŕíṽéď ƒŕóɱ íť.⟧</value>
+  </data>
+  <data name="Setup_FactKeyBold" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé íš ťĥé ɱášťéŕ ķéý ƒóŕ ťĥíš íñšťáĺĺáťíóñ.⟧</value>
+  </data>
+  <data name="Setup_FactStored" xml:space="preserve">
+    <value>⟦{0} — ñóť óñ ťĥíš ɱáçĥíñé, ñóť íñ ťĥé ƀáçķúþ, ñóť áñýŵĥéŕé. Ťĥíš šéŕṽíçé ŵíĺĺ ƀé áƀĺé ťó áďď ťó ýóúŕ ƀáçķúþ ĥíšťóŕý áñď šéé íťš šťŕúçťúŕé, ƀúť íť ŵíĺĺ ñéṽéŕ ƀé áƀĺé ťó ŕéáď ýóúŕ ƒíĺéš ƀáçķ.⟧</value>
+  </data>
+  <data name="Setup_FactStoredBold" xml:space="preserve">
+    <value>⟦Íť íš ñéṽéŕ šťóŕéď⟧</value>
+  </data>
+  <data name="Setup_FactChange" xml:space="preserve">
+    <value>⟦{0} Ťĥéŕé íš ñó ŕéšéť áñď ñó éẋþóŕť.⟧</value>
+  </data>
+  <data name="Setup_FactChangeBold" xml:space="preserve">
+    <value>⟦Íť çáñ ñéṽéŕ ƀé çĥáñĝéď.⟧</value>
+  </data>
+  <data name="Setup_FactLose" xml:space="preserve">
+    <value>⟦{0} Ñóƀóďý çáñ ŕéçóṽéŕ íť ƒóŕ ýóú — ñóť úš, ñóť šúþþóŕť, ñóť ŵíťĥ ťĥé ɱáçĥíñé íñ ƒŕóñť óƒ ťĥéɱ.⟧</value>
+  </data>
+  <data name="Setup_FactLoseBold" xml:space="preserve">
+    <value>⟦Íƒ ýóú ĺóšé íť, éṽéŕý ƀáçķúþ ťĥíš íñšťáĺĺáťíóñ éṽéŕ ɱáķéš íš þéŕɱáñéñťĺý úñŕéçóṽéŕáƀĺé.⟧</value>
+  </data>
+  <data name="Setup_WriteItDown" xml:space="preserve">
+    <value>⟦Ŵŕíťé íť ďóŵñ áñď þúť íť šóɱéŵĥéŕé šáƒé ƀéƒóŕé ýóú çóñťíñúé. Á þáššŵóŕď ɱáñáĝéŕ, óŕ þáþéŕ šóɱéŵĥéŕé óñĺý ýóú çáñ ŕéáçĥ.⟧</value>
+  </data>
+  <data name="Setup_Choose" xml:space="preserve">
+    <value>⟦Çĥóóšé ťĥé þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Setup_Rules" xml:space="preserve">
+    <value>⟦Áť ĺéášť 16 çĥáŕáçťéŕš, ŵíťĥ áñ úþþéŕçášé ĺéťťéŕ, ťŵó ďíĝíťš áñď á šþéçíáĺ çĥáŕáçťéŕ. Šéṽéŕáĺ úñŕéĺáťéď ŵóŕďš ýóú ŵíĺĺ ŕéɱéɱƀéŕ ƀéáť á šĥóŕť šťŕíñĝ óƒ šýɱƀóĺš ýóú ŵíĺĺ ñóť.⟧</value>
+  </data>
+  <data name="Setup_PassphraseHint" xml:space="preserve">
+    <value>⟦ťĥé þáššþĥŕášé ƒóŕ ťĥíš íñšťáĺĺáťíóñ⟧</value>
+  </data>
+  <data name="Setup_Again" xml:space="preserve">
+    <value>⟦Ťĥé šáɱé þáššþĥŕášé, áĝáíñ⟧</value>
+  </data>
+  <data name="Setup_AgainHint" xml:space="preserve">
+    <value>⟦ťĥé šáɱé þáššþĥŕášé, áĝáíñ⟧</value>
+  </data>
+  <data name="Setup_Back" xml:space="preserve">
+    <value>⟦‹ Ɓáçķ⟧</value>
+  </data>
+  <data name="Setup_Finish" xml:space="preserve">
+    <value>⟦Šéť ťĥé þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Setup_Setting" xml:space="preserve">
+    <value>⟦Šéťťíñĝ…⟧</value>
+  </data>
+  <data name="Setup_StrengthAccepted" xml:space="preserve">
+    <value>⟦Šťŕéñĝťĥ: {0} — áççéþťéď.⟧</value>
+  </data>
+  <data name="Setup_StrengthRefused" xml:space="preserve">
+    <value>⟦Šťŕéñĝťĥ: {0} — ŕéƒúšéď.⟧</value>
+  </data>
+  <data name="Setup_BandTooShort" xml:space="preserve">
+    <value>⟦ťóó šĥóŕť⟧</value>
+  </data>
+  <data name="Setup_BandWeak" xml:space="preserve">
+    <value>⟦ŵéáķ⟧</value>
+  </data>
+  <data name="Setup_BandFair" xml:space="preserve">
+    <value>⟦ƒáíŕ⟧</value>
+  </data>
+  <data name="Setup_BandStrong" xml:space="preserve">
+    <value>⟦šťŕóñĝ⟧</value>
+  </data>
+  <data name="Setup_Mismatch" xml:space="preserve">
+    <value>⟦Ťĥéšé ďó ñóť ɱáťçĥ. Ťýþé ťĥé šáɱé þáššþĥŕášé íñ ƀóťĥ ƒíéĺďš.⟧</value>
+  </data>
+  <data name="Setup_MeterUnreached" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé ɱéťéŕ çóúĺď ñóť ƀé ŕéáçĥéď; '{0}' šťáýš óƒƒ úñťíĺ íť áñšŵéŕš.⟧</value>
+  </data>
+  <data name="Setup_DidNotComplete" xml:space="preserve">
+    <value>⟦Šéťúþ ďíď ñóť çóɱþĺéťé.⟧</value>
+  </data>
+  <data name="Setup_AccountTitle" xml:space="preserve">
+    <value>⟦Çŕéáťé ťĥé ƒíŕšť áççóúñť⟧</value>
+  </data>
+  <data name="Setup_AccountWhy" xml:space="preserve">
+    <value>⟦Ťĥé íñšťáĺĺáťíóñ íš šéť úþ. Áçťíóñš óñ íť áŕé ŕéçóŕďéď áĝáíñšť á þéŕšóñ, šó íť ñééďš íťš óŵñéŕ áççóúñť — ťĥíš óñé.⟧</value>
+  </data>
+  <data name="Setup_AccountPassword" xml:space="preserve">
+    <value>⟦Þáššŵóŕď — áť ĺéášť 10 çĥáŕáçťéŕš, ŵíťĥ áñ úþþéŕçášé ĺéťťéŕ, ťŵó ďíĝíťš áñď á šþéçíáĺ çĥáŕáçťéŕ; ñóť ťĥé íñšťáĺĺáťíóñ þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Setup_ConfirmPassword" xml:space="preserve">
+    <value>⟦Çóñƒíŕɱ þáššŵóŕď⟧</value>
+  </data>
+  <data name="Setup_Create" xml:space="preserve">
+    <value>⟦Çŕéáťé Úšéŕ⟧</value>
+  </data>
+  <data name="Setup_Creating" xml:space="preserve">
+    <value>⟦Çŕéáťíñĝ…⟧</value>
+  </data>
+  <data name="Setup_NotThePassphrase" xml:space="preserve">
+    <value>⟦Ťĥé þáššŵóŕď ɱúšť ñóť ƀé ťĥé íñšťáĺĺáťíóñ þáššþĥŕášé. Çĥóóšé áñóťĥéŕ þáššŵóŕď.⟧</value>
+  </data>
+  <data name="Setup_PasswordsMismatch" xml:space="preserve">
+    <value>⟦Ťĥé ťŵó þáššŵóŕďš ďó ñóť ɱáťçĥ. Ťýþé ťĥé šáɱé þáššŵóŕď íñ ƀóťĥ ƒíéĺďš.⟧</value>
+  </data>
+  <data name="Setup_NotCreated" xml:space="preserve">
+    <value>⟦Ťĥé áççóúñť ŵáš ñóť çŕéáťéď.⟧</value>
+  </data>
+  <data name="Setup_Complete" xml:space="preserve">
+    <value>⟦Šéťúþ çóɱþĺéťé⟧</value>
+  </data>
 </root>
