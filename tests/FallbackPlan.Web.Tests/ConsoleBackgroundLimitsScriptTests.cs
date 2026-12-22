@@ -75,8 +75,8 @@ public sealed class ConsoleBackgroundLimitsScriptTests
         var body = LimitsNoteBody();
 
         Assert.Contains("l.cpuLimit", body, StringComparison.Ordinal);
-        Assert.Contains("of this machine's processors", body, StringComparison.Ordinal);
-        Assert.Contains("esc(l.cpuLimit.text)", body, StringComparison.Ordinal);
+        Assert.Contains("\"Overview_LimitCpu\"", body, StringComparison.Ordinal);
+        Assert.Contains("l.cpuLimit.text", body, StringComparison.Ordinal);
     }
 
     [TestMethod]

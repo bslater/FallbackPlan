@@ -1233,4 +1233,52 @@
     <value>Let them all go…</value>
     <comment>The button that forgets every restore receipt kept.</comment>
   </data>
+  <data name="Overview_Waiting" xml:space="preserve">
+    <value>Waiting for the service's first answer…</value>
+    <comment>The Overview view before the service has answered at all.</comment>
+  </data>
+  <data name="Overview_ObservedOn" xml:space="preserve">
+    <value>Observed {0} on {1}</value>
+    <comment>The Overview view's lead with no set configured. {0} is how long ago the service observed its state, such as "2 min ago", {1} the machine's name.</comment>
+  </data>
+  <data name="Overview_NoSets" xml:space="preserve">
+    <value>No backup sets are configured yet.</value>
+    <comment>The Overview view with no backup set configured.</comment>
+  </data>
+  <data name="Overview_CreateOne" xml:space="preserve">
+    <value>Create one under {0} — add a destination first; every set needs at least one.</value>
+    <comment>After no backup set is configured. {0} is a link to the Configuration view, named as the bar names it.</comment>
+  </data>
+  <data name="Overview_Lead" xml:space="preserve">
+    <value>Per set, per destination — as the service derives it. Observed {0}.</value>
+    <comment>The Overview view's lead. {0} is how long ago the service observed its state, such as "2 min ago".</comment>
+  </data>
+  <data name="Overview_WindowOpen" xml:space="preserve">
+    <value>Background window {0} — open, shuts {1}.</value>
+    <comment>After the Overview's lead: the background window is open. {0} is the window as the service writes it, {1} when it shuts, such as "in 4 h".</comment>
+  </data>
+  <data name="Overview_WindowShut" xml:space="preserve">
+    <value>Background window {0} — {1}, opens {2}.</value>
+    <comment>After the Overview's lead: the background window is shut. {0} is the window as the service writes it, {1} the word for shut, in bold, {2} when it opens, such as "in 4 h".</comment>
+  </data>
+  <data name="Overview_Shut" xml:space="preserve">
+    <value>shut</value>
+    <comment>The background window is shut, said in bold.</comment>
+  </data>
+  <data name="Overview_Limited" xml:space="preserve">
+    <value>Background work is limited — {0}.</value>
+    <comment>After the Overview's lead: the limits in force on background work. {0} is each limit, listed.</comment>
+  </data>
+  <data name="Overview_LimitRead" xml:space="preserve">
+    <value>reads to {0}</value>
+    <comment>A limit on background work: how fast it reads. {0} is the rate as the service writes it, such as "4 MiB/s".</comment>
+  </data>
+  <data name="Overview_LimitTransfer" xml:space="preserve">
+    <value>transfers to '{0}' to {1}</value>
+    <comment>A limit on background work: how fast it sends to one destination. {0} is the destination's name, {1} the rate as the service writes it.</comment>
+  </data>
+  <data name="Overview_LimitCpu" xml:space="preserve">
+    <value>CPU to {0} of this machine's processors</value>
+    <comment>A limit on background work: how much of the machine's processors it uses. {0} is the share as the service writes it, such as "25%".</comment>
+  </data>
 </root>
