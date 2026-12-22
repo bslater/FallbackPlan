@@ -935,4 +935,268 @@
   <data name="Overview_LimitCpu" xml:space="preserve">
     <value>⟦ÇÞÚ ťó {0} óƒ ťĥíš ɱáçĥíñé'š þŕóçéššóŕš⟧</value>
   </data>
+  <data name="Glance_NeverBackedUp" xml:space="preserve">
+    <value>⟦Ñéṽéŕ ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="Glance_NeedsAttention" xml:space="preserve">
+    <value>⟦Ñééďš áťťéñťíóñ⟧</value>
+  </data>
+  <data name="Glance_Healthy" xml:space="preserve">
+    <value>⟦Ĥéáĺťĥý⟧</value>
+  </data>
+  <data name="Glance_Unrecoverable" xml:space="preserve">
+    <value>⟦Úñŕéçóṽéŕáƀĺé⟧</value>
+  </data>
+  <data name="Protection_NeverBackedUp" xml:space="preserve">
+    <value>⟦Ñéṽéŕ ƀáçķéď úþ⟧</value>
+  </data>
+  <data name="Protection_NeverBackedUpMeans" xml:space="preserve">
+    <value>⟦Ñó çóɱɱíťťéď šñáþšĥóť éẋíšťš ƒóŕ ťĥíš šéť ýéť.⟧</value>
+  </data>
+  <data name="Protection_Captured" xml:space="preserve">
+    <value>⟦Çáþťúŕéď⟧</value>
+  </data>
+  <data name="Protection_CapturedMeans" xml:space="preserve">
+    <value>⟦Çóɱɱíťťéď, ƀúť óñĺý óñ ťĥé ďŕíṽé ťĥé ƒíĺéš ĺíṽé óñ — ñó ďéƒéñçé áĝáíñšť ĺóšíñĝ íť.⟧</value>
+  </data>
+  <data name="Protection_Protected" xml:space="preserve">
+    <value>⟦Þŕóťéçťéď⟧</value>
+  </data>
+  <data name="Protection_ProtectedMeans" xml:space="preserve">
+    <value>⟦Ďúŕáƀĺé áť á ŕéþĺíçá óñ íťš óŵñ ďŕíṽé — óŕ ƀéýóñď.⟧</value>
+  </data>
+  <data name="Protection_Verified" xml:space="preserve">
+    <value>⟦Ṽéŕíƒíéď⟧</value>
+  </data>
+  <data name="Protection_VerifiedMeans" xml:space="preserve">
+    <value>⟦Íñďéþéñďéñťĺý çóñƒíŕɱéď áť á ďéšťíñáťíóñ.⟧</value>
+  </data>
+  <data name="Protection_Degraded" xml:space="preserve">
+    <value>⟦Ďéĝŕáďéď⟧</value>
+  </data>
+  <data name="Protection_DegradedMeans" xml:space="preserve">
+    <value>⟦Ŕéçóṽéŕáƀĺé, ƀúť ƀéĺóŵ þóĺíçý — áçť šóóñ.⟧</value>
+  </data>
+  <data name="Protection_Unrecoverable" xml:space="preserve">
+    <value>⟦Úñŕéçóṽéŕáƀĺé⟧</value>
+  </data>
+  <data name="Protection_UnrecoverableMeans" xml:space="preserve">
+    <value>⟦Ŕéǫúíŕéď óƀĵéçťš áŕé ɱíššíñĝ óŕ ďáɱáĝéď ŵíťĥ ñó ŕéþĺíçá áƀĺé ťó ĥéáĺ ťĥéɱ.⟧</value>
+  </data>
+  <data name="Set_BackingUp" xml:space="preserve">
+    <value>⟦Ɓáçķíñĝ úþ⟧</value>
+  </data>
+  <data name="Set_Finishing" xml:space="preserve">
+    <value>⟦Ƒíñíšĥíñĝ⟧</value>
+  </data>
+  <data name="Set_FilesAcross" xml:space="preserve">
+    <value>⟦Ƒíĺéš ƀáçķéď úþ áçŕóšš áĺĺ ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Set_Changed_one" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď⟧</value>
+  </data>
+  <data name="Set_Changed_other" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď⟧</value>
+  </data>
+  <data name="Set_ChangedTitle" xml:space="preserve">
+    <value>⟦Çĥáñĝéď ƒíĺéš ťĥé ñéẋť ƀáçķúþ ŵíĺĺ ťáķé⟧</value>
+  </data>
+  <data name="Set_NotDownloaded_one" xml:space="preserve">
+    <value>⟦{0} ñóť ďóŵñĺóáďéď⟧</value>
+  </data>
+  <data name="Set_NotDownloaded_other" xml:space="preserve">
+    <value>⟦{0} ñóť ďóŵñĺóáďéď⟧</value>
+  </data>
+  <data name="Set_NotListed_one" xml:space="preserve">
+    <value>⟦{0} ñóť ĺíšťéď⟧</value>
+  </data>
+  <data name="Set_NotListed_other" xml:space="preserve">
+    <value>⟦{0} ñóť ĺíšťéď⟧</value>
+  </data>
+  <data name="Set_NotFetchedTitle" xml:space="preserve">
+    <value>⟦Óñĺíñé-óñĺý ƒíĺéš ťĥé ĺášť ƀáçķúþ çóúĺď ñóť ďóŵñĺóáď, áñď ƒóĺďéŕš íť çóúĺď ñóť ĺíšť⟧</value>
+  </data>
+  <data name="Set_Folders_one" xml:space="preserve">
+    <value>⟦{0} ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Set_Folders_other" xml:space="preserve">
+    <value>⟦{0} ƒóĺďéŕš⟧</value>
+  </data>
+  <data name="Set_NextRun" xml:space="preserve">
+    <value>⟦ñéẋť ŕúñ {0}⟧</value>
+  </data>
+  <data name="Set_ManualOnly" xml:space="preserve">
+    <value>⟦ɱáñúáĺ óñĺý⟧</value>
+  </data>
+  <data name="Set_Verified" xml:space="preserve">
+    <value>⟦{0}% ṽéŕíƒíéď {1}⟧</value>
+  </data>
+  <data name="Set_VerifiedTitle" xml:space="preserve">
+    <value>⟦Ṽéŕíƒíçáťíóñ çóṽéŕáĝé áñď áĝé — ñéṽéŕ á ƀáŕé ťíçķ⟧</value>
+  </data>
+  <data name="Set_NoDestinations" xml:space="preserve">
+    <value>⟦Ñó ďéšťíñáťíóñš ďéçĺáŕéď ƒóŕ ťĥíš šéť.⟧</value>
+  </data>
+  <data name="Pending_WalksInFull" xml:space="preserve">
+    <value>⟦ñéẋť ƀáçķúþ ŵáĺķš íñ ƒúĺĺ⟧</value>
+  </data>
+  <data name="Pending_WalksInFullBecause" xml:space="preserve">
+    <value>⟦Ťĥé ñéẋť ƀáçķúþ ŵáĺķš íñ ƒúĺĺ: {0}.⟧</value>
+  </data>
+  <data name="Pending_Counted" xml:space="preserve">
+    <value>⟦Çóúñťéď {0}⟧</value>
+  </data>
+  <data name="Pending_Nothing" xml:space="preserve">
+    <value>⟦ñóťĥíñĝ çĥáñĝéď šíñçé ťĥé ĺášť ƀáçķúþ⟧</value>
+  </data>
+  <data name="Pending_Files_one" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺé ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť⟧</value>
+  </data>
+  <data name="Pending_Files_other" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺéš ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť⟧</value>
+  </data>
+  <data name="Pending_FetchAll_one" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺé ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť; íť, {1}, ɱúšť ƀé ďóŵñĺóáďéď ƒŕóɱ ťĥé çĺóúď ƒíŕšť⟧</value>
+  </data>
+  <data name="Pending_FetchAll_other" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺéš ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť; áĺĺ óƒ ťĥéɱ, {1}, ɱúšť ƀé ďóŵñĺóáďéď ƒŕóɱ ťĥé çĺóúď ƒíŕšť⟧</value>
+  </data>
+  <data name="Pending_FetchSome_one" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺé ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť; {1} óƒ ťĥéɱ, {2}, ɱúšť ƀé ďóŵñĺóáďéď ƒŕóɱ ťĥé çĺóúď ƒíŕšť⟧</value>
+  </data>
+  <data name="Pending_FetchSome_other" xml:space="preserve">
+    <value>⟦{0} çĥáñĝéď ƒíĺéš ŵíĺĺ ƀé ƀáçķéď úþ ñéẋť; {1} óƒ ťĥéɱ, {2}, ɱúšť ƀé ďóŵñĺóáďéď ƒŕóɱ ťĥé çĺóúď ƒíŕšť⟧</value>
+  </data>
+  <data name="FullWalk_Last" xml:space="preserve">
+    <value>⟦ŵáĺķéď íñ ƒúĺĺ {0}⟧</value>
+  </data>
+  <data name="FullWalk_LastTitle" xml:space="preserve">
+    <value>⟦Éṽéŕý ƒóĺďéŕ ĺášť ĺóóķéď áť {0}⟧</value>
+  </data>
+  <data name="FullWalk_ThenDue" xml:space="preserve">
+    <value>⟦{0}; ťĥé ñéẋť ƀáçķúþ ŵáĺķš íñ ƒúĺĺ⟧</value>
+  </data>
+  <data name="FullWalk_ThenNext" xml:space="preserve">
+    <value>⟦{0}, {1}⟧</value>
+  </data>
+  <data name="FullWalk_Next" xml:space="preserve">
+    <value>⟦ñéẋť {0}⟧</value>
+  </data>
+  <data name="FullWalk_NextTitle" xml:space="preserve">
+    <value>⟦Éṽéŕý ƒóĺďéŕ ĺóóķéď áť áĝáíñ áť ťĥé ƒíŕšť ƀáçķúþ ƒŕóɱ {0}⟧</value>
+  </data>
+  <data name="NotFetched_FilesAllKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺé ŵáš ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ; íť ķééþš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FilesAllKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺéš ŵéŕé ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ; éáçĥ ķééþš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FilesNoneKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺé ŵáš ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ; íť íš ñóť íñ ťĥáť ƀáçķúþ áť áĺĺ⟧</value>
+  </data>
+  <data name="NotFetched_FilesNoneKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺéš ŵéŕé ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ; ñóñé óƒ ťĥéɱ íš íñ ťĥáť ƀáçķúþ⟧</value>
+  </data>
+  <data name="NotFetched_FilesSomeKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺé ŵáš ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ: {1}, {2}⟧</value>
+  </data>
+  <data name="NotFetched_FilesSomeKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒíĺéš ŵéŕé ñóť ďóŵñĺóáďéď ƀý ťĥé ĺášť ƀáçķúþ: {1}, {2}⟧</value>
+  </data>
+  <data name="NotFetched_FilesKept_one" xml:space="preserve">
+    <value>⟦{0} ķééþš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FilesKept_other" xml:space="preserve">
+    <value>⟦{0} ķééþ ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FilesLost_one" xml:space="preserve">
+    <value>⟦{0} íš ñóť íñ íť áť áĺĺ⟧</value>
+  </data>
+  <data name="NotFetched_FilesLost_other" xml:space="preserve">
+    <value>⟦{0} áŕé ñóť íñ íť áť áĺĺ⟧</value>
+  </data>
+  <data name="NotFetched_FoldersAllKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕ çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ; íť ķééþš ŵĥáť ŵáš ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FoldersAllKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕš çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ; éáçĥ ķééþš ŵĥáť ŵáš ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FoldersNoneKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕ çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ; íť íš éɱþťý íñ ťĥáť ƀáçķúþ⟧</value>
+  </data>
+  <data name="NotFetched_FoldersNoneKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕš çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ; éáçĥ íš éɱþťý íñ ťĥáť ƀáçķúþ⟧</value>
+  </data>
+  <data name="NotFetched_FoldersSomeKept_one" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕ çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ: {1}, {2}⟧</value>
+  </data>
+  <data name="NotFetched_FoldersSomeKept_other" xml:space="preserve">
+    <value>⟦{0} óñĺíñé-óñĺý ƒóĺďéŕš çóúĺď ñóť ƀé ĺíšťéď ƀý ťĥé ĺášť ƀáçķúþ: {1}, {2}⟧</value>
+  </data>
+  <data name="NotFetched_FoldersKept_one" xml:space="preserve">
+    <value>⟦{0} ķééþš ŵĥáť ŵáš ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FoldersKept_other" xml:space="preserve">
+    <value>⟦{0} ķééþ ŵĥáť ŵáš ƀáçķéď úþ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="NotFetched_FoldersEmpty_one" xml:space="preserve">
+    <value>⟦{0} íš éɱþťý íñ íť⟧</value>
+  </data>
+  <data name="NotFetched_FoldersEmpty_other" xml:space="preserve">
+    <value>⟦{0} áŕé éɱþťý íñ íť⟧</value>
+  </data>
+  <data name="NotFetched_Both" xml:space="preserve">
+    <value>⟦{0}. {1}⟧</value>
+  </data>
+  <data name="NotFetched_Line" xml:space="preserve">
+    <value>⟦{0} · ƒíŕšť ɱíššéď {1}⟧</value>
+  </data>
+  <data name="NotFetched_ListingWhy" xml:space="preserve">
+    <value>⟦{0} çóúĺď ñóť ƀé ĺíšťéď: {1} Ñó óťĥéŕ óñĺíñé-óñĺý ƒíĺé óŕ ƒóĺďéŕ ŵáš ášķéď ƒóŕ áƒťéŕ íť. {2}⟧</value>
+  </data>
+  <data name="NotFetched_DownloadWhy" xml:space="preserve">
+    <value>⟦{0} çóúĺď ñóť ƀé ďóŵñĺóáďéď: {1} Ñó óťĥéŕ óñĺíñé-óñĺý ƒíĺé ŵáš ášķéď ƒóŕ áƒťéŕ íť. {2}⟧</value>
+  </data>
+  <data name="NotFetched_Instead" xml:space="preserve">
+    <value>⟦Ťĥé šéť'š Óťĥéŕ šéťťíñĝš çáñ ĺéáṽé óñĺíñé-óñĺý ƒíĺéš ťó ťĥéíŕ çĺóúď þŕóṽíďéŕ íñšťéáď: ñóñé íš ďóŵñĺóáďéď, áñď óñé ñéŵ óŕ çĥáñĝéď ťĥéŕé íš ķéþť óñĺý ƀý íťš þŕóṽíďéŕ.⟧</value>
+  </data>
+  <data name="Set_LeavesOnlineOnly" xml:space="preserve">
+    <value>⟦Óñĺíñé-óñĺý ƒíĺéš áŕé ĺéƒť ťó ťĥéíŕ çĺóúď þŕóṽíďéŕ: óñé ñéŵ óŕ çĥáñĝéď ťĥéŕé íš ñóť ďóŵñĺóáďéď, áñď íš ķéþť óñĺý ƀý íťš þŕóṽíďéŕ.⟧</value>
+  </data>
+  <data name="Set_ReadLive" xml:space="preserve">
+    <value>⟦Ťĥé ĺášť ƀáçķúþ ŕéáď ĺíṽé ŕáťĥéŕ ťĥáñ ťĥŕóúĝĥ á ṽóĺúɱé šñáþšĥóť: {0}⟧</value>
+  </data>
+  <data name="Set_Starting" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šťáŕťíñĝ…⟧</value>
+  </data>
+  <data name="Set_BackingUpLive" xml:space="preserve">
+    <value>⟦Ɓáçķíñĝ úþ…⟧</value>
+  </data>
+  <data name="Set_Stored_one" xml:space="preserve">
+    <value>⟦{0} þŕóçéššéď · {1} óƒ {2} ƒíĺé šťóŕéď · {3}⟧</value>
+  </data>
+  <data name="Set_Stored_other" xml:space="preserve">
+    <value>⟦{0} þŕóçéššéď · {1} óƒ {2} ƒíĺéš šťóŕéď · {3}⟧</value>
+  </data>
+  <data name="Set_BackUpNow" xml:space="preserve">
+    <value>⟦Ɓáçķ úþ ñóŵ⟧</value>
+  </data>
+  <data name="Set_Sync" xml:space="preserve">
+    <value>⟦Šýñç ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Set_WhatChanged" xml:space="preserve">
+    <value>⟦Ŵĥáť çĥáñĝéď?⟧</value>
+  </data>
+  <data name="Set_WalkEveryFolder" xml:space="preserve">
+    <value>⟦Ŵáĺķ éṽéŕý ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Set_WalkTitle" xml:space="preserve">
+    <value>⟦Ɓáçķ úþ ñóŵ, ĺóóķíñĝ íñ éṽéŕý ƒóĺďéŕ ƒóŕ á çĥáñĝé ťĥé çĥáñĝé ĵóúŕñáĺ ɱíššéď. Á ƒíĺé ťĥáť ďíď ñóť çĥáñĝé íš ñóť ŕéáď áĝáíñ.⟧</value>
+  </data>
+  <data name="Set_Full" xml:space="preserve">
+    <value>⟦Ƒúĺĺ…⟧</value>
+  </data>
+  <data name="Set_Running" xml:space="preserve">
+    <value>⟦Á ƀáçķúþ ƒóŕ ťĥíš šéť íš áĺŕéáďý ŕúññíñĝ — á ñéŵ ťŕíĝĝéŕ ŵóúĺď áťťáçĥ ťó íť⟧</value>
+  </data>
 </root>

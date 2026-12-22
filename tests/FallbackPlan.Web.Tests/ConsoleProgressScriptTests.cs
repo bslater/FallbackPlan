@@ -239,22 +239,24 @@ public sealed class ConsoleProgressScriptTests
         // Five words for the collapsed row, grouped from the derived state.
         // The groupings NFR-OPS-002 forbids stay forbidden: captured never
         // reads like protected (a copy that dies with the machine is not
-        // "Healthy"), and degraded never reads like unrecoverable.
+        // "Healthy"), and degraded never reads like unrecoverable. Each word
+        // is named by its key (ADR-0237 Amendment 7), so a group is the states
+        // that name one key.
         var script = AppJs();
         var literal = script[script.IndexOf("const GLANCE = {", StringComparison.Ordinal)
             ..script.IndexOf("};", script.IndexOf("const GLANCE = {", StringComparison.Ordinal), StringComparison.Ordinal)];
-        var rows = System.Text.RegularExpressions.Regex.Matches(literal, @"^\s{2}(\w+):.*label: ""([^""]+)""", System.Text.RegularExpressions.RegexOptions.Multiline)
+        var rows = System.Text.RegularExpressions.Regex.Matches(literal, @"^\s{2}(\w+):.*label: word\(""([^""]+)""\)", System.Text.RegularExpressions.RegexOptions.Multiline)
             .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value);
 
         CollectionAssert.AreEquivalent(
             Enum.GetNames<FallbackPlan.Domain.Status.ProtectionState>(), rows.Keys.ToArray());
-        Assert.AreEqual("Healthy", rows["Protected"]);
-        Assert.AreEqual("Healthy", rows["Verified"]);
-        Assert.AreEqual("Needs attention", rows["Captured"],
+        Assert.AreEqual("Glance_Healthy", rows["Protected"]);
+        Assert.AreEqual("Glance_Healthy", rows["Verified"]);
+        Assert.AreEqual("Glance_NeedsAttention", rows["Captured"],
             "captured grouped as Healthy would be PT-8's false confidence verbatim");
-        Assert.AreEqual("Needs attention", rows["Degraded"]);
-        Assert.AreEqual("Unrecoverable", rows["Unrecoverable"]);
-        Assert.AreEqual("Never backed up", rows["NeverBackedUp"]);
+        Assert.AreEqual("Glance_NeedsAttention", rows["Degraded"]);
+        Assert.AreEqual("Glance_Unrecoverable", rows["Unrecoverable"]);
+        Assert.AreEqual("Glance_NeverBackedUp", rows["NeverBackedUp"]);
     }
 
     [TestMethod]
@@ -284,7 +286,7 @@ public sealed class ConsoleProgressScriptTests
         // boxes earlier in the function have summaries of their own.
         var card = FunctionBody(AppJs(), "renderSetCard");
         var row = card[card.IndexOf("details class=\"set\"", StringComparison.Ordinal)..];
-        var summary = row[row.IndexOf("<summary>", StringComparison.Ordinal)
+        var summary = row[row.IndexOf("<summary", StringComparison.Ordinal)
             ..row.IndexOf("</summary>", StringComparison.Ordinal)];
         var body = row[row.IndexOf("</summary>", StringComparison.Ordinal)..];
 
@@ -295,7 +297,7 @@ public sealed class ConsoleProgressScriptTests
         // the expand.
         Assert.Contains("badge(glance", summary, StringComparison.Ordinal,
             "the collapsed row shows the glance word");
-        Assert.Contains("Backing up", summary, StringComparison.Ordinal,
+        Assert.Contains("\"Set_BackingUp\"", summary, StringComparison.Ordinal,
             "a live run is its own glance");
         Assert.Contains("set-live-mini", summary, StringComparison.Ordinal,
             "a running backup shows on the collapsed row as a slim meter");

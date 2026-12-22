@@ -17,8 +17,9 @@ namespace FallbackPlan.Web.DomTests;
 /// What the service says a window or a limit is, as text, is the service's;
 /// the machine's and a destination's name are names. Each part moved is
 /// marked with the words' language where it is drawn, while the page and the
-/// view's set cards, not yet moved, are not (ADR-0036 Amendment 57). A
-/// browser naming no language reads the same parts in English, unmarked.
+/// view are not (ADR-0036 Amendment 57); a set's card says its own parts, as
+/// <see cref="SetCardPseudoLocalisedDomTests"/> reads them. A browser naming
+/// no language reads the same parts in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -27,13 +28,13 @@ public sealed class OverviewPseudoLocalisedDomTests
     private const string Owner = "owner";
 
     /// <summary>
-    /// Each part of the view said in the words, as a person reads it: its
-    /// words on show, each line apart from the next, and each name a control
-    /// or region is given.
+    /// Each part of the view's frame said in the words, as a person reads it:
+    /// its words on show, each line apart from the next, and each name a
+    /// control or region is given.
     /// </summary>
     private const string PartsScript =
         """
-        () => [...document.querySelectorAll("#view-overview [lang]")].flatMap(part => {
+        () => [...document.querySelectorAll("#view-overview [lang]")].filter(part => !part.closest("details.set")).flatMap(part => {
           const shown = part.cloneNode(true);
           for (const end of shown.querySelectorAll("br")) end.replaceWith(" ");
           return [shown.textContent, ...[part, ...part.querySelectorAll("*")].flatMap(el =>
@@ -108,7 +109,7 @@ public sealed class OverviewPseudoLocalisedDomTests
         }
 
         Assert.IsNull(await sets.Locator("#view-overview").GetAttributeAsync("lang"), "the view is not all said in the words yet");
-        Assert.IsNull(await sets.Locator("#view-overview details.set").GetAttributeAsync("lang"), "a set's card is not moved yet");
+        Assert.IsNull(await sets.Locator("#view-overview details.set").GetAttributeAsync("lang"), "a set's card is marked by its parts");
         Assert.AreEqual("en", await sets.EvaluateAsync<string>("document.documentElement.lang"));
     }
 
