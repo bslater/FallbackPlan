@@ -2030,4 +2030,424 @@
   <data name="Adopt_Confirm" xml:space="preserve">
     <value>⟦Áďóþť áš šĥóŵñ⟧</value>
   </data>
+  <data name="Wizard_Title" xml:space="preserve">
+    <value>⟦Ñéŵ ƀáçķúþ šéť⟧</value>
+  </data>
+  <data name="Wizard_StepName" xml:space="preserve">
+    <value>⟦Ñáɱé⟧</value>
+  </data>
+  <data name="Wizard_StepSources" xml:space="preserve">
+    <value>⟦Šóúŕçéš⟧</value>
+  </data>
+  <data name="Wizard_StepDestinations" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Wizard_StepExclusions" xml:space="preserve">
+    <value>⟦Éẋçĺúšíóñš⟧</value>
+  </data>
+  <data name="Wizard_StepRetention" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="Wizard_StepOther" xml:space="preserve">
+    <value>⟦Óťĥéŕ šéťťíñĝš⟧</value>
+  </data>
+  <data name="Wizard_Step" xml:space="preserve">
+    <value>⟦{0}. {1}⟧</value>
+  </data>
+  <data name="Wizard_StepOptional" xml:space="preserve">
+    <value>⟦{0}. {1} (óþťíóñáĺ)⟧</value>
+  </data>
+  <data name="Wizard_Done" xml:space="preserve">
+    <value>⟦ďóñé⟧</value>
+  </data>
+  <data name="Wizard_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Wizard_Back" xml:space="preserve">
+    <value>⟦‹ Ɓáçķ⟧</value>
+  </data>
+  <data name="Wizard_Next" xml:space="preserve">
+    <value>⟦Ñéẋť ›⟧</value>
+  </data>
+  <data name="Wizard_Create" xml:space="preserve">
+    <value>⟦Çŕéáťé šéť⟧</value>
+  </data>
+  <data name="Wizard_NameLead" xml:space="preserve">
+    <value>⟦Ŵĥáť ýóú ŵíĺĺ ķñóŵ ťĥíš šéť ƀý. Íť ñáɱéš ťĥé šéť ŵĥéŕéṽéŕ íťš ƀáçķúþš áŕé ĺíšťéď.⟧</value>
+  </data>
+  <data name="Wizard_SourcesLead" xml:space="preserve">
+    <value>⟦Ťíçķ ťĥé ƒóĺďéŕš ťó ƀáçķ úþ óñ ťĥé šéŕṽíçé'š ɱáçĥíñé — šéṽéŕáĺ, óñ áñý ďŕíṽé, íñ óñé šéť. Úñťíçķ á çĥíĺď ťó ĺéáṽé íť óúť; éṽéŕýťĥíñĝ ťíçķéď íš çáþťúŕéď, íñçĺúďíñĝ ŵĥáť áþþéáŕš ťĥéŕé ĺáťéŕ.⟧</value>
+  </data>
+  <data name="Wizard_Filters" xml:space="preserve">
+    <value>⟦Šéĺéçťíóñ ƒíĺťéŕš⟧</value>
+  </data>
+  <data name="Wizard_FiltersOptional" xml:space="preserve">
+    <value>⟦(óþťíóñáĺ)⟧</value>
+  </data>
+  <data name="Wizard_FiltersLead" xml:space="preserve">
+    <value>⟦Ŵíťĥ ñóñé, éṽéŕýťĥíñĝ íñ ťĥé ťíçķéď ƒóĺďéŕš íš çáþťúŕéď. Ŵíťĥ áñý, óñĺý ŵĥáť ɱáťçĥéš óñé íš, áñď éṽéŕýťĥíñĝ íñšíďé á ƒóĺďéŕ ťĥáť ɱáťçĥéš.⟧</value>
+  </data>
+  <data name="Wizard_ExclusionsLead" xml:space="preserve">
+    <value>⟦Áñýťĥíñĝ ɱáťçĥíñĝ áñ éẋçĺúšíóñ íš ĺéƒť óúť, ŵĥéŕéṽéŕ íť íš íñ ťĥé ťíçķéď ƒóĺďéŕš, áñď áñ éẋçĺúšíóñ ŵíñš óṽéŕ á šéĺéçťíóñ ƒíĺťéŕ. Úñťíçķíñĝ á ƒóĺďéŕ úñďéŕ Šóúŕçéš ĺéáṽéš íť óúť ťóó.⟧</value>
+  </data>
+  <data name="Editor_Preview" xml:space="preserve">
+    <value>⟦Þŕéṽíéŵ ŵĥáť á ƀáçķúþ ŵóúĺď çáþťúŕé⟧</value>
+  </data>
+  <data name="Editor_Walking" xml:space="preserve">
+    <value>⟦Ŵáĺķíñĝ ťĥé šóúŕçé…⟧</value>
+  </data>
+  <data name="Editor_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Editor_Save" xml:space="preserve">
+    <value>⟦Šáṽé⟧</value>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>⟦Ñáɱé⟧</value>
+  </data>
+  <data name="Editor_NamePlaceholder" xml:space="preserve">
+    <value>⟦ďóçúɱéñťš⟧</value>
+  </data>
+  <data name="Editor_ScheduleGroup" xml:space="preserve">
+    <value>⟦Ŵĥéñ ťó ƀáçķ úþ⟧</value>
+  </data>
+  <data name="Editor_Manual" xml:space="preserve">
+    <value>⟦ɱáñúáĺ óñĺý⟧</value>
+  </data>
+  <data name="Editor_Every" xml:space="preserve">
+    <value>⟦éṽéŕý⟧</value>
+  </data>
+  <data name="Editor_DailyAt" xml:space="preserve">
+    <value>⟦ďáíĺý áť⟧</value>
+  </data>
+  <data name="Editor_EveryLabel" xml:space="preserve">
+    <value>⟦Ɓáçķ úþ éṽéŕý⟧</value>
+  </data>
+  <data name="Editor_UnitLabel" xml:space="preserve">
+    <value>⟦Ɓáçķúþ íñťéŕṽáĺ úñíť⟧</value>
+  </data>
+  <data name="Editor_DailyLabel" xml:space="preserve">
+    <value>⟦Ɓáçķ úþ ďáíĺý áť⟧</value>
+  </data>
+  <data name="Editor_Minutes" xml:space="preserve">
+    <value>⟦ɱíñúťéš⟧</value>
+  </data>
+  <data name="Editor_Hours" xml:space="preserve">
+    <value>⟦ĥóúŕš⟧</value>
+  </data>
+  <data name="Editor_Days" xml:space="preserve">
+    <value>⟦ďáýš⟧</value>
+  </data>
+  <data name="FullWalk_Heading" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ŵáĺķ⟧</value>
+  </data>
+  <data name="FullWalk_Lead" xml:space="preserve">
+    <value>⟦Ɓéťŵééñ ƒúĺĺ ŵáĺķš á ƀáçķúþ ĺóóķš óñĺý íñ ťĥé ƒóĺďéŕš ťĥé çĥáñĝé ĵóúŕñáĺ šáýš çĥáñĝéď. Á ƒúĺĺ ŵáĺķ ĺóóķš íñ éṽéŕý ƒóĺďéŕ, ťó ƒíñď á çĥáñĝé ťĥé ĵóúŕñáĺ ɱíššéď, áñď ŕéáďš ñó úñçĥáñĝéď ƒíĺé áĝáíñ. Ŵĥéñ íť ƒáĺĺš ďúé, á šéť ŵíťĥ á šçĥéďúĺé šťáŕťš á ƀáçķúþ ťĥáť ŵáĺķš íñ ƒúĺĺ, úñĺéšš óñé ĥáš šťáŕťéď šíñçé; á šéť ƀáçķéď úþ óñĺý ƀý ĥáñď ŵáĺķš íñ ƒúĺĺ áť íťš ñéẋť ƀáçķúþ.⟧</value>
+  </data>
+  <data name="FullWalk_LeadCustom" xml:space="preserve">
+    <value>⟦Ɓéťŵééñ ƒúĺĺ ŵáĺķš á ƀáçķúþ ĺóóķš óñĺý íñ ťĥé ƒóĺďéŕš ťĥé çĥáñĝé ĵóúŕñáĺ šáýš çĥáñĝéď. Á ƒúĺĺ ŵáĺķ ĺóóķš íñ éṽéŕý ƒóĺďéŕ, ťó ƒíñď á çĥáñĝé ťĥé ĵóúŕñáĺ ɱíššéď, áñď ŕéáďš ñó úñçĥáñĝéď ƒíĺé áĝáíñ. Ŵĥéñ íť ƒáĺĺš ďúé, á šéť ŵíťĥ á šçĥéďúĺé šťáŕťš á ƀáçķúþ ťĥáť ŵáĺķš íñ ƒúĺĺ, úñĺéšš óñé ĥáš šťáŕťéď šíñçé; á šéť ƀáçķéď úþ óñĺý ƀý ĥáñď ŵáĺķš íñ ƒúĺĺ áť íťš ñéẋť ƀáçķúþ. Ťĥíš šéť'š íš {0}, ķéþť úñĺéšš ýóú çĥóóšé áñóťĥéŕ.⟧</value>
+  </data>
+  <data name="FullWalk_EveryLabel" xml:space="preserve">
+    <value>⟦Ŵáĺķ íñ ƒúĺĺ éṽéŕý⟧</value>
+  </data>
+  <data name="FullWalk_UnitLabel" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ŵáĺķ íñťéŕṽáĺ úñíť⟧</value>
+  </data>
+  <data name="FullWalk_DailyLabel" xml:space="preserve">
+    <value>⟦Ŵáĺķ íñ ƒúĺĺ ďáíĺý áť⟧</value>
+  </data>
+  <data name="Editor_LocationsLead" xml:space="preserve">
+    <value>⟦Ťíçķ áñý ƒóĺďéŕš óñ ťĥé šéŕṽíçé'š ɱáçĥíñé — šéṽéŕáĺ, óñ áñý ďŕíṽé, íñ óñé šéť. Úñťíçķ á çĥíĺď ťó ĺéáṽé íť óúť; éṽéŕýťĥíñĝ ťíçķéď íš çáþťúŕéď, íñçĺúďíñĝ ŵĥáť áþþéáŕš ťĥéŕé ĺáťéŕ.⟧</value>
+  </data>
+  <data name="Editor_ExclusionsLead" xml:space="preserve">
+    <value>⟦Þáťťéŕñ ŕúĺéš ŕéƒíñé ŵĥáť ťĥé ƒóĺďéŕš çáþťúŕé — ƒíĺťéŕš, ñóť ƒóĺďéŕ þíçķš.⟧</value>
+  </data>
+  <data name="Editor_NewRule" xml:space="preserve">
+    <value>⟦Ñéŵ ŕúĺé⟧</value>
+  </data>
+  <data name="Editor_RulePlaceholder" xml:space="preserve">
+    <value>⟦þáťťéŕñ ŕúĺé, é.ĝ.  {0}   óŕ   {1}⟧</value>
+  </data>
+  <data name="Editor_RuleKind" xml:space="preserve">
+    <value>⟦ķíñď⟧</value>
+  </data>
+  <data name="Rule_Exclude" xml:space="preserve">
+    <value>⟦éẋçĺúďé⟧</value>
+  </data>
+  <data name="Rule_Include" xml:space="preserve">
+    <value>⟦íñçĺúďé⟧</value>
+  </data>
+  <data name="Editor_AddRule" xml:space="preserve">
+    <value>⟦Áďď ŕúĺé⟧</value>
+  </data>
+  <data name="Editor_DestinationsLead" xml:space="preserve">
+    <value>⟦Éṽéŕý šéť ñééďš áť ĺéášť óñé. Áñ óṽéŕŕíďé ŕéþĺáçéš ťĥé ŵĥóĺé šéť þóĺíçý ƒóŕ ťĥáť ďéšťíñáťíóñ — úñšéť ƒíéĺďš ďó ñóť ƒáĺĺ ƀáçķ.⟧</value>
+  </data>
+  <data name="Editor_RetentionLead" xml:space="preserve">
+    <value>⟦Áƀšéñť ƒíéĺďš áŕé "ñó ŕúĺé"; ŵíťĥ ñó ŕúĺéš áť áĺĺ, éṽéŕý šñáþšĥóť íš ķéþť. Ŕéťéñťíóñ šéĺéçťš — ďéĺéťíñĝ íš á šéþáŕáťé, çóñƒíŕɱéď áçť óñ ťĥé Ṁáíñťéñáñçé þáĝé.⟧</value>
+  </data>
+  <data name="Editor_KeepDaily" xml:space="preserve">
+    <value>⟦Ķééþ á ṽéŕšíóñ ƒóŕ éáçĥ óƒ ťĥé ĺášť {0} ďáýš⟧</value>
+  </data>
+  <data name="Editor_KeepWeekly" xml:space="preserve">
+    <value>⟦Ķééþ á ṽéŕšíóñ ƒóŕ éáçĥ óƒ ťĥé ĺášť {0} ŵééķš⟧</value>
+  </data>
+  <data name="Editor_KeepMonthly" xml:space="preserve">
+    <value>⟦Ķééþ á ṽéŕšíóñ ƒóŕ éáçĥ óƒ ťĥé ĺášť {0} ɱóñťĥš⟧</value>
+  </data>
+  <data name="Editor_KeepAtLeast" xml:space="preserve">
+    <value>⟦Áĺŵáýš ķééþ áť ĺéášť {0} ƀáçķúþš⟧</value>
+  </data>
+  <data name="Editor_KeepDefer" xml:space="preserve">
+    <value>⟦Ĥóĺď éẋþíŕý ƒóŕ á ďéšťíñáťíóñ ƀéĥíñď ƀý úþ ťó {0} ďáýš ƀéƒóŕé ŵáŕñíñĝ⟧</value>
+  </data>
+  <data name="Editor_KeepDeleted" xml:space="preserve">
+    <value>⟦Ķééþ á ďéĺéťéď ƒíĺé ŕéšťóŕáƀĺé ƒóŕ {0} ďáýš⟧</value>
+  </data>
+  <data name="Editor_Priority" xml:space="preserve">
+    <value>⟦Þŕíóŕíťý⟧</value>
+  </data>
+  <data name="Editor_PriorityLead" xml:space="preserve">
+    <value>⟦Áɱóñĝ ŵáíťíñĝ ƀáçķúþš, á ĥíĝĥéŕ-þŕíóŕíťý šéť ŕúñš ƒíŕšť. Á ƀáçķúþ ýóú šťáŕť ƀý ĥáñď áĺŵáýš óúťŕáñķš áñý þŕíóŕíťý.⟧</value>
+  </data>
+  <data name="Editor_PriorityLabel" xml:space="preserve">
+    <value>⟦þŕíóŕíťý (á ŵĥóĺé ñúɱƀéŕ; ĥíĝĥéŕ ĝóéš ƒíŕšť)⟧</value>
+  </data>
+  <data name="Editor_Shape" xml:space="preserve">
+    <value>⟦Šťóŕáĝé šĥáþé⟧</value>
+  </data>
+  <data name="Editor_ShapeLead" xml:space="preserve">
+    <value>⟦Éṽéŕý šéť šĥíþš šťŕáíĝĥť ťó íťš ďéšťíñáťíóñš — ñó šťáĝíñĝ çóþý óñ ťĥíš ɱáçĥíñé: éáçĥ ƀáçķúþ ŵŕíťéš íñťó íťš ŕéáçĥáƀĺé ďéšťíñáťíóñš áš íť ŕúñš, áñď ťĥíš ɱáçĥíñé ķééþš óñĺý ťĥé çáťáĺóĝúé. Á ĺóçáĺ þáťĥ óŕ á þáíŕéď þééŕ íš ŵŕíťťéñ áš ťĥé ƀáçķúþ ŕúñš. Áñ Š3-çóɱþáťíƀĺé šťóŕé óŕ áñ Ážúŕé Ɓĺóƀ çóñťáíñéŕ ƀéšíďé á ĺóçáĺ þáťĥ íš šéñť éáçĥ ƀáçķúþ'š ďáťá áš íť ŕúñš, ŵíťĥóúť ťĥé ƀáçķúþ ŵáíťíñĝ óñ íť, áñď ťĥé šýñç áƒťéŕ éáçĥ ŕúñ šéñďš ťĥé ŕéšť. Ɓéšíďé á þééŕ áĺóñé, á šťóŕé íš šéñť éáçĥ ƀáçķúþ'š ďáťá áš íť ŕúñš ťóó, ƒŕóɱ á çóþý ťĥíš ɱáçĥíñé ķééþš úñťíĺ ťĥé šťóŕé ĥáš íť, íñ á ƀóúñďéď ŕóóɱ; ŵĥáť ƒíñďš ñó ŕóóɱ, ťĥé šýñç áƒťéŕ éáçĥ ŕúñ ŕéáďš ƀáçķ ƒŕóɱ ťĥé þééŕ. Á šéť ŵĥóšé óñĺý ďéšťíñáťíóñš áŕé šťóŕéš ŵŕíťéš ťĥŕóúĝĥ ťĥéɱ áš éáçĥ ƀáçķúþ ŕúñš, éáçĥ ŵŕíťé á ŕéǫúéšť. Á ƀáçķúþ ŵáíťš ŵĥéñ ñóťĥíñĝ íť çáñ ŵŕíťé ťó íš ŕéáçĥáƀĺé. Ŵíťĥ óñĺý á þééŕ ťó šĥíþ ťó, ťĥéŕé íš ñó šéçóñď çóþý ĥéŕé ťó çĥéçķ íťš çóñťéñť áĝáíñšť, šó íť íš ñéṽéŕ ŕéþóŕťéď áš ṽéŕíƒíéď.⟧</value>
+  </data>
+  <data name="Editor_OnlineOnly" xml:space="preserve">
+    <value>⟦Óñĺíñé-óñĺý ƒíĺéš⟧</value>
+  </data>
+  <data name="Editor_OnlineOnlyLead" xml:space="preserve">
+    <value>⟦Á çĺóúď þŕóṽíďéŕ çáñ ķééþ á ƒíĺé'š çóñťéñť óƒƒ ťĥíš ďéṽíçé úñťíĺ íť íš óþéñéď. Ɓáçķúþš ďóŵñĺóáď šúçĥ á ƒíĺé ŵĥéñ íť íš ñéŵ óŕ çĥáñĝéď, šíñçé ťĥé çĺóúď çóþý íš ñóť á ƀáçķúþ: á ďéĺéťíóñ, áñ óṽéŕŵŕíťé óŕ ŕáñšóɱŵáŕé ŕéáçĥéš íť ťóó. Ťíçķéď, ƀáçķúþš ďóŵñĺóáď ñóñé. Á ƒíĺé ñéŵ óŕ çĥáñĝéď ťĥéŕé íš ĺéƒť óúť óƒ ťĥé ƀáçķúþ áñď ķéþť óñĺý ƀý íťš þŕóṽíďéŕ; óñé áĺŕéáďý ƀáçķéď úþ ķééþš ťĥáť ṽéŕšíóñ ŵĥíĺé íť íš úñçĥáñĝéď.⟧</value>
+  </data>
+  <data name="Editor_OnlineOnlyLabel" xml:space="preserve">
+    <value>⟦ĺéáṽé óñĺíñé-óñĺý ƒíĺéš ťó ťĥéíŕ çĺóúď þŕóṽíďéŕ⟧</value>
+  </data>
+  <data name="Editor_VolumeSnapshot" xml:space="preserve">
+    <value>⟦Ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Editor_VolumeSnapshotLead" xml:space="preserve">
+    <value>⟦Ťíçķéď, ƀáçķúþš ŕéáď ťĥíš šéť'š ƒóĺďéŕš ťĥŕóúĝĥ á ṽóĺúɱé šñáþšĥóť, šó á ƒíĺé ŵŕíťťéñ ďúŕíñĝ á ƀáçķúþ íš çáþťúŕéď áš óñé ɱóɱéñť; ťĥíš ñééďš ťĥé šñáþšĥóť ĥéĺþéŕ ŕúññíñĝ, áñď ŵĥéŕé ñóñé çáñ ƀé ťáķéñ á ƀáçķúþ ŕéáďš ťĥé ƒóĺďéŕš ĺíṽé áñď šáýš ŵĥý.⟧</value>
+  </data>
+  <data name="Editor_VolumeSnapshotLabel" xml:space="preserve">
+    <value>⟦çáþťúŕé ťĥŕóúĝĥ á ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Choice_Override" xml:space="preserve">
+    <value>⟦óṽéŕŕíďé ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="Choice_Daily" xml:space="preserve">
+    <value>⟦ďáíĺý⟧</value>
+  </data>
+  <data name="Choice_Weekly" xml:space="preserve">
+    <value>⟦ŵééķĺý⟧</value>
+  </data>
+  <data name="Choice_Monthly" xml:space="preserve">
+    <value>⟦ɱóñťĥĺý⟧</value>
+  </data>
+  <data name="Choice_MinGen" xml:space="preserve">
+    <value>⟦ɱíñ ĝéñ⟧</value>
+  </data>
+  <data name="Choice_Deleted" xml:space="preserve">
+    <value>⟦ďéĺéťéď ďáýš⟧</value>
+  </data>
+  <data name="Rule_IncludeExample" xml:space="preserve">
+    <value>⟦Á ñáɱé, šúçĥ áš {0}, óŕ á þáťťéŕñ, šúçĥ áš {1} óŕ {2}.⟧</value>
+  </data>
+  <data name="Rule_ExcludeExample" xml:space="preserve">
+    <value>⟦Á ñáɱé, šúçĥ áš {0}, óŕ á þáťťéŕñ, šúçĥ áš {1}.⟧</value>
+  </data>
+  <data name="Rule_NewExclusion" xml:space="preserve">
+    <value>⟦Ñéŵ éẋçĺúšíóñ⟧</value>
+  </data>
+  <data name="Rule_Placeholder" xml:space="preserve">
+    <value>⟦þáťťéŕñ, é.ĝ.  {0}   óŕ   {1}⟧</value>
+  </data>
+  <data name="Rule_AddFilter" xml:space="preserve">
+    <value>⟦Áďď ƒíĺťéŕ⟧</value>
+  </data>
+  <data name="Rule_AddExclusion" xml:space="preserve">
+    <value>⟦Áďď éẋçĺúšíóñ⟧</value>
+  </data>
+  <data name="Rule_Remove" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé ŕúĺé⟧</value>
+  </data>
+  <data name="Rule_NoFilters" xml:space="preserve">
+    <value>⟦Ñó ƒíĺťéŕš — éṽéŕýťĥíñĝ íñ ťĥé ťíçķéď ƒóĺďéŕš íš çáþťúŕéď.⟧</value>
+  </data>
+  <data name="Rule_NoExclusions" xml:space="preserve">
+    <value>⟦Ñó éẋçĺúšíóñš — óñĺý úñťíçķéď ƒóĺďéŕš áŕé ĺéƒť óúť.⟧</value>
+  </data>
+  <data name="Rule_None" xml:space="preserve">
+    <value>⟦Ñó þáťťéŕñ ŕúĺéš — ťĥé çĥéçķƀóẋéš áĺóñé šáý ŵĥáť íš çáþťúŕéď.⟧</value>
+  </data>
+  <data name="Tree_Loading" xml:space="preserve">
+    <value>⟦Ĺóáďíñĝ…⟧</value>
+  </data>
+  <data name="Tree_WouldNotList" xml:space="preserve">
+    <value>⟦Ťĥíš ƒóĺďéŕ ŵóúĺď ñóť ĺíšť.⟧</value>
+  </data>
+  <data name="Tree_Empty" xml:space="preserve">
+    <value>⟦(éɱþťý)⟧</value>
+  </data>
+  <data name="Tree_Capture" xml:space="preserve">
+    <value>⟦Çáþťúŕé {0}⟧</value>
+  </data>
+  <data name="Tree_Folder" xml:space="preserve">
+    <value>⟦ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Tree_File" xml:space="preserve">
+    <value>⟦ƒíĺé⟧</value>
+  </data>
+  <data name="Tree_Excluded" xml:space="preserve">
+    <value>⟦éẋçĺúďéď⟧</value>
+  </data>
+  <data name="Tree_Expand" xml:space="preserve">
+    <value>⟦Éẋþáñď {0}⟧</value>
+  </data>
+  <data name="Tree_Collapse" xml:space="preserve">
+    <value>⟦Çóĺĺáþšé {0}⟧</value>
+  </data>
+  <data name="Selection_Nothing" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ šéĺéçťéď ýéť — ťíçķ ťĥé ƒóĺďéŕš ťó çáþťúŕé.⟧</value>
+  </data>
+  <data name="Selection_Folders_one" xml:space="preserve">
+    <value>⟦{0} ƒóĺďéŕ šéĺéçťéď ({1})⟧</value>
+  </data>
+  <data name="Selection_Folders_other" xml:space="preserve">
+    <value>⟦{0} ƒóĺďéŕš šéĺéçťéď ({1})⟧</value>
+  </data>
+  <data name="Selection_Exclusions_one" xml:space="preserve">
+    <value>⟦{0} éẋçĺúšíóñ ƒŕóɱ ťĥé ťŕéé⟧</value>
+  </data>
+  <data name="Selection_Exclusions_other" xml:space="preserve">
+    <value>⟦{0} éẋçĺúšíóñš ƒŕóɱ ťĥé ťŕéé⟧</value>
+  </data>
+  <data name="Selection_Rules_one" xml:space="preserve">
+    <value>⟦{0} þáťťéŕñ ŕúĺé⟧</value>
+  </data>
+  <data name="Selection_Rules_other" xml:space="preserve">
+    <value>⟦{0} þáťťéŕñ ŕúĺéš⟧</value>
+  </data>
+  <data name="Selection_Kept" xml:space="preserve">
+    <value>⟦'{0}' íš úñťíçķéď ƀúť šóɱéťĥíñĝ íñšíďé íť íš ķéþť, šó íťš çúŕŕéñť çóñťéñťš áŕé éẋçĺúďéď ƀý ñáɱé — áñýťĥíñĝ ÑÉŴ áþþéáŕíñĝ ťĥéŕé ŵíĺĺ ƀé çáþťúŕéď.⟧</value>
+  </data>
+  <data name="Selection_KeptPartly" xml:space="preserve">
+    <value>⟦'{0}' íš úñťíçķéď ƀúť šóɱéťĥíñĝ íñšíďé íť íš ķéþť, šó íťš çúŕŕéñť çóñťéñťš áŕé éẋçĺúďéď ƀý ñáɱé — áñýťĥíñĝ ÑÉŴ áþþéáŕíñĝ ťĥéŕé ŵíĺĺ ƀé çáþťúŕéď. (Šóɱé óƒ íť íš ñóť ĺíšťéď ýéť — éẋþáñď íť šó éṽéŕý šíƀĺíñĝ íš šééñ.)⟧</value>
+  </data>
+  <data name="Draft_ToFix" xml:space="preserve">
+    <value>⟦Ťó ƒíẋ:⟧</value>
+  </data>
+  <data name="Draft_WorthKnowing" xml:space="preserve">
+    <value>⟦Ŵóŕťĥ ķñóŵíñĝ:⟧</value>
+  </data>
+  <data name="Draft_Manual" xml:space="preserve">
+    <value>⟦Ŕúñš óñĺý ŵĥéñ ýóú þŕéšš “Ɓáçķ úþ ñóŵ”.⟧</value>
+  </data>
+  <data name="Draft_NextRuns" xml:space="preserve">
+    <value>⟦Ñéẋť ŕúñš: {0}⟧</value>
+  </data>
+  <data name="Volume_Vss" xml:space="preserve">
+    <value>⟦á ṼŠŠ ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Apfs" xml:space="preserve">
+    <value>⟦áñ ÁÞƑŠ ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Btrfs" xml:space="preserve">
+    <value>⟦á Ɓťŕƒš ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Zfs" xml:space="preserve">
+    <value>⟦á ŽƑŠ ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Lvm" xml:space="preserve">
+    <value>⟦áñ ĹṼṀ ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Other" xml:space="preserve">
+    <value>⟦á {0} ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Through" xml:space="preserve">
+    <value>⟦çáþťúŕéš ŵíĺĺ ƀé ťĥŕóúĝĥ á ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Unidentified" xml:space="preserve">
+    <value>⟦íťš ṽóĺúɱé çóúĺď ñóť ƀé íďéñťíƒíéď⟧</value>
+  </data>
+  <data name="Volume_Offers" xml:space="preserve">
+    <value>⟦óƒƒéŕš {0}⟧</value>
+  </data>
+  <data name="Volume_OffersNone" xml:space="preserve">
+    <value>⟦óƒƒéŕš ñó ṽóĺúɱé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Volume_Unmounted" xml:space="preserve">
+    <value>⟦{0} — {1}.⟧</value>
+  </data>
+  <data name="Volume_Line" xml:space="preserve">
+    <value>⟦{0} — {1} áť {2}, ŵĥíçĥ {3}.⟧</value>
+  </data>
+  <data name="Volume_LineOutcome" xml:space="preserve">
+    <value>⟦{0} — {1} áť {2}, ŵĥíçĥ {3}: {4}.⟧</value>
+  </data>
+  <data name="Compare_Baseline" xml:space="preserve">
+    <value>⟦ṽš ťĥé ĺášť ƀáçķúþ: {0} úñçĥáñĝéď⟧</value>
+  </data>
+  <data name="Compare_Never" xml:space="preserve">
+    <value>⟦ñéṽéŕ ƀáçķéď úþ — éṽéŕýťĥíñĝ íš ñéŵ⟧</value>
+  </data>
+  <data name="Compare_NothingElse" xml:space="preserve">
+    <value>⟦{0} — ñóťĥíñĝ éĺšé çĥáñĝéď⟧</value>
+  </data>
+  <data name="Compare_Unreadable_one" xml:space="preserve">
+    <value>⟦{1} · {0} úñŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="Compare_Unreadable_other" xml:space="preserve">
+    <value>⟦{1} · {0} úñŕéáďáƀĺé⟧</value>
+  </data>
+  <data name="Compare_New_one" xml:space="preserve">
+    <value>⟦{0} ñéŵ⟧</value>
+  </data>
+  <data name="Compare_New_other" xml:space="preserve">
+    <value>⟦{0} ñéŵ⟧</value>
+  </data>
+  <data name="Compare_Updated_one" xml:space="preserve">
+    <value>⟦{0} úþďáťéď⟧</value>
+  </data>
+  <data name="Compare_Updated_other" xml:space="preserve">
+    <value>⟦{0} úþďáťéď⟧</value>
+  </data>
+  <data name="Compare_MetadataOnly_one" xml:space="preserve">
+    <value>⟦{0} ɱéťáďáťá-óñĺý⟧</value>
+  </data>
+  <data name="Compare_MetadataOnly_other" xml:space="preserve">
+    <value>⟦{0} ɱéťáďáťá-óñĺý⟧</value>
+  </data>
+  <data name="Compare_Moved_one" xml:space="preserve">
+    <value>⟦{0} ɱóṽéď⟧</value>
+  </data>
+  <data name="Compare_Moved_other" xml:space="preserve">
+    <value>⟦{0} ɱóṽéď⟧</value>
+  </data>
+  <data name="Compare_Deleted_one" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď⟧</value>
+  </data>
+  <data name="Compare_Deleted_other" xml:space="preserve">
+    <value>⟦{0} ďéĺéťéď⟧</value>
+  </data>
+  <data name="Compare_NoLongerIncluded_one" xml:space="preserve">
+    <value>⟦{0} ñó ĺóñĝéŕ íñçĺúďéď ƀý ťĥéšé ŕúĺéš⟧</value>
+  </data>
+  <data name="Compare_NoLongerIncluded_other" xml:space="preserve">
+    <value>⟦{0} ñó ĺóñĝéŕ íñçĺúďéď ƀý ťĥéšé ŕúĺéš⟧</value>
+  </data>
+  <data name="Compare_Withheld" xml:space="preserve">
+    <value>⟦{0} — ñáɱéď óñĺý ŵíťĥ ťĥé þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Compare_More_one" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
+  <data name="Compare_More_other" xml:space="preserve">
+    <value>⟦… áñď {0} ɱóŕé⟧</value>
+  </data>
 </root>

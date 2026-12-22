@@ -19,10 +19,11 @@ namespace FallbackPlan.Web.DomTests;
 /// set's wizard says Create leaves as it stands, with exclusions and without.
 /// No word is cut short and none is English the page wrote. A schedule, a
 /// rule, a folder, a destination's and a set's name are the configuration's;
-/// a number is a number. Each part is marked with the words' language where
-/// it is drawn, while the page is declared English (ADR-0036 Amendment 57). A
-/// browser naming no language reads the same parts in English, a count of one
-/// in the singular, unmarked.
+/// a number is a number. The summary is marked with the words' language where
+/// it is drawn, and a part's dialog and the wizard as the set editor's
+/// (ADR-0237 Amendment 11), while the page is declared English (ADR-0036
+/// Amendment 57). A browser naming no language reads the same parts in
+/// English, a count of one in the singular, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -169,7 +170,7 @@ public sealed class SetSummaryPseudoLocalisedDomTests
                     await page.ClickAsync($"[data-action=\"sec-{section}\"]");
                     var title = page.Locator("#set-editor h3");
                     await Expect(page.Locator("#set-editor")).ToHaveAttributeAsync("data-section", section);
-                    Assert.AreEqual("qps-ploc", await title.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+                    Assert.AreEqual("qps-ploc", await page.Locator("#set-editor").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
                     said.Add(($"section {section}", await title.TextContentAsync() ?? ""));
                     await page.ClickAsync($"[data-action=\"{(section == "name" ? "sec-save" : "sec-cancel")}\"]");
                     await Expect(page.Locator("#set-summary")).ToBeVisibleAsync();
@@ -182,7 +183,7 @@ public sealed class SetSummaryPseudoLocalisedDomTests
 
         var wizard = await WizardAtDestinationsAsync(context, harness);
         var rest = wizard.Locator("#wiz-rest");
-        Assert.AreEqual("qps-ploc", await rest.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await wizard.Locator("#set-editor").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
         said.Add(("rest at destinations", await rest.TextContentAsync() ?? ""));
         await GoToStepAsync(wizard, "exclusions");
         said.Add(("rest at exclusions", await rest.TextContentAsync() ?? ""));
@@ -199,7 +200,7 @@ public sealed class SetSummaryPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-set-summary-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.IsNull(await wizard.Locator("#set-editor").GetAttributeAsync("lang"), "the wizard's own words are not yet moved");
+        await Expect(wizard.Locator("#set-editor [lang]")).ToHaveCountAsync(0);
         Assert.AreEqual("en", await wizard.EvaluateAsync<string>("document.documentElement.lang"));
     }
 

@@ -2492,11 +2492,11 @@ function closeDialog() {
 // source handle — and a backdrop click discards mid-edit state by accident.
 dialog.addEventListener("cancel", event => event.preventDefault());
 
-function reportDialog(title, lines, sub) {
+function reportDialog(title, lines, sub, mark = "") {
   openDialog(`
     <h3>${esc(title)}</h3>
     ${sub ? `<p class="dlg-sub">${esc(sub)}</p>` : ""}
-    <pre class="report">${esc((lines ?? []).join("\n") || "(nothing to report)")}</pre>
+    <pre class="report"${mark}>${esc((lines ?? []).join("\n") || "(nothing to report)")}</pre>
     <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
 }
 
@@ -2504,29 +2504,31 @@ function reportDialog(title, lines, sub) {
 
 function comparisonReport(result) {
   const buckets = [
-    ["new", result.new], ["updated", result.updated], ["metadata-only", result.metadataOnly],
-    ["moved", result.moved], ["deleted", result.deleted],
-    ["no longer included by these rules", result.noLongerIncluded],
+    [count => counted(count, "Compare_New", count), result.new],
+    [count => counted(count, "Compare_Updated", count), result.updated],
+    [count => counted(count, "Compare_MetadataOnly", count), result.metadataOnly],
+    [count => counted(count, "Compare_Moved", count), result.moved],
+    [count => counted(count, "Compare_Deleted", count), result.deleted, "withheld"],
+    [count => counted(count, "Compare_NoLongerIncluded", count), result.noLongerIncluded, "withheld"],
   ].filter(([, bucket]) => bucket.count > 0);
 
   const baseline = result.baselineSnapshotId
-    ? `vs the last backup: ${result.unchanged} unchanged`
-    : "never backed up — everything is new";
+    ? word("Compare_Baseline", result.unchanged)
+    : word("Compare_Never");
   // A deleted file, and one the rules stop capturing, is named by the
   // backup alone: without the passphrase the service counts them and keeps
   // their names back (FR-WOR-007), and the report says so rather than
   // pretending to show a sample.
-  const withheld = new Set(result.namesWithheld ? ["deleted", "no longer included by these rules"] : []);
-  const detail = buckets.map(([label, bucket]) => {
-    if (withheld.has(label)) return `${bucket.count} ${label} — named only with the passphrase`;
-    const more = bucket.count > bucket.sample.length
-      ? `\n  … and ${bucket.count - bucket.sample.length} more` : "";
-    return `${bucket.count} ${label}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
+  const detail = buckets.map(([said, bucket, named]) => {
+    if (named && result.namesWithheld) return word("Compare_Withheld", said(bucket.count));
+    const unshown = bucket.count - bucket.sample.length;
+    const more = unshown > 0 ? `\n  ${counted(unshown, "Compare_More", unshown)}` : "";
+    return `${said(bucket.count)}\n` + bucket.sample.map(path => `  ${path}`).join("\n") + more;
   }).join("\n");
-  const failures = result.failures > 0 ? ` · ${result.failures} unreadable` : "";
+  const summary = buckets.length === 0 ? word("Compare_NothingElse", baseline) : baseline;
 
   return {
-    summary: `${baseline}${buckets.length === 0 ? " — nothing else changed" : ""}${failures}`,
+    summary: result.failures > 0 ? counted(result.failures, "Compare_Unreadable", result.failures, summary) : summary,
     detail,
   };
 }
@@ -2654,8 +2656,8 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
     <pre class="report">${esc(edits.join("\n"))}</pre>
     ${warnings.length ? `<ul class="warnings">${warnings.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""}
     ${report ? `
-      <p class="subtle">${esc(report.summary)}</p>
-      ${report.detail ? `<pre class="report">${esc(report.detail)}</pre>` : ""}` : comparing ? `
+      <p class="subtle"${inWords()}>${esc(report.summary)}</p>
+      ${report.detail ? `<pre class="report"${inWords()}>${esc(report.detail)}</pre>` : ""}` : comparing ? `
       <p class="subtle">Comparing with the last backup in the background — there is no need to wait.
       Applying runs the same comparison as a service job, and its findings land under Notices.</p>` : ""}
     <div class="dlg-actions">
@@ -3958,7 +3960,7 @@ const actions = {
       const report = comparisonReport(result);
       reportDialog(`What changed under '${name}'`,
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        "Compared with the last backup — a dry scan; nothing was captured.");
+        "Compared with the last backup — a dry scan; nothing was captured.", inWords());
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4785,12 +4787,12 @@ function renderSetSummary() {
 // resolve it, and holds that step until it is.
 
 const NEW_SET_STEPS = [
-  { key: "name", label: "Name" },
-  { key: "sources", label: "Sources" },
-  { key: "destinations", label: "Destinations" },
-  { key: "exclusions", label: "Exclusions", optional: true },
-  { key: "retention", label: "Retention", optional: true },
-  { key: "other", label: "Other settings", optional: true },
+  { key: "name", label: word("Wizard_StepName") },
+  { key: "sources", label: word("Wizard_StepSources") },
+  { key: "destinations", label: word("Wizard_StepDestinations") },
+  { key: "exclusions", label: word("Wizard_StepExclusions"), optional: true },
+  { key: "retention", label: word("Wizard_StepRetention"), optional: true },
+  { key: "other", label: word("Wizard_StepOther"), optional: true },
 ];
 
 // The last required step, from which Create is offered.
@@ -4805,9 +4807,9 @@ function renderSetWizard() {
   // Steps reached before are buttons back to them; the rest only say where
   // the walk goes.
   const steps = NEW_SET_STEPS.map((candidate, at) => {
-    const label = `${at + 1}. ${candidate.label}${candidate.optional ? " (optional)" : ""}`;
+    const label = candidate.optional ? word("Wizard_StepOptional", at + 1, candidate.label) : word("Wizard_Step", at + 1, candidate.label);
     const state = at === index ? "now" : at < index ? "done" : "";
-    const done = state === "done" ? ` ${said("✓", "done")}` : "";
+    const done = state === "done" ? ` ${said("✓", word("Wizard_Done"))}` : "";
     return at !== index && at <= E.reached
       ? `<button type="button" class="rst-step ${state}" data-action="wiz-goto" data-step="${at}">${esc(label)}${done}</button>`
       : `<span class="rst-step ${state}"${at === index ? ` aria-current="step"` : ""}>${esc(label)}${done}</span>`;
@@ -4820,15 +4822,15 @@ function renderSetWizard() {
   // short window with its text spaced out (ADR-0036 Amendment 15).
   const rest = canCreate && !last ? wizardRest(index) : "";
   openDialog(`
-    <div id="set-editor" data-section="${step.key}">
-    <h3>New backup set</h3>
+    <div id="set-editor" data-section="${step.key}"${inWords()}>
+    <h3>${esc(word("Wizard_Title"))}</h3>
     <div class="rst-steps">${steps}</div>
-    <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest"${inWords()}>${esc(rest)}</p>` : ""}</div>
+    <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest">${esc(rest)}</p>` : ""}</div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="set-cancel-all">Cancel</button>
-      ${index > 0 ? `<button type="button" class="btn" data-action="wiz-back">‹ Back</button>` : ""}
-      ${last ? "" : `<button type="button" class="btn ${canCreate ? "" : "primary"}" data-action="wiz-next">Next ›</button>`}
-      ${canCreate ? `<button type="button" class="btn primary" data-action="wiz-create">Create set</button>` : ""}
+      <button type="button" class="btn" data-action="set-cancel-all">${esc(word("Wizard_Cancel"))}</button>
+      ${index > 0 ? `<button type="button" class="btn" data-action="wiz-back">${esc(word("Wizard_Back"))}</button>` : ""}
+      ${last ? "" : `<button type="button" class="btn ${canCreate ? "" : "primary"}" data-action="wiz-next">${esc(word("Wizard_Next"))}</button>`}
+      ${canCreate ? `<button type="button" class="btn primary" data-action="wiz-create">${esc(word("Wizard_Create"))}</button>` : ""}
     </div>
     </div>`);
   dialog.classList.add("wide", "wizard");
@@ -4848,35 +4850,32 @@ function wizardStepHtml(key) {
   switch (key) {
     case "name":
       return `
-        <p class="dlg-sub">What you will know this set by. It names the set wherever its backups are listed.</p>
+        <p class="dlg-sub">${esc(word("Wizard_NameLead"))}</p>
         ${setSectionHtml("name")}`;
 
     case "sources":
       return `
-        <p class="subtle">Tick the folders to back up on the service's machine — several, on any drive, in one
-        set. Untick a child to leave it out; everything ticked is captured, including what appears there later.</p>
+        <p class="subtle">${esc(word("Wizard_SourcesLead"))}</p>
         <div id="sel-tree" class="tree"></div>
         <div id="sel-summary" class="subtle" role="status"></div>
-        <label class="field" for="rule-new">Selection filters <span class="subtle">(optional)</span></label>
-        <p class="subtle">With none, everything in the ticked folders is captured. With any, only what matches one
-        is, and everything inside a folder that matches.</p>
+        <label class="field" for="rule-new">${esc(word("Wizard_Filters"))} <span class="subtle">${esc(word("Wizard_FiltersOptional"))}</span></label>
+        <p class="subtle">${esc(word("Wizard_FiltersLead"))}</p>
         ${ruleEditorHtml("include")}
         <div id="draft-defects" role="status"></div>
         <div class="field-row">
-          <button type="button" class="btn small" data-action="preview-changes">Preview what a backup would capture</button>
+          <button type="button" class="btn small" data-action="preview-changes">${esc(word("Editor_Preview"))}</button>
         </div>
         <div id="change-preview" role="status"></div>`;
 
     case "exclusions":
       return `
-        <p class="subtle">Anything matching an exclusion is left out, wherever it is in the ticked folders, and an
-        exclusion wins over a selection filter. Unticking a folder under Sources leaves it out too.</p>
+        <p class="subtle">${esc(word("Wizard_ExclusionsLead"))}</p>
         ${ruleEditorHtml("exclude")}
         <div id="draft-defects" role="status"></div>`;
 
     case "other":
       return `
-        <h4 class="field">Schedule</h4>
+        <h4 class="field">${esc(word("SetSection_Schedule"))}</h4>
         ${setSectionHtml("schedule")}
         ${setSectionHtml("other")}`;
 
@@ -4940,8 +4939,8 @@ function setSectionHtml(key) {
   switch (key) {
     case "name":
       return `
-        <label class="field" for="set-name">Name</label>
-        <input type="text" id="set-name" value="${esc(E.name)}" spellcheck="false" placeholder="documents">`;
+        <label class="field" for="set-name">${esc(word("Editor_Name"))}</label>
+        <input type="text" id="set-name" value="${esc(E.name)}" spellcheck="false" placeholder="${esc(word("Editor_NamePlaceholder"))}">`;
 
     case "schedule": {
       const scheduleMode = !E.schedule ? "manual"
@@ -4950,17 +4949,13 @@ function setSectionHtml(key) {
       const every = /^every (\d+)([mhd])$/.exec(E.schedule ?? "") ?? [null, "12", "h"];
       const daily = /^daily at (.+)$/.exec(E.schedule ?? "")?.[1] ?? "02:30";
       return `
-        <div class="radio-row" role="group" aria-label="When to back up">
-          <label><input type="radio" name="sched-mode" value="manual" ${scheduleMode === "manual" ? "checked" : ""}> manual only</label>
-          <label><input type="radio" name="sched-mode" value="every" ${scheduleMode === "every" ? "checked" : ""}> every
-            <input type="text" id="sched-n" class="num" aria-label="Back up every" value="${esc(every[1])}">
-            <select id="sched-unit" aria-label="Backup interval unit">
-              <option value="m" ${every[2] === "m" ? "selected" : ""}>minutes</option>
-              <option value="h" ${every[2] === "h" ? "selected" : ""}>hours</option>
-              <option value="d" ${every[2] === "d" ? "selected" : ""}>days</option>
-            </select></label>
-          <label><input type="radio" name="sched-mode" value="daily" ${scheduleMode === "daily" ? "checked" : ""}> daily at
-            <input type="time" id="sched-time" aria-label="Back up daily at" value="${esc(daily)}"></label>
+        <div class="radio-row" role="group" aria-label="${esc(word("Editor_ScheduleGroup"))}">
+          <label><input type="radio" name="sched-mode" value="manual" ${scheduleMode === "manual" ? "checked" : ""}> ${esc(word("Editor_Manual"))}</label>
+          <label><input type="radio" name="sched-mode" value="every" ${scheduleMode === "every" ? "checked" : ""}> ${esc(word("Editor_Every"))}
+            <input type="text" id="sched-n" class="num" aria-label="${esc(word("Editor_EveryLabel"))}" value="${esc(every[1])}">
+            <select id="sched-unit" aria-label="${esc(word("Editor_UnitLabel"))}">${unitOptions(every[2])}</select></label>
+          <label><input type="radio" name="sched-mode" value="daily" ${scheduleMode === "daily" ? "checked" : ""}> ${esc(word("Editor_DailyAt"))}
+            <input type="time" id="sched-time" aria-label="${esc(word("Editor_DailyLabel"))}" value="${esc(daily)}"></label>
         </div>
         <div id="sched-preview" class="subtle" role="status"></div>
         ${fullWalkHtml()}
@@ -4969,91 +4964,75 @@ function setSectionHtml(key) {
 
     case "locations":
       return `
-        <p class="subtle">Tick any folders on the service's machine — several, on any drive, in one set.
-        Untick a child to leave it out; everything ticked is captured, including what appears there later.</p>
+        <p class="subtle">${esc(word("Editor_LocationsLead"))}</p>
         <div id="sel-tree" class="tree"></div>
         <div id="sel-summary" class="subtle" role="status"></div>
         <div id="draft-defects" role="status"></div>
         <div class="field-row">
-          <button type="button" class="btn small" data-action="preview-changes">Preview what a backup would capture</button>
+          <button type="button" class="btn small" data-action="preview-changes">${esc(word("Editor_Preview"))}</button>
         </div>
         <div id="change-preview" role="status"></div>`;
 
     case "exclusions":
       return `
-        <p class="subtle">Pattern rules refine what the folders capture — filters, not folder picks.</p>
-        <label class="field" for="rule-new">New rule</label>
+        <p class="subtle">${esc(word("Editor_ExclusionsLead"))}</p>
+        <label class="field" for="rule-new">${esc(word("Editor_NewRule"))}</label>
         ${ruleFormHtml("exclude")}
         <div class="field-row">
           <input type="text" id="rule-new" class="mono" spellcheck="false" aria-describedby="rule-form"
-            placeholder="pattern rule, e.g.  *.iso   or   node_modules">
-          <label class="mini">kind <select id="rule-list"><option value="exclude">exclude</option><option value="include">include</option></select></label>
-          <button type="button" class="btn small" data-action="rule-add-raw">Add rule</button>
+            placeholder="${esc(word("Editor_RulePlaceholder", "*.iso", "node_modules"))}">
+          <label class="mini">${esc(word("Editor_RuleKind"))} <select id="rule-list"><option value="exclude">${esc(word("Rule_Exclude"))}</option><option value="include">${esc(word("Rule_Include"))}</option></select></label>
+          <button type="button" class="btn small" data-action="rule-add-raw">${esc(word("Editor_AddRule"))}</button>
         </div>
         <div id="rule-chips"></div>
         <div id="draft-defects" role="status"></div>`;
 
     case "destinations":
       return `
-        <p class="subtle">Every set needs at least one. An override replaces the whole set policy for that
-        destination — unset fields do not fall back.</p>
+        <p class="subtle">${esc(word("Editor_DestinationsLead"))}</p>
         <div id="dest-list">${S.destinations.map(destination => renderDestChoice(destination)).join("")}</div>
         <div id="draft-defects" role="status"></div>`;
 
     case "retention": {
       const policy = E.retention ?? {};
+      const field = (id, value) => `<input type="text" id="${id}" class="num" value="${value ?? ""}">`;
       return `
-        <p class="subtle">Absent fields are "no rule"; with no rules at all, every snapshot is kept.
-        Retention selects — deleting is a separate, confirmed act on the Maintenance page.</p>
+        <p class="subtle">${esc(word("Editor_RetentionLead"))}</p>
         <div class="ret-rows">
-          <label class="ret-row">Keep a version for each of the last
-            <input type="text" id="ret-daily" class="num" value="${policy.keepDaily ?? ""}"> days</label>
-          <label class="ret-row">Keep a version for each of the last
-            <input type="text" id="ret-weekly" class="num" value="${policy.keepWeekly ?? ""}"> weeks</label>
-          <label class="ret-row">Keep a version for each of the last
-            <input type="text" id="ret-monthly" class="num" value="${policy.keepMonthly ?? ""}"> months</label>
-          <label class="ret-row">Always keep at least
-            <input type="text" id="ret-min" class="num" value="${policy.minGenerations ?? ""}"> backups</label>
-          <label class="ret-row">Hold expiry for a destination behind by up to
-            <input type="text" id="ret-defer" class="num" value="${policy.deferralDays ?? ""}"> days before warning</label>
-          <label class="ret-row">Keep a deleted file restorable for
-            <input type="text" id="ret-deleted" class="num" value="${policy.keepDeletedDays ?? ""}"> days</label>
+          <label class="ret-row">${wordHtml("Editor_KeepDaily", field("ret-daily", policy.keepDaily))}</label>
+          <label class="ret-row">${wordHtml("Editor_KeepWeekly", field("ret-weekly", policy.keepWeekly))}</label>
+          <label class="ret-row">${wordHtml("Editor_KeepMonthly", field("ret-monthly", policy.keepMonthly))}</label>
+          <label class="ret-row">${wordHtml("Editor_KeepAtLeast", field("ret-min", policy.minGenerations))}</label>
+          <label class="ret-row">${wordHtml("Editor_KeepDefer", field("ret-defer", policy.deferralDays))}</label>
+          <label class="ret-row">${wordHtml("Editor_KeepDeleted", field("ret-deleted", policy.keepDeletedDays))}</label>
         </div>`;
     }
 
     case "other":
       return `
-        <h4 class="field">Priority</h4>
-        <p class="subtle">Among waiting backups, a higher-priority set runs first. A backup you start by hand
-        always outranks any priority.</p>
-        <label class="mini">priority (a whole number; higher goes first) <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
-        <h4 class="field">Storage shape</h4>
-        <p class="subtle">Every set ships straight to its destinations — no staging copy on this machine: each
-        backup writes into its reachable destinations as it runs, and this machine keeps only the catalogue. A
-        local path or a paired peer is written as the backup runs. An S3-compatible store or an Azure Blob
-        container beside a local path is sent each backup's data as it runs, without the backup waiting on it,
-        and the sync after each run sends the rest. Beside a peer alone, a store is sent each backup's data as it
-        runs too, from a copy this machine keeps until the store has it, in a bounded room; what finds no room,
-        the sync after each run reads back from the peer.
-        A set whose only destinations are stores writes through them as each backup runs, each write a request. A backup waits when nothing it can write
-        to is reachable. With only a peer to ship to, there is no second copy here to check its content against,
-        so it is never reported as verified.</p>
-        <h4 class="field">Online-only files</h4>
-        <p class="subtle">A cloud provider can keep a file's content off this device until it is opened. Backups
-        download such a file when it is new or changed, since the cloud copy is not a backup: a deletion, an
-        overwrite or ransomware reaches it too. Ticked, backups download none. A file new or changed there is left
-        out of the backup and kept only by its provider; one already backed up keeps that version while it is
-        unchanged.</p>
+        <h4 class="field">${esc(word("Editor_Priority"))}</h4>
+        <p class="subtle">${esc(word("Editor_PriorityLead"))}</p>
+        <label class="mini">${esc(word("Editor_PriorityLabel"))} <input type="text" id="set-priority" class="num" value="${E.priority ?? ""}"></label>
+        <h4 class="field">${esc(word("Editor_Shape"))}</h4>
+        <p class="subtle">${esc(word("Editor_ShapeLead"))}</p>
+        <h4 class="field">${esc(word("Editor_OnlineOnly"))}</h4>
+        <p class="subtle">${esc(word("Editor_OnlineOnlyLead"))}</p>
         <label class="mini"><input type="checkbox" id="set-leave-online-only" ${E.leaveOnlineOnly ? "checked" : ""}>
-          leave online-only files to their cloud provider</label>
-        <h4 class="field">Volume snapshot</h4>
-        <p class="subtle" data-volume-snapshot-help>Ticked, backups read this set's folders through a volume snapshot,
-        so a file written during a backup is captured as one moment; this needs the snapshot helper running, and
-        where none can be taken a backup reads the folders live and says why.</p>
+          ${esc(word("Editor_OnlineOnlyLabel"))}</label>
+        <h4 class="field">${esc(word("Editor_VolumeSnapshot"))}</h4>
+        <p class="subtle" data-volume-snapshot-help>${esc(word("Editor_VolumeSnapshotLead"))}</p>
         <label class="mini"><input type="checkbox" id="set-capture-volume-snapshot" ${E.captureThroughVolumeSnapshot ? "checked" : ""}>
-          capture through a volume snapshot</label>
+          ${esc(word("Editor_VolumeSnapshotLabel"))}</label>
         <div id="volume-report" class="volume-report" role="status"></div>`;
   }
+}
+
+// The units a schedule and a full walk are counted in, the one chosen selected.
+function unitOptions(chosen) {
+  return [["m", word("Editor_Minutes")], ["h", word("Editor_Hours")], ["d", word("Editor_Days")]]
+    .map(([unit, said]) => `
+              <option value="${unit}" ${chosen === unit ? "selected" : ""}>${esc(said)}</option>`).join("") + `
+            `;
 }
 
 // The full walk, offered in the schedule's own choices (ADR-0189). A form the
@@ -5065,22 +5044,15 @@ function fullWalkHtml() {
   const every = /^every (\d+)([mhd])$/.exec(E.fullWalk ?? "") ?? [null, "7", "d"];
   const daily = /^daily at (.+)$/.exec(E.fullWalk ?? "")?.[1] ?? "02:00";
   return `
-    <h4 class="field" id="fw-said">Full walk</h4>
-    <p class="subtle">Between full walks a backup looks only in the folders the change journal says changed.
-    A full walk looks in every folder, to find a change the journal missed, and reads no unchanged file again.
-    When it falls due, a set with a schedule starts a backup that walks in full, unless one has started since;
-    a set backed up only by hand walks in full at its next backup.${mode === "custom" ? ` This set's is ${esc(E.fullWalk)}, kept unless you choose another.` : ""}</p>
+    <h4 class="field" id="fw-said">${esc(word("FullWalk_Heading"))}</h4>
+    <p class="subtle">${esc(mode === "custom" ? word("FullWalk_LeadCustom", E.fullWalk) : word("FullWalk_Lead"))}</p>
     <div class="radio-row" role="group" aria-labelledby="fw-said">
-      <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> weekly (the default)</label>
-      <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> every
-        <input type="text" id="fw-n" class="num" aria-label="Walk in full every" value="${esc(every[1])}">
-        <select id="fw-unit" aria-label="Full walk interval unit">
-          <option value="m" ${every[2] === "m" ? "selected" : ""}>minutes</option>
-          <option value="h" ${every[2] === "h" ? "selected" : ""}>hours</option>
-          <option value="d" ${every[2] === "d" ? "selected" : ""}>days</option>
-        </select></label>
-      <label><input type="radio" name="fw-mode" value="daily" ${mode === "daily" ? "checked" : ""}> daily at
-        <input type="time" id="fw-time" aria-label="Walk in full daily at" value="${esc(daily)}"></label>
+      <label><input type="radio" name="fw-mode" value="default" ${mode === "default" ? "checked" : ""}> ${esc(word("Schedule_FullWalkDefault"))}</label>
+      <label><input type="radio" name="fw-mode" value="every" ${mode === "every" ? "checked" : ""}> ${esc(word("Editor_Every"))}
+        <input type="text" id="fw-n" class="num" aria-label="${esc(word("FullWalk_EveryLabel"))}" value="${esc(every[1])}">
+        <select id="fw-unit" aria-label="${esc(word("FullWalk_UnitLabel"))}">${unitOptions(every[2])}</select></label>
+      <label><input type="radio" name="fw-mode" value="daily" ${mode === "daily" ? "checked" : ""}> ${esc(word("Editor_DailyAt"))}
+        <input type="time" id="fw-time" aria-label="${esc(word("FullWalk_DailyLabel"))}" value="${esc(daily)}"></label>
     </div>`;
 }
 
@@ -5104,12 +5076,12 @@ function openSetSection(key, opener) {
   E.sectionSnapshot = snapshotSection(key);
   E.opener = placeOf(opener, dialog);
   openDialog(`
-    <div id="set-editor" data-section="${esc(key)}">
-    <h3${inWords()}>${esc(sectionTitle(key))}</h3>
+    <div id="set-editor" data-section="${esc(key)}"${inWords()}>
+    <h3>${esc(sectionTitle(key))}</h3>
     ${setSectionHtml(key)}
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="sec-cancel">Cancel</button>
-      <button type="button" class="btn primary" data-action="sec-save">Save</button>
+      <button type="button" class="btn" data-action="sec-cancel">${esc(word("Editor_Cancel"))}</button>
+      <button type="button" class="btn primary" data-action="sec-save">${esc(word("Editor_Save"))}</button>
     </div>
     </div>`);
   dialog.classList.add("wide");
@@ -5242,14 +5214,14 @@ function renderDestChoice(destination) {
     <div class="dest-choice">
       <label><input type="checkbox" data-dest-check="${esc(destination.name)}" ${checked ? "checked" : ""}>
         <b>${esc(destination.name)}</b> <span class="detail">${esc(destination.kind)}</span></label>
-      ${checked ? `<label class="mini"><input type="checkbox" data-ovr-check="${esc(destination.name)}" ${override ? "checked" : ""}> override retention</label>` : ""}
+      ${checked ? `<label class="mini"><input type="checkbox" data-ovr-check="${esc(destination.name)}" ${override ? "checked" : ""}> ${esc(word("Choice_Override"))}</label>` : ""}
       ${checked && override ? `
         <div class="field-row wrap ovr-fields" data-ovr-for="${esc(destination.name)}">
-          <label class="mini">daily <input type="text" class="num" data-ovr="${esc(destination.name)}:keepDaily" value="${override.keepDaily ?? ""}"></label>
-          <label class="mini">weekly <input type="text" class="num" data-ovr="${esc(destination.name)}:keepWeekly" value="${override.keepWeekly ?? ""}"></label>
-          <label class="mini">monthly <input type="text" class="num" data-ovr="${esc(destination.name)}:keepMonthly" value="${override.keepMonthly ?? ""}"></label>
-          <label class="mini">min gen <input type="text" class="num" data-ovr="${esc(destination.name)}:minGenerations" value="${override.minGenerations ?? ""}"></label>
-          <label class="mini">deleted days <input type="text" class="num" data-ovr="${esc(destination.name)}:keepDeletedDays" value="${override.keepDeletedDays ?? ""}"></label>
+          <label class="mini">${esc(word("Choice_Daily"))} <input type="text" class="num" data-ovr="${esc(destination.name)}:keepDaily" value="${override.keepDaily ?? ""}"></label>
+          <label class="mini">${esc(word("Choice_Weekly"))} <input type="text" class="num" data-ovr="${esc(destination.name)}:keepWeekly" value="${override.keepWeekly ?? ""}"></label>
+          <label class="mini">${esc(word("Choice_Monthly"))} <input type="text" class="num" data-ovr="${esc(destination.name)}:keepMonthly" value="${override.keepMonthly ?? ""}"></label>
+          <label class="mini">${esc(word("Choice_MinGen"))} <input type="text" class="num" data-ovr="${esc(destination.name)}:minGenerations" value="${override.minGenerations ?? ""}"></label>
+          <label class="mini">${esc(word("Choice_Deleted"))} <input type="text" class="num" data-ovr="${esc(destination.name)}:keepDeletedDays" value="${override.keepDeletedDays ?? ""}"></label>
         </div>` : ""}
     </div>`;
 }
@@ -5405,9 +5377,8 @@ function compileMarks() {
       }
     };
     walk(mark.path);
-    warnings.push(`'${relOf(mark.path, root.path)}' is unticked but something inside it is kept, so its `
-      + `current contents are excluded by name — anything NEW appearing there will be captured.`
-      + (complete ? "" : " (Some of it is not listed yet — expand it so every sibling is seen.)"));
+    const rel = relOf(mark.path, root.path);
+    warnings.push(complete ? word("Selection_Kept", rel) : word("Selection_KeptPartly", rel));
   }
 
   return { roots, excludeRules, warnings };
@@ -5467,19 +5438,21 @@ function renderTree() {
 // folder is open, and says which to a screen reader.
 const TWIST_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 2.5 12.5 8 5 13.5z"/></svg>`;
 
-function twistHtml(action, path, name, open) {
-  return `<button type="button" class="twist" data-action="${action}" data-path="${esc(path)}"
-    aria-expanded="${open}" aria-label="${open ? "Collapse" : "Expand"} ${esc(name)}">${TWIST_ICON}</button>`;
+// Drawn where nothing else is said from the words, the toggle says its
+// language itself (ADR-0237 Amendment 6): the caller passes the mark.
+function twistHtml(action, path, name, open, mark = "") {
+  return `<button type="button" class="twist"${mark} data-action="${action}" data-path="${esc(path)}"
+    aria-expanded="${open}" aria-label="${esc(open ? word("Tree_Collapse", name) : word("Tree_Expand", name))}">${TWIST_ICON}</button>`;
 }
 
 function renderTreeDir(fullPath, depth) {
   const node = E.tree.get(fullPath);
   if (!node) {
     loadTreeDir(fullPath).then(() => { renderTree(); renderSelectionSummary(); });
-    return `<p class="subtle">Loading…</p>`;
+    return `<p class="subtle">${esc(word("Tree_Loading"))}</p>`;
   }
 
-  if (!node.listing) return `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}This folder would not list.</p>`;
+  if (!node.listing) return `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}${esc(word("Tree_WouldNotList"))}</p>`;
 
   const rows = [];
   for (const folder of node.listing.folders) {
@@ -5494,10 +5467,10 @@ function renderTreeDir(fullPath, depth) {
         ${"<span class='indent'></span>".repeat(depth)}
         ${twistHtml("sel-open", folder.path, folder.name, Boolean(child?.open))}
         <input type="checkbox" class="mark" data-mark-path="${esc(folder.path)}" ${state === "on" ? "checked" : ""}
-               aria-label="Capture ${esc(folder.name)}">
-        <span class="kind-ico">${said("📁", "folder")}</span>
+               aria-label="${esc(word("Tree_Capture", folder.name))}">
+        <span class="kind-ico">${said("📁", word("Tree_Folder"))}</span>
         <span class="tree-name">${esc(folder.name)}</span>
-        ${excludedHere && nearestOnAbove(folder.path) ? `<span class="badge warn">excluded</span>` : ""}
+        ${excludedHere && nearestOnAbove(folder.path) ? `<span class="badge warn">${esc(word("Tree_Excluded"))}</span>` : ""}
       </div>
       ${child?.open ? renderTreeDir(folder.path, depth + 1) : ""}`);
   }
@@ -5510,15 +5483,15 @@ function renderTreeDir(fullPath, depth) {
         ${"<span class='indent'></span>".repeat(depth)}
         <span class="twist"></span>
         <input type="checkbox" class="mark" data-mark-path="${esc(path)}" ${state === "on" ? "checked" : ""}
-               aria-label="Capture ${esc(file.name)}">
-        <span class="kind-ico">${said("📄", "file")}</span>
+               aria-label="${esc(word("Tree_Capture", file.name))}">
+        <span class="kind-ico">${said("📄", word("Tree_File"))}</span>
         <span class="tree-name">${esc(file.name)}</span>
         <span class="detail">${fmtBytes(file.length)}</span>
-        ${E.marks.get(path) === "off" && nearestOnAbove(path) ? `<span class="badge warn">excluded</span>` : ""}
+        ${E.marks.get(path) === "off" && nearestOnAbove(path) ? `<span class="badge warn">${esc(word("Tree_Excluded"))}</span>` : ""}
       </div>`);
   }
 
-  return rows.join("") || `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}(empty)</p>`;
+  return rows.join("") || `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}${esc(word("Tree_Empty"))}</p>`;
 }
 
 function nearestOnAbove(path) {
@@ -5549,17 +5522,16 @@ function renderSelectionSummary() {
   if (!host || !E) return;
   const { roots, excludeRules, warnings } = compileMarks();
   if (roots.length === 0) {
-    say(host, `Nothing selected yet — tick the folders to capture.`);
+    say(host, esc(word("Selection_Nothing")));
     return;
   }
   const named = roots.map(root => root.label ?? root.path.replace(/[/\\]+$/, "").split(/[/\\]/).pop() ?? root.path);
   const parts = [
-    `<b>${roots.length}</b> folder${roots.length === 1 ? "" : "s"} selected (${named.map(esc).join(", ")})`,
+    countedHtml(roots.length, "Selection_Folders", `<b>${roots.length}</b>`, fmtList(named.map(esc))),
   ];
-  if (excludeRules.length) parts.push(`<b>${excludeRules.length}</b> exclusion${excludeRules.length === 1 ? "" : "s"} from the tree`);
-  if (E.handExcludes.length || E.handIncludes.length) {
-    parts.push(`${E.handExcludes.length + E.handIncludes.length} pattern rule(s)`);
-  }
+  if (excludeRules.length) parts.push(countedHtml(excludeRules.length, "Selection_Exclusions", `<b>${excludeRules.length}</b>`));
+  const rules = E.handExcludes.length + E.handIncludes.length;
+  if (rules) parts.push(esc(counted(rules, "Selection_Rules", rules)));
   say(host, parts.join(" · ")
     + (warnings.length ? `<ul class="warnings">${warnings.map(text => `<li>${esc(text)}</li>`).join("")}</ul>` : ""));
 }
@@ -5621,9 +5593,9 @@ function scheduleLivePreview() {
 // What a rule takes, said beside the field rather than only in its
 // placeholder, which goes at the first key (WCAG 3.3.2, ADR-0036 Amendment 53).
 function ruleFormHtml(list) {
-  const example = list === "include" ? "Projects, or a pattern, such as *.docx or Projects/**"
-    : "node_modules, or a pattern, such as *.iso";
-  return `<p class="subtle" id="rule-form">A name, such as ${example}.</p>`;
+  const example = list === "include" ? word("Rule_IncludeExample", "Projects", "*.docx", "Projects/**")
+    : word("Rule_ExcludeExample", "node_modules", "*.iso");
+  return `<p class="subtle" id="rule-form">${esc(example)}</p>`;
 }
 
 // One list's rule editor, for a wizard step that holds that list alone: the
@@ -5635,12 +5607,12 @@ function ruleFormHtml(list) {
 function ruleEditorHtml(list) {
   const include = list === "include";
   return `
-    ${include ? "" : `<label class="field" for="rule-new">New exclusion</label>`}
+    ${include ? "" : `<label class="field" for="rule-new">${esc(word("Rule_NewExclusion"))}</label>`}
     ${ruleFormHtml(list)}
     <div class="field-row">
       <input type="text" id="rule-new" class="mono" spellcheck="false" data-list="${list}" aria-describedby="rule-form"
-        placeholder="${include ? "pattern, e.g.  *.docx   or   Projects/**" : "pattern, e.g.  *.iso   or   node_modules"}">
-      <button type="button" class="btn small" data-action="rule-add-raw">${include ? "Add filter" : "Add exclusion"}</button>
+        placeholder="${esc(include ? word("Rule_Placeholder", "*.docx", "Projects/**") : word("Rule_Placeholder", "*.iso", "node_modules"))}">
+      <button type="button" class="btn small" data-action="rule-add-raw">${esc(include ? word("Rule_AddFilter") : word("Rule_AddExclusion"))}</button>
     </div>
     <div id="rule-chips" data-list="${list}"></div>`;
 }
@@ -5651,16 +5623,16 @@ function renderRuleChips() {
   const only = host.dataset.list; // a wizard step shows its own list alone
   const chip = (rule, list) => `
     <span class="chip removable ${list === "exclude" ? "warn" : "accent"}">
-      ${list === "exclude" ? said("−", "exclude") : said("＋", "include")} ${esc(rule)}
-      <button type="button" class="chip-x" data-action="rule-remove" data-rule="${esc(rule)}" data-list="${list}" aria-label="Remove rule">×</button>
+      ${list === "exclude" ? said("−", word("Rule_Exclude")) : said("＋", word("Rule_Include"))} ${esc(rule)}
+      <button type="button" class="chip-x" data-action="rule-remove" data-rule="${esc(rule)}" data-list="${list}" aria-label="${esc(word("Rule_Remove"))}">×</button>
     </span>`;
-  const empty = only === "include" ? "No filters — everything in the ticked folders is captured."
-    : only === "exclude" ? "No exclusions — only unticked folders are left out."
-    : "No pattern rules — the checkboxes alone say what is captured.";
+  const empty = only === "include" ? word("Rule_NoFilters")
+    : only === "exclude" ? word("Rule_NoExclusions")
+    : word("Rule_None");
   host.innerHTML =
     (only === "exclude" ? "" : E.handIncludes.map(rule => chip(rule, "include")).join(""))
     + (only === "include" ? "" : E.handExcludes.map(rule => chip(rule, "exclude")).join(""))
-    || `<span class="subtle">${empty}</span>`;
+    || `<span class="subtle">${esc(empty)}</span>`;
 }
 
 let draftTimer = null;
@@ -5718,17 +5690,17 @@ async function validateDraftNow() {
     // first backup rather than after it.
     say(defects, (result.defects.length || result.warnings?.length)
       ? `<ul class="warnings">`
-          + result.defects.map(defect => `<li><b>To fix:</b> ${esc(defect)}</li>`).join("")
-          + (result.warnings ?? []).map(warning => `<li class="advisory"><b>Worth knowing:</b> ${esc(warning)}</li>`).join("")
+          + result.defects.map(defect => `<li><b>${esc(word("Draft_ToFix"))}</b> ${esc(defect)}</li>`).join("")
+          + (result.warnings ?? []).map(warning => `<li class="advisory"><b>${esc(word("Draft_WorthKnowing"))}</b> ${esc(warning)}</li>`).join("")
           + `</ul>`
       : "");
   }
   paintVolumeReport(result.rootVolumes);
   if (preview?.isConnected) {
     say(preview, esc(!schedule
-      ? "Runs only when you press “Back up now”."
+      ? word("Draft_Manual")
       : result.nextRuns.length
-        ? "Next runs: " + result.nextRuns.map(when => fmtWhen(Date.parse(when))).join("  ·  ")
+        ? word("Draft_NextRuns", result.nextRuns.map(when => fmtWhen(Date.parse(when))).join("  ·  "))
         : ""));
   }
   return result;
@@ -5758,8 +5730,8 @@ function volumeSnapshotFromEditor() {
 
 // Each kind of volume snapshot a volume can offer, as a person reads it.
 const VOLUME_SNAPSHOT_KINDS = {
-  vss: "a VSS volume snapshot", apfs: "an APFS volume snapshot", btrfs: "a Btrfs volume snapshot",
-  zfs: "a ZFS volume snapshot", lvm: "an LVM volume snapshot",
+  vss: word("Volume_Vss"), apfs: word("Volume_Apfs"), btrfs: word("Volume_Btrfs"),
+  zfs: word("Volume_Zfs"), lvm: word("Volume_Lvm"),
 };
 
 // One root as the service reports it beside the tick (contract 1.114): the
@@ -5769,13 +5741,15 @@ const VOLUME_SNAPSHOT_KINDS = {
 // is said to and no more; one that offers none says why, ticked or not.
 function rootVolumeLine(volume) {
   const outcome = volume.throughVolumeSnapshot === true
-    ? "captures will be through a volume snapshot"
+    ? word("Volume_Through")
     : volume.liveBecause;
-  if (!volume.mountPoint) return `${volume.root} — ${outcome ?? "its volume could not be identified"}.`;
+  if (!volume.mountPoint) return word("Volume_Unmounted", volume.root, outcome ?? word("Volume_Unidentified"));
   const offers = volume.offers
-    ? `offers ${VOLUME_SNAPSHOT_KINDS[volume.offers] ?? `a ${volume.offers} volume snapshot`}`
-    : "offers no volume snapshot";
-  return `${volume.root} — ${volume.fileSystem} at ${volume.mountPoint}, which ${offers}${outcome ? `: ${outcome}` : ""}.`;
+    ? word("Volume_Offers", VOLUME_SNAPSHOT_KINDS[volume.offers] ?? word("Volume_Other", volume.offers))
+    : word("Volume_OffersNone");
+  return outcome
+    ? word("Volume_LineOutcome", volume.root, volume.fileSystem, volume.mountPoint, offers, outcome)
+    : word("Volume_Line", volume.root, volume.fileSystem, volume.mountPoint, offers);
 }
 
 // The report beside the tick, one line per root, where the open dialog has
@@ -5968,7 +5942,7 @@ Object.assign(actions, {
     if (roots.length === 0) { toast("warn", "Tick at least one folder first."); return; }
 
     await withBusy(el, async () => {
-      say(host, `<p class="subtle">Walking the source…</p>`);
+      say(host, `<p class="subtle">${esc(word("Editor_Walking"))}</p>`);
       const result = await run({
         command: "preview_set_changes",
         setName: E.isNew ? (E.name || "(draft)") : E.name,
@@ -7287,7 +7261,7 @@ function rstRenderDir(path, depth) {
     rows.push(`
       <div class="tree-row ${state === "off" && !chosenWithin ? "off" : ""}">
         ${"<span class='indent'></span>".repeat(depth)}
-        ${isDir ? twistHtml("rst-open", childPath, entry.name, W.open.has(childPath)) : `<span class="twist"></span>`}
+        ${isDir ? twistHtml("rst-open", childPath, entry.name, W.open.has(childPath), inWords()) : `<span class="twist"></span>`}
         <input type="checkbox" class="mark" data-rst-mark="${esc(childPath)}" ${state === "on" ? "checked" : ""}
                aria-label="Restore ${esc(entry.name)}">
         <span class="kind-ico">${isDir ? said("📁", "folder") : entry.kind === "symlink" ? said("🔗", "link") : said("📄", "file")}</span>
