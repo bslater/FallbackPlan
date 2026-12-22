@@ -8,7 +8,7 @@ namespace FallbackPlan.Web.Tests;
 /// <remarks>
 /// <list type="bullet">
 /// <item>The row draws the finding the service sent, and nothing where there is none.</item>
-/// <item>It names the way the capture is out of step.</item>
+/// <item>It names the way the capture is out of step, in the words (ADR-0237 Amendment 3).</item>
 /// <item>It draws that as a warning, because retention is keeping the snapshot on account of it.</item>
 /// </list>
 /// <para>
@@ -56,9 +56,9 @@ public sealed class ConsoleSnapshotImplausibleTimeScriptTests
     {
         var finding = FunctionBody(AppJs(), "implausibleCaptureTime");
 
-        Assert.Contains("dated before snapshots taken ahead of it", finding, StringComparison.Ordinal);
-        Assert.Contains("dated after snapshots taken after it", finding, StringComparison.Ordinal);
-        Assert.Contains("kept, never expired", finding, StringComparison.Ordinal);
+        Assert.Contains("\"Implausible_Behind\"", finding, StringComparison.Ordinal);
+        Assert.Contains("\"Implausible_Ahead\"", finding, StringComparison.Ordinal);
+        Assert.Contains("\"Implausible_Other\"", finding, StringComparison.Ordinal);
         Assert.Contains("b class=\"warn\"", finding, StringComparison.Ordinal);
     }
 }

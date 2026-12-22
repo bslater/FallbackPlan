@@ -323,4 +323,151 @@
   <data name="Jobs_Cancel" xml:space="preserve">
     <value>⟦Çáñçéĺ⟧</value>
   </data>
+  <data name="Snapshots_Lead" xml:space="preserve">
+    <value>⟦Éṽéŕý çóɱɱíťťéď þóíñť íñ ťíɱé. Ŕéšťóŕéš ŵŕíťé óñ ťĥé šéŕṽíçé'š ɱáçĥíñé — çóñťéñť ñéṽéŕ šťŕéáɱš ťó ťĥíš þáĝé.⟧</value>
+  </data>
+  <data name="Snapshots_RunKeptPlan" xml:space="preserve">
+    <value>⟦Ŕúñ á ķéþť þĺáñ…⟧</value>
+  </data>
+  <data name="Snapshots_FilterSet" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť⟧</value>
+  </data>
+  <data name="Snapshots_AllSets" xml:space="preserve">
+    <value>⟦Áĺĺ šéťš⟧</value>
+  </data>
+  <data name="Snapshots_None" xml:space="preserve">
+    <value>⟦Ñó šñáþšĥóťš ýéť. Ťĥé ƒíŕšť ƀáçķúþ çŕéáťéš óñé.⟧</value>
+  </data>
+  <data name="Snapshots_ColumnCaptured" xml:space="preserve">
+    <value>⟦Çáþťúŕéď⟧</value>
+  </data>
+  <data name="Snapshots_ColumnSet" xml:space="preserve">
+    <value>⟦Šéť⟧</value>
+  </data>
+  <data name="Snapshots_ColumnFiles" xml:space="preserve">
+    <value>⟦Ƒíĺéš⟧</value>
+  </data>
+  <data name="Snapshots_ColumnCapture" xml:space="preserve">
+    <value>⟦Çáþťúŕé⟧</value>
+  </data>
+  <data name="Snapshots_ColumnDestinations" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Snapshots_ColumnActions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Snapshots_Complete" xml:space="preserve">
+    <value>⟦çóɱþĺéťé⟧</value>
+  </data>
+  <data name="Snapshots_Partial" xml:space="preserve">
+    <value>⟦þáŕťíáĺ⟧</value>
+  </data>
+  <data name="Snapshots_Browse" xml:space="preserve">
+    <value>⟦Ɓŕóŵšé⟧</value>
+  </data>
+  <data name="Snapshots_Restore" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé…⟧</value>
+  </data>
+  <data name="Snapshots_Delete" xml:space="preserve">
+    <value>⟦Ďéĺéťé…⟧</value>
+  </data>
+  <data name="Consistency_Live" xml:space="preserve">
+    <value>⟦ĺíṽé çáþťúŕé⟧</value>
+  </data>
+  <data name="Consistency_Vss" xml:space="preserve">
+    <value>⟦ṼŠŠ⟧</value>
+  </data>
+  <data name="Consistency_FilesystemSnapshot" xml:space="preserve">
+    <value>⟦ƒíĺéšýšťéɱ šñáþšĥóť⟧</value>
+  </data>
+  <data name="Consistency_ApplicationQuiesced" xml:space="preserve">
+    <value>⟦áþþĺíçáťíóñ-ǫúíéšçéď⟧</value>
+  </data>
+  <data name="Consistency_Unknown" xml:space="preserve">
+    <value>⟦úñķñóŵñ ({0})⟧</value>
+  </data>
+  <data name="Skew_InStep" xml:space="preserve">
+    <value>⟦çĺóçķ íñ šťéþ ŵíťĥ íťš þééŕ⟧</value>
+  </data>
+  <data name="Skew_Behind" xml:space="preserve">
+    <value>⟦çĺóçķ {0} ƀéĥíñď íťš þééŕ⟧</value>
+  </data>
+  <data name="Skew_Ahead" xml:space="preserve">
+    <value>⟦çĺóçķ {0} áĥéáď óƒ íťš þééŕ⟧</value>
+  </data>
+  <data name="Span_Days" xml:space="preserve">
+    <value>⟦{0} ď⟧</value>
+  </data>
+  <data name="Span_Hours" xml:space="preserve">
+    <value>⟦{0} ĥ⟧</value>
+  </data>
+  <data name="Span_Minutes" xml:space="preserve">
+    <value>⟦{0} ɱíñ⟧</value>
+  </data>
+  <data name="Span_Seconds" xml:space="preserve">
+    <value>⟦{0} š⟧</value>
+  </data>
+  <data name="Span_Pair" xml:space="preserve">
+    <value>⟦{0} {1}⟧</value>
+  </data>
+  <data name="Implausible_Behind" xml:space="preserve">
+    <value>⟦çáþťúŕé ťíɱé íɱþĺáúšíƀĺé: ďáťéď ƀéƒóŕé šñáþšĥóťš ťáķéñ áĥéáď óƒ íť — ķéþť, ñéṽéŕ éẋþíŕéď⟧</value>
+  </data>
+  <data name="Implausible_Ahead" xml:space="preserve">
+    <value>⟦çáþťúŕé ťíɱé íɱþĺáúšíƀĺé: ďáťéď áƒťéŕ šñáþšĥóťš ťáķéñ áƒťéŕ íť — ķéþť, ñéṽéŕ éẋþíŕéď⟧</value>
+  </data>
+  <data name="Implausible_Other" xml:space="preserve">
+    <value>⟦çáþťúŕé ťíɱé íɱþĺáúšíƀĺé ({0}) — ķéþť, ñéṽéŕ éẋþíŕéď⟧</value>
+  </data>
+  <data name="Deletion_WaitingOn" xml:space="preserve">
+    <value>⟦ďéĺéťíóñ þéñďíñĝ — ŵáíťíñĝ óñ {0}⟧</value>
+  </data>
+  <data name="Deletion_LetGo" xml:space="preserve">
+    <value>⟦ďéĺéťíóñ þéñďíñĝ — éṽéŕý çóþý ĥáš ĺéť íť ĝó; ďéĺéťé íť áĝáíñ ťó ƒíñíšĥ⟧</value>
+  </data>
+  <data name="Unfinished_Heading" xml:space="preserve">
+    <value>⟦Ŕéšťóŕéš ĺéƒť úñƒíñíšĥéď⟧</value>
+  </data>
+  <data name="Unfinished_Lead" xml:space="preserve">
+    <value>⟦Éáçĥ ŵáš ƀéĝúñ áñď ďíď ñóť ƒíñíšĥ. Ŕéšťóŕíñĝ ŵĥáť íš ĺéƒť ášķš íť áĝáíñ áš íť ŵáš ášķéď: éáçĥ ƒíĺé áĺŕéáďý ĥóĺďíñĝ ťĥé šñáþšĥóť'š çóñťéñť šťáýš áš íť šťáñďš.⟧</value>
+  </data>
+  <data name="Unfinished_Begun" xml:space="preserve">
+    <value>⟦· ƀéĝúñ {0}⟧</value>
+  </data>
+  <data name="Unfinished_Holds" xml:space="preserve">
+    <value>⟦· ĥóĺďš {0} íť ĥáď áššéɱƀĺéď⟧</value>
+  </data>
+  <data name="Unfinished_Resume" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ŵĥáť íš ĺéƒť…⟧</value>
+  </data>
+  <data name="Unfinished_LetGo" xml:space="preserve">
+    <value>⟦Ĺéť íť ĝó…⟧</value>
+  </data>
+  <data name="Unfinished_LetAllGo" xml:space="preserve">
+    <value>⟦Ĺéť ťĥéɱ áĺĺ ĝó…⟧</value>
+  </data>
+  <data name="Run_OfSet" xml:space="preserve">
+    <value>⟦Ŕúñ {0}: ťĥé ƀáçķúþ {1} óƒ {2} {3}⟧</value>
+  </data>
+  <data name="Run_NoSet" xml:space="preserve">
+    <value>⟦Ŕúñ {0}: ťĥé ƀáçķúþ {1} {2}⟧</value>
+  </data>
+  <data name="Run_ToFolder" xml:space="preserve">
+    <value>⟦ťó {0}⟧</value>
+  </data>
+  <data name="Run_ToOrigin" xml:space="preserve">
+    <value>⟦ťó ŵĥéŕé íťš ƒíĺéš çáɱé ƒŕóɱ⟧</value>
+  </data>
+  <data name="Run_InPlace" xml:space="preserve">
+    <value>⟦íñ þĺáçé⟧</value>
+  </data>
+  <data name="Run_Rename" xml:space="preserve">
+    <value>⟦ŕéñáɱé ŵĥéŕé á ƒíĺé íš íñ ťĥé ŵáý⟧</value>
+  </data>
+  <data name="Run_Overwrite" xml:space="preserve">
+    <value>⟦óṽéŕŵŕíťé ŵĥéŕé á ƒíĺé íš íñ ťĥé ŵáý⟧</value>
+  </data>
+  <data name="Run_Existing" xml:space="preserve">
+    <value>⟦{0} ŵĥéŕé á ƒíĺé íš íñ ťĥé ŵáý⟧</value>
+  </data>
 </root>

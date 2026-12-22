@@ -65,6 +65,13 @@ function counted(n, key, ...holes) { return word(pluralKey(n, key), ...holes); }
 
 function countedHtml(n, key, ...holes) { return wordHtml(pluralKey(n, key), ...holes); }
 
+// Items said one after another as the words' language parts them ("a, b, c"
+// in English), with no "and": each is a name or a clause of its own. The
+// items may be markup; the language's punctuation is not.
+const LIST = new Intl.ListFormat(WORDS_LANG, { style: "short", type: "unit" });
+
+function fmtList(items) { return LIST.format(items); }
+
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
 // accessible name. While the page is declared English, each part said from
@@ -1524,11 +1531,11 @@ function renderSetCard(set) {
 // its behalf — those are different answers.
 function consistencyName(method) {
   switch (method) {
-    case 1: return "live capture";
-    case 2: return "VSS";
-    case 3: return "filesystem snapshot";
-    case 4: return "application-quiesced";
-    default: return `unknown (${method})`;
+    case 1: return word("Consistency_Live");
+    case 2: return word("Consistency_Vss");
+    case 3: return word("Consistency_FilesystemSnapshot");
+    case 4: return word("Consistency_ApplicationQuiesced");
+    default: return word("Consistency_Unknown", method);
   }
 }
 
@@ -1542,14 +1549,15 @@ function consistencyName(method) {
 function clockSkew(ms) {
   if (ms == null) return "";
   const magnitude = Math.abs(ms);
-  if (magnitude < 2000) return `<div class="detail">clock in step with its peer</div>`;
+  if (magnitude < 2000) return `<div class="detail">${esc(word("Skew_InStep"))}</div>`;
 
   const seconds = Math.floor(magnitude / 1000);
-  const units = [[Math.floor(seconds / 86400), "d"], [Math.floor(seconds / 3600) % 24, "h"],
-    [Math.floor(seconds / 60) % 60, "min"], [seconds % 60, "s"]];
+  const units = [[Math.floor(seconds / 86400), n => word("Span_Days", n)], [Math.floor(seconds / 3600) % 24, n => word("Span_Hours", n)],
+    [Math.floor(seconds / 60) % 60, n => word("Span_Minutes", n)], [seconds % 60, n => word("Span_Seconds", n)]];
   const first = units.findIndex(([n]) => n > 0);
-  const span = units.slice(first, first + 2).filter(([n]) => n > 0).map(([n, u]) => `${n} ${u}`).join(" ");
-  const text = `clock ${span} ${ms > 0 ? "behind its peer" : "ahead of its peer"}`;
+  const parts = units.slice(first, first + 2).filter(([n]) => n > 0).map(([n, say]) => say(n));
+  const span = parts.length > 1 ? word("Span_Pair", ...parts) : parts[0];
+  const text = ms > 0 ? word("Skew_Behind", span) : word("Skew_Ahead", span);
   return magnitude >= 300000
     ? `<div class="detail"><b class="warn">${esc(text)}</b></div>`
     : `<div class="detail">${esc(text)}</div>`;
@@ -1562,10 +1570,10 @@ function clockSkew(ms) {
 function implausibleCaptureTime(direction) {
   if (direction == null) return "";
   const text = direction === "behind"
-    ? "capture time implausible: dated before snapshots taken ahead of it — kept, never expired"
+    ? word("Implausible_Behind")
     : direction === "ahead"
-      ? "capture time implausible: dated after snapshots taken after it — kept, never expired"
-      : `capture time implausible (${direction}) — kept, never expired`;
+      ? word("Implausible_Ahead")
+      : word("Implausible_Other", direction);
   return `<div class="detail"><b class="warn">${esc(text)}</b></div>`;
 }
 
@@ -1580,8 +1588,8 @@ let deletionDialogs = 0;
 function deletionPending(awaiting) {
   if (awaiting == null) return "";
   const text = awaiting.length
-    ? `deletion pending — waiting on ${awaiting.join(", ")}`
-    : "deletion pending — every copy has let it go; delete it again to finish";
+    ? word("Deletion_WaitingOn", fmtList(awaiting))
+    : word("Deletion_LetGo");
   return `<div class="detail"><b class="warn">${esc(text)}</b></div>`;
 }
 
@@ -1594,24 +1602,26 @@ function drawSnapshots() {
     .filter(s => !S.snapshotFilter || s.backupSetId === S.snapshotFilter);
 
   const filter = S.sets.length > 1 ? `
-    <label class="field" for="snapshot-filter">Backup set</label>
+    <label class="field" for="snapshot-filter">${esc(word("Snapshots_FilterSet"))}</label>
     <select id="snapshot-filter" data-action-change="filter-snapshots">
-      <option value="">All sets</option>
+      <option value="">${esc(word("Snapshots_AllSets"))}</option>
       ${S.sets.map(s => `<option value="${esc(s.id)}" ${s.id === S.snapshotFilter ? "selected" : ""}>${esc(s.name)}</option>`).join("")}
     </select>` : "";
 
   el.innerHTML = `
-    <h2 tabindex="-1">Snapshots</h2>
-    <p class="view-sub">Every committed point in time. Restores write on the service's machine — content never streams to this page.</p>
+    <h2 tabindex="-1">${esc(word("View_Snapshots"))}</h2>
+    <p class="view-sub">${esc(word("Snapshots_Lead"))}</p>
     ${renderUnfinishedRuns()}
     <div class="actions-row">
-      <label class="btn small" for="kept-plan-file">Run a kept plan…</label>
+      <label class="btn small" for="kept-plan-file">${esc(word("Snapshots_RunKeptPlan"))}</label>
     </div>
     ${filter}
     ${snapshots.length === 0
-      ? `<div class="card empty mt"><span class="big" aria-hidden="true">📸</span>No snapshots yet. The first backup creates one.</div>`
+      ? `<div class="card empty mt"><span class="big" aria-hidden="true">📸</span>${esc(word("Snapshots_None"))}</div>`
       : `<div class="card mt"><div class="table-wrap"><table class="data">
-          <thead><tr><th>Captured</th><th>Set</th><th class="num">Files</th><th>Capture</th><th>Destinations</th><th aria-label="Actions"></th></tr></thead>
+          <thead><tr><th>${esc(word("Snapshots_ColumnCaptured"))}</th><th>${esc(word("Snapshots_ColumnSet"))}</th>
+            <th class="num">${esc(word("Snapshots_ColumnFiles"))}</th><th>${esc(word("Snapshots_ColumnCapture"))}</th>
+            <th>${esc(word("Snapshots_ColumnDestinations"))}</th><th aria-label="${esc(word("Snapshots_ColumnActions"))}"></th></tr></thead>
           <tbody>${snapshots.map(s => `
             <tr>
               <td><b>${esc(fmtWhen(s.capturedAt))}</b><div class="detail mono">${esc(s.snapshotId.slice(0, 16))}…</div>
@@ -1619,14 +1629,14 @@ function drawSnapshots() {
                   ${deletionPending(s.deletionPending)}</td>
               <td>${esc(setName(s.backupSetId))}</td>
               <td class="num">${fmtCount(s.files)}</td>
-              <td>${s.captureStatus === 1 ? badge({ cls: "ok", icon: "✔" }, "complete") : badge({ cls: "warn", icon: "◐" }, "partial")}
+              <td>${s.captureStatus === 1 ? badge({ cls: "ok", icon: "✔" }, word("Snapshots_Complete")) : badge({ cls: "warn", icon: "◐" }, word("Snapshots_Partial"))}
                   ${s.consistencyMethod == null ? "" : `<div class="detail">${esc(consistencyName(s.consistencyMethod))}</div>`}
                   ${clockSkew(s.observedClockSkewMs)}</td>
               <td>${(s.destinations ?? []).map(d => `<span class="chip">${esc(d)}</span>`).join(" ") || "<span class='detail'>—</span>"}</td>
               <td>
-                <button type="button" class="btn small" data-action="browse" data-snapshot="${esc(s.snapshotId)}" data-set-id="${esc(s.backupSetId)}">Browse</button>
-                <button type="button" class="btn small" data-action="restore" data-snapshot="${esc(s.snapshotId)}" data-path="">Restore…</button>
-                <button type="button" class="btn small danger" data-action="delete-snapshot" data-snapshot="${esc(s.snapshotId)}" data-set="${esc(s.backupSetId)}">Delete…</button>
+                <button type="button" class="btn small" data-action="browse" data-snapshot="${esc(s.snapshotId)}" data-set-id="${esc(s.backupSetId)}">${esc(word("Snapshots_Browse"))}</button>
+                <button type="button" class="btn small" data-action="restore" data-snapshot="${esc(s.snapshotId)}" data-path="">${esc(word("Snapshots_Restore"))}</button>
+                <button type="button" class="btn small danger" data-action="delete-snapshot" data-snapshot="${esc(s.snapshotId)}" data-set="${esc(s.backupSetId)}">${esc(word("Snapshots_Delete"))}</button>
               </td>
             </tr>`).join("")}</tbody>
         </table></div></div>`}`;
@@ -1639,20 +1649,19 @@ function renderUnfinishedRuns() {
   if (!S.restoreRuns?.length) return "";
   return `
     <div class="card mt" id="unfinished-runs">
-      <h3>Restores left unfinished</h3>
-      <p class="dlg-sub">Each was begun and did not finish. Restoring what is left asks it again as it was asked:
-      each file already holding the snapshot's content stays as it stands.</p>
+      <h3>${esc(word("Unfinished_Heading"))}</h3>
+      <p class="dlg-sub">${esc(word("Unfinished_Lead"))}</p>
       ${S.restoreRuns.map(runDescriptor => `
         <div class="notice">
           <span class="text">${describeRun(runDescriptor)}
-            <span class="subtle" title="${esc(fmtWhen(runDescriptor.beganAt))}">· begun ${esc(rel(runDescriptor.beganAt))}</span>${runDescriptor.held
-              ? ` <span class="subtle">· holds ${esc(fmtBytes(runDescriptor.held))} it had assembled</span>` : ""}</span>
-          <button type="button" class="btn small" data-action="resume-run" data-run="${esc(runDescriptor.run)}">Restore what is left…</button>
-          <button type="button" class="btn small" data-action="forget-run" data-run="${esc(runDescriptor.run)}">Let it go…</button>
+            <span class="subtle" title="${esc(fmtWhen(runDescriptor.beganAt))}">${esc(word("Unfinished_Begun", rel(runDescriptor.beganAt)))}</span>${runDescriptor.held
+              ? ` <span class="subtle">${esc(word("Unfinished_Holds", fmtBytes(runDescriptor.held)))}</span>` : ""}</span>
+          <button type="button" class="btn small" data-action="resume-run" data-run="${esc(runDescriptor.run)}">${esc(word("Unfinished_Resume"))}</button>
+          <button type="button" class="btn small" data-action="forget-run" data-run="${esc(runDescriptor.run)}">${esc(word("Unfinished_LetGo"))}</button>
         </div>`).join("")}
       ${S.restoreRuns.length > 1 ? `
       <div class="actions-row">
-        <button type="button" class="btn small" data-action="forget-all-runs">Let them all go…</button>
+        <button type="button" class="btn small" data-action="forget-all-runs">${esc(word("Unfinished_LetAllGo"))}</button>
       </div>` : ""}
     </div>`;
 }
@@ -1811,13 +1820,25 @@ function describeKeptRun(kept) {
 /* A restore run, as a person chooses whether to resume it. */
 function describeRun(runDescriptor) {
   const where = runDescriptor.outputDirectory
-    ? `to <span class="mono">${esc(runDescriptor.outputDirectory)}</span>`
-    : "to where its files came from";
-  const how = [runDescriptor.inPlace ? "in place" : "", runDescriptor.existing ? `${esc(runDescriptor.existing)} where a file is in the way` : ""]
-    .filter(Boolean).join(", ");
-  return `Run <span class="mono">${esc(runDescriptor.run)}</span>: the backup
-    <span class="mono">${esc(runDescriptor.snapshotId.slice(0, 16))}</span>${runDescriptor.set ? ` of <b>${esc(runDescriptor.set)}</b>` : ""}
-    ${where}${how ? `, ${how}` : ""}`;
+    ? wordHtml("Run_ToFolder", `<span class="mono">${esc(runDescriptor.outputDirectory)}</span>`)
+    : esc(word("Run_ToOrigin"));
+  const run = `<span class="mono">${esc(runDescriptor.run)}</span>`;
+  const backup = `<span class="mono">${esc(runDescriptor.snapshotId.slice(0, 16))}</span>`;
+  const what = runDescriptor.set
+    ? wordHtml("Run_OfSet", run, backup, `<b>${esc(runDescriptor.set)}</b>`, where)
+    : wordHtml("Run_NoSet", run, backup, where);
+  return fmtList([what, ...runHow(runDescriptor)]);
+}
+
+// How a run writes, each said whole: in place, and its answer to a file in
+// the way, of which the service gives two, and one from a newer service as
+// it came.
+function runHow(runDescriptor) {
+  const how = runDescriptor.inPlace ? [esc(word("Run_InPlace"))] : [];
+  if (runDescriptor.existing === "rename") how.push(esc(word("Run_Rename")));
+  else if (runDescriptor.existing === "overwrite") how.push(esc(word("Run_Overwrite")));
+  else if (runDescriptor.existing) how.push(esc(word("Run_Existing", runDescriptor.existing)));
+  return how;
 }
 
 /* ----- jobs ----- */

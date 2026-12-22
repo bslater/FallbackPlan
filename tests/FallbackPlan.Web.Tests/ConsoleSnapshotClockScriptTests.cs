@@ -5,7 +5,8 @@ namespace FallbackPlan.Web.Tests;
 /// stood from its peer's (NFR-TIME-002, contract 1.47), pinned structurally:
 /// the row draws the reading the service sent and nothing where there is
 /// none, the direction is named relative to the peer, and a skew of five
-/// minutes or more is drawn as a warning.
+/// minutes or more is drawn as a warning. Each is said in the words
+/// (ADR-0237 Amendment 3), named here by its key.
 /// </summary>
 /// <remarks>
 /// Like <see cref="ConsoleReceiptsScriptTests"/>: no browser, the script's own
@@ -44,7 +45,7 @@ public sealed class ConsoleSnapshotClockScriptTests
         Assert.Contains(
             "ms == null", clock, StringComparison.Ordinal,
             "a capture with no peer, and a service older than 1.47, draw nothing rather than a clock in step");
-        Assert.Contains("in step with its peer", clock, StringComparison.Ordinal);
+        Assert.Contains("\"Skew_InStep\"", clock, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -52,8 +53,8 @@ public sealed class ConsoleSnapshotClockScriptTests
     {
         var clock = FunctionBody(AppJs(), "clockSkew");
 
-        Assert.Contains("behind its peer", clock, StringComparison.Ordinal);
-        Assert.Contains("ahead of its peer", clock, StringComparison.Ordinal);
+        Assert.Contains("\"Skew_Behind\"", clock, StringComparison.Ordinal);
+        Assert.Contains("\"Skew_Ahead\"", clock, StringComparison.Ordinal);
         Assert.DoesNotContain(
             "slow", clock, StringComparison.Ordinal,
             "a disagreement between two clocks does not say which is wrong");
