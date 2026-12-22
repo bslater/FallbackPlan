@@ -3050,4 +3050,181 @@
   <data name="Claim_Done" xml:space="preserve">
     <value>⟦Çĺáíɱ áçķñóŵĺéďĝéď⟧</value>
   </data>
+  <data name="Confirming_Type" xml:space="preserve">
+    <value>⟦Ťýþé {0} ťó çóñƒíŕɱ⟧</value>
+  </data>
+  <data name="Confirming_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Confirming_Passphrase" xml:space="preserve">
+    <value>⟦Þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Confirming_EnterPassphrase" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé.⟧</value>
+  </data>
+  <data name="Confirming_NotAnswering" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ.⟧</value>
+  </data>
+  <data name="Confirming_Suggested" xml:space="preserve">
+    <value>⟦{0} {1}⟧</value>
+  </data>
+  <data name="MaintAct_VerifyRefused" xml:space="preserve">
+    <value>⟦Ṽéŕíƒý ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_Verified" xml:space="preserve">
+    <value>⟦Ṽéŕíƒíéď {0} áť {1} — {2}.⟧</value>
+  </data>
+  <data name="MaintAct_Blobs_one" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀ⟧</value>
+  </data>
+  <data name="MaintAct_Blobs_other" xml:space="preserve">
+    <value>⟦{0} ƀĺóƀš⟧</value>
+  </data>
+  <data name="MaintAct_Failures_one" xml:space="preserve">
+    <value>⟦{0} ƒáíĺúŕé⟧</value>
+  </data>
+  <data name="MaintAct_Failures_other" xml:space="preserve">
+    <value>⟦{0} ƒáíĺúŕéš⟧</value>
+  </data>
+  <data name="MaintAct_VerifiedThen" xml:space="preserve">
+    <value>⟦{0} {1}⟧</value>
+  </data>
+  <data name="MaintAct_Sealed_one" xml:space="preserve">
+    <value>⟦{0} šéáĺéď ŕéçóŕď ñééďš á ŕéšťóŕé ĝŕáñť ƒóŕ çóñťéñť çĥéçķš.⟧</value>
+  </data>
+  <data name="MaintAct_Sealed_other" xml:space="preserve">
+    <value>⟦{0} šéáĺéď ŕéçóŕďš ñééď á ŕéšťóŕé ĝŕáñť ƒóŕ çóñťéñť çĥéçķš.⟧</value>
+  </data>
+  <data name="MaintAct_CheckRefused" xml:space="preserve">
+    <value>⟦Çĥéçķ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_CheckClean" xml:space="preserve">
+    <value>⟦Çĥéçķ: ÓĶ — ñó ƒíñďíñĝš.⟧</value>
+  </data>
+  <data name="MaintAct_Findings" xml:space="preserve">
+    <value>⟦Ĥéáĺťĥ çĥéçķ ƒíñďíñĝš⟧</value>
+  </data>
+  <data name="MaintAct_DestinationRefused" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ ṽéŕíƒíçáťíóñ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_DestinationClean" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ ṽéŕíƒíçáťíóñ — çĺéáñ⟧</value>
+  </data>
+  <data name="MaintAct_DestinationDamaged_one" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ ṽéŕíƒíçáťíóñ — {0} ďáɱáĝéď⟧</value>
+  </data>
+  <data name="MaintAct_DestinationDamaged_other" xml:space="preserve">
+    <value>⟦Ďéšťíñáťíóñ ṽéŕíƒíçáťíóñ — {0} ďáɱáĝéď⟧</value>
+  </data>
+  <data name="MaintAct_SyncRefused" xml:space="preserve">
+    <value>⟦Šýñç ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_Sync" xml:space="preserve">
+    <value>⟦Šýñç⟧</value>
+  </data>
+  <data name="MaintAct_SyncLead" xml:space="preserve">
+    <value>⟦Óñé ĺíñé þéŕ (šéť, ďéšťíñáťíóñ) þáíŕ, ƒŕóɱ ťĥé ŕéƒŕéšĥéď ĺéďĝéŕ.⟧</value>
+  </data>
+  <data name="MaintAct_RetentionRefused" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_DryRun" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ — ďŕý ŕúñ⟧</value>
+  </data>
+  <data name="MaintAct_DryRunLead" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ ŵáš ďéĺéťéď. Áþþĺý íš á šéþáŕáťé, çóñƒíŕɱéď áçť.⟧</value>
+  </data>
+  <data name="MaintAct_ExportRefused" xml:space="preserve">
+    <value>⟦Éẋþóŕť ŕéƒúšéď⟧</value>
+  </data>
+  <data name="MaintAct_Configuration" xml:space="preserve">
+    <value>⟦Çóñƒíĝúŕáťíóñ⟧</value>
+  </data>
+  <data name="MaintAct_ConfigurationLead" xml:space="preserve">
+    <value>⟦Éẋþóŕťéď ŵíťĥóúť šéçŕéťš — ťĥóúĝĥ ŵíťĥ ďéšťíñáťíóñš íñ íť, íť ñáɱéš ŵĥó šťóŕéš ýóúŕ ƀáçķúþš áñď ŵĥéŕé.⟧</value>
+  </data>
+  <data name="RetApply_Title" xml:space="preserve">
+    <value>⟦Áþþĺý ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="RetApply_Lead" xml:space="preserve">
+    <value>⟦Ťĥíš ťóɱƀšťóñéš éṽéŕý šñáþšĥóť ťĥé þóĺíçý çóñďéɱñš áñď ďéĺéťéš ŵĥáť áñ éáŕĺíéŕ þášš çóñďéɱñéď áñď ťĥé ĝŕáçé þéŕíóď ĥáš ŕéĺéášéď. Ťĥé ďŕý-ŕúñ ŕéþóŕť íš šĥóŵñ áƒťéŕ ťĥé þášš. Ďéšťíñáťíóñš çóñṽéŕĝé úñďéŕ ťĥéíŕ óŵñ þóĺíçíéš.⟧</value>
+  </data>
+  <data name="RetApply_Authority" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çáñ áďď ťó ýóúŕ ƀáçķúþš ƀúť çáññóť ďéĺéťé ƒŕóɱ ťĥéɱ óñ íťš óŵñ. Ťĥé þáššþĥŕášé ĝíṽéš íť ťĥáť áúťĥóŕíťý ƒóŕ ťĥíš óñé þášš. Íť íš úšéď íñ ťĥíš çóñšóĺé áñď íš ñéṽéŕ šéñť ťó ťĥé šéŕṽíçé.⟧</value>
+  </data>
+  <data name="RetApply_Go" xml:space="preserve">
+    <value>⟦Áþþĺý ŕéťéñťíóñ⟧</value>
+  </data>
+  <data name="RetApply_Refused" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ ŕéƒúšéď.⟧</value>
+  </data>
+  <data name="RetApply_WhichPassphrase" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé ťĥé ƀáçķúþ šéťš ĥéŕé ŵéŕé šéť úþ ŵíťĥ.⟧</value>
+  </data>
+  <data name="RetApply_Applied" xml:space="preserve">
+    <value>⟦Ŕéťéñťíóñ — áþþĺíéď⟧</value>
+  </data>
+  <data name="SnapDelete_Title" xml:space="preserve">
+    <value>⟦Ďéĺéťé šñáþšĥóť⟧</value>
+  </data>
+  <data name="SnapDelete_Which" xml:space="preserve">
+    <value>⟦{0} óƒ {1}⟧</value>
+  </data>
+  <data name="SnapDelete_Asking" xml:space="preserve">
+    <value>⟦Ášķíñĝ ťĥé šéŕṽíçé ŵĥáť ďéĺéťíñĝ ťĥé šñáþšĥóť {0} ŵóúĺď ďó…⟧</value>
+  </data>
+  <data name="SnapDelete_Unexpected" xml:space="preserve">
+    <value>⟦ťĥé šéŕṽíçé áñšŵéŕéď úñéẋþéçťéďĺý⟧</value>
+  </data>
+  <data name="SnapDelete_CannotGo" xml:space="preserve">
+    <value>⟦Ťĥé šñáþšĥóť {0} çáññóť ƀé ďéĺéťéď.⟧</value>
+  </data>
+  <data name="SnapDelete_Lead" xml:space="preserve">
+    <value>⟦Ťĥíš ďéĺéťéš ťĥé šñáþšĥóť {0} ƒŕóɱ ťĥíš ɱáçĥíñé áñď ƒŕóɱ éṽéŕý çóþý ťĥáť ĥóĺďš íť, áñď çáññóť ƀé úñďóñé. Ƒíĺéš áñóťĥéŕ šñáþšĥóť áĺšó ĥóĺďš šťáý. Á çóþý ťĥáť çáññóť ƀé ŕéáçĥéď ĥóĺďš ťĥé ďéĺéťíóñ úñťíĺ íť çáñ, áñď ďéĺéťíñĝ ťĥé šñáþšĥóť áĝáíñ ťĥéñ ƒíñíšĥéš íť.⟧</value>
+  </data>
+  <data name="SnapDelete_Authority" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé çáñ áďď ťó ýóúŕ ƀáçķúþš ƀúť çáññóť ďéĺéťé ƒŕóɱ ťĥéɱ óñ íťš óŵñ. Ťĥé þáššþĥŕášé ĝíṽéš íť ťĥáť áúťĥóŕíťý ƒóŕ ťĥíš ďéĺéťíóñ. Íť íš úšéď íñ ťĥíš çóñšóĺé áñď íš ñéṽéŕ šéñť ťó ťĥé šéŕṽíçé.⟧</value>
+  </data>
+  <data name="SnapDelete_Go" xml:space="preserve">
+    <value>⟦Ďéĺéťé šñáþšĥóť⟧</value>
+  </data>
+  <data name="SnapDelete_Refused" xml:space="preserve">
+    <value>⟦Ťĥé ďéĺéťíóñ ŵáš ŕéƒúšéď.⟧</value>
+  </data>
+  <data name="SnapDelete_WhichPassphrase" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé ťĥé šéť {0} ŵáš šéť úþ ŵíťĥ.⟧</value>
+  </data>
+  <data name="SnapDelete_WhichPassphraseUnnamed" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé ťĥíš šñáþšĥóť'š šéť ŵáš šéť úþ ŵíťĥ.⟧</value>
+  </data>
+  <data name="SnapDelete_Deleted" xml:space="preserve">
+    <value>⟦Šñáþšĥóť ďéĺéťéď⟧</value>
+  </data>
+  <data name="SnapDelete_DeletedLead" xml:space="preserve">
+    <value>⟦Ĝóñé ƒŕóɱ ťĥíš ɱáçĥíñé áñď ƒŕóɱ éṽéŕý çóþý.⟧</value>
+  </data>
+  <data name="SnapDelete_Pending" xml:space="preserve">
+    <value>⟦Ďéĺéťíóñ þéñďíñĝ⟧</value>
+  </data>
+  <data name="SnapDelete_PendingOn" xml:space="preserve">
+    <value>⟦Ŕéǫúéšťéď, áñď ŵáíťíñĝ óñ {0}: ťĥé šñáþšĥóť šťáýš óñ ťĥíš ɱáçĥíñé úñťíĺ éáçĥ ĥáš ĺéť íť ĝó. Ďéĺéťé íť áĝáíñ óñçé ťĥéý çáñ ƀé ŕéáçĥéď ťó ƒíñíšĥ.⟧</value>
+  </data>
+  <data name="SnapDelete_PendingAgain" xml:space="preserve">
+    <value>⟦Ŕéǫúéšťéď. Ďéĺéťé íť áĝáíñ ťó ƒíñíšĥ.⟧</value>
+  </data>
+  <data name="Restart_Title" xml:space="preserve">
+    <value>⟦Ŕéšťáŕť ťĥé šéŕṽíçé⟧</value>
+  </data>
+  <data name="Restart_Lead" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ťéáŕš íťšéĺƒ ďóŵñ áñď šťáŕťš áĝáíñ íñ ťĥé šáɱé þŕóçéšš (ÁĎŔ-0049). Ŕúññíñĝ ƀáçķúþš áŕé íñťéŕŕúþťéď — ťĥéý áŕé ŕéšúɱé-šáƒé áñď ŕéťŕý óñ ťĥé ñéẋť þášš — áñď éṽéŕýóñé íš šíĝñéď óúť, ťĥíš ƀŕóŵšéŕ íñçĺúďéď. Ťĥé þáĝé ŕéçóññéçťš óñ íťš óŵñ óñçé ťĥé šéŕṽíçé íš ƀáçķ.⟧</value>
+  </data>
+  <data name="Restart_Go" xml:space="preserve">
+    <value>⟦Ŕéšťáŕť šéŕṽíçé⟧</value>
+  </data>
+  <data name="Restart_Refused" xml:space="preserve">
+    <value>⟦Ŕéšťáŕť ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Restart_Commanded" xml:space="preserve">
+    <value>⟦Ŕéšťáŕť çóɱɱáñďéď — ťĥé šéŕṽíçé íš ŕéçýçĺíñĝ; šíĝñ íñ áĝáíñ ŵĥéñ íť ŕéťúŕñš.⟧</value>
+  </data>
 </root>

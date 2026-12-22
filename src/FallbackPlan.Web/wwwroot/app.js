@@ -3472,8 +3472,10 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "sync", backupSetName: el.dataset.set ?? null, destinationName: null },
-        { errToast: "Sync refused" });
-      if (result?.result === "sync") reportDialog("Sync", result.lines, "One line per (set, destination) pair, from the refreshed ledger.");
+        { errToast: word("MaintAct_SyncRefused"), words: true });
+      if (result?.result === "sync") {
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+      }
       refreshStatus();
     });
   },
@@ -3482,8 +3484,12 @@ const actions = {
     const set = document.getElementById("sync-set").value || null;
     const dest = document.getElementById("sync-dest").value || null;
     await withBusy(el, async () => {
-      const result = await run({ command: "sync", backupSetName: set, destinationName: dest }, { errToast: "Sync refused" });
-      if (result?.result === "sync") reportDialog("Sync", result.lines, "One line per (set, destination) pair, from the refreshed ledger.");
+      const result = await run(
+        { command: "sync", backupSetName: set, destinationName: dest },
+        { errToast: word("MaintAct_SyncRefused"), words: true });
+      if (result?.result === "sync") {
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+      }
       refreshStatus();
     });
   },
@@ -3508,15 +3514,18 @@ const actions = {
   async "verify"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "verify", level }, { errToast: "Verify refused" });
+      const result = await run({ command: "verify", level }, { errToast: word("MaintAct_VerifyRefused"), words: true });
       if (result?.result === "verification") {
         const clean = Number(result.failures) === 0;
         // Sealed records on a write-only set are a stated incapacity, not
         // damage and not a clean content check (ADR-0042).
         const sealed = Number(result.sealedRecords ?? 0);
+        const verified = word("MaintAct_Verified",
+          counted(result.objectsChecked, "MaintAct_Blobs", fmtCount(result.objectsChecked)), result.level,
+          counted(result.failures, "MaintAct_Failures", fmtCount(result.failures)));
         toast(clean ? "ok" : "bad",
-          `Verified ${fmtCount(result.objectsChecked)} blob(s) at ${result.level} — ${fmtCount(result.failures)} failure(s).`
-          + (sealed ? ` ${fmtCount(sealed)} sealed record(s) need a restore grant for content checks.` : ""));
+          sealed ? word("MaintAct_VerifiedThen", verified, counted(sealed, "MaintAct_Sealed", fmtCount(sealed))) : verified,
+          { words: true });
       }
     });
   },
@@ -3524,10 +3533,10 @@ const actions = {
   async "check"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "check", level }, { errToast: "Check refused" });
+      const result = await run({ command: "check", level }, { errToast: word("MaintAct_CheckRefused"), words: true });
       if (result?.result === "check") {
-        if (result.findings.length === 0) toast("ok", "Check: OK — no findings.");
-        else reportDialog("Health check findings", result.findings);
+        if (result.findings.length === 0) toast("ok", word("MaintAct_CheckClean"), { words: true });
+        else reportDialog(word("MaintAct_Findings"), result.findings, null, { words: true });
       }
     });
   },
@@ -3539,11 +3548,13 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "verify_destination", backupSetName: set, destinationName: dest, full: depth === "full", probe: depth === "probe" },
-        { errToast: "Destination verification refused" });
+        { errToast: word("MaintAct_DestinationRefused"), words: true });
       if (result?.result === "verify_destination") {
         reportDialog(
-          Number(result.damaged) === 0 ? "Destination verification — clean" : `Destination verification — ${fmtCount(result.damaged)} damaged`,
-          result.lines);
+          Number(result.damaged) === 0
+            ? word("MaintAct_DestinationClean")
+            : counted(result.damaged, "MaintAct_DestinationDamaged", fmtCount(result.damaged)),
+          result.lines, null, { words: true });
       }
     });
   },
@@ -3568,8 +3579,12 @@ const actions = {
 
   async "retention-dry"(el) {
     await withBusy(el, async () => {
-      const result = await run({ command: "retention", apply: false }, { errToast: "Retention refused" });
-      if (result?.result === "retention") reportDialog("Retention — dry run", result.lines, "Nothing was deleted. Apply is a separate, confirmed act.");
+      const result = await run(
+        { command: "retention", apply: false },
+        { errToast: word("MaintAct_RetentionRefused"), words: true });
+      if (result?.result === "retention") {
+        reportDialog(word("MaintAct_DryRun"), result.lines, word("MaintAct_DryRunLead"), { words: true });
+      }
     });
   },
 
@@ -3579,31 +3594,29 @@ const actions = {
   // and sends the service only the sealed envelopes.
   "retention-apply"() {
     openDialog(`
-      <h3>Apply retention</h3>
-      <p class="dlg-sub">This tombstones every snapshot the policy condemns and deletes what an earlier
-      pass condemned and the grace period has released. The dry-run report is shown after the pass.
-      Destinations converge under their own policies.</p>
-      <p class="dlg-sub">The service can add to your backups but cannot delete from them on its own.
-      The passphrase gives it that authority for this one pass. It is used in this console and is never
-      sent to the service.</p>
-      <label class="field" for="retention-passphrase">Passphrase</label>
+      <div id="retention-confirm"${inWords()}>
+      <h3>${esc(word("RetApply_Title"))}</h3>
+      <p class="dlg-sub">${esc(word("RetApply_Lead"))}</p>
+      <p class="dlg-sub">${esc(word("RetApply_Authority"))}</p>
+      <label class="field" for="retention-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="retention-passphrase" autocomplete="current-password" data-arms="confirm-word"
         aria-describedby="retention-said">
       <div id="retention-said" role="alert"></div>
-      <label class="field" for="confirm-word">Type <b>apply</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>apply</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="apply" data-enables="retention-apply-go"
              data-needs="retention-passphrase">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="retention-apply-go" data-action="retention-apply-go" disabled>Apply retention</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn danger" id="retention-apply-go" data-action="retention-apply-go" disabled>${esc(word("RetApply_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("retention-passphrase").focus();
   },
 
   async "retention-apply-go"(el) {
     const passphrase = document.getElementById("retention-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       let response;
       try {
@@ -3615,13 +3628,17 @@ const actions = {
           body: JSON.stringify({ passphrase }),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Confirming_NotAnswering"), { words: true });
         return;
       }
       const body = await safeJson(response);
-      if (!response.ok) { toast("bad", body?.message ?? "Retention refused."); return; }
+      if (!response.ok) {
+        if (body?.message) toast("bad", body.message);
+        else toast("bad", word("RetApply_Refused"), { words: true });
+        return;
+      }
       if (body?.outcome === "applied") {
-        reportDialog("Retention — applied", body.lines ?? []);
+        reportDialog(word("RetApply_Applied"), body.lines ?? [], null, { words: true });
         refreshStatus(); refreshSnapshots();
         return;
       }
@@ -3634,8 +3651,11 @@ const actions = {
       // (WCAG 3.3.3, ADR-0036 Amendment 52).
       const wrong = body?.outcome === "wrong";
       const said = document.getElementById("retention-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "Retention refused.")}${wrong
-        ? " Enter the passphrase the backup sets here were set up with." : ""}</li></ul>`;
+      const why = body?.detail ?? word("RetApply_Refused");
+      if (said) {
+        said.innerHTML = `<ul class="warnings"><li>${esc(wrong
+          ? word("Confirming_Suggested", why, word("RetApply_WhichPassphrase")) : why)}</li></ul>`;
+      }
       markRefused(document.getElementById("retention-passphrase"), wrong);
     });
   },
@@ -3649,19 +3669,22 @@ const actions = {
     const snapshotId = el.dataset.snapshot;
     const setId = el.dataset.set;
     const snapshot = S.snapshots.find(s => s.snapshotId === snapshotId);
-    const which = `${snapshot ? esc(fmtWhen(snapshot.capturedAt)) + " of " : ""}<b>${esc(setName(setId))}</b>`;
+    const named = `<b>${esc(setName(setId))}</b>`;
+    const which = snapshot ? wordHtml("SnapDelete_Which", esc(fmtWhen(snapshot.capturedAt)), named) : named;
     const asking = `delete-asking-${++deletionDialogs}`;
     openDialog(`
-      <h3>Delete snapshot</h3>
-      <p class="dlg-sub" id="${asking}">Asking the service what deleting the snapshot ${which} would do…</p>
-      <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">Cancel</button></div>`);
+      <div id="snapshot-delete"${inWords()}>
+      <h3>${esc(word("SnapDelete_Title"))}</h3>
+      <p class="dlg-sub" id="${asking}">${wordHtml("SnapDelete_Asking", which)}</p>
+      <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button></div>
+      </div>`);
 
     let preview = null;
     let refusal = null;
     try {
       const result = await api({ command: "delete_snapshots", setId, snapshotIds: [snapshotId], apply: false });
       if (result.result === "snapshots_deleted") preview = result;
-      else refusal = result.message ?? "the service answered unexpectedly";
+      else refusal = result.message ?? word("SnapDelete_Unexpected");
     } catch (error) {
       refusal = error.message;
     }
@@ -3671,41 +3694,41 @@ const actions = {
     if (!document.getElementById(asking)) return;
     if (refusal !== null) {
       openDialog(`
-        <h3>Delete snapshot</h3>
-        <p class="dlg-sub">The snapshot ${which} cannot be deleted.</p>
+        <div id="snapshot-delete"${inWords()}>
+        <h3>${esc(word("SnapDelete_Title"))}</h3>
+        <p class="dlg-sub">${wordHtml("SnapDelete_CannotGo", which)}</p>
         <ul class="warnings"><li>${esc(refusal)}</li></ul>
-        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
+        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button></div>
+        </div>`);
       return;
     }
 
     openDialog(`
-      <h3>Delete snapshot</h3>
-      <p class="dlg-sub">This deletes the snapshot ${which} from this machine and from every copy that holds it, and
-      cannot be undone. Files another snapshot also holds stay. A copy that cannot be reached holds the deletion
-      until it can, and deleting the snapshot again then finishes it.</p>
-      <pre class="report">${esc((preview.lines ?? []).join("\n") || "(nothing to report)")}</pre>
-      <p class="dlg-sub">The service can add to your backups but cannot delete from them on its own.
-      The passphrase gives it that authority for this deletion. It is used in this console and is never
-      sent to the service.</p>
-      <label class="field" for="delete-passphrase">Passphrase</label>
+      <div id="snapshot-delete"${inWords()}>
+      <h3>${esc(word("SnapDelete_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("SnapDelete_Lead", which)}</p>
+      <pre class="report">${esc((preview.lines ?? []).join("\n") || word("Report_Nothing"))}</pre>
+      <p class="dlg-sub">${esc(word("SnapDelete_Authority"))}</p>
+      <label class="field" for="delete-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word"
         aria-describedby="delete-said">
       <div id="delete-said" role="alert"></div>
-      <label class="field" for="confirm-word">Type <b>delete</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>delete</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="delete" data-enables="delete-snapshot-go"
              data-needs="delete-passphrase">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
         <button type="button" class="btn danger" id="delete-snapshot-go" data-action="delete-snapshot-go"
-                data-snapshot="${esc(snapshotId)}" data-set="${esc(setId)}" disabled>Delete snapshot</button>
+                data-snapshot="${esc(snapshotId)}" data-set="${esc(setId)}" disabled>${esc(word("SnapDelete_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("delete-passphrase").focus();
   },
 
   async "delete-snapshot-go"(el) {
     const passphrase = document.getElementById("delete-passphrase")?.value ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
     await withBusy(el, async () => {
       let response;
       try {
@@ -3717,20 +3740,24 @@ const actions = {
           body: JSON.stringify({ setId: el.dataset.set, snapshotIds: [el.dataset.snapshot], passphrase }),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Confirming_NotAnswering"), { words: true });
         return;
       }
       const body = await safeJson(response);
-      if (!response.ok) { toast("bad", body?.message ?? "The deletion was refused."); return; }
+      if (!response.ok) {
+        if (body?.message) toast("bad", body.message);
+        else toast("bad", word("SnapDelete_Refused"), { words: true });
+        return;
+      }
       if (body?.outcome === "applied") {
         const outcome = body.snapshots?.[0];
         const awaiting = outcome?.awaiting ?? [];
         if (outcome?.state === "deleted") {
-          reportDialog("Snapshot deleted", body.lines ?? [], "Gone from this machine and from every copy.");
+          reportDialog(word("SnapDelete_Deleted"), body.lines ?? [], word("SnapDelete_DeletedLead"), { words: true });
         } else {
-          reportDialog("Deletion pending", body.lines ?? [], awaiting.length
-            ? `Requested, and waiting on ${awaiting.join(", ")}: the snapshot stays on this machine until each has let it go. Delete it again once they can be reached to finish.`
-            : "Requested. Delete it again to finish.");
+          reportDialog(word("SnapDelete_Pending"), body.lines ?? [], awaiting.length
+            ? word("SnapDelete_PendingOn", fmtList(awaiting))
+            : word("SnapDelete_PendingAgain"), { words: true });
         }
         refreshStatus(); refreshSnapshots();
         return;
@@ -3739,20 +3766,25 @@ const actions = {
       const wrong = body?.outcome === "wrong";
       const named = setById(el.dataset.set)?.name;
       const said = document.getElementById("delete-said");
-      if (said) said.innerHTML = `<ul class="warnings"><li>${esc(body?.detail ?? "The deletion was refused.")}${wrong
-        ? esc(named ? ` Enter the passphrase the set ${named} was set up with.` : " Enter the passphrase this snapshot's set was set up with.")
-        : ""}</li></ul>`;
+      const why = body?.detail ?? word("SnapDelete_Refused");
+      if (said) {
+        said.innerHTML = `<ul class="warnings"><li>${esc(wrong
+          ? word("Confirming_Suggested", why,
+            named ? word("SnapDelete_WhichPassphrase", named) : word("SnapDelete_WhichPassphraseUnnamed"))
+          : why)}</li></ul>`;
+      }
       markRefused(document.getElementById("delete-passphrase"), wrong);
     });
   },
 
   async "show-config"() {
-    const result = await run({ command: "export_configuration" }, { errToast: "Export refused" });
+    const result = await run(
+      { command: "export_configuration" },
+      { errToast: word("MaintAct_ExportRefused"), words: true });
     if (result?.result === "configuration") {
       let pretty = result.json;
       try { pretty = JSON.stringify(JSON.parse(result.json), null, 2); } catch { /* shown raw */ }
-      reportDialog("Configuration", [pretty],
-        "Exported without secrets — though with destinations in it, it names who stores your backups and where.");
+      reportDialog(word("MaintAct_Configuration"), [pretty], word("MaintAct_ConfigurationLead"), { words: true });
     }
   },
 
@@ -4090,26 +4122,26 @@ const actions = {
 
   "restart-service"() {
     openDialog(`
-      <h3>Restart the service</h3>
-      <p class="dlg-sub">The service tears itself down and starts again in the same process (ADR-0049). Running
-      backups are interrupted — they are resume-safe and retry on the next pass — and everyone is signed out,
-      this browser included. The page reconnects on its own once the service is back.</p>
-      <label class="field" for="confirm-word">Type <b>restart</b> to confirm</label>
+      <div id="restart-confirm"${inWords()}>
+      <h3>${esc(word("Restart_Title"))}</h3>
+      <p class="dlg-sub">${esc(word("Restart_Lead"))}</p>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>restart</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="restart" data-enables="restart-service-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="restart-service-go" data-action="restart-service-go" disabled>Restart service</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn danger" id="restart-service-go" data-action="restart-service-go" disabled>${esc(word("Restart_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("confirm-word").focus();
   },
 
   async "restart-service-go"(el) {
     await withBusy(el, async () => {
-      const result = await run({ command: "restart_service" }, { errToast: "Restart refused" });
+      const result = await run({ command: "restart_service" }, { errToast: word("Restart_Refused"), words: true });
       if (result?.result === "acknowledged") {
         closeDialog();
-        toast("ok", "Restart commanded — the service is recycling; sign in again when it returns.");
+        toast("ok", word("Restart_Commanded"), { words: true });
         // The restart signs everybody out by design (FR-USR-003): drop this
         // browser's dead session now rather than discovering it refusal by
         // refusal while the pollers reconnect.

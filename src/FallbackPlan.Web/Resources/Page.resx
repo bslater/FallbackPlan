@@ -4101,4 +4101,240 @@
     <value>Claim acknowledged</value>
     <comment>The dialog that acknowledges a claim on a replica: the heading of the report of what the service did.</comment>
   </data>
+  <data name="Confirming_Type" xml:space="preserve">
+    <value>Type {0} to confirm</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the label of the field a person types a word in to confirm. {0} is the word, as the page checks it.</comment>
+  </data>
+  <data name="Confirming_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the button that leaves the dialog.</comment>
+  </data>
+  <data name="Confirming_Passphrase" xml:space="preserve">
+    <value>Passphrase</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the label of the field the passphrase that authorises a deletion is typed in.</comment>
+  </data>
+  <data name="Confirming_EnterPassphrase" xml:space="preserve">
+    <value>Enter the passphrase.</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: a toast, when the passphrase was left empty.</comment>
+  </data>
+  <data name="Confirming_NotAnswering" xml:space="preserve">
+    <value>The console process stopped answering.</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: a toast, when the console process this page talks to gave no answer.</comment>
+  </data>
+  <data name="Confirming_Suggested" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: why a passphrase was refused, then which passphrase it takes. {0} is the console process's reason, {1} the passphrase to enter.</comment>
+  </data>
+  <data name="MaintAct_VerifyRefused" xml:space="preserve">
+    <value>Verify refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal of a verification, which follows it.</comment>
+  </data>
+  <data name="MaintAct_Verified" xml:space="preserve">
+    <value>Verified {0} at {1} — {2}.</value>
+    <comment>What the Maintenance view's actions answer: a toast, when a verification finished. {0} is how many blobs it checked, {1} the depth as the command line spells it, {2} how many failed.</comment>
+  </data>
+  <data name="MaintAct_Blobs_one" xml:space="preserve">
+    <value>{0} blob</value>
+    <comment>What the Maintenance view's actions answer: how many blobs a verification checked, inside the toast that says it finished. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="MaintAct_Blobs_other" xml:space="preserve">
+    <value>{0} blobs</value>
+    <comment>What the Maintenance view's actions answer: how many blobs a verification checked, inside the toast that says it finished. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="MaintAct_Failures_one" xml:space="preserve">
+    <value>{0} failure</value>
+    <comment>What the Maintenance view's actions answer: how many blobs a verification found failing, inside the toast that says it finished. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="MaintAct_Failures_other" xml:space="preserve">
+    <value>{0} failures</value>
+    <comment>What the Maintenance view's actions answer: how many blobs a verification found failing, inside the toast that says it finished. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="MaintAct_VerifiedThen" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>What the Maintenance view's actions answer: a verification's toast followed by what it says of sealed records. {0} is the toast, {1} the sentence on sealed records.</comment>
+  </data>
+  <data name="MaintAct_Sealed_one" xml:space="preserve">
+    <value>{0} sealed record needs a restore grant for content checks.</value>
+    <comment>What the Maintenance view's actions answer: said after a verification's toast, of records sealed to a write-only set that only a restore grant lets it read. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="MaintAct_Sealed_other" xml:space="preserve">
+    <value>{0} sealed records need a restore grant for content checks.</value>
+    <comment>What the Maintenance view's actions answer: said after a verification's toast, of records sealed to a write-only set that only a restore grant lets it read. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="MaintAct_CheckRefused" xml:space="preserve">
+    <value>Check refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal of a health check, which follows it.</comment>
+  </data>
+  <data name="MaintAct_CheckClean" xml:space="preserve">
+    <value>Check: OK — no findings.</value>
+    <comment>What the Maintenance view's actions answer: a toast, when a health check found nothing.</comment>
+  </data>
+  <data name="MaintAct_Findings" xml:space="preserve">
+    <value>Health check findings</value>
+    <comment>What the Maintenance view's actions answer: the heading of the report of what a health check found.</comment>
+  </data>
+  <data name="MaintAct_DestinationRefused" xml:space="preserve">
+    <value>Destination verification refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal of a destination's verification, which follows it.</comment>
+  </data>
+  <data name="MaintAct_DestinationClean" xml:space="preserve">
+    <value>Destination verification — clean</value>
+    <comment>What the Maintenance view's actions answer: the heading of the report of a destination's verification that found no damage.</comment>
+  </data>
+  <data name="MaintAct_DestinationDamaged_one" xml:space="preserve">
+    <value>Destination verification — {0} damaged</value>
+    <comment>What the Maintenance view's actions answer: the heading of the report of a destination's verification that found damage. {0} is how many objects. The form for a count of one.</comment>
+  </data>
+  <data name="MaintAct_DestinationDamaged_other" xml:space="preserve">
+    <value>Destination verification — {0} damaged</value>
+    <comment>What the Maintenance view's actions answer: the heading of the report of a destination's verification that found damage. {0} is how many objects. The form for any other count.</comment>
+  </data>
+  <data name="MaintAct_SyncRefused" xml:space="preserve">
+    <value>Sync refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal of a sync, which follows it.</comment>
+  </data>
+  <data name="MaintAct_Sync" xml:space="preserve">
+    <value>Sync</value>
+    <comment>What the Maintenance view's actions answer: the heading of a sync's report.</comment>
+  </data>
+  <data name="MaintAct_SyncLead" xml:space="preserve">
+    <value>One line per (set, destination) pair, from the refreshed ledger.</value>
+    <comment>What the Maintenance view's actions answer: the line under a sync's report's heading.</comment>
+  </data>
+  <data name="MaintAct_RetentionRefused" xml:space="preserve">
+    <value>Retention refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal of a retention dry run, which follows it.</comment>
+  </data>
+  <data name="MaintAct_DryRun" xml:space="preserve">
+    <value>Retention — dry run</value>
+    <comment>What the Maintenance view's actions answer: the heading of a retention dry run's report.</comment>
+  </data>
+  <data name="MaintAct_DryRunLead" xml:space="preserve">
+    <value>Nothing was deleted. Apply is a separate, confirmed act.</value>
+    <comment>What the Maintenance view's actions answer: the line under a retention dry run's report's heading.</comment>
+  </data>
+  <data name="MaintAct_ExportRefused" xml:space="preserve">
+    <value>Export refused</value>
+    <comment>What the Maintenance view's actions answer: the lead of the service's refusal to export its configuration, which follows it.</comment>
+  </data>
+  <data name="MaintAct_Configuration" xml:space="preserve">
+    <value>Configuration</value>
+    <comment>What the Maintenance view's actions answer: the heading of the exported configuration, shown as the service wrote it.</comment>
+  </data>
+  <data name="MaintAct_ConfigurationLead" xml:space="preserve">
+    <value>Exported without secrets — though with destinations in it, it names who stores your backups and where.</value>
+    <comment>What the Maintenance view's actions answer: the line under the exported configuration's heading.</comment>
+  </data>
+  <data name="RetApply_Title" xml:space="preserve">
+    <value>Apply retention</value>
+    <comment>The dialog that applies retention: its heading.</comment>
+  </data>
+  <data name="RetApply_Lead" xml:space="preserve">
+    <value>This tombstones every snapshot the policy condemns and deletes what an earlier pass condemned and the grace period has released. The dry-run report is shown after the pass. Destinations converge under their own policies.</value>
+    <comment>The dialog that applies retention: what applying does.</comment>
+  </data>
+  <data name="RetApply_Authority" xml:space="preserve">
+    <value>The service can add to your backups but cannot delete from them on its own. The passphrase gives it that authority for this one pass. It is used in this console and is never sent to the service.</value>
+    <comment>The dialog that applies retention: why it asks for the passphrase, and where the passphrase goes.</comment>
+  </data>
+  <data name="RetApply_Go" xml:space="preserve">
+    <value>Apply retention</value>
+    <comment>The dialog that applies retention: the button that applies it.</comment>
+  </data>
+  <data name="RetApply_Refused" xml:space="preserve">
+    <value>Retention refused.</value>
+    <comment>The dialog that applies retention: a toast, or the line beside the passphrase, when retention was refused and the console process said no more.</comment>
+  </data>
+  <data name="RetApply_WhichPassphrase" xml:space="preserve">
+    <value>Enter the passphrase the backup sets here were set up with.</value>
+    <comment>The dialog that applies retention: which passphrase it takes, said after a passphrase that opens nothing here.</comment>
+  </data>
+  <data name="RetApply_Applied" xml:space="preserve">
+    <value>Retention — applied</value>
+    <comment>The dialog that applies retention: the heading of the report of the pass it applied.</comment>
+  </data>
+  <data name="SnapDelete_Title" xml:space="preserve">
+    <value>Delete snapshot</value>
+    <comment>The dialog that deletes a snapshot: its heading.</comment>
+  </data>
+  <data name="SnapDelete_Which" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>The dialog that deletes a snapshot: the snapshot it deletes. {0} is when it was captured, as the browser formats a date, {1} the set's name, in bold.</comment>
+  </data>
+  <data name="SnapDelete_Asking" xml:space="preserve">
+    <value>Asking the service what deleting the snapshot {0} would do…</value>
+    <comment>The dialog that deletes a snapshot: said while the service is asked. {0} is the snapshot, its date and its set, or its set alone.</comment>
+  </data>
+  <data name="SnapDelete_Unexpected" xml:space="preserve">
+    <value>the service answered unexpectedly</value>
+    <comment>The dialog that deletes a snapshot: why the snapshot cannot be deleted, when the service's answer was not one the page knows.</comment>
+  </data>
+  <data name="SnapDelete_CannotGo" xml:space="preserve">
+    <value>The snapshot {0} cannot be deleted.</value>
+    <comment>The dialog that deletes a snapshot: said when the service says it cannot go, before its reason. {0} is the snapshot, its date and its set, or its set alone.</comment>
+  </data>
+  <data name="SnapDelete_Lead" xml:space="preserve">
+    <value>This deletes the snapshot {0} from this machine and from every copy that holds it, and cannot be undone. Files another snapshot also holds stay. A copy that cannot be reached holds the deletion until it can, and deleting the snapshot again then finishes it.</value>
+    <comment>The dialog that deletes a snapshot: what deleting does, before the service's dry run. {0} is the snapshot, its date and its set, or its set alone.</comment>
+  </data>
+  <data name="SnapDelete_Authority" xml:space="preserve">
+    <value>The service can add to your backups but cannot delete from them on its own. The passphrase gives it that authority for this deletion. It is used in this console and is never sent to the service.</value>
+    <comment>The dialog that deletes a snapshot: why it asks for the passphrase, and where the passphrase goes.</comment>
+  </data>
+  <data name="SnapDelete_Go" xml:space="preserve">
+    <value>Delete snapshot</value>
+    <comment>The dialog that deletes a snapshot: the button that deletes it.</comment>
+  </data>
+  <data name="SnapDelete_Refused" xml:space="preserve">
+    <value>The deletion was refused.</value>
+    <comment>The dialog that deletes a snapshot: a toast, or the line beside the passphrase, when the deletion was refused and the console process said no more.</comment>
+  </data>
+  <data name="SnapDelete_WhichPassphrase" xml:space="preserve">
+    <value>Enter the passphrase the set {0} was set up with.</value>
+    <comment>The dialog that deletes a snapshot: which passphrase it takes, said after a passphrase that does not open the set. {0} is the set's name.</comment>
+  </data>
+  <data name="SnapDelete_WhichPassphraseUnnamed" xml:space="preserve">
+    <value>Enter the passphrase this snapshot's set was set up with.</value>
+    <comment>The dialog that deletes a snapshot: which passphrase it takes, said after a passphrase that does not open the set, of a set the page does not list.</comment>
+  </data>
+  <data name="SnapDelete_Deleted" xml:space="preserve">
+    <value>Snapshot deleted</value>
+    <comment>The dialog that deletes a snapshot: the heading of the report of a deletion that finished.</comment>
+  </data>
+  <data name="SnapDelete_DeletedLead" xml:space="preserve">
+    <value>Gone from this machine and from every copy.</value>
+    <comment>The dialog that deletes a snapshot: the line under that report's heading.</comment>
+  </data>
+  <data name="SnapDelete_Pending" xml:space="preserve">
+    <value>Deletion pending</value>
+    <comment>The dialog that deletes a snapshot: the heading of the report of a deletion still waiting on copies.</comment>
+  </data>
+  <data name="SnapDelete_PendingOn" xml:space="preserve">
+    <value>Requested, and waiting on {0}: the snapshot stays on this machine until each has let it go. Delete it again once they can be reached to finish.</value>
+    <comment>The dialog that deletes a snapshot: the line under that report's heading. {0} is the copies it waits on, listed.</comment>
+  </data>
+  <data name="SnapDelete_PendingAgain" xml:space="preserve">
+    <value>Requested. Delete it again to finish.</value>
+    <comment>The dialog that deletes a snapshot: the line under that report's heading, when the service names no copy it waits on.</comment>
+  </data>
+  <data name="Restart_Title" xml:space="preserve">
+    <value>Restart the service</value>
+    <comment>The dialog that restarts the service: its heading.</comment>
+  </data>
+  <data name="Restart_Lead" xml:space="preserve">
+    <value>The service tears itself down and starts again in the same process (ADR-0049). Running backups are interrupted — they are resume-safe and retry on the next pass — and everyone is signed out, this browser included. The page reconnects on its own once the service is back.</value>
+    <comment>The dialog that restarts the service: what restarting does. ADR-0049 names the decision record.</comment>
+  </data>
+  <data name="Restart_Go" xml:space="preserve">
+    <value>Restart service</value>
+    <comment>The dialog that restarts the service: the button that restarts it.</comment>
+  </data>
+  <data name="Restart_Refused" xml:space="preserve">
+    <value>Restart refused</value>
+    <comment>The dialog that restarts the service: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Restart_Commanded" xml:space="preserve">
+    <value>Restart commanded — the service is recycling; sign in again when it returns.</value>
+    <comment>The dialog that restarts the service: a toast, when the service took the restart.</comment>
+  </data>
 </root>

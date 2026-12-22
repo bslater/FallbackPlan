@@ -522,6 +522,6 @@ public sealed class ConsoleViewsDomTests
         await card.Locator("[data-action=\"verify\"]").ClickAsync();
         var sent = await harness.ReceivedAsync<VerifyCommand>();
         Assert.AreEqual("locator", sent.Level);
-        await Expect(page.GetByText("Verified 4 blob(s) at locator — 0 failure(s).")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Verified 4 blobs at locator — 0 failures.")).ToBeVisibleAsync();
     }
 }
