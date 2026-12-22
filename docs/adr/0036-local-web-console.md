@@ -2961,6 +2961,10 @@ Amendment 37's check that nothing moves of itself. Language of parts (3.1.2)
 rests on the console writing in English only. Nothing in the page can show
 that.
 
+> **Amended 2026-12** ([Amendment 57](#amendment-57-2026-12--a-part-said-in-another-language-says-so)):
+> the console no longer writes in English only. A part said in the language
+> the browser asks for says so in its own `lang`, and a test holds it.
+
 **What was found.** Each of the seven holds. Nothing was changed.
 
 **The check.** The browser's own debugger lists every listener on the page:
@@ -4506,6 +4510,32 @@ and for where a link goes
 ([Amendment 55](#amendment-55-2026-12--a-link-says-where-it-goes)). Nor is
 this the manual audit: NFR-UX-001 stays unmet until that is done.
 
+## Amendment 57 (2026-12) — a part said in another language says so
+
+[Amendment 39](#amendment-39-2026-12--what-the-console-was-found-not-to-do-is-held)
+left language of parts (3.1.2) untested: it rested on the console writing in
+English only. Since [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md),
+the console says the link past the bar and the bar itself in the language the
+browser asks for, and the rest of the page still in English.
+
+**The rule.**
+
+- The page stays declared English while English is most of it.
+- Each part said from the words carries their language in its own `lang`.
+  Where the words are English, nothing is marked.
+- A part is marked whole only where every word in it is the words', or a
+  name: the product's, the machine's, or the person's signed in.
+- Once the last view moves, the page itself takes the words' language, and
+  the parts' marks go.
+
+**What holds it.** `Web.DomTests/ShellPseudoLocalisedDomTests` opens the
+console in a browser asking for `qps-ploc`, and finds the link past the bar
+and the bar marked with it while the page is declared English. A browser
+naming no language finds neither marked. `Web.Tests/ConsolePageWordsTests`
+holds each part to be marked as one in the markup. Three mutants put back a
+fault each, and each failed a test: neither part marked, both marked though
+the words are English, and the link past the bar not marked as a part.
+
 ## Status history
 
 | Date | Status | Note |
@@ -4569,3 +4599,4 @@ this the manual audit: NFR-UX-001 stays unmet until that is done.
 | 2026-12 | Accepted | Amendment 54: a state told by colour is also told in words. The audit's forty-sixth rule, `Web.DomTests/ColourStateDomTests`, holds whatever the console draws in a state colour to tell that state by words a person sees and a screen reader speaks, as its family in `Web.DomTests/StateColours.cs` says, and every rule of the stylesheet that draws in a state colour to belong to a family; a step done in each wizard, the passphrase's strength, a draft's defect and its warning, an exclusion and the connection's dot while updates are held were told by colour alone, and now each is told in words |
 | 2026-12 | Accepted | Amendment 55: a link says where it goes. The audit's forty-seventh rule, `Web.DomTests/LinkPurposeDomTests`, holds every link, and every button drawn as a link, to be named by words that say where it goes, judged by `Web.DomTests/LinkPurpose.cs`, and no two named alike in the same words around them to go to different places; a guard: every link the console shows already said where it goes |
 | 2026-12 | Accepted | Amendment 56: a heading says what it heads, and a label tells its field apart. The audit's forty-eighth rule, `Web.DomTests/HeadingsAndLabelsDomTests`, holds every heading to be named by words that say something alone, to head something and not to be named like another beneath the same heading, and every field to be told apart from fields named alike, judged by `Web.DomTests/HeadingsAndLabels.cs`; the Maintenance view's action cards became groups named by their headings, and the restore wizard's folder field gained a label of its own |
+| 2026-12 | Accepted | Amendment 57: a part said in another language says so. Since ADR-0237 the link past the bar and the bar are said in the language the browser asks for, and each carries it in its own `lang` while the page is declared English, held by `Web.DomTests/ShellPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests` |

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The words the web console's page says (ADR-0237).
+
+  The page names each word by its key, in its markup (data-say, data-say-label,
+  data-say-aria) or in its script (say("…")), and the console's host gives it
+  every word here in the language the browser asks for. Keys are
+  <Part>_<Subject>: where the word stands, then what it says. The neutral text
+  is the English original; a translated resx sits beside it as
+  Page.<culture>.resx and is picked up by satellite assembly. Each comment says
+  where a translator will find the word on the page.
+
+  Placeholders are positional ({0}, {1}), as in Strings.resx.
+
+  No accessor is generated: no code in this assembly says these words.
+  eng/generate-resources.py writes the pseudo-localised Page.qps-ploc.resx.
+-->
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a2c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a2c561934e089</value>
+  </resheader>
+    <data name="Shell_SkipToView" xml:space="preserve">
+    <value>Skip to the view</value>
+    <comment>The link past the top bar to the view on show, the first thing a keyboard reaches.</comment>
+  </data>
+  <data name="Shell_Sections" xml:space="preserve">
+    <value>Sections</value>
+    <comment>The name a screen reader gives the top bar's list of views.</comment>
+  </data>
+  <data name="View_Overview" xml:space="preserve">
+    <value>Overview</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Snapshots" xml:space="preserve">
+    <value>Snapshots</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Jobs" xml:space="preserve">
+    <value>Jobs</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Notices" xml:space="preserve">
+    <value>Notices</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Configuration" xml:space="preserve">
+    <value>Configuration</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Maintenance" xml:space="preserve">
+    <value>Maintenance</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="View_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+    <comment>A view's name, in the top bar's list of views.</comment>
+  </data>
+  <data name="Shell_Connecting" xml:space="preserve">
+    <value>connecting…</value>
+    <comment>Beside the connection's dot, before the service has first answered.</comment>
+  </data>
+  <data name="Shell_Reachable" xml:space="preserve">
+    <value>service reachable</value>
+    <comment>Beside the connection's dot, while the service answers.</comment>
+  </data>
+  <data name="Shell_Unreachable" xml:space="preserve">
+    <value>service unreachable</value>
+    <comment>Beside the connection's dot, while the service does not answer.</comment>
+  </data>
+  <data name="Shell_UpdatesHeld" xml:space="preserve">
+    <value>updates held</value>
+    <comment>Beside the connection's dot, while a person holds the figures still.</comment>
+  </data>
+  <data name="Shell_HoldUpdates" xml:space="preserve">
+    <value>Hold updates</value>
+    <comment>The name of the control that holds the figures still, and lets them go.</comment>
+  </data>
+  <data name="Shell_SignOut" xml:space="preserve">
+    <value>Sign out</value>
+    <comment>The name of the control that signs the person out.</comment>
+  </data>
+  <data name="Shell_SwitchTheme" xml:space="preserve">
+    <value>Switch theme</value>
+    <comment>The name of the control that switches between the light and dark themes.</comment>
+  </data>
+</root>

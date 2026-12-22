@@ -1,0 +1,114 @@
+# ADR-0237 — The console's words reach the browser in its language
+
+**Status:** Accepted (partly built)
+**Date:** 2026-12
+**Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
+**Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
+
+**Built:** §1 to §4, and §6's first part: the link past the bar and the bar itself ([Building it](#building-it), step 1). The views, their regions' names, the page's title, the gates and the stale banner still write their own English. §5 is not decided.
+
+---
+
+## Context
+
+Every message the product raises behind the console is a resource ([ADR-0031](0031-exception-messages-are-resources.md)), and every project's words are counted. The pseudo-localised build reads them. The command line's verbs, the service, the agent and its mail each run in the `qps-ploc` culture and owe nothing ([Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail)).
+
+What no run reads is the web console's page. Its host's own words are resources (ADR-0031 Amendments 69 to 71). The page, `index.html` and `app.js`, about 8 300 lines between them, writes all of its words itself, in English, and declares itself English. [ADR-0036](0036-local-web-console.md)'s language of parts rests on that.
+
+The page has constraints of its own:
+- It is self-contained in the console's assembly: no build step, no package manager, nothing fetched from elsewhere (ADR-0036 §5).
+- Its content policy allows script from its own origin only, and no inline script.
+- It is a module, run once the markup is parsed.
+- The person reading it is at the browser, which names the languages they read in every request's `Accept-Language`. The service and the console's host run as the machine's processes, in its culture, which can differ.
+
+## Decision
+
+### 1. The page's words are a resx of their own
+
+The words the page says are `Resources/Page.resx` in the web project, beside `Strings.resx`, which holds the messages the host writes. A translator gets one kind of file for the whole product, and a translation's satellite assembly carries both.
+
+Each word is keyed by where it stands and what it says, such as `Shell_HoldUpdates` or `View_Jobs`. A comment says where on the page a translator finds it. No accessor is generated, since no code in the assembly says these words.
+
+`eng/generate-resources.py` writes `Page.qps-ploc.resx` as it writes each `Strings.qps-ploc.resx`, and its check holds it.
+
+### 2. The host gives the page its words in the browser's language
+
+The host answers `/words.js` with a module of two exports: the language chosen, and every word of `Page.resx` in it. The language is the first the browser names that the build has words for:
+- in the order of the browser's weights, languages of one weight in the order written;
+- never one it gives a weight of nothing;
+- a regional tag taking its language's words, as `fr-CA` would take `fr`'s;
+- English for a tag that is English, and when nothing the browser names has words, or it names nothing.
+
+A language has words when its own resources hold them. The resource lookup keeps the set it fell back to under each culture it fell back through, so a culture once said in English answers with the English set; that is not words of its own.
+
+A word the chosen language lacks is given in English. The answer is asked for again at each load. It says it varies with `Accept-Language`, so a cache does not hand one language's words to a browser that asked for another.
+
+### 3. The page names its words by key
+
+`app.js` imports the module, which is resolved before a line of the script runs, so nothing is drawn before the words are there.
+
+- Markup names a word on show with `data-say`, a control's name with `data-say-label` (its title and accessible name alike), and a region's accessible name with `data-say-aria`. The script fills them at boot.
+- Script says a word with `word(key)`.
+- A key the words lack is said as the key. A test holds that this never happens, and that every word in `Page.resx` is said.
+
+A word with a hole takes `{0}`, `{1}` as the messages in `Strings.resx` do, so a translator may reorder them. No word moved so far has one; the first that does builds the filling.
+
+### 4. The page's language is declared where its words are
+
+While English is most of the page, the page stays declared English. Each part said from the words carries their language in its own `lang` (WCAG 3.1.2, [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so)). Where the words are English, nothing is marked.
+
+A part is marked whole only where every word in it is the words', or a name: the product's, the machine's, or the person's signed in. Once the last view moves, the page itself takes the words' language and the parts' marks go. The page's title is the page's, so it moves then too, with the views' names it is made of.
+
+### 5. What the service says is not decided here
+
+The page shows what the service and the host answer as they came: refusals, a job's lines, a notice. The contract carries no language, and both speak in their own process's culture. A person reading the console in one language may read the service's words in another. On a page declared in the words' language, those would be parts in another language, unmarked. This record does not decide it ([What remains](#what-remains)).
+
+### 6. The parts move a few at a time, each read by a run in the pseudo culture
+
+The first part moved is the shell: the link past the bar, and the bar itself, with the sections' names, the connection's words and each control's name.
+
+`Web.DomTests/ShellPseudoLocalisedDomTests` opens the console in a browser asking for `qps-ploc`. It reads the shell with the service reachable, with updates held and with the service unreachable, through the shared reading ([ADR-0031 Amendment 102](0031-exception-messages-are-resources.md#amendment-102-2026-12--the-pseudo-localised-run-reaches-the-service)). No word is cut short, and none is English the page wrote.
+
+Each later slice moves a view, and a run reads it.
+
+## Consequences
+
+- Each load of the page makes one more request, answered from the resources the host has loaded.
+- The page cannot start without its words: if `/words.js` fails, nothing runs. The same host serves it from the same assembly as the page.
+- A language translated in part mixes English into its parts, marked as the translation's language.
+- A translator works in `Page.resx` beside `Strings.resx`, and touches no JSON or script.
+- Tests that read the page's English keep working, since a browser naming no language is given English.
+
+## Alternatives considered
+
+- **The page asks for its words as JSON once it starts.** It would draw before it had them, or wait at boot for a second round trip. A static import has the words in place before the first line runs.
+- **The host writes the words into `index.html`.** Most of the page's words are written by its script, which would need them anyway.
+- **A JSON module imported with an import attribute.** A browser that does not know the attribute refuses the whole module, so the console would not start in it.
+- **The language of the machine the console runs on.** The person reading is at the browser, and need not be the person who installed the service. The browser says what they read.
+- **The browser chooses from a list of languages the host publishes.** That is one more request, and the host's resource lookup already falls back from a regional culture to its language.
+
+## Building it
+
+1. **§1 to §4, and the shell.** The tests:
+   - the host gives English to a browser naming no language, and every word in the pseudo culture to one asking for it;
+   - a language without words is passed over for the next one named, English named first wins whatever English was said before, the weights decide the order, a refused language is never given, and a tag no culture answers to is passed over;
+   - the answer is asked for each time, and varies with the language;
+   - every key the page names is in `Page.resx`, and every word there is named;
+   - the link past the bar and the bar write no words of their own, and each is marked as a part;
+   - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
+2. **Each view in turn**, with its region's name and a run that reads it.
+3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
+
+> **2026-12:** step 1 done.
+
+## What remains
+
+- Every view, the gates (the console's key, set-up and sign-in), dialogs, toasts, the stale banner, and how the page says an age or a size.
+- The page's title, and the page's own language.
+- §5: the service's words, in a language of their own.
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted (partly built) | The console's page says its words from `Page.resx`, which the host gives as a module at `/words.js` in the first language the browser names that has words, English otherwise. `Web/ConsoleWords` chooses and writes it, `eng/generate-resources.py` writes its pseudo-localised form, and the markup and script name each word by key. The parts said from the words are marked with their language while the page is declared English. The shell moved first, held by `Web.Tests/ConsoleWordsTests`, `Web.Tests/ConsolePageWordsTests` and `Web.DomTests/ShellPseudoLocalisedDomTests`. The service's words in a language of their own are not decided. |

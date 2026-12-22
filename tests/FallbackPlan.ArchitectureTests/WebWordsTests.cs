@@ -32,6 +32,7 @@ public sealed class WebWordsTests
 
     private static readonly Dictionary<string, (int Count, string Why)> SetAside = new(StringComparer.Ordinal)
     {
+        ["ConsoleWords.cs"] = (2, "the module the page's words are given in, which a browser reads and no person"),
         ["WebConsoleHost.cs"] = (1, "the console's help, which ADR-0031 leaves aside"),
     };
 

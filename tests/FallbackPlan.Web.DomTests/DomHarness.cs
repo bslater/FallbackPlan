@@ -324,6 +324,10 @@ public sealed class BrowserSession
     public static Task<IBrowserContext> NewContextAsync() =>
         Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true });
 
+    /// <summary>A new isolated context whose browser asks for pages in <paramref name="locale"/>.</summary>
+    public static Task<IBrowserContext> NewContextAsync(string locale) =>
+        Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true, Locale = locale });
+
     /// <summary>A new isolated context whose system prefers <paramref name="colorScheme"/>.</summary>
     public static Task<IBrowserContext> NewContextAsync(ColorScheme colorScheme) =>
         Browser!.NewContextAsync(new BrowserNewContextOptions { AcceptDownloads = true, ColorScheme = colorScheme });
