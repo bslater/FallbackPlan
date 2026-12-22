@@ -3743,4 +3743,103 @@
   <data name="NotRestored_More_other" xml:space="preserve">
     <value>⟦…áñď {0} ɱóŕé⟧</value>
   </data>
+  <data name="Ceremony_NeverChanges" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé çáñ ñéṽéŕ çĥáñĝé, áñď ťĥéŕé íš ñó ŕéšéť áñď ñó éẋþóŕť. {0}⟧</value>
+  </data>
+  <data name="Ceremony_Lost" xml:space="preserve">
+    <value>⟦Íƒ íť íš ĺóšť, ťĥíš ƀáçķúþ íš úñŕéçóṽéŕáƀĺé.⟧</value>
+  </data>
+  <data name="Ceremony_Understand" xml:space="preserve">
+    <value>⟦Í úñďéŕšťáñď ťĥáť ĺóšíñĝ ťĥíš þáššþĥŕášé ĺóšéš ťĥé ƀáçķúþ, þéŕɱáñéñťĺý.⟧</value>
+  </data>
+  <data name="Ceremony_Refused" xml:space="preserve">
+    <value>⟦Ťĥé çéŕéɱóñý ŕéƒúšéď.⟧</value>
+  </data>
+  <data name="WriteOnly_Title" xml:space="preserve">
+    <value>⟦Ṁáķé '{0}' ŵŕíťé-óñĺý⟧</value>
+  </data>
+  <data name="WriteOnly_Lead" xml:space="preserve">
+    <value>⟦Óñé ĺóñĝ þáššþĥŕášé ƀéçóɱéš ťĥé šéť'š óñĺý ķéý: ťĥé šéŕṽíçé ķééþš á šéáĺíñĝ þúƀĺíç ķéý áñď á ɱéťáďáťá ķéý, áñď çáñ áďď ťó ťĥé ƀáçķúþ ƀúť {0}. Ŕéšťóŕíñĝ — óŕ ɱóṽíñĝ ťĥé áŕçĥíṽé ťó áñóťĥéŕ ɱáçĥíñé — ɱéáñš éñťéŕíñĝ ťĥé þáššþĥŕášé áĝáíñ.⟧</value>
+  </data>
+  <data name="WriteOnly_NeverRead" xml:space="preserve">
+    <value>⟦ñéṽéŕ ŕéáď ƒíĺé çóñťéñťš ƀáçķ⟧</value>
+  </data>
+  <data name="WriteOnly_Go" xml:space="preserve">
+    <value>⟦Þŕóṽíšíóñ ŵŕíťé-óñĺý⟧</value>
+  </data>
+  <data name="WriteOnly_NeedsAck" xml:space="preserve">
+    <value>⟦Þŕóṽíšíóñíñĝ ñééďš ťĥé ĺóšš áçķñóŵĺéďĝéɱéñť.⟧</value>
+  </data>
+  <data name="WriteOnly_Done" xml:space="preserve">
+    <value>⟦Ŵŕíťé-óñĺý þŕóṽíšíóñéď⟧</value>
+  </data>
+  <data name="Discover_Refused" xml:space="preserve">
+    <value>⟦Ďíšçóṽéŕý ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Discover_Title" xml:space="preserve">
+    <value>⟦Ɓáçķúþš áť '{0}'⟧</value>
+  </data>
+  <data name="Discover_Lead" xml:space="preserve">
+    <value>⟦Éṽéŕý áŕçĥíṽé ťĥíš ďéšťíñáťíóñ ĥóĺďš, ŕéáď ƒŕóɱ íťš ďéšçŕíþťóŕ áĺóñé. Áďóþťíñĝ óñé ťáķéš íť ƀáçķ úñďéŕ íťš óŕíĝíñáĺ íďš ŵíťĥ ťĥé þáššþĥŕášé íť ŵáš ŵŕíťťéñ ŵíťĥ; ťĥé ñéẋť ƀáçķúþ íš ťĥéñ íñçŕéɱéñťáĺ, ñóť á ƒŕéšĥ çóþý.⟧</value>
+  </data>
+  <data name="Discover_Archive" xml:space="preserve">
+    <value>⟦Áŕçĥíṽé⟧</value>
+  </data>
+  <data name="Discover_WrittenBy" xml:space="preserve">
+    <value>⟦Ŵŕíťťéñ ƀý⟧</value>
+  </data>
+  <data name="Discover_Snapshots" xml:space="preserve">
+    <value>⟦Šñáþšĥóťš⟧</value>
+  </data>
+  <data name="Discover_OwnedBy" xml:space="preserve">
+    <value>⟦Óŵñéď ƀý⟧</value>
+  </data>
+  <data name="Discover_Actions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Discover_OwnedBySet" xml:space="preserve">
+    <value>⟦šéť '{0}'⟧</value>
+  </data>
+  <data name="Discover_ThisInstallation" xml:space="preserve">
+    <value>⟦ťĥíš íñšťáĺĺáťíóñ⟧</value>
+  </data>
+  <data name="Discover_Nobody" xml:space="preserve">
+    <value>⟦ñóƀóďý ýéť⟧</value>
+  </data>
+  <data name="Discover_Adopt" xml:space="preserve">
+    <value>⟦Áďóþť…⟧</value>
+  </data>
+  <data name="Discover_None" xml:space="preserve">
+    <value>⟦Ñó áŕçĥíṽéš ĥéŕé.⟧</value>
+  </data>
+  <data name="Discover_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="AdoptAsk_Title" xml:space="preserve">
+    <value>⟦Áďóþť á ƀáçķúþ ƒŕóɱ '{0}'⟧</value>
+  </data>
+  <data name="AdoptAsk_Lead" xml:space="preserve">
+    <value>⟦Áŕçĥíṽé {0}. Éñťéŕ ťĥé þáššþĥŕášé ťĥé ƀáçķúþ ŵáš ŵŕíťťéñ ŵíťĥ; íť íš çĥéçķéď ĥéŕé, óñ ťĥíš ɱáçĥíñé, ƀéƒóŕé áñýťĥíñĝ íš šéñť. Ñéẋť ýóú šéé ťĥé šéť áš ťĥé áŕçĥíṽé ŕéçóŕďéď íť — ñáɱé, ƒóĺďéŕš, šçĥéďúĺé, ŕúĺéš, ŕéťéñťíóñ — áñď ñóťĥíñĝ íš áďóþťéď úñťíĺ ýóú çóñƒíŕɱ íť.⟧</value>
+  </data>
+  <data name="AdoptAsk_SetName" xml:space="preserve">
+    <value>⟦Šéť ñáɱé⟧</value>
+  </data>
+  <data name="AdoptAsk_SetNameHint" xml:space="preserve">
+    <value>⟦(ĺéáṽé ƀĺáñķ ťó úšé ťĥé ŕéçóŕďéď ñáɱé)⟧</value>
+  </data>
+  <data name="AdoptAsk_Go" xml:space="preserve">
+    <value>⟦Šĥóŵ ŵĥáť íť ŕéçóŕďéď⟧</value>
+  </data>
+  <data name="AdoptAsk_NeedsAck" xml:space="preserve">
+    <value>⟦Áďóþťíóñ ñééďš ťĥé ĺóšš áçķñóŵĺéďĝéɱéñť.⟧</value>
+  </data>
+  <data name="AdoptAsk_EveryFolder" xml:space="preserve">
+    <value>⟦Éṽéŕý ƒóĺďéŕ ñééďš á þáťĥ.⟧</value>
+  </data>
+  <data name="Adopted_Title" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť '{0}' áďóþťéď⟧</value>
+  </data>
+  <data name="Adopted_Missing" xml:space="preserve">
+    <value>⟦Ƒóĺďéŕš ñóť ƒóúñď óñ ťĥíš ɱáçĥíñé: {0}⟧</value>
+  </data>
 </root>

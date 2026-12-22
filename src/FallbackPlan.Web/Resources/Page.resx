@@ -4107,19 +4107,19 @@
   </data>
   <data name="Confirming_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion, a restart, a full backup, a staging archive's retirement and a format's upgrade: the button that leaves the dialog.</comment>
+    <comment>Said in more than one of the console's confirmations: the button that leaves the dialog.</comment>
   </data>
   <data name="Confirming_Passphrase" xml:space="preserve">
     <value>Passphrase</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the label of the field the passphrase that authorises a deletion is typed in.</comment>
+    <comment>Said in more than one of the console's confirmations: the label of the field a passphrase is typed in: the one that authorises a deletion, or the one a ceremony sets or checks.</comment>
   </data>
   <data name="Confirming_EnterPassphrase" xml:space="preserve">
     <value>Enter the passphrase.</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: a toast, when the passphrase was left empty.</comment>
+    <comment>Said in more than one of the console's confirmations: a toast, when the passphrase was left empty.</comment>
   </data>
   <data name="Confirming_NotAnswering" xml:space="preserve">
     <value>The console process stopped answering.</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: a toast, when the console process this page talks to gave no answer.</comment>
+    <comment>Said in more than one of the console's confirmations: a toast, when the console process this page talks to gave no answer.</comment>
   </data>
   <data name="Confirming_Suggested" xml:space="preserve">
     <value>{0} {1}</value>
@@ -5024,5 +5024,137 @@
   <data name="NotRestored_More_other" xml:space="preserve">
     <value>…and {0} more</value>
     <comment>The report of what a kept restore did not restore: how many more files the report does not show. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Ceremony_NeverChanges" xml:space="preserve">
+    <value>The passphrase can never change, and there is no reset and no export. {0}</value>
+    <comment>Said in both of the ceremonies that set a backup's passphrase for good: making a set write-only and adopting an archive: the warning beside the passphrase. {0} is what losing it costs, from Ceremony_Lost, in bold.</comment>
+  </data>
+  <data name="Ceremony_Lost" xml:space="preserve">
+    <value>If it is lost, this backup is unrecoverable.</value>
+    <comment>Said in both of the ceremonies that set a backup's passphrase for good: making a set write-only and adopting an archive: what losing the passphrase costs, said in bold at the end of the warning.</comment>
+  </data>
+  <data name="Ceremony_Understand" xml:space="preserve">
+    <value>I understand that losing this passphrase loses the backup, permanently.</value>
+    <comment>Said in both of the ceremonies that set a backup's passphrase for good: making a set write-only and adopting an archive: the box a person ticks to say they understand the loss.</comment>
+  </data>
+  <data name="Ceremony_Refused" xml:space="preserve">
+    <value>The ceremony refused.</value>
+    <comment>Said in both of the ceremonies that set a backup's passphrase for good: making a set write-only and adopting an archive: a toast, when the console process refused the ceremony and gave no reason.</comment>
+  </data>
+  <data name="WriteOnly_Title" xml:space="preserve">
+    <value>Make '{0}' write-only</value>
+    <comment>The ceremony that makes a set write-only: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="WriteOnly_Lead" xml:space="preserve">
+    <value>One long passphrase becomes the set's only key: the service keeps a sealing public key and a metadata key, and can add to the backup but {0}. Restoring — or moving the archive to another machine — means entering the passphrase again.</value>
+    <comment>The ceremony that makes a set write-only: what it does. {0} is what the service can then never do, from WriteOnly_NeverRead, in bold.</comment>
+  </data>
+  <data name="WriteOnly_NeverRead" xml:space="preserve">
+    <value>never read file contents back</value>
+    <comment>The ceremony that makes a set write-only: what the service can then never do, said in bold within the line under the heading.</comment>
+  </data>
+  <data name="WriteOnly_Go" xml:space="preserve">
+    <value>Provision write-only</value>
+    <comment>The ceremony that makes a set write-only: the button that performs it.</comment>
+  </data>
+  <data name="WriteOnly_NeedsAck" xml:space="preserve">
+    <value>Provisioning needs the loss acknowledgement.</value>
+    <comment>The ceremony that makes a set write-only: a toast, when the box that acknowledges the loss is not ticked.</comment>
+  </data>
+  <data name="WriteOnly_Done" xml:space="preserve">
+    <value>Write-only provisioned</value>
+    <comment>The ceremony that makes a set write-only: the heading of its report, once performed.</comment>
+  </data>
+  <data name="Discover_Refused" xml:space="preserve">
+    <value>Discovery refused</value>
+    <comment>The dialog that lists the backups a destination holds: the lead of the service's refusal to look, which follows it.</comment>
+  </data>
+  <data name="Discover_Title" xml:space="preserve">
+    <value>Backups at '{0}'</value>
+    <comment>The dialog that lists the backups a destination holds: its heading. {0} is the destination's name.</comment>
+  </data>
+  <data name="Discover_Lead" xml:space="preserve">
+    <value>Every archive this destination holds, read from its descriptor alone. Adopting one takes it back under its original ids with the passphrase it was written with; the next backup is then incremental, not a fresh copy.</value>
+    <comment>The dialog that lists the backups a destination holds: what it lists, and what adopting one does.</comment>
+  </data>
+  <data name="Discover_Archive" xml:space="preserve">
+    <value>Archive</value>
+    <comment>The dialog that lists the backups a destination holds: the heading of the column that names each archive.</comment>
+  </data>
+  <data name="Discover_WrittenBy" xml:space="preserve">
+    <value>Written by</value>
+    <comment>The dialog that lists the backups a destination holds: the heading of the column that says what wrote each archive, and when.</comment>
+  </data>
+  <data name="Discover_Snapshots" xml:space="preserve">
+    <value>Snapshots</value>
+    <comment>The dialog that lists the backups a destination holds: the heading of the column that counts each archive's snapshots.</comment>
+  </data>
+  <data name="Discover_OwnedBy" xml:space="preserve">
+    <value>Owned by</value>
+    <comment>The dialog that lists the backups a destination holds: the heading of the column that says whose each archive is.</comment>
+  </data>
+  <data name="Discover_Actions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>The dialog that lists the backups a destination holds: the name of the column that holds each archive's button, said to a screen reader.</comment>
+  </data>
+  <data name="Discover_OwnedBySet" xml:space="preserve">
+    <value>set '{0}'</value>
+    <comment>The dialog that lists the backups a destination holds: whose an archive is, when a set here owns it. {0} is the set's name.</comment>
+  </data>
+  <data name="Discover_ThisInstallation" xml:space="preserve">
+    <value>this installation</value>
+    <comment>The dialog that lists the backups a destination holds: whose an archive is, when this installation wrote it and no set owns it.</comment>
+  </data>
+  <data name="Discover_Nobody" xml:space="preserve">
+    <value>nobody yet</value>
+    <comment>The dialog that lists the backups a destination holds: whose an archive is, when nothing here owns it.</comment>
+  </data>
+  <data name="Discover_Adopt" xml:space="preserve">
+    <value>Adopt…</value>
+    <comment>The dialog that lists the backups a destination holds: the button that opens an archive's adoption.</comment>
+  </data>
+  <data name="Discover_None" xml:space="preserve">
+    <value>No archives here.</value>
+    <comment>The dialog that lists the backups a destination holds: said when the destination holds none.</comment>
+  </data>
+  <data name="Discover_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>The dialog that lists the backups a destination holds: the button that closes it.</comment>
+  </data>
+  <data name="AdoptAsk_Title" xml:space="preserve">
+    <value>Adopt a backup from '{0}'</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: its heading. {0} is the destination's name.</comment>
+  </data>
+  <data name="AdoptAsk_Lead" xml:space="preserve">
+    <value>Archive {0}. Enter the passphrase the backup was written with; it is checked here, on this machine, before anything is sent. Next you see the set as the archive recorded it — name, folders, schedule, rules, retention — and nothing is adopted until you confirm it.</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: what it asks, and what comes next. {0} is the archive's identity, cut short.</comment>
+  </data>
+  <data name="AdoptAsk_SetName" xml:space="preserve">
+    <value>Set name</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: the label of the field for the set's name.</comment>
+  </data>
+  <data name="AdoptAsk_SetNameHint" xml:space="preserve">
+    <value>(leave blank to use the recorded name)</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: beside the label of the field for the set's name, saying it may be left empty.</comment>
+  </data>
+  <data name="AdoptAsk_Go" xml:space="preserve">
+    <value>Show what it recorded</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: the button that checks the passphrase and shows what the archive recorded.</comment>
+  </data>
+  <data name="AdoptAsk_NeedsAck" xml:space="preserve">
+    <value>Adoption needs the loss acknowledgement.</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: a toast, when the box that acknowledges the loss is not ticked.</comment>
+  </data>
+  <data name="AdoptAsk_EveryFolder" xml:space="preserve">
+    <value>Every folder needs a path.</value>
+    <comment>The dialog that asks for the passphrase before an archive's adoption: a toast, when a folder in what the archive recorded is left without a path.</comment>
+  </data>
+  <data name="Adopted_Title" xml:space="preserve">
+    <value>Backup set '{0}' adopted</value>
+    <comment>The report of an archive's adoption: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Adopted_Missing" xml:space="preserve">
+    <value>Folders not found on this machine: {0}</value>
+    <comment>The report of an archive's adoption: a line naming the folders the set recorded that this machine lacks. {0} is the folders, listed.</comment>
   </data>
 </root>

@@ -5868,12 +5868,24 @@ async function postAdoption(request) {
       body: JSON.stringify(request),
     });
   } catch {
-    toast("warn", "The console process stopped answering.");
+    toast("warn", word("Confirming_NotAnswering"), { words: true });
     return null;
   }
   const body = await safeJson(response);
-  if (!response.ok) { toast("bad", body?.message ?? "The ceremony refused."); return null; }
+  if (!response.ok) { ceremonyRefused(body?.message); return null; }
   return body;
+}
+
+// The warning a passphrase set for good carries, alike in each ceremony that sets one.
+function ceremonyWarning() {
+  return wordHtml("Ceremony_NeverChanges", `<b>${esc(word("Ceremony_Lost"))}</b>`);
+}
+
+// A ceremony's refusal is the console process's words where it gives them,
+// and the page's own, marked, where it gives none.
+function ceremonyRefused(said) {
+  if (said) toast("bad", said);
+  else toast("bad", word("Ceremony_Refused"), { words: true });
 }
 
 function renderAdoptionPreview() {
@@ -6204,19 +6216,18 @@ Object.assign(actions, {
   "cfg-write-only"(el) {
     const name = el.dataset.name;
     openDialog(`
-      <h3>Make '${esc(name)}' write-only</h3>
-      <p class="dlg-sub">One long passphrase becomes the set's only key: the service keeps a sealing
-      public key and a metadata key, and can add to the backup but <b>never read file contents back</b>.
-      Restoring — or moving the archive to another machine — means entering the passphrase again.</p>
-      <label class="field" for="wo-passphrase">Passphrase</label>
+      <div id="write-only-confirm"${inWords()}>
+      <h3>${esc(word("WriteOnly_Title", name))}</h3>
+      <p class="dlg-sub">${wordHtml("WriteOnly_Lead", `<b>${esc(word("WriteOnly_NeverRead"))}</b>`)}</p>
+      <label class="field" for="wo-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="wo-passphrase" autocomplete="new-password">
-      <ul class="warnings"><li>The passphrase can never change, and there is no reset and no export.
-      <b>If it is lost, this backup is unrecoverable.</b></li></ul>
+      <ul class="warnings"><li>${ceremonyWarning()}</li></ul>
       <label class="check-row"><input type="checkbox" id="wo-ack">
-        I understand that losing this passphrase loses the backup, permanently.</label>
+        ${esc(word("Ceremony_Understand"))}</label>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" data-action="cfg-write-only-go" data-name="${esc(name)}">Provision write-only</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn danger" data-action="cfg-write-only-go" data-name="${esc(name)}">${esc(word("WriteOnly_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("wo-passphrase").focus();
   },
@@ -6224,8 +6235,8 @@ Object.assign(actions, {
   async "cfg-write-only-go"(el) {
     const passphrase = document.getElementById("wo-passphrase")?.value ?? "";
     const acknowledged = document.getElementById("wo-ack")?.checked ?? false;
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
-    if (!acknowledged) { toast("warn", "Provisioning needs the loss acknowledgement."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
+    if (!acknowledged) { toast("warn", word("WriteOnly_NeedsAck"), { words: true }); return; }
     await withBusy(el, async () => {
       let response;
       try {
@@ -6235,16 +6246,16 @@ Object.assign(actions, {
           body: JSON.stringify({ setName: el.dataset.name, passphrase, acknowledged }),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Confirming_NotAnswering"), { words: true });
         return;
       }
       const body = await safeJson(response);
-      if (!response.ok) { toast("bad", body?.message ?? "The ceremony refused."); return; }
+      if (!response.ok) { ceremonyRefused(body?.message); return; }
       if (body?.outcome === "provisioned") {
-        reportDialog("Write-only provisioned", body.lines ?? []);
+        reportDialog(word("WriteOnly_Done"), body.lines ?? [], null, { words: true });
         refreshConfigData(); refreshStatus();
       } else {
-        toast("bad", body?.detail ?? "The ceremony refused.");
+        ceremonyRefused(body?.detail);
       }
     });
   },
@@ -6258,26 +6269,28 @@ Object.assign(actions, {
   async "dest-discover"(el) {
     const name = el.dataset.name;
     await withBusy(el, async () => {
-      const result = await run({ command: "discover_archives", destinationName: name }, { errToast: "Discovery refused" });
+      const result = await run(
+        { command: "discover_archives", destinationName: name }, { errToast: word("Discover_Refused"), words: true });
       if (!result || result.result !== "archives_discovered") return;
       const rows = (result.archives ?? []).map(archive => `
         <tr>
           <td class="mono detail">${esc(archive.repositoryId.slice(0, 12))}…</td>
           <td class="detail">${esc(archive.createdBy ?? "")}<br>${archive.createdAt ? esc(new Date(Number(archive.createdAt)).toLocaleString()) : ""}</td>
-          <td>${esc(String(archive.snapshotObjects ?? 0))}</td>
-          <td>${archive.ownedBySet ? `set '${esc(archive.ownedBySet)}'` : (archive.sameInstallation ? "this installation" : "nobody yet")}</td>
-          <td>${archive.ownedBySet ? "" : `<button type="button" class="btn small" data-action="dest-adopt" data-name="${esc(name)}" data-repo="${esc(archive.repositoryId)}">Adopt…</button>`}</td>
+          <td>${esc(fmtCount(archive.snapshotObjects ?? 0))}</td>
+          <td>${esc(archive.ownedBySet ? word("Discover_OwnedBySet", archive.ownedBySet)
+            : archive.sameInstallation ? word("Discover_ThisInstallation") : word("Discover_Nobody"))}</td>
+          <td>${archive.ownedBySet ? "" : `<button type="button" class="btn small" data-action="dest-adopt" data-name="${esc(name)}" data-repo="${esc(archive.repositoryId)}">${esc(word("Discover_Adopt"))}</button>`}</td>
         </tr>`).join("");
       const warnings = (result.warnings ?? []).map(line => `<li>${esc(line)}</li>`).join("");
       openDialog(`
-        <h3>Backups at '${esc(name)}'</h3>
-        <p class="dlg-sub">Every archive this destination holds, read from its descriptor alone. Adopting one
-        takes it back under its original ids with the passphrase it was written with; the next backup is
-        then incremental, not a fresh copy.</p>
-        ${rows ? `<table class="table"><thead><tr><th>Archive</th><th>Written by</th><th>Snapshots</th><th>Owned by</th><th aria-label="Actions"></th></tr></thead><tbody>${rows}</tbody></table>`
-               : `<p class="detail">No archives here.</p>`}
+        <div id="discovery"${inWords()}>
+        <h3>${esc(word("Discover_Title", name))}</h3>
+        <p class="dlg-sub">${esc(word("Discover_Lead"))}</p>
+        ${rows ? `<table class="table"><thead><tr><th>${esc(word("Discover_Archive"))}</th><th>${esc(word("Discover_WrittenBy"))}</th><th>${esc(word("Discover_Snapshots"))}</th><th>${esc(word("Discover_OwnedBy"))}</th><th aria-label="${esc(word("Discover_Actions"))}"></th></tr></thead><tbody>${rows}</tbody></table>`
+               : `<p class="detail">${esc(word("Discover_None"))}</p>`}
         ${warnings ? `<ul class="warnings">${warnings}</ul>` : ""}
-        <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">Close</button></div>`);
+        <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">${esc(word("Discover_Close"))}</button></div>
+        </div>`);
     });
   },
 
@@ -6285,22 +6298,20 @@ Object.assign(actions, {
     const name = el.dataset.name;
     const repo = el.dataset.repo;
     openDialog(`
-      <h3>Adopt a backup from '${esc(name)}'</h3>
-      <p class="dlg-sub">Archive <span class="mono">${esc(repo.slice(0, 12))}…</span>. Enter the passphrase the
-      backup was written with; it is checked here, on this machine, before anything is sent. Next you see the set
-      as the archive recorded it — name, folders, schedule, rules, retention — and nothing is adopted until you
-      confirm it.</p>
-      <label class="field" for="adopt-passphrase">Passphrase</label>
+      <div id="adopt-ask"${inWords()}>
+      <h3>${esc(word("AdoptAsk_Title", name))}</h3>
+      <p class="dlg-sub">${wordHtml("AdoptAsk_Lead", `<span class="mono">${esc(repo.slice(0, 12))}…</span>`)}</p>
+      <label class="field" for="adopt-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="adopt-passphrase" autocomplete="current-password">
-      <label class="field" for="adopt-name">Set name <span class="detail">(leave blank to use the recorded name)</span></label>
+      <label class="field" for="adopt-name">${esc(word("AdoptAsk_SetName"))} <span class="detail">${esc(word("AdoptAsk_SetNameHint"))}</span></label>
       <input type="text" id="adopt-name" autocomplete="off" spellcheck="false">
-      <ul class="warnings"><li>The passphrase can never change, and there is no reset and no export.
-      <b>If it is lost, this backup is unrecoverable.</b></li></ul>
+      <ul class="warnings"><li>${ceremonyWarning()}</li></ul>
       <label class="check-row"><input type="checkbox" id="adopt-ack">
-        I understand that losing this passphrase loses the backup, permanently.</label>
+        ${esc(word("Ceremony_Understand"))}</label>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" data-action="dest-adopt-go" data-name="${esc(name)}" data-repo="${esc(repo)}">Show what it recorded</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn primary" data-action="dest-adopt-go" data-name="${esc(name)}" data-repo="${esc(repo)}">${esc(word("AdoptAsk_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("adopt-passphrase").focus();
   },
@@ -6309,8 +6320,8 @@ Object.assign(actions, {
     const passphrase = document.getElementById("adopt-passphrase")?.value ?? "";
     const acknowledged = document.getElementById("adopt-ack")?.checked ?? false;
     const setName = document.getElementById("adopt-name")?.value.trim() ?? "";
-    if (!passphrase) { toast("warn", "Enter the passphrase."); return; }
-    if (!acknowledged) { toast("warn", "Adoption needs the loss acknowledgement."); return; }
+    if (!passphrase) { toast("warn", word("Confirming_EnterPassphrase"), { words: true }); return; }
+    if (!acknowledged) { toast("warn", word("AdoptAsk_NeedsAck"), { words: true }); return; }
     await withBusy(el, async () => {
       const request = {
         destinationName: el.dataset.name, repositoryId: el.dataset.repo, passphrase, acknowledged,
@@ -6321,7 +6332,7 @@ Object.assign(actions, {
         A = { request, setName, preview: body.preview };
         renderAdoptionPreview();
       } else if (body) {
-        toast("bad", body.detail ?? "The ceremony refused.");
+        ceremonyRefused(body.detail);
       }
     });
   },
@@ -6330,7 +6341,7 @@ Object.assign(actions, {
     if (!A) return;
     const recorded = A.preview.roots ?? [];
     const paths = recorded.map((_, index) => document.getElementById(`adopt-root-${index}`)?.value.trim() ?? "");
-    if (paths.some(path => !path)) { toast("warn", "Every folder needs a path."); return; }
+    if (paths.some(path => !path)) { toast("warn", word("AdoptAsk_EveryFolder"), { words: true }); return; }
     const repointed = paths.some((path, index) => path !== recorded[index].recordedPath);
     await withBusy(el, async () => {
       const body = await postAdoption({
@@ -6342,11 +6353,11 @@ Object.assign(actions, {
         A = null;
         const set = body.set ?? {};
         const lines = [...(body.lines ?? [])];
-        if ((set.missingRoots ?? []).length) lines.push(`Folders not found on this machine: ${set.missingRoots.join(", ")}`);
-        reportDialog(`Backup set '${set.setName ?? ""}' adopted`, lines);
+        if ((set.missingRoots ?? []).length) lines.push(word("Adopted_Missing", fmtList(set.missingRoots)));
+        reportDialog(word("Adopted_Title", set.setName ?? ""), lines, null, { words: true });
         refreshConfigData(); refreshStatus();
       } else if (body) {
-        toast("bad", body.detail ?? "The ceremony refused.");
+        ceremonyRefused(body.detail);
       }
     });
   },
