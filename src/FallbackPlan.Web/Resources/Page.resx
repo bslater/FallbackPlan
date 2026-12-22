@@ -5157,4 +5157,48 @@
     <value>Folders not found on this machine: {0}</value>
     <comment>The report of an archive's adoption: a line naming the folders the set recorded that this machine lacks. {0} is the folders, listed.</comment>
   </data>
+  <data name="Shell_StaleAsOf" xml:space="preserve">
+    <value>Service unreachable — everything below is as of last contact, {0}. The console keeps retrying.</value>
+    <comment>The banner the page shows while no service answers: once a service has answered and then stopped. {0} is how long ago it last answered.</comment>
+  </data>
+  <data name="Shell_NeverAnswered" xml:space="preserve">
+    <value>No service has answered yet. Start it with {0}, and this page will attach on its own.</value>
+    <comment>The banner the page shows while no service answers: before any service has answered. {0} is the command that starts the service, as the command line spells it.</comment>
+  </data>
+  <data name="Shell_Title" xml:space="preserve">
+    <value>{0} — FallbackPlan</value>
+    <comment>The page's title, which a tab, a window list and a screen reader read: before the machine whose service answers is known. {0} is the screen on show.</comment>
+  </data>
+  <data name="Shell_TitleOn" xml:space="preserve">
+    <value>{0} — FallbackPlan on {1}</value>
+    <comment>The page's title, which a tab, a window list and a screen reader read. {0} is the screen on show; {1} is the name of the machine whose service answers.</comment>
+  </data>
+  <data name="Api_Unreachable" xml:space="preserve">
+    <value>Service unreachable — {0}</value>
+    <comment>What the page says when a command gets no answer: a toast, when the service cannot be reached. {0} is why, in the console process's words or the page's.</comment>
+  </data>
+  <data name="Api_NotAnswering" xml:space="preserve">
+    <value>The console process stopped answering.</value>
+    <comment>What the page says when a command gets no answer: why, when the console process this page talks to gave no answer.</comment>
+  </data>
+  <data name="Api_NotListening" xml:space="preserve">
+    <value>The service is not listening.</value>
+    <comment>What the page says when a command gets no answer: why, when the console process says the service cannot be reached and gives no reason.</comment>
+  </data>
+  <data name="Api_Answered" xml:space="preserve">
+    <value>The console answered {0}.</value>
+    <comment>What the page says when a command gets no answer: a toast, when the console process answered with an error and gave no reason. {0} is the answer's status code.</comment>
+  </data>
+  <data name="Settings_PoolWidth" xml:space="preserve">
+    <value>The pool's width is a whole number, 1 to 5.</value>
+    <comment>What the service settings' save answers: a toast, when the number of backups at once is not a whole number.</comment>
+  </data>
+  <data name="Settings_Refused" xml:space="preserve">
+    <value>The service refused the settings</value>
+    <comment>What the service settings' save answers: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>Settings saved.</value>
+    <comment>What the service settings' save answers: a toast, once saved, when the service says nothing of what changed.</comment>
+  </data>
 </root>

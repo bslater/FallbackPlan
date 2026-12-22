@@ -3842,4 +3842,37 @@
   <data name="Adopted_Missing" xml:space="preserve">
     <value>⟦Ƒóĺďéŕš ñóť ƒóúñď óñ ťĥíš ɱáçĥíñé: {0}⟧</value>
   </data>
+  <data name="Shell_StaleAsOf" xml:space="preserve">
+    <value>⟦Šéŕṽíçé úñŕéáçĥáƀĺé — éṽéŕýťĥíñĝ ƀéĺóŵ íš áš óƒ ĺášť çóñťáçť, {0}. Ťĥé çóñšóĺé ķééþš ŕéťŕýíñĝ.⟧</value>
+  </data>
+  <data name="Shell_NeverAnswered" xml:space="preserve">
+    <value>⟦Ñó šéŕṽíçé ĥáš áñšŵéŕéď ýéť. Šťáŕť íť ŵíťĥ {0}, áñď ťĥíš þáĝé ŵíĺĺ áťťáçĥ óñ íťš óŵñ.⟧</value>
+  </data>
+  <data name="Shell_Title" xml:space="preserve">
+    <value>⟦{0} — ƑáĺĺƀáçķÞĺáñ⟧</value>
+  </data>
+  <data name="Shell_TitleOn" xml:space="preserve">
+    <value>⟦{0} — ƑáĺĺƀáçķÞĺáñ óñ {1}⟧</value>
+  </data>
+  <data name="Api_Unreachable" xml:space="preserve">
+    <value>⟦Šéŕṽíçé úñŕéáçĥáƀĺé — {0}⟧</value>
+  </data>
+  <data name="Api_NotAnswering" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ.⟧</value>
+  </data>
+  <data name="Api_NotListening" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé íš ñóť ĺíšťéñíñĝ.⟧</value>
+  </data>
+  <data name="Api_Answered" xml:space="preserve">
+    <value>⟦Ťĥé çóñšóĺé áñšŵéŕéď {0}.⟧</value>
+  </data>
+  <data name="Settings_PoolWidth" xml:space="preserve">
+    <value>⟦Ťĥé þóóĺ'š ŵíďťĥ íš á ŵĥóĺé ñúɱƀéŕ, 1 ťó 5.⟧</value>
+  </data>
+  <data name="Settings_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťĥé šéťťíñĝš⟧</value>
+  </data>
+  <data name="Settings_Saved" xml:space="preserve">
+    <value>⟦Šéťťíñĝš šáṽéď.⟧</value>
+  </data>
 </root>
