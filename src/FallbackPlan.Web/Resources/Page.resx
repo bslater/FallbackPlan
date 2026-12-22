@@ -805,4 +805,432 @@
     <value>Message</value>
     <comment>The records table's column: what the record says, in the log's words.</comment>
   </data>
+  <data name="Maintenance_Lead" xml:space="preserve">
+    <value>Verification reads and reports; retention's apply is the one destructive act here, and it asks twice.</value>
+    <comment>The Maintenance view's lead, under its heading.</comment>
+  </data>
+  <data name="Maintenance_VerifyHeading" xml:space="preserve">
+    <value>Verify every set's backups</value>
+    <comment>The heading of The Maintenance view's card that verifies every set.</comment>
+  </data>
+  <data name="Maintenance_VerifyLead" xml:space="preserve">
+    <value>Re-reads each set's stored blobs against their seals, where its destinations keep them.</value>
+    <comment>What verifying every set does.</comment>
+  </data>
+  <data name="Maintenance_Depth" xml:space="preserve">
+    <value>Depth</value>
+    <comment>The label of how deeply a verification reads.</comment>
+  </data>
+  <data name="Maintenance_DepthLocator" xml:space="preserve">
+    <value>{0} — headers and footers</value>
+    <comment>A verification depth. {0} is its name as the command line spells it, locator.</comment>
+  </data>
+  <data name="Maintenance_DepthDigest" xml:space="preserve">
+    <value>{0} — whole-blob digests</value>
+    <comment>A verification depth. {0} is its name as the command line spells it, digest.</comment>
+  </data>
+  <data name="Maintenance_DepthRecords" xml:space="preserve">
+    <value>{0} — every record decrypted</value>
+    <comment>A verification depth. {0} is its name as the command line spells it, records.</comment>
+  </data>
+  <data name="Maintenance_Verify" xml:space="preserve">
+    <value>Verify</value>
+    <comment>The button that verifies every set at the depth chosen.</comment>
+  </data>
+  <data name="Maintenance_Check" xml:space="preserve">
+    <value>Full health check</value>
+    <comment>The button that runs the full health check.</comment>
+  </data>
+  <data name="Maintenance_DestinationHeading" xml:space="preserve">
+    <value>Verify a destination</value>
+    <comment>The heading of The Maintenance view's card that verifies one destination.</comment>
+  </data>
+  <data name="Maintenance_DestinationLead" xml:space="preserve">
+    <value>Asks what a destination can still be trusted for (FR-VER-002).</value>
+    <comment>What verifying a destination does; the requirement's number stays as written.</comment>
+  </data>
+  <data name="Maintenance_Set" xml:space="preserve">
+    <value>Set</value>
+    <comment>The label of the backup set a verification or a sync is for.</comment>
+  </data>
+  <data name="Maintenance_EverySet" xml:space="preserve">
+    <value>Every set</value>
+    <comment>The choice of every backup set.</comment>
+  </data>
+  <data name="Maintenance_Destination" xml:space="preserve">
+    <value>Destination</value>
+    <comment>The label of the destination a verification or a sync is for.</comment>
+  </data>
+  <data name="Maintenance_EveryDestination" xml:space="preserve">
+    <value>Every destination</value>
+    <comment>The choice of every destination.</comment>
+  </data>
+  <data name="Maintenance_DepthProbe" xml:space="preserve">
+    <value>{0} — reachable and writable, reads nothing</value>
+    <comment>A destination verification's depth. {0} is its name as the command line spells it, probe.</comment>
+  </data>
+  <data name="Maintenance_DepthSample" xml:space="preserve">
+    <value>{0} — one bounded segment</value>
+    <comment>A destination verification's depth. {0} is its name as the command line spells it, sample.</comment>
+  </data>
+  <data name="Maintenance_DepthFull" xml:space="preserve">
+    <value>{0} — every stored object</value>
+    <comment>A destination verification's depth. {0} is its name as the command line spells it, full.</comment>
+  </data>
+  <data name="Maintenance_Run" xml:space="preserve">
+    <value>Run</value>
+    <comment>The button that verifies the destination chosen.</comment>
+  </data>
+  <data name="Maintenance_SyncHeading" xml:space="preserve">
+    <value>Sync destinations</value>
+    <comment>The heading of The Maintenance view's card that syncs destinations now.</comment>
+  </data>
+  <data name="Maintenance_SyncLead" xml:space="preserve">
+    <value>Converges declared destinations now, outside the schedule.</value>
+    <comment>What syncing destinations does.</comment>
+  </data>
+  <data name="Maintenance_SyncNow" xml:space="preserve">
+    <value>Sync now</value>
+    <comment>The button that syncs the destinations chosen.</comment>
+  </data>
+  <data name="Maintenance_RetentionHeading" xml:space="preserve">
+    <value>Retention</value>
+    <comment>The heading of The Maintenance view's card that runs retention.</comment>
+  </data>
+  <data name="Maintenance_RetentionLead" xml:space="preserve">
+    <value>The dry run is always produced; apply tombstones the condemned and sweeps the grace-expired (FR-GC-005).</value>
+    <comment>What retention's dry run and apply do; the requirement's number stays as written.</comment>
+  </data>
+  <data name="Maintenance_DryRun" xml:space="preserve">
+    <value>Dry run</value>
+    <comment>The button that runs retention without deleting anything.</comment>
+  </data>
+  <data name="Maintenance_Apply" xml:space="preserve">
+    <value>Apply…</value>
+    <comment>The button that opens retention's apply, which deletes.</comment>
+  </data>
+  <data name="Maintenance_ServiceHeading" xml:space="preserve">
+    <value>This service</value>
+    <comment>The heading of The Maintenance view's card describing the service.</comment>
+  </data>
+  <data name="Maintenance_Machine" xml:space="preserve">
+    <value>Machine</value>
+    <comment>A row of the service's card: the machine it runs on.</comment>
+  </data>
+  <data name="Maintenance_ServiceVersion" xml:space="preserve">
+    <value>Service version</value>
+    <comment>A row of the service's card: its version.</comment>
+  </data>
+  <data name="Maintenance_Contract" xml:space="preserve">
+    <value>Contract</value>
+    <comment>A row of the service's card: the version of the contract it speaks.</comment>
+  </data>
+  <data name="Maintenance_StateDirectory" xml:space="preserve">
+    <value>State directory</value>
+    <comment>A row of the service's card: the folder it keeps its state in.</comment>
+  </data>
+  <data name="Maintenance_RemoteBinding" xml:space="preserve">
+    <value>Remote binding</value>
+    <comment>A row of the service's card: whether it listens beyond this machine.</comment>
+  </data>
+  <data name="Maintenance_ActiveJobs" xml:space="preserve">
+    <value>Active jobs</value>
+    <comment>A row of the service's card: how many jobs are running.</comment>
+  </data>
+  <data name="Maintenance_BindingEnabled" xml:space="preserve">
+    <value>enabled</value>
+    <comment>The remote binding's badge: the service listens beyond this machine.</comment>
+  </data>
+  <data name="Maintenance_BindingOff" xml:space="preserve">
+    <value>off (default)</value>
+    <comment>The remote binding's badge: the service listens on this machine only, as it does unless told otherwise.</comment>
+  </data>
+  <data name="Maintenance_Describing" xml:space="preserve">
+    <value>Waiting for the service to describe itself…</value>
+    <comment>The service's card, before the service has described itself.</comment>
+  </data>
+  <data name="Maintenance_ViewConfiguration" xml:space="preserve">
+    <value>View configuration</value>
+    <comment>The button that shows the service's configuration.</comment>
+  </data>
+  <data name="Maintenance_Restart" xml:space="preserve">
+    <value>Restart service</value>
+    <comment>The owner's button that restarts the service.</comment>
+  </data>
+  <data name="Receipts_Heading" xml:space="preserve">
+    <value>Receipts</value>
+    <comment>The heading of the card of receipts filed here.</comment>
+  </data>
+  <data name="Receipts_Lead" xml:space="preserve">
+    <value>What peers attested under their own signatures — deletions on this installation's instruction, and what they hold after each push (ADR-0063, ADR-0064). Every signature re-checked as it is read.</value>
+    <comment>What the receipts card lists; the records' numbers stay as written.</comment>
+  </data>
+  <data name="Receipts_Showing_one" xml:space="preserve">
+    <value>Showing the newest {0} of {1} on file.</value>
+    <comment>After the receipts card's lead, when it shows fewer than are filed. {0} is how many it shows, {1} how many are filed. The form for a count of one.</comment>
+  </data>
+  <data name="Receipts_Showing_other" xml:space="preserve">
+    <value>Showing the newest {0} of {1} on file.</value>
+    <comment>After the receipts card's lead, when it shows fewer than are filed. {0} is how many it shows, {1} how many are filed.</comment>
+  </data>
+  <data name="Receipts_Reading" xml:space="preserve">
+    <value>Reading the receipts filed here…</value>
+    <comment>The receipts card while the service reads them.</comment>
+  </data>
+  <data name="Receipts_None" xml:space="preserve">
+    <value>Nothing filed yet. A peer's signed statement — of what it deleted on this installation's instruction, or of what it holds after a push — is filed here as it arrives, and this installation's own statements to its peers beside them.</value>
+    <comment>The receipts card with nothing filed.</comment>
+  </data>
+  <data name="Receipts_ColumnWhen" xml:space="preserve">
+    <value>When</value>
+    <comment>The receipts table's column: when the receipt was issued.</comment>
+  </data>
+  <data name="Receipts_ColumnKind" xml:space="preserve">
+    <value>Kind</value>
+    <comment>The receipts table's column: what the receipt attests.</comment>
+  </data>
+  <data name="Receipts_ColumnWhere" xml:space="preserve">
+    <value>Set {0} destination</value>
+    <comment>The receipts table's column: the backup set and the destination it went to. {0} is an arrow.</comment>
+  </data>
+  <data name="Receipts_To" xml:space="preserve">
+    <value>to</value>
+    <comment>The accessible name of the arrow between a backup set and its destination.</comment>
+  </data>
+  <data name="Receipts_ColumnRole" xml:space="preserve">
+    <value>Role</value>
+    <comment>The receipts table's column: whether this device signed the receipt or checked it.</comment>
+  </data>
+  <data name="Receipts_ColumnSummary" xml:space="preserve">
+    <value>Summary</value>
+    <comment>The receipts table's column: what the receipt says was done.</comment>
+  </data>
+  <data name="Receipts_ColumnStatus" xml:space="preserve">
+    <value>Status</value>
+    <comment>The receipts table's column: whether the receipt's signature holds.</comment>
+  </data>
+  <data name="ReceiptKind_Deletion" xml:space="preserve">
+    <value>deletion</value>
+    <comment>A receipt that attests what a destination deleted.</comment>
+  </data>
+  <data name="ReceiptKind_Replication" xml:space="preserve">
+    <value>replication</value>
+    <comment>A receipt that attests what a destination holds after a push.</comment>
+  </data>
+  <data name="ReceiptRole_Destination" xml:space="preserve">
+    <value>destination</value>
+    <comment>A receipt this device signed, as the destination.</comment>
+  </data>
+  <data name="ReceiptRole_Commander" xml:space="preserve">
+    <value>commander</value>
+    <comment>A receipt this device checked, as the device that gave the instruction.</comment>
+  </data>
+  <data name="ReceiptStatus_Verified" xml:space="preserve">
+    <value>verified</value>
+    <comment>A receipt's badge: its signature holds over the bytes on disk.</comment>
+  </data>
+  <data name="ReceiptStatus_SignatureInvalid" xml:space="preserve">
+    <value>signature invalid</value>
+    <comment>A receipt's badge: its signature does not hold.</comment>
+  </data>
+  <data name="ReceiptStatus_Unreadable" xml:space="preserve">
+    <value>unreadable</value>
+    <comment>A receipt's badge: it could not be read.</comment>
+  </data>
+  <data name="ReceiptStatus_Unknown" xml:space="preserve">
+    <value>unknown</value>
+    <comment>A receipt's badge when the service named no state.</comment>
+  </data>
+  <data name="Receipts_NotRead" xml:space="preserve">
+    <value>could not be read as a receipt</value>
+    <comment>A receipt's summary when it could not be read and the service gave no reason.</comment>
+  </data>
+  <data name="Receipts_Deleted_one" xml:space="preserve">
+    <value>{0} deleted</value>
+    <comment>A deletion receipt's summary. {0} is how many objects were deleted. The form for a count of one.</comment>
+  </data>
+  <data name="Receipts_Deleted_other" xml:space="preserve">
+    <value>{0} deleted</value>
+    <comment>A deletion receipt's summary. {0} is how many objects were deleted.</comment>
+  </data>
+  <data name="Receipts_DeletedNotHeld_one" xml:space="preserve">
+    <value>{0} deleted, {1} not held</value>
+    <comment>A deletion receipt's summary. {0} is how many objects were deleted; the form follows {0}. {1} is how many it was asked to delete and did not hold. The form for a count of one.</comment>
+  </data>
+  <data name="Receipts_DeletedNotHeld_other" xml:space="preserve">
+    <value>{0} deleted, {1} not held</value>
+    <comment>A deletion receipt's summary. {0} is how many objects were deleted; the form follows {0}. {1} is how many it was asked to delete and did not hold.</comment>
+  </data>
+  <data name="Receipts_Held_one" xml:space="preserve">
+    <value>{0} committed · holds {1} object, {2}</value>
+    <comment>A replication receipt's summary. {0} is how many snapshots were committed, {1} how many objects the destination holds, {2} their size; the form follows {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Receipts_Held_other" xml:space="preserve">
+    <value>{0} committed · holds {1} objects, {2}</value>
+    <comment>A replication receipt's summary. {0} is how many snapshots were committed, {1} how many objects the destination holds, {2} their size; the form follows {1}.</comment>
+  </data>
+  <data name="Restores_Heading" xml:space="preserve">
+    <value>Restores</value>
+    <comment>The heading of the card of restore receipts kept here.</comment>
+  </data>
+  <data name="Restores_Lead" xml:space="preserve">
+    <value>Each restore this service ran, newest first, as its receipt keeps it: what became of its files and where it wrote them (ADR-0125).</value>
+    <comment>What the restores card lists; the record's number stays as written.</comment>
+  </data>
+  <data name="Restores_Showing_one" xml:space="preserve">
+    <value>Showing the newest {0} of {1} kept.</value>
+    <comment>After the restores card's lead, when it shows fewer than are kept. {0} is how many it shows, {1} how many are kept. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Showing_other" xml:space="preserve">
+    <value>Showing the newest {0} of {1} kept.</value>
+    <comment>After the restores card's lead, when it shows fewer than are kept. {0} is how many it shows, {1} how many are kept.</comment>
+  </data>
+  <data name="Restores_Reading" xml:space="preserve">
+    <value>Reading the restores kept here…</value>
+    <comment>The restores card while the service reads them.</comment>
+  </data>
+  <data name="Restores_None" xml:space="preserve">
+    <value>No restore has kept a receipt here yet. Each restore keeps one as it ends, saying what became of every file it was asked for.</value>
+    <comment>The restores card with none kept.</comment>
+  </data>
+  <data name="Restores_ColumnEnded" xml:space="preserve">
+    <value>Ended</value>
+    <comment>The restores table's column: when the restore ended.</comment>
+  </data>
+  <data name="Restores_ColumnRun" xml:space="preserve">
+    <value>Run</value>
+    <comment>The restores table's column: the restore run's name.</comment>
+  </data>
+  <data name="Restores_ColumnSet" xml:space="preserve">
+    <value>Set</value>
+    <comment>The restores table's column: the backup set it restored from.</comment>
+  </data>
+  <data name="Restores_ColumnOutcome" xml:space="preserve">
+    <value>Outcome</value>
+    <comment>The restores table's column: what the run as a whole achieved.</comment>
+  </data>
+  <data name="Restores_ColumnFiles" xml:space="preserve">
+    <value>Files</value>
+    <comment>The restores table's column: what became of the run's files.</comment>
+  </data>
+  <data name="Restores_ColumnWrittenTo" xml:space="preserve">
+    <value>Written to</value>
+    <comment>The restores table's column: where the run wrote.</comment>
+  </data>
+  <data name="Restores_ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>The accessible name of the restores table's column of buttons, which shows no heading.</comment>
+  </data>
+  <data name="Restores_Unreadable" xml:space="preserve">
+    <value>unreadable</value>
+    <comment>A restore receipt's badge: it could not be read.</comment>
+  </data>
+  <data name="RestoreOutcome_Complete" xml:space="preserve">
+    <value>complete</value>
+    <comment>A restore run's outcome: every file asked for was restored and verified.</comment>
+  </data>
+  <data name="RestoreOutcome_Partial" xml:space="preserve">
+    <value>partial</value>
+    <comment>A restore run's outcome: nothing failed, but a file asked for was not written.</comment>
+  </data>
+  <data name="RestoreOutcome_Failed" xml:space="preserve">
+    <value>failed</value>
+    <comment>A restore run's outcome: a file asked for could not be restored.</comment>
+  </data>
+  <data name="RestoreOutcome_Cancelled" xml:space="preserve">
+    <value>cancelled</value>
+    <comment>A restore run's outcome: a person stopped it.</comment>
+  </data>
+  <data name="Restores_Restored_one" xml:space="preserve">
+    <value>{0} restored</value>
+    <comment>What became of a run's files. {0} is how many were restored. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Restored_other" xml:space="preserve">
+    <value>{0} restored</value>
+    <comment>What became of a run's files. {0} is how many were restored.</comment>
+  </data>
+  <data name="Restores_RestoredAmong_one" xml:space="preserve">
+    <value>{0} restored ({1})</value>
+    <comment>What became of a run's files. {0} is how many were restored, {1} how many of them were found in place or resumed within, listed. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_RestoredAmong_other" xml:space="preserve">
+    <value>{0} restored ({1})</value>
+    <comment>What became of a run's files. {0} is how many were restored, {1} how many of them were found in place or resumed within, listed.</comment>
+  </data>
+  <data name="Restores_FoundInPlace_one" xml:space="preserve">
+    <value>{0} found in place</value>
+    <comment>Among a run's files restored: how many already held the backup's content. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_FoundInPlace_other" xml:space="preserve">
+    <value>{0} found in place</value>
+    <comment>Among a run's files restored: how many already held the backup's content.</comment>
+  </data>
+  <data name="Restores_ResumedWithin_one" xml:space="preserve">
+    <value>{0} resumed within</value>
+    <comment>Among a run's files restored: how many were resumed part of the way through. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_ResumedWithin_other" xml:space="preserve">
+    <value>{0} resumed within</value>
+    <comment>Among a run's files restored: how many were resumed part of the way through.</comment>
+  </data>
+  <data name="Restores_Skipped_one" xml:space="preserve">
+    <value>{0} skipped</value>
+    <comment>What became of a run's files. {0} is how many were skipped. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Skipped_other" xml:space="preserve">
+    <value>{0} skipped</value>
+    <comment>What became of a run's files. {0} is how many were skipped.</comment>
+  </data>
+  <data name="Restores_Failed_one" xml:space="preserve">
+    <value>{0} failed</value>
+    <comment>What became of a run's files. {0} is how many failed. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Failed_other" xml:space="preserve">
+    <value>{0} failed</value>
+    <comment>What became of a run's files. {0} is how many failed.</comment>
+  </data>
+  <data name="Restores_Degraded_one" xml:space="preserve">
+    <value>{0} degraded</value>
+    <comment>What became of a run's files. {0} is how many were restored without all their metadata. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Degraded_other" xml:space="preserve">
+    <value>{0} degraded</value>
+    <comment>What became of a run's files. {0} is how many were restored without all their metadata.</comment>
+  </data>
+  <data name="Restores_Earlier_one" xml:space="preserve">
+    <value>{0} restored as the version backed up before</value>
+    <comment>After a run's counts: how many files were restored as the version an earlier backup held. The form for a count of one.</comment>
+  </data>
+  <data name="Restores_Earlier_other" xml:space="preserve">
+    <value>{0} restored as the version backed up before</value>
+    <comment>After a run's counts: how many files were restored as the version an earlier backup held.</comment>
+  </data>
+  <data name="Restores_Then" xml:space="preserve">
+    <value>{0}; {1}</value>
+    <comment>Two parts of what became of a run's files, the second after the first.</comment>
+  </data>
+  <data name="Restores_Read" xml:space="preserve">
+    <value>read {0}</value>
+    <comment>How much a run read. {0} is the size, such as "3.0 MiB".</comment>
+  </data>
+  <data name="Restores_ReadOfItFrom" xml:space="preserve">
+    <value>{0} of it from {1}</value>
+    <comment>The first copy, besides the store restored from, that gave a run part of what it read. {0} is the size, {1} the copy's name.</comment>
+  </data>
+  <data name="Restores_ReadFrom" xml:space="preserve">
+    <value>{0} from {1}</value>
+    <comment>Each further copy that gave a run part of what it read. {0} is the size, {1} the copy's name.</comment>
+  </data>
+  <data name="Restores_NotRestored" xml:space="preserve">
+    <value>Not restored…</value>
+    <comment>A restore receipt's button that lists the files the run did not restore.</comment>
+  </data>
+  <data name="Restores_LetGo" xml:space="preserve">
+    <value>Let go…</value>
+    <comment>A restore receipt's button that forgets it.</comment>
+  </data>
+  <data name="Restores_LetAllGo" xml:space="preserve">
+    <value>Let them all go…</value>
+    <comment>The button that forgets every restore receipt kept.</comment>
+  </data>
 </root>

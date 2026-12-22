@@ -89,7 +89,7 @@ public sealed class ConsoleReceiptsScriptTests
         // than contract 1.35 sends no total, where there is nothing honest
         // to say about the rest.
         Assert.Contains("S.receiptsTotal", card, StringComparison.Ordinal);
-        Assert.Contains("on file", card, StringComparison.Ordinal);
+        Assert.Contains("\"Receipts_Showing\"", card, StringComparison.Ordinal);
         Assert.Contains("S.receiptsTotal <= S.receipts.length", card, StringComparison.Ordinal);
         Assert.DoesNotContain("style=", card, StringComparison.Ordinal, "inline style is refused by the CSP");
     }

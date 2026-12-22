@@ -2144,75 +2144,77 @@ function drawMaintenance() {
   const destinationOptions = [...new Set(S.sets.flatMap(s => s.destinations ?? []))];
 
   el.innerHTML = `
-    <h2 tabindex="-1">Maintenance</h2>
-    <p class="view-sub">Verification reads and reports; retention's apply is the one destructive act here, and it asks twice.</p>
+    <h2 tabindex="-1">${esc(word("View_Maintenance"))}</h2>
+    <p class="view-sub">${esc(word("Maintenance_Lead"))}</p>
     <div class="grid cols-2">
 
       <div class="card" role="group" aria-labelledby="mt-verify-said">
-        <h3 id="mt-verify-said">${ico("🔍")} Verify every set's backups</h3>
-        <p class="sub">Re-reads each set's stored blobs against their seals, where its destinations keep them.</p>
-        <label class="field" for="verify-level">Depth</label>
+        <h3 id="mt-verify-said">${ico("🔍")} ${esc(word("Maintenance_VerifyHeading"))}</h3>
+        <p class="sub">${esc(word("Maintenance_VerifyLead"))}</p>
+        <label class="field" for="verify-level">${esc(word("Maintenance_Depth"))}</label>
         <select id="verify-level">
-          <option value="locator">locator — headers and footers</option>
-          <option value="digest" selected>digest — whole-blob digests</option>
-          <option value="records">records — every record decrypted</option>
+          <option value="locator">${esc(word("Maintenance_DepthLocator", "locator"))}</option>
+          <option value="digest" selected>${esc(word("Maintenance_DepthDigest", "digest"))}</option>
+          <option value="records">${esc(word("Maintenance_DepthRecords", "records"))}</option>
         </select>
         <div class="actions-row">
-          <button type="button" class="btn" data-action="verify">Verify</button>
-          <button type="button" class="btn" data-action="check">Full health check</button>
+          <button type="button" class="btn" data-action="verify">${esc(word("Maintenance_Verify"))}</button>
+          <button type="button" class="btn" data-action="check">${esc(word("Maintenance_Check"))}</button>
         </div>
       </div>
 
       <div class="card" role="group" aria-labelledby="mt-verify-destination-said">
-        <h3 id="mt-verify-destination-said">${ico("🎯")} Verify a destination</h3>
-        <p class="sub">Asks what a destination can still be trusted for (FR-VER-002).</p>
-        <label class="field" for="vd-set">Set</label>
-        <select id="vd-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
-        <label class="field" for="vd-dest">Destination</label>
-        <select id="vd-dest"><option value="">Every destination</option>${destinationOptions.map(d => `<option>${esc(d)}</option>`).join("")}</select>
-        <div class="field" id="vd-depth-said">Depth</div>
+        <h3 id="mt-verify-destination-said">${ico("🎯")} ${esc(word("Maintenance_DestinationHeading"))}</h3>
+        <p class="sub">${esc(word("Maintenance_DestinationLead"))}</p>
+        <label class="field" for="vd-set">${esc(word("Maintenance_Set"))}</label>
+        <select id="vd-set"><option value="">${esc(word("Maintenance_EverySet"))}</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
+        <label class="field" for="vd-dest">${esc(word("Maintenance_Destination"))}</label>
+        <select id="vd-dest"><option value="">${esc(word("Maintenance_EveryDestination"))}</option>${destinationOptions.map(d => `<option>${esc(d)}</option>`).join("")}</select>
+        <div class="field" id="vd-depth-said">${esc(word("Maintenance_Depth"))}</div>
         <div class="radio-row" role="radiogroup" aria-labelledby="vd-depth-said">
-          <label><input type="radio" name="vd-depth" value="probe"> probe — reachable and writable, reads nothing</label>
-          <label><input type="radio" name="vd-depth" value="sample" checked> sample — one bounded segment</label>
-          <label><input type="radio" name="vd-depth" value="full"> full — every stored object</label>
+          <label><input type="radio" name="vd-depth" value="probe"> ${esc(word("Maintenance_DepthProbe", "probe"))}</label>
+          <label><input type="radio" name="vd-depth" value="sample" checked> ${esc(word("Maintenance_DepthSample", "sample"))}</label>
+          <label><input type="radio" name="vd-depth" value="full"> ${esc(word("Maintenance_DepthFull", "full"))}</label>
         </div>
-        <div class="actions-row"><button type="button" class="btn" data-action="verify-destination">Run</button></div>
+        <div class="actions-row"><button type="button" class="btn" data-action="verify-destination">${esc(word("Maintenance_Run"))}</button></div>
       </div>
 
       <div class="card" role="group" aria-labelledby="mt-sync-said">
-        <h3 id="mt-sync-said">${ico("⇄")} Sync destinations</h3>
-        <p class="sub">Converges declared destinations now, outside the schedule.</p>
-        <label class="field" for="sync-set">Set</label>
-        <select id="sync-set"><option value="">Every set</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
-        <label class="field" for="sync-dest">Destination</label>
-        <select id="sync-dest"><option value="">Every destination</option>${destinationOptions.map(d => `<option>${esc(d)}</option>`).join("")}</select>
-        <div class="actions-row"><button type="button" class="btn" data-action="sync-explicit">Sync now</button></div>
+        <h3 id="mt-sync-said">${ico("⇄")} ${esc(word("Maintenance_SyncHeading"))}</h3>
+        <p class="sub">${esc(word("Maintenance_SyncLead"))}</p>
+        <label class="field" for="sync-set">${esc(word("Maintenance_Set"))}</label>
+        <select id="sync-set"><option value="">${esc(word("Maintenance_EverySet"))}</option>${S.sets.map(s => `<option>${esc(s.name)}</option>`).join("")}</select>
+        <label class="field" for="sync-dest">${esc(word("Maintenance_Destination"))}</label>
+        <select id="sync-dest"><option value="">${esc(word("Maintenance_EveryDestination"))}</option>${destinationOptions.map(d => `<option>${esc(d)}</option>`).join("")}</select>
+        <div class="actions-row"><button type="button" class="btn" data-action="sync-explicit">${esc(word("Maintenance_SyncNow"))}</button></div>
       </div>
 
       <div class="card" role="group" aria-labelledby="mt-retention-said">
-        <h3 id="mt-retention-said">${ico("🗓")} Retention</h3>
-        <p class="sub">The dry run is always produced; apply tombstones the condemned and sweeps the grace-expired (FR-GC-005).</p>
+        <h3 id="mt-retention-said">${ico("🗓")} ${esc(word("Maintenance_RetentionHeading"))}</h3>
+        <p class="sub">${esc(word("Maintenance_RetentionLead"))}</p>
         <div class="actions-row">
-          <button type="button" class="btn" data-action="retention-dry">Dry run</button>
-          <button type="button" class="btn danger" data-action="retention-apply">Apply…</button>
+          <button type="button" class="btn" data-action="retention-dry">${esc(word("Maintenance_DryRun"))}</button>
+          <button type="button" class="btn danger" data-action="retention-apply">${esc(word("Maintenance_Apply"))}</button>
         </div>
       </div>
 
       <div class="card">
-        <h3>${ico("ℹ️")} This service</h3>
+        <h3>${ico("ℹ️")} ${esc(word("Maintenance_ServiceHeading"))}</h3>
         ${S.desc ? `
           <div class="table-wrap"><table class="data"><tbody>
-            <tr><th scope="row">Machine</th><td><b>${esc(S.desc.machineName)}</b></td></tr>
-            <tr><th scope="row">Service version</th><td>${esc(S.desc.serviceVersion)}</td></tr>
-            <tr><th scope="row">Contract</th><td>${esc(S.desc.contractVersion)}</td></tr>
-            <tr><th scope="row">State directory</th><td class="mono">${esc(S.desc.stateDirectory)}</td></tr>
-            <tr><th scope="row">Remote binding</th><td>${S.desc.remoteBindingEnabled ? badge({ cls: "accent", icon: "◉" }, "enabled") : badge({ cls: "", icon: "○" }, "off (default)")}</td></tr>
-            <tr><th scope="row">Active jobs</th><td>${fmtCount(S.desc.activeJobs)}</td></tr>
-          </tbody></table></div>` : `<p class="sub">Waiting for the service to describe itself…</p>`}
+            <tr><th scope="row">${esc(word("Maintenance_Machine"))}</th><td><b>${esc(S.desc.machineName)}</b></td></tr>
+            <tr><th scope="row">${esc(word("Maintenance_ServiceVersion"))}</th><td>${esc(S.desc.serviceVersion)}</td></tr>
+            <tr><th scope="row">${esc(word("Maintenance_Contract"))}</th><td>${esc(S.desc.contractVersion)}</td></tr>
+            <tr><th scope="row">${esc(word("Maintenance_StateDirectory"))}</th><td class="mono">${esc(S.desc.stateDirectory)}</td></tr>
+            <tr><th scope="row">${esc(word("Maintenance_RemoteBinding"))}</th><td>${S.desc.remoteBindingEnabled
+              ? badge({ cls: "accent", icon: "◉" }, word("Maintenance_BindingEnabled"))
+              : badge({ cls: "", icon: "○" }, word("Maintenance_BindingOff"))}</td></tr>
+            <tr><th scope="row">${esc(word("Maintenance_ActiveJobs"))}</th><td>${fmtCount(S.desc.activeJobs)}</td></tr>
+          </tbody></table></div>` : `<p class="sub">${esc(word("Maintenance_Describing"))}</p>`}
         <div class="actions-row">
-          <button type="button" class="btn small" data-action="show-config">View configuration</button>
+          <button type="button" class="btn small" data-action="show-config">${esc(word("Maintenance_ViewConfiguration"))}</button>
           ${S.signedInRole === "Owner"
-            ? `<button type="button" class="btn small danger" data-action="restart-service">${ico("↻")} Restart service</button>`
+            ? `<button type="button" class="btn small danger" data-action="restart-service">${ico("↻")} ${esc(word("Maintenance_Restart"))}</button>`
             : ""}
         </div>
       </div>
@@ -2249,59 +2251,77 @@ function drawRestoreReceiptsCard() {
 
   const files = row => {
     const among = [
-      row.foundInPlace ? `${fmtCount(row.foundInPlace)} found in place` : "",
-      row.resumedWithin ? `${fmtCount(row.resumedWithin)} resumed within` : "",
+      row.foundInPlace ? counted(row.foundInPlace, "Restores_FoundInPlace", fmtCount(row.foundInPlace)) : "",
+      row.resumedWithin ? counted(row.resumedWithin, "Restores_ResumedWithin", fmtCount(row.resumedWithin)) : "",
     ].filter(Boolean);
     const restored = among.length
-      ? `${fmtCount(row.restored)} restored (${among.join(", ")})`
-      : `${fmtCount(row.restored)} restored`;
-    const counts = `${restored}, ${fmtCount(row.skipped)} skipped, ${fmtCount(row.failed)} failed`;
-    const all = row.degraded ? `${counts}, ${fmtCount(row.degraded)} degraded` : counts;
+      ? counted(row.restored, "Restores_RestoredAmong", fmtCount(row.restored), fmtList(among))
+      : counted(row.restored, "Restores_Restored", fmtCount(row.restored));
+    const counts = [restored, counted(row.skipped, "Restores_Skipped", fmtCount(row.skipped)),
+      counted(row.failed, "Restores_Failed", fmtCount(row.failed))];
+    if (row.degraded) counts.push(counted(row.degraded, "Restores_Degraded", fmtCount(row.degraded)));
+    const all = fmtList(counts);
     // Apart from the counts, as the command line says it (ADR-0194 Amendment 2).
-    const earlier = row.earlierVersions ? `${all}; ${fmtCount(row.earlierVersions)} restored as the version backed up before` : all;
+    const earlier = row.earlierVersions
+      ? word("Restores_Then", all, counted(row.earlierVersions, "Restores_Earlier", fmtCount(row.earlierVersions)))
+      : all;
     // What the run read, as its receipt kept it (ADR-0075 Amendment 7); a
     // receipt that kept none says nothing, which is not nothing read.
     if (row.readBytes == null) return earlier;
     // How much of it each other copy gave (ADR-0075 Amendment 9); the store
     // the run restored from gave the rest.
-    const served = (row.readFrom ?? []).map((copy, at) =>
-      `, ${fmtBytes(copy.readBytes)} ${at === 0 ? "of it " : ""}from ${copy.name}`).join("");
-    return `${earlier}; read ${fmtBytes(row.readBytes)}${served}`;
+    const served = (row.readFrom ?? []).map((copy, at) => at === 0
+      ? word("Restores_ReadOfItFrom", fmtBytes(copy.readBytes), copy.name)
+      : word("Restores_ReadFrom", fmtBytes(copy.readBytes), copy.name));
+    return word("Restores_Then", earlier, fmtList([word("Restores_Read", fmtBytes(row.readBytes)), ...served]));
+  };
+  // What the run as a whole achieved, in the words for each the service
+  // gives, and one from a newer service as it came.
+  const outcome = row => {
+    switch (row.outcome) {
+      case "complete": return word("RestoreOutcome_Complete");
+      case "partial": return word("RestoreOutcome_Partial");
+      case "failed": return word("RestoreOutcome_Failed");
+      case "cancelled": return word("RestoreOutcome_Cancelled");
+      default: return row.outcome ?? "—";
+    }
   };
   // Which files a run did not restore are the backup's file names, so they
   // are offered only where the receipt records the set whose passphrase
   // shows them (ADR-0127), and only where there is something to show.
   const notRestored = row => row.setId && (row.failed || row.skipped || row.degraded)
     ? ` <button type="button" class="btn small" data-action="restore-receipt-files"
-          data-run="${esc(row.run)}" data-set-id="${esc(row.setId)}">Not restored…</button>`
+          data-run="${esc(row.run)}" data-set-id="${esc(row.setId)}">${esc(word("Restores_NotRestored"))}</button>`
     : "";
   // Any receipt, one that will not read too, is the person's to let go
   // (ADR-0140), once they confirm which run's it is.
   const letGo = row => `<button type="button" class="btn small" data-action="forget-receipt"
-      data-run="${esc(row.run)}">Let go…</button>`;
+      data-run="${esc(row.run)}">${esc(word("Restores_LetGo"))}</button>`;
   // Every one kept, those not shown among them, can go at once (ADR-0163).
   const letAllGo = S.restoreReceipts?.length && S.restoreReceiptsTotal > 1
     ? `<div class="actions-row">
-        <button type="button" class="btn small" data-action="forget-all-receipts">Let them all go…</button>
+        <button type="button" class="btn small" data-action="forget-all-receipts">${esc(word("Restores_LetAllGo"))}</button>
       </div>`
     : "";
 
   let body;
   if (S.restoreReceipts === null) {
-    body = `<p class="sub">Reading the restores kept here…</p>`;
+    body = `<p class="sub">${esc(word("Restores_Reading"))}</p>`;
   } else if (S.restoreReceipts.length === 0) {
-    body = `<p class="sub">No restore has kept a receipt here yet. Each restore keeps one as it ends, saying what
-              became of every file it was asked for.</p>`;
+    body = `<p class="sub">${esc(word("Restores_None"))}</p>`;
   } else {
     body = `
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>Ended</th><th>Run</th><th>Set</th><th>Outcome</th><th>Files</th><th>Written to</th><th aria-label="Actions"></th></tr></thead>
+        <thead><tr><th>${esc(word("Restores_ColumnEnded"))}</th><th>${esc(word("Restores_ColumnRun"))}</th>
+          <th>${esc(word("Restores_ColumnSet"))}</th><th>${esc(word("Restores_ColumnOutcome"))}</th>
+          <th>${esc(word("Restores_ColumnFiles"))}</th><th>${esc(word("Restores_ColumnWrittenTo"))}</th>
+          <th aria-label="${esc(word("Restores_ColumnActions"))}"></th></tr></thead>
         <tbody>${S.restoreReceipts.map(row => row.problem ? `
           <tr>
             <td>—</td>
             <td class="mono">${esc(row.run)}</td>
             <td>—</td>
-            <td>${badge({ cls: "warn", icon: "?" }, "unreadable")}</td>
+            <td>${badge({ cls: "warn", icon: "?" }, word("Restores_Unreadable"))}</td>
             <td colspan="2">${esc(row.problem)}</td>
             <td>${letGo(row)}</td>
           </tr>` : `
@@ -2309,7 +2329,7 @@ function drawRestoreReceiptsCard() {
             <td>${esc(fmtWhen(row.endedAt))}</td>
             <td class="mono">${esc(row.run)}</td>
             <td>${esc(row.set ?? "—")}</td>
-            <td>${esc(row.outcome)}</td>
+            <td>${esc(outcome(row))}</td>
             <td>${esc(files(row))}${notRestored(row)}</td>
             <td class="mono detail">${esc(row.writtenTo)}</td>
             <td>${letGo(row)}</td>
@@ -2321,12 +2341,11 @@ function drawRestoreReceiptsCard() {
   const shown = S.restoreReceipts === null || S.restoreReceipts.length === 0
     || S.restoreReceiptsTotal <= S.restoreReceipts.length
     ? ""
-    : ` Showing the newest ${fmtCount(S.restoreReceipts.length)} of ${fmtCount(S.restoreReceiptsTotal)} kept.`;
+    : ` ${counted(S.restoreReceiptsTotal, "Restores_Showing", fmtCount(S.restoreReceipts.length), fmtCount(S.restoreReceiptsTotal))}`;
 
   el.innerHTML = `
-    <h3>${ico("📥")} Restores</h3>
-    <p class="sub">Each restore this service ran, newest first, as its receipt keeps it: what became of its files and
-       where it wrote them (ADR-0125).${shown}</p>
+    <h3>${ico("📥")} ${esc(word("Restores_Heading"))}</h3>
+    <p class="sub">${esc(word("Restores_Lead") + shown)}</p>
     ${body}
     ${letAllGo}`;
 }
@@ -2337,40 +2356,48 @@ function drawReceiptsCard() {
 
   const status = row => {
     switch (row.status) {
-      case "verified": return badge({ cls: "ok", icon: "✓" }, "verified");
-      case "signature-invalid": return badge({ cls: "bad", icon: "✗" }, "signature invalid");
-      case "unreadable": return badge({ cls: "warn", icon: "?" }, "unreadable");
-      default: return badge({ cls: "", icon: "·" }, esc(row.status ?? "unknown"));
+      case "verified": return badge({ cls: "ok", icon: "✓" }, word("ReceiptStatus_Verified"));
+      case "signature-invalid": return badge({ cls: "bad", icon: "✗" }, word("ReceiptStatus_SignatureInvalid"));
+      case "unreadable": return badge({ cls: "warn", icon: "?" }, word("ReceiptStatus_Unreadable"));
+      default: return badge({ cls: "", icon: "·" }, row.status ?? word("ReceiptStatus_Unknown"));
     }
   };
   const summary = row => {
-    if (row.status === "unreadable") return row.problem ?? "could not be read as a receipt";
+    if (row.status === "unreadable") return row.problem ?? word("Receipts_NotRead");
     if (row.kind === "deletion") {
-      return `${fmtCount(row.deletedCount)} deleted${row.notHeld ? `, ${fmtCount(row.notHeld)} not held` : ""}`;
+      return row.notHeld
+        ? counted(row.deletedCount, "Receipts_DeletedNotHeld", fmtCount(row.deletedCount), fmtCount(row.notHeld))
+        : counted(row.deletedCount, "Receipts_Deleted", fmtCount(row.deletedCount));
     }
-    return `${fmtCount(row.committedCount)} committed · holds ${fmtCount(row.heldObjects)} objects, ${fmtBytes(row.heldBytes)}`;
+    return counted(row.heldObjects, "Receipts_Held", fmtCount(row.committedCount), fmtCount(row.heldObjects), fmtBytes(row.heldBytes));
   };
+  // The kind and the role in the words for each the service gives, and one
+  // from a newer service as it came.
+  const kind = row => row.kind === "deletion" ? word("ReceiptKind_Deletion")
+    : row.kind === "replication" ? word("ReceiptKind_Replication") : row.kind;
+  const role = row => row.role === "destination" ? word("ReceiptRole_Destination")
+    : row.role === "commander" ? word("ReceiptRole_Commander") : row.role;
   const where = row => row.set
-    ? `${esc(row.set)} ${said("→", "to")} ${esc(row.destination ?? "?")}`
+    ? `${esc(row.set)} ${said("→", word("Receipts_To"))} ${esc(row.destination ?? "?")}`
     : `<span class="mono">${esc((row.repositoryId ?? "").slice(0, 12) || "—")}</span>`;
 
   let body;
   if (S.receipts === null) {
-    body = `<p class="sub">Reading the receipts filed here…</p>`;
+    body = `<p class="sub">${esc(word("Receipts_Reading"))}</p>`;
   } else if (S.receipts.length === 0) {
-    body = `<p class="sub">Nothing filed yet. A peer's signed statement — of what it deleted on this installation's
-              instruction, or of what it holds after a push — is filed here as it arrives, and this installation's
-              own statements to its peers beside them.</p>`;
+    body = `<p class="sub">${esc(word("Receipts_None"))}</p>`;
   } else {
     body = `
       <div class="table-wrap"><table class="data">
-        <thead><tr><th>When</th><th>Kind</th><th>Set ${said("→", "to")} destination</th><th>Role</th><th>Summary</th><th>Status</th></tr></thead>
+        <thead><tr><th>${esc(word("Receipts_ColumnWhen"))}</th><th>${esc(word("Receipts_ColumnKind"))}</th>
+          <th>${wordHtml("Receipts_ColumnWhere", said("→", word("Receipts_To")))}</th><th>${esc(word("Receipts_ColumnRole"))}</th>
+          <th>${esc(word("Receipts_ColumnSummary"))}</th><th>${esc(word("Receipts_ColumnStatus"))}</th></tr></thead>
         <tbody>${S.receipts.map(row => `
           <tr>
             <td>${esc(fmtWhen(row.issuedAt ?? row.filedAt))}</td>
-            <td>${esc(row.kind)}</td>
+            <td>${esc(kind(row))}</td>
             <td>${where(row)}</td>
-            <td>${esc(row.role)}</td>
+            <td>${esc(role(row))}</td>
             <td>${esc(summary(row))}</td>
             <td>${status(row)}</td>
           </tr>`).join("")}
@@ -2385,12 +2412,11 @@ function drawReceiptsCard() {
   // honest to say about the rest.
   const shown = S.receipts === null || S.receipts.length === 0 || S.receiptsTotal <= S.receipts.length
     ? ""
-    : ` Showing the newest ${fmtCount(S.receipts.length)} of ${fmtCount(S.receiptsTotal)} on file.`;
+    : ` ${counted(S.receiptsTotal, "Receipts_Showing", fmtCount(S.receipts.length), fmtCount(S.receiptsTotal))}`;
 
   el.innerHTML = `
-    <h3>${ico("🧾")} Receipts</h3>
-    <p class="sub">What peers attested under their own signatures — deletions on this installation's instruction,
-       and what they hold after each push (ADR-0063, ADR-0064). Every signature re-checked as it is read.${shown}</p>
+    <h3>${ico("🧾")} ${esc(word("Receipts_Heading"))}</h3>
+    <p class="sub">${esc(word("Receipts_Lead") + shown)}</p>
     ${body}`;
 }
 
