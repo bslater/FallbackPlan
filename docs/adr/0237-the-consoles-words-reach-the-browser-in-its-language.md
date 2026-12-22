@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)). The title's frame, the rest of the dialogs (the set editor's parts, steps and tree among them), the gates, toasts and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)). The title's frame, the rest of the dialogs (a set's confirm step, a destination's, a pairing's and the restore wizard among them), the gates, toasts and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -427,6 +427,70 @@ The dialogs move next, the set editor's first. What it says a set is reads in th
 
 **What remains.** The set editor's part dialogs, its wizard's steps, its folder tree, its rules and its destinations' choices; the adoption's other dialogs; the other dialogs; the page title's frame; the gates; toasts; and the stale banner.
 
+## Amendment 11 (2026-12) — the set editor said whole
+
+The rest of the set editor moves:
+- the dialog each part of a set is changed in;
+- the new-set wizard's frame and steps;
+- the folder tree, and what its ticks select;
+- the rules, a filter's and an exclusion's;
+- the destinations to choose, with a retention of their own;
+- what the service says of the set as it is changed: its defects, its warnings and the schedule's next runs;
+- what a volume snapshot would give each folder;
+- the comparison of what a backup would capture with the last backup.
+
+What is not moved is the set's save, the confirm step an edit to the folders or rules opens, and the toasts.
+
+**Decision.**
+
+- **The editor is marked as one region.** The element a part's dialog or the wizard is drawn in carries the words' language, so a part's heading and the wizard's note no longer mark themselves ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)). The summary is drawn apart and keeps its own mark.
+- **The comparison moves with the editor, and is marked where it is drawn beside words not yet moved.** Those places are an edit's confirm step and a set's What changed ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)). The folder's toggle the restore wizard shares with the editor's tree marks itself there too.
+- **A field inside a label is a hole.** Each of the retention's six fields sits where its word puts it, so a language orders the number and its unit.
+- **What the ticks select is counted:** the folders selected, the exclusions from the tree, and the rules. "2 pattern rules" replaces "2 pattern rule(s)", the only change to the English. A folder unticked with something kept inside it is a sentence of its own, one for each of a folder listed in full and one not yet.
+- **An example a rule's form gives is the rules' spelling, in a hole:** "*.iso", "node_modules", "*.docx", "Projects/**" and "Projects" ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)).
+- **A volume's line is a word with its folder, file system and mount point in holes.** One word is for a line saying what the folder would be given, and one for a line that does not. A kind of volume snapshot the page does not know goes in a word's hole as the service named it, and why a folder would be read live is the service's words.
+- **A count in the comparison is a counted word for each kind of change.** So are the files not shown, and the files that could not be read. A count whose files only the backup can name is a word around it.
+
+**What moved.** 129 words in 140 forms:
+- twenty of the wizard's frame and steps;
+- forty-seven of the parts' dialogs and the full walk;
+- six of a destination's choice;
+- twelve of the rules;
+- nine of the tree;
+- six of what the ticks select;
+- four of what the service says;
+- thirteen of the volumes;
+- six of the comparison's own, and six kinds of change.
+
+`Page.resx` holds 811.
+
+**What holds it.**
+
+- `Web.DomTests/SetEditorPseudoLocalisedDomTests` works through the editor in a browser asking for `qps-ploc`:
+  - It opens each part of an existing set: a schedule every few hours, with its next runs, a defect and a warning, and walked in full in a form of its own; a folder tree with folders and files, one excluded, one that will not list, one empty, and a folder kept inside one unticked; the rules; a destination with an override; the retention's fields; and the other settings with what a volume snapshot would give each of five folders.
+  - It opens a set with no schedule, no rule and no destination chosen.
+  - It compares what a backup would capture, with names withheld, a count past its sample and a file unreadable.
+  - It walks every step of the new-set wizard, comparing against no backup.
+  - It reads the comparison where an edit is confirmed and where a set's changes are asked for.
+
+  No word is cut short, and none is English the page wrote; the service's words, the names, the rules, the paths, the file systems and the dates are set aside. The editor is marked with the pseudo culture and nothing inside it marks itself; the comparison beside unmoved words is marked where it is drawn, and so is the restore wizard's folder toggle. A browser naming no language reads every part in English, a count of one in the singular, unmarked.
+- `Web.DomTests/SetSummaryPseudoLocalisedDomTests` now holds a part's heading and the wizard's note to the editor's mark, and `Web.Tests/ConsoleAdminScriptTests` names the storage shape's word by its key.
+- **The red** was the editor unmarked and in English, and the English twin stopping at its count of rules.
+- **Sixty-five mutants put back a fault each**, and each failed a test:
+  - the wizard, a part's dialog, the confirm step's comparison or its detail, What changed's lines or the restore wizard's toggle not marked;
+  - in English, one each of:
+    - the wizard: a step's name, its tick, its Next, the name step's lead and the filters' label;
+    - a part's dialog: the comparison's button, its Save, the name's example, the schedule's choices' name, manual, a unit, the full walk's lead and its number's name;
+    - the rules and the destinations: the rules' lead, a rule's placeholder and kind, the destinations' lead, a retention field's label, the shape's lead, the volume snapshot's tick, an override and its field, a filter's example, a rule's removal and no rule;
+    - the tree and what the ticks select: a folder's toggle, a folder that will not list, a tick's name, the excluded mark, an empty folder, nothing selected, the folders selected, the rules counted and a folder kept inside;
+    - what the service says: a defect's lead, the runs and a manual set's runs;
+    - the volumes: a kind of snapshot, a kind not known, a volume's line and a volume not known;
+    - the comparison: the walk, the baseline, never backed up, nothing else changed, the unreadable, a count's name, the names withheld and the more not shown;
+  - an optional step said as required, hours said as days, a full walk of its own left unsaid, the weeks kept said as months, a filter's example said as an exclusion's, adding an exclusion said as a filter, collapse said as expand, a warning said as a defect, an outcome left unsaid, and a withheld count shown with names.
+- **One first survived, and the test was tightened for it:** the note that the source is being walked, in English, passed because the service answered before it could be read. The test now holds a new set's comparison until it has read the note.
+
+**What remains.** The set's save and its confirm step; the other dialogs (a destination's, a pairing's, an invite's, an archive's discovery and the passphrase before an adoption, and the restore wizard); the page title's frame; the gates; toasts; and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -442,3 +506,4 @@ The dialogs move next, the set editor's first. What it says a set is reads in th
 | 2026-12 | Accepted (partly built) | [Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved): a set's destinations moved, 91 words in 115 forms, and with them the whole Overview: its region is marked and named by a word, and its parts no longer mark themselves. A destination's state, failure domain and possession are words over the service's tokens; its kind, a drill's own words, an archived object, a blob, a backup's identity, a verb and a store's prefix stay as they came. A count is said in full. Held by `Web.DomTests/DestinationRowPseudoLocalisedDomTests`; 26 of 26 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved): the Configuration view moved whole, 82 words in 84 forms, so every view is said in the words and marked and named by a word. A field's examples and default, a schedule, a kind, an address and a setting's value stay the configuration's spellings in holes; a pairing's role is a word over the service's token, and a set's rules are counted. The loading card the view never showed goes. Held by `Web.DomTests/ConfigurationPseudoLocalisedDomTests`; 27 of 27 mutants killed, two after the test was tightened |
 | 2026-12 | Accepted (partly built) | [Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is): what the set editor says a set is moved, 70 words in 78 forms, the first of the dialogs: an existing set's summary, the new-set wizard's note of what Create leaves, and an adoption's preview, each marked where it is drawn. A schedule is said a unit at a time and a retention a clause at a time, and the adoption's lines keep their column in the words' language. What only a new set showed goes from the summary. Held by `Web.DomTests/SetSummaryPseudoLocalisedDomTests` and `Web.DomTests/AdoptionPreviewPseudoLocalisedDomTests`; 49 of 49 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole): the set editor moved whole, 129 words in 140 forms: each part's dialog, the new-set wizard, the folder tree, the rules, the destinations' choices, what the service says of the draft, the volumes and the comparison of what a backup would capture. The editor is marked as one region; the comparison beside words not yet moved, and the restore wizard's folder toggle, are marked where they are drawn. A field inside a label is a hole, and what the ticks select is counted. Held by `Web.DomTests/SetEditorPseudoLocalisedDomTests`; 65 of 65 mutants killed, one after the test was tightened |

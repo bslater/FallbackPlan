@@ -145,7 +145,8 @@ public sealed class ConsoleAdminScriptTests
 
         Assert.DoesNotContain("set-direct-ship", sections, StringComparison.Ordinal,
             "the editor still offers a staging shape");
-        Assert.Contains("Every set ships straight to its destinations", sections, StringComparison.Ordinal);
+        Assert.Contains("\"Editor_ShapeLead\"", sections, StringComparison.Ordinal,
+            "the editor says every set ships straight to its destinations");
         Assert.Contains("directShip: E.isNew ? true : null", script, StringComparison.Ordinal,
             "a new set is sent direct-ship and an edit names no shape");
     }

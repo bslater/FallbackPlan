@@ -2741,4 +2741,564 @@
     <value>Adopt as shown</value>
     <comment>An adoption's preview of the set an archive recorded: the button that adopts the set as it shows.</comment>
   </data>
+  <data name="Wizard_Title" xml:space="preserve">
+    <value>New backup set</value>
+    <comment>The new-set wizard: its heading.</comment>
+  </data>
+  <data name="Wizard_StepName" xml:space="preserve">
+    <value>Name</value>
+    <comment>The new-set wizard: the step that names the set.</comment>
+  </data>
+  <data name="Wizard_StepSources" xml:space="preserve">
+    <value>Sources</value>
+    <comment>The new-set wizard: the step that chooses the folders the set backs up.</comment>
+  </data>
+  <data name="Wizard_StepDestinations" xml:space="preserve">
+    <value>Destinations</value>
+    <comment>The new-set wizard: the step that chooses where the set's backups go.</comment>
+  </data>
+  <data name="Wizard_StepExclusions" xml:space="preserve">
+    <value>Exclusions</value>
+    <comment>The new-set wizard: the step that chooses what the set leaves out.</comment>
+  </data>
+  <data name="Wizard_StepRetention" xml:space="preserve">
+    <value>Retention</value>
+    <comment>The new-set wizard: the step that chooses how long backups are kept.</comment>
+  </data>
+  <data name="Wizard_StepOther" xml:space="preserve">
+    <value>Other settings</value>
+    <comment>The new-set wizard: the step that chooses the schedule and the set's other settings.</comment>
+  </data>
+  <data name="Wizard_Step" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>The new-set wizard: a step in the list of steps. {0} is its number, {1} its name.</comment>
+  </data>
+  <data name="Wizard_StepOptional" xml:space="preserve">
+    <value>{0}. {1} (optional)</value>
+    <comment>The new-set wizard: a step that may be left as it stands. {0} is its number, {1} its name.</comment>
+  </data>
+  <data name="Wizard_Done" xml:space="preserve">
+    <value>done</value>
+    <comment>The new-set wizard: what the tick beside a step taken means, said to a screen reader.</comment>
+  </data>
+  <data name="Wizard_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>The new-set wizard: the button that closes it, creating nothing.</comment>
+  </data>
+  <data name="Wizard_Back" xml:space="preserve">
+    <value>‹ Back</value>
+    <comment>The new-set wizard: the button that goes to the step before.</comment>
+  </data>
+  <data name="Wizard_Next" xml:space="preserve">
+    <value>Next ›</value>
+    <comment>The new-set wizard: the button that goes to the next step.</comment>
+  </data>
+  <data name="Wizard_Create" xml:space="preserve">
+    <value>Create set</value>
+    <comment>The new-set wizard: the button that creates the set.</comment>
+  </data>
+  <data name="Wizard_NameLead" xml:space="preserve">
+    <value>What you will know this set by. It names the set wherever its backups are listed.</value>
+    <comment>The new-set wizard: the line over the name.</comment>
+  </data>
+  <data name="Wizard_SourcesLead" xml:space="preserve">
+    <value>Tick the folders to back up on the service's machine — several, on any drive, in one set. Untick a child to leave it out; everything ticked is captured, including what appears there later.</value>
+    <comment>The new-set wizard: the line over the folder tree.</comment>
+  </data>
+  <data name="Wizard_Filters" xml:space="preserve">
+    <value>Selection filters</value>
+    <comment>The new-set wizard: the label of the field for a selection filter.</comment>
+  </data>
+  <data name="Wizard_FiltersOptional" xml:space="preserve">
+    <value>(optional)</value>
+    <comment>The new-set wizard: beside Wizard_Filters; a filter may be left out.</comment>
+  </data>
+  <data name="Wizard_FiltersLead" xml:space="preserve">
+    <value>With none, everything in the ticked folders is captured. With any, only what matches one is, and everything inside a folder that matches.</value>
+    <comment>The new-set wizard: the line under Wizard_Filters.</comment>
+  </data>
+  <data name="Wizard_ExclusionsLead" xml:space="preserve">
+    <value>Anything matching an exclusion is left out, wherever it is in the ticked folders, and an exclusion wins over a selection filter. Unticking a folder under Sources leaves it out too.</value>
+    <comment>The new-set wizard: the line over the exclusions.</comment>
+  </data>
+  <data name="Editor_Preview" xml:space="preserve">
+    <value>Preview what a backup would capture</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the button that compares the folders and rules chosen with the last backup.</comment>
+  </data>
+  <data name="Editor_Walking" xml:space="preserve">
+    <value>Walking the source…</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: while the comparison asked for by Editor_Preview runs.</comment>
+  </data>
+  <data name="Editor_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the button that closes the part's dialog, changing nothing.</comment>
+  </data>
+  <data name="Editor_Save" xml:space="preserve">
+    <value>Save</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the button that keeps the part's changes until they are confirmed.</comment>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the set's name.</comment>
+  </data>
+  <data name="Editor_NamePlaceholder" xml:space="preserve">
+    <value>documents</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: an example of a set's name, shown in its empty field.</comment>
+  </data>
+  <data name="Editor_ScheduleGroup" xml:space="preserve">
+    <value>When to back up</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the schedule's choices, said to a screen reader.</comment>
+  </data>
+  <data name="Editor_Manual" xml:space="preserve">
+    <value>manual only</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the choice of no schedule.</comment>
+  </data>
+  <data name="Editor_Every" xml:space="preserve">
+    <value>every</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the choice of a schedule every so often; a number and a unit follow.</comment>
+  </data>
+  <data name="Editor_DailyAt" xml:space="preserve">
+    <value>daily at</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the choice of a schedule each day; a time follows.</comment>
+  </data>
+  <data name="Editor_EveryLabel" xml:space="preserve">
+    <value>Back up every</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the schedule's number, said to a screen reader.</comment>
+  </data>
+  <data name="Editor_UnitLabel" xml:space="preserve">
+    <value>Backup interval unit</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the schedule's unit, said to a screen reader.</comment>
+  </data>
+  <data name="Editor_DailyLabel" xml:space="preserve">
+    <value>Back up daily at</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the schedule's time, said to a screen reader.</comment>
+  </data>
+  <data name="Editor_Minutes" xml:space="preserve">
+    <value>minutes</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: a unit of a schedule or a full walk.</comment>
+  </data>
+  <data name="Editor_Hours" xml:space="preserve">
+    <value>hours</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: a unit of a schedule or a full walk.</comment>
+  </data>
+  <data name="Editor_Days" xml:space="preserve">
+    <value>days</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: a unit of a schedule or a full walk.</comment>
+  </data>
+  <data name="FullWalk_Heading" xml:space="preserve">
+    <value>Full walk</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the heading over how often a set walks every folder.</comment>
+  </data>
+  <data name="FullWalk_Lead" xml:space="preserve">
+    <value>Between full walks a backup looks only in the folders the change journal says changed. A full walk looks in every folder, to find a change the journal missed, and reads no unchanged file again. When it falls due, a set with a schedule starts a backup that walks in full, unless one has started since; a set backed up only by hand walks in full at its next backup.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line under FullWalk_Heading.</comment>
+  </data>
+  <data name="FullWalk_LeadCustom" xml:space="preserve">
+    <value>Between full walks a backup looks only in the folders the change journal says changed. A full walk looks in every folder, to find a change the journal missed, and reads no unchanged file again. When it falls due, a set with a schedule starts a backup that walks in full, unless one has started since; a set backed up only by hand walks in full at its next backup. This set's is {0}, kept unless you choose another.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: FullWalk_Lead, for a set whose full walk the choices cannot show. {0} is its schedule as the configuration spells it.</comment>
+  </data>
+  <data name="FullWalk_EveryLabel" xml:space="preserve">
+    <value>Walk in full every</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the full walk's number, said to a screen reader.</comment>
+  </data>
+  <data name="FullWalk_UnitLabel" xml:space="preserve">
+    <value>Full walk interval unit</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the full walk's unit, said to a screen reader.</comment>
+  </data>
+  <data name="FullWalk_DailyLabel" xml:space="preserve">
+    <value>Walk in full daily at</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the name of the full walk's time, said to a screen reader.</comment>
+  </data>
+  <data name="Editor_LocationsLead" xml:space="preserve">
+    <value>Tick any folders on the service's machine — several, on any drive, in one set. Untick a child to leave it out; everything ticked is captured, including what appears there later.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line over the folder tree, for an existing set.</comment>
+  </data>
+  <data name="Editor_ExclusionsLead" xml:space="preserve">
+    <value>Pattern rules refine what the folders capture — filters, not folder picks.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line over an existing set's rules.</comment>
+  </data>
+  <data name="Editor_NewRule" xml:space="preserve">
+    <value>New rule</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for a new rule.</comment>
+  </data>
+  <data name="Editor_RulePlaceholder" xml:space="preserve">
+    <value>pattern rule, e.g.  {0}   or   {1}</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: shown in the empty field for a new rule. {0} and {1} are examples as a rule is written.</comment>
+  </data>
+  <data name="Editor_RuleKind" xml:space="preserve">
+    <value>kind</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the choice of an exclusion or a selection filter.</comment>
+  </data>
+  <data name="Rule_Exclude" xml:space="preserve">
+    <value>exclude</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: an exclusion, as a choice and as what the sign on a rule means.</comment>
+  </data>
+  <data name="Rule_Include" xml:space="preserve">
+    <value>include</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: a selection filter, as a choice and as what the sign on a rule means.</comment>
+  </data>
+  <data name="Editor_AddRule" xml:space="preserve">
+    <value>Add rule</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the button that adds the rule written.</comment>
+  </data>
+  <data name="Editor_DestinationsLead" xml:space="preserve">
+    <value>Every set needs at least one. An override replaces the whole set policy for that destination — unset fields do not fall back.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line over the destinations to choose.</comment>
+  </data>
+  <data name="Editor_RetentionLead" xml:space="preserve">
+    <value>Absent fields are "no rule"; with no rules at all, every snapshot is kept. Retention selects — deleting is a separate, confirmed act on the Maintenance page.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line over the retention's fields.</comment>
+  </data>
+  <data name="Editor_KeepDaily" xml:space="preserve">
+    <value>Keep a version for each of the last {0} days</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for daily versions. {0} is the field.</comment>
+  </data>
+  <data name="Editor_KeepWeekly" xml:space="preserve">
+    <value>Keep a version for each of the last {0} weeks</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for weekly versions. {0} is the field.</comment>
+  </data>
+  <data name="Editor_KeepMonthly" xml:space="preserve">
+    <value>Keep a version for each of the last {0} months</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for monthly versions. {0} is the field.</comment>
+  </data>
+  <data name="Editor_KeepAtLeast" xml:space="preserve">
+    <value>Always keep at least {0} backups</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for the fewest backups kept. {0} is the field.</comment>
+  </data>
+  <data name="Editor_KeepDefer" xml:space="preserve">
+    <value>Hold expiry for a destination behind by up to {0} days before warning</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for how long a destination behind holds expiry. {0} is the field.</comment>
+  </data>
+  <data name="Editor_KeepDeleted" xml:space="preserve">
+    <value>Keep a deleted file restorable for {0} days</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the field for how long a deleted file is kept. {0} is the field.</comment>
+  </data>
+  <data name="Editor_Priority" xml:space="preserve">
+    <value>Priority</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the heading over the set's priority.</comment>
+  </data>
+  <data name="Editor_PriorityLead" xml:space="preserve">
+    <value>Among waiting backups, a higher-priority set runs first. A backup you start by hand always outranks any priority.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line under Editor_Priority.</comment>
+  </data>
+  <data name="Editor_PriorityLabel" xml:space="preserve">
+    <value>priority (a whole number; higher goes first)</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the priority's field.</comment>
+  </data>
+  <data name="Editor_Shape" xml:space="preserve">
+    <value>Storage shape</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the heading over how the set's backups reach its destinations.</comment>
+  </data>
+  <data name="Editor_ShapeLead" xml:space="preserve">
+    <value>Every set ships straight to its destinations — no staging copy on this machine: each backup writes into its reachable destinations as it runs, and this machine keeps only the catalogue. A local path or a paired peer is written as the backup runs. An S3-compatible store or an Azure Blob container beside a local path is sent each backup's data as it runs, without the backup waiting on it, and the sync after each run sends the rest. Beside a peer alone, a store is sent each backup's data as it runs too, from a copy this machine keeps until the store has it, in a bounded room; what finds no room, the sync after each run reads back from the peer. A set whose only destinations are stores writes through them as each backup runs, each write a request. A backup waits when nothing it can write to is reachable. With only a peer to ship to, there is no second copy here to check its content against, so it is never reported as verified.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line under Editor_Shape.</comment>
+  </data>
+  <data name="Editor_OnlineOnly" xml:space="preserve">
+    <value>Online-only files</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the heading over what backups do with a file a cloud provider keeps off this device.</comment>
+  </data>
+  <data name="Editor_OnlineOnlyLead" xml:space="preserve">
+    <value>A cloud provider can keep a file's content off this device until it is opened. Backups download such a file when it is new or changed, since the cloud copy is not a backup: a deletion, an overwrite or ransomware reaches it too. Ticked, backups download none. A file new or changed there is left out of the backup and kept only by its provider; one already backed up keeps that version while it is unchanged.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line under Editor_OnlineOnly.</comment>
+  </data>
+  <data name="Editor_OnlineOnlyLabel" xml:space="preserve">
+    <value>leave online-only files to their cloud provider</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the tick that downloads no online-only file.</comment>
+  </data>
+  <data name="Editor_VolumeSnapshot" xml:space="preserve">
+    <value>Volume snapshot</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the heading over reading the set's folders through a volume snapshot.</comment>
+  </data>
+  <data name="Editor_VolumeSnapshotLead" xml:space="preserve">
+    <value>Ticked, backups read this set's folders through a volume snapshot, so a file written during a backup is captured as one moment; this needs the snapshot helper running, and where none can be taken a backup reads the folders live and says why.</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the line under Editor_VolumeSnapshot.</comment>
+  </data>
+  <data name="Editor_VolumeSnapshotLabel" xml:space="preserve">
+    <value>capture through a volume snapshot</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: the label of the tick that reads through a volume snapshot.</comment>
+  </data>
+  <data name="Choice_Override" xml:space="preserve">
+    <value>override retention</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the tick that gives it a retention of its own.</comment>
+  </data>
+  <data name="Choice_Daily" xml:space="preserve">
+    <value>daily</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the label of a field of its own retention.</comment>
+  </data>
+  <data name="Choice_Weekly" xml:space="preserve">
+    <value>weekly</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the label of a field of its own retention.</comment>
+  </data>
+  <data name="Choice_Monthly" xml:space="preserve">
+    <value>monthly</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the label of a field of its own retention.</comment>
+  </data>
+  <data name="Choice_MinGen" xml:space="preserve">
+    <value>min gen</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the label of a field of its own retention.</comment>
+  </data>
+  <data name="Choice_Deleted" xml:space="preserve">
+    <value>deleted days</value>
+    <comment>The set editor: the dialog that changes a part of a set, or a step of the new-set wizard: beside a destination chosen, the label of a field of its own retention.</comment>
+  </data>
+  <data name="Rule_IncludeExample" xml:space="preserve">
+    <value>A name, such as {0}, or a pattern, such as {1} or {2}.</value>
+    <comment>The set editor's rules: what a selection filter takes. {0}, {1} and {2} are examples as a rule is written.</comment>
+  </data>
+  <data name="Rule_ExcludeExample" xml:space="preserve">
+    <value>A name, such as {0}, or a pattern, such as {1}.</value>
+    <comment>The set editor's rules: what an exclusion takes. {0} and {1} are examples as a rule is written.</comment>
+  </data>
+  <data name="Rule_NewExclusion" xml:space="preserve">
+    <value>New exclusion</value>
+    <comment>The set editor's rules: the label of the field for a new exclusion.</comment>
+  </data>
+  <data name="Rule_Placeholder" xml:space="preserve">
+    <value>pattern, e.g.  {0}   or   {1}</value>
+    <comment>The set editor's rules: shown in the empty field for a new rule. {0} and {1} are examples as a rule is written.</comment>
+  </data>
+  <data name="Rule_AddFilter" xml:space="preserve">
+    <value>Add filter</value>
+    <comment>The set editor's rules: the button that adds the selection filter written.</comment>
+  </data>
+  <data name="Rule_AddExclusion" xml:space="preserve">
+    <value>Add exclusion</value>
+    <comment>The set editor's rules: the button that adds the exclusion written.</comment>
+  </data>
+  <data name="Rule_Remove" xml:space="preserve">
+    <value>Remove rule</value>
+    <comment>The set editor's rules: the name of a rule's button that removes it, said to a screen reader.</comment>
+  </data>
+  <data name="Rule_NoFilters" xml:space="preserve">
+    <value>No filters — everything in the ticked folders is captured.</value>
+    <comment>The set editor's rules: no selection filter.</comment>
+  </data>
+  <data name="Rule_NoExclusions" xml:space="preserve">
+    <value>No exclusions — only unticked folders are left out.</value>
+    <comment>The set editor's rules: no exclusion.</comment>
+  </data>
+  <data name="Rule_None" xml:space="preserve">
+    <value>No pattern rules — the checkboxes alone say what is captured.</value>
+    <comment>The set editor's rules: no rule of either kind.</comment>
+  </data>
+  <data name="Tree_Loading" xml:space="preserve">
+    <value>Loading…</value>
+    <comment>The set editor's folder tree: while a folder's listing is asked for.</comment>
+  </data>
+  <data name="Tree_WouldNotList" xml:space="preserve">
+    <value>This folder would not list.</value>
+    <comment>The set editor's folder tree: a folder the service could not list.</comment>
+  </data>
+  <data name="Tree_Empty" xml:space="preserve">
+    <value>(empty)</value>
+    <comment>The set editor's folder tree: a folder with nothing in it.</comment>
+  </data>
+  <data name="Tree_Capture" xml:space="preserve">
+    <value>Capture {0}</value>
+    <comment>The set editor's folder tree: the name of a folder's or a file's tick, said to a screen reader. {0} is its name.</comment>
+  </data>
+  <data name="Tree_Folder" xml:space="preserve">
+    <value>folder</value>
+    <comment>The set editor's folder tree: what the folder's sign means, said to a screen reader.</comment>
+  </data>
+  <data name="Tree_File" xml:space="preserve">
+    <value>file</value>
+    <comment>The set editor's folder tree: what the file's sign means, said to a screen reader.</comment>
+  </data>
+  <data name="Tree_Excluded" xml:space="preserve">
+    <value>excluded</value>
+    <comment>The set editor's folder tree: beside a folder or file unticked inside one ticked.</comment>
+  </data>
+  <data name="Tree_Expand" xml:space="preserve">
+    <value>Expand {0}</value>
+    <comment>The set editor's folder tree and the restore wizard's: the name of a folder's toggle, said to a screen reader. {0} is the folder's name.</comment>
+  </data>
+  <data name="Tree_Collapse" xml:space="preserve">
+    <value>Collapse {0}</value>
+    <comment>The set editor's folder tree and the restore wizard's: the name of an open folder's toggle, said to a screen reader. {0} is the folder's name.</comment>
+  </data>
+  <data name="Selection_Nothing" xml:space="preserve">
+    <value>Nothing selected yet — tick the folders to capture.</value>
+    <comment>The set editor: what the ticks select, with nothing ticked.</comment>
+  </data>
+  <data name="Selection_Folders_one" xml:space="preserve">
+    <value>{0} folder selected ({1})</value>
+    <comment>The set editor: what the ticks select. {0} is how many folders; {1} is their names, listed. The form for a count of one.</comment>
+  </data>
+  <data name="Selection_Folders_other" xml:space="preserve">
+    <value>{0} folders selected ({1})</value>
+    <comment>The set editor: what the ticks select. {0} is how many folders; {1} is their names, listed. The form for any other count.</comment>
+  </data>
+  <data name="Selection_Exclusions_one" xml:space="preserve">
+    <value>{0} exclusion from the tree</value>
+    <comment>The set editor: what the ticks select. {0} is how many folders and files are unticked inside ticked ones. The form for a count of one.</comment>
+  </data>
+  <data name="Selection_Exclusions_other" xml:space="preserve">
+    <value>{0} exclusions from the tree</value>
+    <comment>The set editor: what the ticks select. {0} is how many folders and files are unticked inside ticked ones. The form for any other count.</comment>
+  </data>
+  <data name="Selection_Rules_one" xml:space="preserve">
+    <value>{0} pattern rule</value>
+    <comment>The set editor: what the ticks select. {0} is how many rules there are. The form for a count of one.</comment>
+  </data>
+  <data name="Selection_Rules_other" xml:space="preserve">
+    <value>{0} pattern rules</value>
+    <comment>The set editor: what the ticks select. {0} is how many rules there are. The form for any other count.</comment>
+  </data>
+  <data name="Selection_Kept" xml:space="preserve">
+    <value>'{0}' is unticked but something inside it is kept, so its current contents are excluded by name — anything NEW appearing there will be captured.</value>
+    <comment>The set editor: what the ticks select: a folder unticked with something ticked inside it. {0} is the folder's path within the ticked one.</comment>
+  </data>
+  <data name="Selection_KeptPartly" xml:space="preserve">
+    <value>'{0}' is unticked but something inside it is kept, so its current contents are excluded by name — anything NEW appearing there will be captured. (Some of it is not listed yet — expand it so every sibling is seen.)</value>
+    <comment>The set editor: what the ticks select: Selection_Kept, for a folder not yet listed in full.</comment>
+  </data>
+  <data name="Draft_ToFix" xml:space="preserve">
+    <value>To fix:</value>
+    <comment>The set editor: what the service says of the set as it is being changed: before a defect the save would refuse; the service's words follow.</comment>
+  </data>
+  <data name="Draft_WorthKnowing" xml:space="preserve">
+    <value>Worth knowing:</value>
+    <comment>The set editor: what the service says of the set as it is being changed: before a warning; the service's words follow.</comment>
+  </data>
+  <data name="Draft_Manual" xml:space="preserve">
+    <value>Runs only when you press “Back up now”.</value>
+    <comment>The set editor: what the service says of the set as it is being changed: the schedule's runs, for a set with no schedule.</comment>
+  </data>
+  <data name="Draft_NextRuns" xml:space="preserve">
+    <value>Next runs: {0}</value>
+    <comment>The set editor: what the service says of the set as it is being changed: the schedule's next runs. {0} is their dates and times.</comment>
+  </data>
+  <data name="Volume_Vss" xml:space="preserve">
+    <value>a VSS volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot a volume can offer.</comment>
+  </data>
+  <data name="Volume_Apfs" xml:space="preserve">
+    <value>an APFS volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot a volume can offer.</comment>
+  </data>
+  <data name="Volume_Btrfs" xml:space="preserve">
+    <value>a Btrfs volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot a volume can offer.</comment>
+  </data>
+  <data name="Volume_Zfs" xml:space="preserve">
+    <value>a ZFS volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot a volume can offer.</comment>
+  </data>
+  <data name="Volume_Lvm" xml:space="preserve">
+    <value>an LVM volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot a volume can offer.</comment>
+  </data>
+  <data name="Volume_Other" xml:space="preserve">
+    <value>a {0} volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: a kind of volume snapshot this page does not know. {0} is the service's name for it.</comment>
+  </data>
+  <data name="Volume_Through" xml:space="preserve">
+    <value>captures will be through a volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: the folder is read through one.</comment>
+  </data>
+  <data name="Volume_Unidentified" xml:space="preserve">
+    <value>its volume could not be identified</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: the service could not tell the folder's volume.</comment>
+  </data>
+  <data name="Volume_Offers" xml:space="preserve">
+    <value>offers {0}</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders. {0} is the kind its volume offers, from the Volume_ words.</comment>
+  </data>
+  <data name="Volume_OffersNone" xml:space="preserve">
+    <value>offers no volume snapshot</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders: its volume offers none.</comment>
+  </data>
+  <data name="Volume_Unmounted" xml:space="preserve">
+    <value>{0} — {1}.</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders, for a folder whose volume is not known. {0} is the folder, {1} what it would be given.</comment>
+  </data>
+  <data name="Volume_Line" xml:space="preserve">
+    <value>{0} — {1} at {2}, which {3}.</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders. {0} is the folder, {1} its file system, {2} where its volume is mounted, {3} what the volume offers.</comment>
+  </data>
+  <data name="Volume_LineOutcome" xml:space="preserve">
+    <value>{0} — {1} at {2}, which {3}: {4}.</value>
+    <comment>The set editor: what a volume snapshot would give each of a set's folders. As Volume_Line; {4} is what the folder would be given, Volume_Through or the service's words.</comment>
+  </data>
+  <data name="Compare_Baseline" xml:space="preserve">
+    <value>vs the last backup: {0} unchanged</value>
+    <comment>What a backup would capture, compared with the last backup. {0} is how many files are unchanged.</comment>
+  </data>
+  <data name="Compare_Never" xml:space="preserve">
+    <value>never backed up — everything is new</value>
+    <comment>What a backup would capture, compared with the last backup, for a set never backed up.</comment>
+  </data>
+  <data name="Compare_NothingElse" xml:space="preserve">
+    <value>{0} — nothing else changed</value>
+    <comment>What a backup would capture, compared with the last backup, with nothing new, changed, moved or gone. {0} is Compare_Baseline or Compare_Never.</comment>
+  </data>
+  <data name="Compare_Unreadable_one" xml:space="preserve">
+    <value>{1} · {0} unreadable</value>
+    <comment>What a backup would capture, compared with the last backup, with files that could not be read. {1} is the comparison; {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_Unreadable_other" xml:space="preserve">
+    <value>{1} · {0} unreadable</value>
+    <comment>What a backup would capture, compared with the last backup, with files that could not be read. {1} is the comparison; {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_New_one" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>What a backup would capture, compared with the last backup: the files new. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_New_other" xml:space="preserve">
+    <value>{0} new</value>
+    <comment>What a backup would capture, compared with the last backup: the files new. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_Updated_one" xml:space="preserve">
+    <value>{0} updated</value>
+    <comment>What a backup would capture, compared with the last backup: the files changed. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_Updated_other" xml:space="preserve">
+    <value>{0} updated</value>
+    <comment>What a backup would capture, compared with the last backup: the files changed. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_MetadataOnly_one" xml:space="preserve">
+    <value>{0} metadata-only</value>
+    <comment>What a backup would capture, compared with the last backup: the files whose metadata alone changed. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_MetadataOnly_other" xml:space="preserve">
+    <value>{0} metadata-only</value>
+    <comment>What a backup would capture, compared with the last backup: the files whose metadata alone changed. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_Moved_one" xml:space="preserve">
+    <value>{0} moved</value>
+    <comment>What a backup would capture, compared with the last backup: the files moved. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_Moved_other" xml:space="preserve">
+    <value>{0} moved</value>
+    <comment>What a backup would capture, compared with the last backup: the files moved. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_Deleted_one" xml:space="preserve">
+    <value>{0} deleted</value>
+    <comment>What a backup would capture, compared with the last backup: the files gone. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_Deleted_other" xml:space="preserve">
+    <value>{0} deleted</value>
+    <comment>What a backup would capture, compared with the last backup: the files gone. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_NoLongerIncluded_one" xml:space="preserve">
+    <value>{0} no longer included by these rules</value>
+    <comment>What a backup would capture, compared with the last backup: the files the rules stop capturing. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_NoLongerIncluded_other" xml:space="preserve">
+    <value>{0} no longer included by these rules</value>
+    <comment>What a backup would capture, compared with the last backup: the files the rules stop capturing. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Compare_Withheld" xml:space="preserve">
+    <value>{0} — named only with the passphrase</value>
+    <comment>What a backup would capture, compared with the last backup: a count whose files only the backup can name. {0} is the count from the Compare_ words.</comment>
+  </data>
+  <data name="Compare_More_one" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>What a backup would capture, compared with the last backup: after the files shown of a count. {0} is how many are not shown. The form for a count of one.</comment>
+  </data>
+  <data name="Compare_More_other" xml:space="preserve">
+    <value>… and {0} more</value>
+    <comment>What a backup would capture, compared with the last backup: after the files shown of a count. {0} is how many are not shown. The form for any other count.</comment>
+  </data>
 </root>
