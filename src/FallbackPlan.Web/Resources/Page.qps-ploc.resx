@@ -122,4 +122,205 @@
   <data name="Time_DaysAgo" xml:space="preserve">
     <value>⟦{0} ď áĝó⟧</value>
   </data>
+  <data name="Time_InUnderAMinute" xml:space="preserve">
+    <value>⟦íñ úñďéŕ á ɱíñúťé⟧</value>
+  </data>
+  <data name="Time_InMinutes" xml:space="preserve">
+    <value>⟦íñ {0} ɱíñ⟧</value>
+  </data>
+  <data name="Time_InHours" xml:space="preserve">
+    <value>⟦íñ {0} ĥ⟧</value>
+  </data>
+  <data name="Time_InDays" xml:space="preserve">
+    <value>⟦íñ {0} ď⟧</value>
+  </data>
+  <data name="Size_B" xml:space="preserve">
+    <value>⟦{0} Ɓ⟧</value>
+  </data>
+  <data name="Size_KiB" xml:space="preserve">
+    <value>⟦{0} ĶíƁ⟧</value>
+  </data>
+  <data name="Size_MiB" xml:space="preserve">
+    <value>⟦{0} ṀíƁ⟧</value>
+  </data>
+  <data name="Size_GiB" xml:space="preserve">
+    <value>⟦{0} ĜíƁ⟧</value>
+  </data>
+  <data name="Size_TiB" xml:space="preserve">
+    <value>⟦{0} ŤíƁ⟧</value>
+  </data>
+  <data name="Size_PiB" xml:space="preserve">
+    <value>⟦{0} ÞíƁ⟧</value>
+  </data>
+  <data name="Rate_PerSecond" xml:space="preserve">
+    <value>⟦{0}/š⟧</value>
+  </data>
+  <data name="Rate_FilesPerSecond" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš/š⟧</value>
+  </data>
+  <data name="Eta_Estimating" xml:space="preserve">
+    <value>⟦éšťíɱáťíñĝ…⟧</value>
+  </data>
+  <data name="Eta_AlmostDone" xml:space="preserve">
+    <value>⟦áĺɱóšť ďóñé⟧</value>
+  </data>
+  <data name="Eta_Seconds" xml:space="preserve">
+    <value>⟦~{0}š ĺéƒť⟧</value>
+  </data>
+  <data name="Eta_Minutes" xml:space="preserve">
+    <value>⟦~{0} ɱíñ ĺéƒť⟧</value>
+  </data>
+  <data name="Eta_Hours" xml:space="preserve">
+    <value>⟦~{0}ĥ ĺéƒť⟧</value>
+  </data>
+  <data name="JobState_Pending" xml:space="preserve">
+    <value>⟦Þéñďíñĝ⟧</value>
+  </data>
+  <data name="JobState_Scanning" xml:space="preserve">
+    <value>⟦Šçáññíñĝ⟧</value>
+  </data>
+  <data name="JobState_Reading" xml:space="preserve">
+    <value>⟦Ŕéáďíñĝ⟧</value>
+  </data>
+  <data name="JobState_Segmenting" xml:space="preserve">
+    <value>⟦Šéĝɱéñťíñĝ⟧</value>
+  </data>
+  <data name="JobState_Packing" xml:space="preserve">
+    <value>⟦Þáçķíñĝ⟧</value>
+  </data>
+  <data name="JobState_Uploading" xml:space="preserve">
+    <value>⟦Úþĺóáďíñĝ⟧</value>
+  </data>
+  <data name="JobState_Publishing" xml:space="preserve">
+    <value>⟦Þúƀĺíšĥíñĝ⟧</value>
+  </data>
+  <data name="JobState_Verifying" xml:space="preserve">
+    <value>⟦Ṽéŕíƒýíñĝ⟧</value>
+  </data>
+  <data name="JobState_Complete" xml:space="preserve">
+    <value>⟦Çóɱþĺéťé⟧</value>
+  </data>
+  <data name="JobState_Paused" xml:space="preserve">
+    <value>⟦Þáúšéď⟧</value>
+  </data>
+  <data name="JobState_Retrying" xml:space="preserve">
+    <value>⟦Ŕéťŕýíñĝ⟧</value>
+  </data>
+  <data name="JobState_Cancelled" xml:space="preserve">
+    <value>⟦Çáñçéĺĺéď⟧</value>
+  </data>
+  <data name="JobState_FailedRecoverable" xml:space="preserve">
+    <value>⟦Ƒáíĺéď — ŵíĺĺ ŕéťŕý⟧</value>
+  </data>
+  <data name="JobState_FailedPermanent" xml:space="preserve">
+    <value>⟦Ƒáíĺéď — ñééďš áťťéñťíóñ⟧</value>
+  </data>
+  <data name="JobState_CompletedWithFailures" xml:space="preserve">
+    <value>⟦Þáŕťíáĺ⟧</value>
+  </data>
+  <data name="JobState_Skipped" xml:space="preserve">
+    <value>⟦Šķíþþéď — ñó ďéšťíñáťíóñ ŕéáçĥáƀĺé⟧</value>
+  </data>
+  <data name="Jobs_Lead" xml:space="preserve">
+    <value>⟦Ĺíṽé þŕóĝŕéšš šťŕéáɱš ƒŕóɱ ťĥé šéŕṽíçé; ťĥé ĺíšť ƀéĺóŵ íš íťš áúťĥóŕíťáťíṽé ĵóƀ ŕéçóŕď.⟧</value>
+  </data>
+  <data name="Jobs_None" xml:space="preserve">
+    <value>⟦Ñó ĵóƀš ýéť. Šçĥéďúĺéď ƀáçķúþš áþþéáŕ ĥéŕé áš ťĥéý ŕúñ.⟧</value>
+  </data>
+  <data name="Jobs_History" xml:space="preserve">
+    <value>⟦Ĥíšťóŕý⟧</value>
+  </data>
+  <data name="Jobs_ColumnStarted" xml:space="preserve">
+    <value>⟦Šťáŕťéď⟧</value>
+  </data>
+  <data name="Jobs_ColumnSet" xml:space="preserve">
+    <value>⟦Šéť⟧</value>
+  </data>
+  <data name="Jobs_ColumnOutcome" xml:space="preserve">
+    <value>⟦Óúťçóɱé⟧</value>
+  </data>
+  <data name="Jobs_ColumnSnapshot" xml:space="preserve">
+    <value>⟦Šñáþšĥóť⟧</value>
+  </data>
+  <data name="Jobs_ColumnDetail" xml:space="preserve">
+    <value>⟦Ďéťáíĺ⟧</value>
+  </data>
+  <data name="Jobs_RunDetails" xml:space="preserve">
+    <value>⟦Ďéťáíĺš óƒ ťĥé ŕúñ šťáŕťéď {0}⟧</value>
+  </data>
+  <data name="Jobs_CardStarted" xml:space="preserve">
+    <value>⟦Ĵóƀ {0} · šťáŕťéď {1}⟧</value>
+  </data>
+  <data name="Jobs_Suspended" xml:space="preserve">
+    <value>⟦Šúšþéñďéď ƒóŕ á ĥíĝĥéŕ-þŕíóŕíťý ŕúñ — íť ŕéšúɱéš ŵĥéñ á þóóĺ šĺóť ƒŕééš.⟧</value>
+  </data>
+  <data name="Jobs_ScanningFound_one" xml:space="preserve">
+    <value>⟦Šçáññíñĝ ƒóŕ ƒíĺéš… {0} ƒóúñď⟧</value>
+  </data>
+  <data name="Jobs_ScanningFound_other" xml:space="preserve">
+    <value>⟦Šçáññíñĝ ƒóŕ ƒíĺéš… {0} ƒóúñď⟧</value>
+  </data>
+  <data name="Jobs_Scanned_one" xml:space="preserve">
+    <value>⟦šçáññéď {0}⟧</value>
+  </data>
+  <data name="Jobs_Scanned_other" xml:space="preserve">
+    <value>⟦šçáññéď {0}⟧</value>
+  </data>
+  <data name="Jobs_Processed_one" xml:space="preserve">
+    <value>⟦þŕóçéššéď {0}⟧</value>
+  </data>
+  <data name="Jobs_Processed_other" xml:space="preserve">
+    <value>⟦þŕóçéššéď {0}⟧</value>
+  </data>
+  <data name="Jobs_StoredOf_one" xml:space="preserve">
+    <value>⟦šťóŕéď {0} óƒ {1} ƒíĺé⟧</value>
+  </data>
+  <data name="Jobs_StoredOf_other" xml:space="preserve">
+    <value>⟦šťóŕéď {0} óƒ {1} ƒíĺéš⟧</value>
+  </data>
+  <data name="Jobs_FilesSoFar_one" xml:space="preserve">
+    <value>⟦{0} ƒíĺé šó ƒáŕ⟧</value>
+  </data>
+  <data name="Jobs_FilesSoFar_other" xml:space="preserve">
+    <value>⟦{0} ƒíĺéš šó ƒáŕ⟧</value>
+  </data>
+  <data name="Jobs_Percent" xml:space="preserve">
+    <value>⟦{0}%⟧</value>
+  </data>
+  <data name="Jobs_FinishingHints_one" xml:space="preserve">
+    <value>⟦Ƒíñíšĥíñĝ: ŕéçóŕďíñĝ ƒíĺé íďéñťíťíéš · {0} óƒ {1}⟧</value>
+  </data>
+  <data name="Jobs_FinishingHints_other" xml:space="preserve">
+    <value>⟦Ƒíñíšĥíñĝ: ŕéçóŕďíñĝ ƒíĺé íďéñťíťíéš · {0} óƒ {1}⟧</value>
+  </data>
+  <data name="Jobs_Finishing" xml:space="preserve">
+    <value>⟦Ƒíñíšĥíñĝ⟧</value>
+  </data>
+  <data name="Jobs_BytesStored" xml:space="preserve">
+    <value>⟦{0} óƒ {1} šťóŕéď⟧</value>
+  </data>
+  <data name="Jobs_Unchanged_one" xml:space="preserve">
+    <value>⟦{0} úñçĥáñĝéď⟧</value>
+  </data>
+  <data name="Jobs_Unchanged_other" xml:space="preserve">
+    <value>⟦{0} úñçĥáñĝéď⟧</value>
+  </data>
+  <data name="Jobs_Failed_one" xml:space="preserve">
+    <value>⟦{0} ƒáíĺéď⟧</value>
+  </data>
+  <data name="Jobs_Failed_other" xml:space="preserve">
+    <value>⟦{0} ƒáíĺéď⟧</value>
+  </data>
+  <data name="Jobs_WrittenOfRead" xml:space="preserve">
+    <value>⟦{0} ŵŕíťťéñ óƒ {1} ŕéáď⟧</value>
+  </data>
+  <data name="Jobs_WaitingForProgress" xml:space="preserve">
+    <value>⟦Ŵáíťíñĝ ƒóŕ ťĥé ƒíŕšť þŕóĝŕéšš éṽéñť…⟧</value>
+  </data>
+  <data name="Jobs_Cancelling" xml:space="preserve">
+    <value>⟦Çáñçéĺĺíñĝ…⟧</value>
+  </data>
+  <data name="Jobs_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
 </root>

@@ -34,10 +34,36 @@ const token = sessionStorage.getItem("fbp-token");
 // in another order. What it says is text: a template escapes it as it escapes
 // anything else it interpolates.
 function word(key, ...holes) {
-  const said = Object.hasOwn(WORDS, key) ? WORDS[key] : key;
+  return fillHoles(Object.hasOwn(WORDS, key) ? WORDS[key] : key, holes);
+}
+
+// A word said inside markup whose holes hold markup of their own, such as a
+// count in bold: the word's text is escaped, and each hole takes what it is
+// given as markup, which the caller has escaped.
+function wordHtml(key, ...holes) {
+  return fillHoles(esc(Object.hasOwn(WORDS, key) ? WORDS[key] : key), holes);
+}
+
+function fillHoles(said, holes) {
   return holes.length === 0 ? said
     : said.replace(/\{(\d+)\}/g, (hole, at) => (Number(at) < holes.length ? String(holes[Number(at)]) : hole));
 }
+
+// A word that says a count has a form for each plural category its language
+// has, as Unicode's plural rules name them (zero, one, two, few, many,
+// other), keyed <key>_<category>; English has one and other. The category is
+// the words' language's, and a form the words lack is said as other. A count
+// beside a unit's abbreviation (min, h, s, MiB) is said by a word of its own.
+const PLURAL = new Intl.PluralRules(WORDS_LANG);
+
+function pluralKey(n, key) {
+  const form = `${key}_${PLURAL.select(Number(n))}`;
+  return Object.hasOwn(WORDS, form) ? form : `${key}_other`;
+}
+
+function counted(n, key, ...holes) { return word(pluralKey(n, key), ...holes); }
+
+function countedHtml(n, key, ...holes) { return wordHtml(pluralKey(n, key), ...holes); }
 
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
@@ -177,22 +203,22 @@ const GLANCE = {
 };
 
 const JOBSTATE = {
-  Pending: { cls: "", label: "Pending" },
-  Scanning: { cls: "accent", label: "Scanning" },
-  Reading: { cls: "accent", label: "Reading" },
-  Segmenting: { cls: "accent", label: "Segmenting" },
-  Packing: { cls: "accent", label: "Packing" },
-  Uploading: { cls: "accent", label: "Uploading" },
-  Publishing: { cls: "accent", label: "Publishing" },
-  Verifying: { cls: "accent", label: "Verifying" },
-  Complete: { cls: "ok", label: "Complete" },
-  Paused: { cls: "warn", label: "Paused" },
-  Retrying: { cls: "warn", label: "Retrying" },
-  Cancelled: { cls: "", label: "Cancelled" },
-  FailedRecoverable: { cls: "serious", label: "Failed — will retry" },
-  FailedPermanent: { cls: "bad", label: "Failed — needs attention" },
-  CompletedWithFailures: { cls: "warn", label: "Partial" },
-  Skipped: { cls: "warn", label: "Skipped — no destination reachable" },
+  Pending: { cls: "", label: word("JobState_Pending") },
+  Scanning: { cls: "accent", label: word("JobState_Scanning") },
+  Reading: { cls: "accent", label: word("JobState_Reading") },
+  Segmenting: { cls: "accent", label: word("JobState_Segmenting") },
+  Packing: { cls: "accent", label: word("JobState_Packing") },
+  Uploading: { cls: "accent", label: word("JobState_Uploading") },
+  Publishing: { cls: "accent", label: word("JobState_Publishing") },
+  Verifying: { cls: "accent", label: word("JobState_Verifying") },
+  Complete: { cls: "ok", label: word("JobState_Complete") },
+  Paused: { cls: "warn", label: word("JobState_Paused") },
+  Retrying: { cls: "warn", label: word("JobState_Retrying") },
+  Cancelled: { cls: "", label: word("JobState_Cancelled") },
+  FailedRecoverable: { cls: "serious", label: word("JobState_FailedRecoverable") },
+  FailedPermanent: { cls: "bad", label: word("JobState_FailedPermanent") },
+  CompletedWithFailures: { cls: "warn", label: word("JobState_CompletedWithFailures") },
+  Skipped: { cls: "warn", label: word("JobState_Skipped") },
 };
 
 const DEST_STATE = {
@@ -235,12 +261,22 @@ function markRefused(field, refused) {
   else field.removeAttribute("aria-invalid");
 }
 
+// A size's number is the browser's to format; its unit is a word, since a
+// language may abbreviate it in its own way.
+const SIZE_UNITS = [
+  v => word("Size_B", v), v => word("Size_KiB", v), v => word("Size_MiB", v),
+  v => word("Size_GiB", v), v => word("Size_TiB", v), v => word("Size_PiB", v),
+];
+
 function fmtBytes(n) {
   if (n == null) return "—";
-  const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
   let v = Number(n), u = 0;
-  while (v >= 1024 && u < units.length - 1) { v /= 1024; u++; }
-  return `${v >= 100 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}`;
+  while (v >= 1024 && u < SIZE_UNITS.length - 1) { v /= 1024; u++; }
+  return SIZE_UNITS[u](fmtDecimals(v, v >= 100 || u === 0 ? 0 : 1));
+}
+
+function fmtDecimals(v, digits) {
+  return new Intl.NumberFormat(undefined, { useGrouping: false, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 }
 
 function fmtCount(n) { return Number(n ?? 0).toLocaleString(); }
@@ -251,19 +287,9 @@ function fmtWhen(ms) {
   return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+// How long ago, in the words (ADR-0237 Amendment 2): a helper is said in the
+// words where it stands, its English unchanged, for every part that calls it.
 function rel(ms) {
-  if (!ms) return "never";
-  const s = Math.max(0, (Date.now() - Number(ms)) / 1000);
-  if (s < 50) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 172800) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} d ago`;
-}
-
-// rel() said in the words (ADR-0237 Amendment 1). A part moved to the words
-// says how long ago with this; rel() stays English for the parts still
-// writing their own, and goes with the last of them.
-function ago(ms) {
   if (!ms) return word("Time_Never");
   const s = Math.max(0, (Date.now() - Number(ms)) / 1000);
   if (s < 50) return word("Time_JustNow");
@@ -277,10 +303,10 @@ function ago(ms) {
 function until(ms) {
   if (!ms) return "";
   const s = Math.max(0, (Number(ms) - Date.now()) / 1000);
-  if (s < 60) return "in under a minute";
-  if (s < 3600) return `in ${Math.round(s / 60)} min`;
-  if (s < 172800) return `in ${Math.round(s / 3600)} h`;
-  return `in ${Math.round(s / 86400)} d`;
+  if (s < 60) return word("Time_InUnderAMinute");
+  if (s < 3600) return word("Time_InMinutes", Math.round(s / 60));
+  if (s < 172800) return word("Time_InHours", Math.round(s / 3600));
+  return word("Time_InDays", Math.round(s / 86400));
 }
 
 // The background window governs every set below it, so it belongs on the
@@ -706,8 +732,9 @@ function liveMeter(progress) {
 // it is writing them.
 function finishingHtml(progress) {
   return progress?.hintsTotal != null
-    ? `Finishing: recording file identities · <b>${fmtCount(progress.hintsWritten ?? 0)}</b> of <b>${fmtCount(progress.hintsTotal)}</b>`
-    : "Finishing";
+    ? countedHtml(progress.hintsTotal, "Jobs_FinishingHints",
+      `<b>${fmtCount(progress.hintsWritten ?? 0)}</b>`, `<b>${fmtCount(progress.hintsTotal)}</b>`)
+    : esc(word("Jobs_Finishing"));
 }
 
 // The live throughput for one job's card: bytes/s while content moves,
@@ -716,8 +743,8 @@ function finishingHtml(progress) {
 function jobRate(progress) {
   const track = S.eta.get(progress.jobId);
   if (!track || performance.now() - track.t0 < 5000) return "";
-  if (track.byteRate > 1024) return `${fmtBytes(track.byteRate)}/s`;
-  if (track.rate > 0) return `${fmtCount(Math.round(track.rate))} files/s`;
+  if (track.byteRate > 1024) return word("Rate_PerSecond", fmtBytes(track.byteRate));
+  if (track.rate > 0) return word("Rate_FilesPerSecond", fmtCount(Math.round(track.rate)));
   return "";
 }
 
@@ -734,13 +761,13 @@ function jobEta(progress) {
   const track = S.eta.get(progress.jobId);
   const byBytes = progress.bytesBackedUp != null && progress.totalBytes > 0;
   const rate = byBytes ? track?.backedUpRate : track?.rate;
-  if (!track || performance.now() - track.t0 < 5000 || !(rate > 0)) return "estimating…";
+  if (!track || performance.now() - track.t0 < 5000 || !(rate > 0)) return word("Eta_Estimating");
   const remaining = byBytes ? progress.totalBytes - progress.bytesBackedUp : meter.total - meter.handled;
   const seconds = Math.max(0, remaining) / rate;
-  if (seconds < 5) return "almost done";
-  if (seconds < 90) return `~${Math.round(seconds)}s left`;
-  if (seconds < 5400) return `~${Math.round(seconds / 60)} min left`;
-  return `~${(seconds / 3600).toFixed(1)}h left`;
+  if (seconds < 5) return word("Eta_AlmostDone");
+  if (seconds < 90) return word("Eta_Seconds", Math.round(seconds));
+  if (seconds < 5400) return word("Eta_Minutes", Math.round(seconds / 60));
+  return word("Eta_Hours", fmtDecimals(seconds / 3600, 1));
 }
 
 let jobsRenderQueued = false;
@@ -1809,18 +1836,18 @@ function drawJobs() {
   const settled = [...S.jobs.filter(j => SETTLED.has(j.state))].reverse().slice(0, 50);
 
   el.innerHTML = `
-    <h2 tabindex="-1">Jobs</h2>
-    <p class="view-sub">Live progress streams from the service; the list below is its authoritative job record.</p>
+    <h2 tabindex="-1">${esc(word("View_Jobs"))}</h2>
+    <p class="view-sub">${esc(word("Jobs_Lead"))}</p>
     ${live.length ? `<div class="grid cols-2">${live.map(renderLiveJob).join("")}</div>` : ""}
     ${settled.length === 0 && live.length === 0
-      ? `<div class="card empty"><span class="big" aria-hidden="true">🕘</span>No jobs yet. Scheduled backups appear here as they run.</div>`
-      : settled.length ? `<div class="card ${live.length ? "mt" : ""}"><h3>History</h3>
+      ? `<div class="card empty"><span class="big" aria-hidden="true">🕘</span>${esc(word("Jobs_None"))}</div>`
+      : settled.length ? `<div class="card ${live.length ? "mt" : ""}"><h3>${esc(word("Jobs_History"))}</h3>
         <div class="table-wrap"><table class="data">
-          <thead><tr><th>Started</th><th>Set</th><th>Outcome</th><th>Snapshot</th><th>Detail</th></tr></thead>
+          <thead><tr><th>${esc(word("Jobs_ColumnStarted"))}</th><th>${esc(word("Jobs_ColumnSet"))}</th><th>${esc(word("Jobs_ColumnOutcome"))}</th><th>${esc(word("Jobs_ColumnSnapshot"))}</th><th>${esc(word("Jobs_ColumnDetail"))}</th></tr></thead>
           <tbody>${settled.map(j => `
             <tr class="rowlink" data-action-row="job-details" data-job="${esc(j.id)}">
               <td><button type="button" class="link-button" data-action="job-details" data-job="${esc(j.id)}"
-                aria-label="Details of the run started ${esc(fmtWhen(j.startedAt))}">${esc(fmtWhen(j.startedAt))}</button></td>
+                aria-label="${esc(word("Jobs_RunDetails", fmtWhen(j.startedAt)))}">${esc(fmtWhen(j.startedAt))}</button></td>
               <td>${esc(setName(j.backupSetId))}</td>
               <td>${badge(JOBSTATE[j.state] ?? { cls: "", label: j.state }, (JOBSTATE[j.state] ?? { label: j.state }).label)}</td>
               <td class="mono detail">${j.snapshotId ? esc(j.snapshotId.slice(0, 16)) + "…" : "—"}</td>
@@ -1864,7 +1891,7 @@ function renderLiveJob(job) {
   // stopping is the click that stopped it.
   const cancelling = CANCELLING.has(job.id);
   const meta = cancelling
-    ? { cls: "warn", label: "Cancelling…" }
+    ? { cls: "warn", label: word("Jobs_Cancelling") }
     : JOBSTATE[paused ? "Paused" : (progress?.state ?? job.state)] ?? { cls: "accent", label: job.state };
   // The meter is the job's three stages over the counted plan (liveMeter).
   // Reused files are a subset of done, so files handled are done plus
@@ -1876,35 +1903,37 @@ function renderLiveJob(job) {
   const scanning = !paused && (!progress || !meter.determinate);
   const eta = progress ? jobEta(progress) : "";
   const rate = progress ? jobRate(progress) : "";
+  const bold = n => `<b>${fmtCount(n)}</b>`;
 
+  // A paused job's detail is the service's, shown as it came (ADR-0237 §5).
   return `<div class="card job-live">
     <h3>${esc(setName(job.backupSetId))} ${badge(meta, meta.label)}</h3>
-    <p class="sub">Job <span class="mono">${esc(job.id)}</span> · started ${esc(rel(job.startedAt))}</p>
-    ${paused ? `<p class="sub">${esc(job.detail || "Suspended for a higher-priority run — it resumes when a pool slot frees.")}</p>` : ""}
+    <p class="sub">${wordHtml("Jobs_CardStarted", `<span class="mono">${esc(job.id)}</span>`, esc(rel(job.startedAt)))}</p>
+    ${paused ? `<p class="sub">${esc(job.detail || word("Jobs_Suspended"))}</p>` : ""}
     ${!paused && progress?.currentFile
       ? `<p class="sub mono job-file" title="${esc(progress.currentFile)}">${esc(truncateMiddle(progress.currentFile, 72))}</p>`
       : ""}
     <div class="meter ${scanning ? "indeterminate" : ""}"><i data-w="${meter.ratio}"></i></div>
     ${progress ? `<div class="job-stats">
         ${counting
-          ? `<span>Scanning for files… <b>${fmtCount(progress.filesSeen)}</b> found</span>`
+          ? `<span>${countedHtml(progress.filesSeen, "Jobs_ScanningFound", bold(progress.filesSeen))}</span>`
           : meter.determinate && meter.finishing
-            ? `<span>${finishingHtml(progress)} · <b>${meter.ratio}%</b></span>`
+            ? `<span>${finishingHtml(progress)} · <b>${esc(word("Jobs_Percent", meter.ratio))}</b></span>`
             : meter.determinate
-              ? `<span><b>${meter.ratio}%</b> · scanned <b>${fmtCount(total)}</b> · processed <b>${fmtCount(handled)}</b> · stored <b>${fmtCount(meter.stored)}</b> of <b>${fmtCount(total)}</b> files</span>`
-              : `<span><b>${fmtCount(handled)}</b> file(s) so far</span>`}
+              ? `<span><b>${esc(word("Jobs_Percent", meter.ratio))}</b> · ${countedHtml(total, "Jobs_Scanned", bold(total))} · ${countedHtml(handled, "Jobs_Processed", bold(handled))} · ${countedHtml(total, "Jobs_StoredOf", bold(meter.stored), bold(total))}</span>`
+              : `<span>${countedHtml(handled, "Jobs_FilesSoFar", bold(handled))}</span>`}
         ${progress.bytesBackedUp != null && progress.totalBytes > 0 && !meter.finishing
-          ? `<span><b>${fmtBytes(progress.bytesBackedUp)}</b> of <b>${fmtBytes(progress.totalBytes)}</b> stored</span>`
+          ? `<span>${wordHtml("Jobs_BytesStored", `<b>${esc(fmtBytes(progress.bytesBackedUp))}</b>`, `<b>${esc(fmtBytes(progress.totalBytes))}</b>`)}</span>`
           : ""}
         ${eta ? `<span>${esc(eta)}</span>` : ""}
         ${rate ? `<span><b>${esc(rate)}</b></span>` : ""}
-        <span><b>${fmtCount(progress.filesReused)}</b> unchanged</span>
-        ${progress.filesFailed ? `<span><b>${fmtCount(progress.filesFailed)}</b> failed</span>` : ""}
-        <span><b>${fmtBytes(progress.bytesStored)}</b> written of <b>${fmtBytes(progress.bytesSeen)}</b> read</span>
-      </div>` : `<div class="job-stats"><span>Waiting for the first progress event…</span></div>`}
+        <span>${countedHtml(progress.filesReused, "Jobs_Unchanged", bold(progress.filesReused))}</span>
+        ${progress.filesFailed ? `<span>${countedHtml(progress.filesFailed, "Jobs_Failed", bold(progress.filesFailed))}</span>` : ""}
+        <span>${wordHtml("Jobs_WrittenOfRead", `<b>${esc(fmtBytes(progress.bytesStored))}</b>`, `<b>${esc(fmtBytes(progress.bytesSeen))}</b>`)}</span>
+      </div>` : `<div class="job-stats"><span>${esc(word("Jobs_WaitingForProgress"))}</span></div>`}
     <div class="actions-row">
       <button type="button" class="btn small" data-action="cancel-job" data-job="${esc(job.id)}"
-        ${cancelling ? "disabled" : ""}>${cancelling ? "Cancelling…" : `${ico("✕")} Cancel`}</button>
+        ${cancelling ? "disabled" : ""}>${cancelling ? esc(word("Jobs_Cancelling")) : `${ico("✕")} ${esc(word("Jobs_Cancel"))}`}</button>
     </div>
   </div>`;
 }
@@ -1934,8 +1963,8 @@ function drawNotices() {
       : `<div class="card notice-list">${notices.map(notice => `
           <div class="notice${notice.acknowledgedAt ? " done" : ""}">
             <span class="text">${esc(notice.message)}
-              <span class="subtle" title="${esc(fmtWhen(notice.raisedAt))}">· ${esc(word("Notices_Raised", ago(notice.raisedAt)))}
-              ${notice.acknowledgedAt ? `· ${esc(word("Notices_AcknowledgedAgo", ago(notice.acknowledgedAt)))}` : ""}</span></span>
+              <span class="subtle" title="${esc(fmtWhen(notice.raisedAt))}">· ${esc(word("Notices_Raised", rel(notice.raisedAt)))}
+              ${notice.acknowledgedAt ? `· ${esc(word("Notices_AcknowledgedAgo", rel(notice.acknowledgedAt)))}` : ""}</span></span>
             ${!notice.acknowledgedAt && notice.key?.startsWith("staging-retirable:")
               ? `<button type="button" class="btn small" data-action="retire-staging" data-key="${esc(notice.key)}">${esc(word("Notices_RetireStaging"))}</button>` : ""}
             ${!notice.acknowledgedAt && notice.key?.startsWith("restore-unfinished:")
