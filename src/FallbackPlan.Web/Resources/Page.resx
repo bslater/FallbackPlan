@@ -4103,11 +4103,11 @@
   </data>
   <data name="Confirming_Type" xml:space="preserve">
     <value>Type {0} to confirm</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the label of the field a person types a word in to confirm. {0} is the word, as the page checks it.</comment>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion, a restart, a full backup, a staging archive's retirement and a format's upgrade: the label of the field a person types a word in to confirm. {0} is the word, as the page checks it.</comment>
   </data>
   <data name="Confirming_Cancel" xml:space="preserve">
     <value>Cancel</value>
-    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion and a restart: the button that leaves the dialog.</comment>
+    <comment>Said in more than one of the confirmations of retention, a snapshot's deletion, a restart, a full backup, a staging archive's retirement and a format's upgrade: the button that leaves the dialog.</comment>
   </data>
   <data name="Confirming_Passphrase" xml:space="preserve">
     <value>Passphrase</value>
@@ -4612,5 +4612,157 @@
   <data name="JobFailures_More_other" xml:space="preserve">
     <value>… and {0} more</value>
     <comment>The report of what a run could not capture: how many failures the sample leaves out. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Backup_Refused" xml:space="preserve">
+    <value>Backup refused</value>
+    <comment>What a set's backup buttons answer: the lead of the service's refusal of a backup, a full walk or a full backup, which follows it.</comment>
+  </data>
+  <data name="Backup_Queued" xml:space="preserve">
+    <value>Backup of '{0}' queued as job {1}.</value>
+    <comment>What a set's backup buttons answer: a toast, once the service has queued a backup. {0} is the set's name, {1} the job's id.</comment>
+  </data>
+  <data name="Backup_WalkQueued" xml:space="preserve">
+    <value>Full walk of '{0}' queued as job {1}.</value>
+    <comment>What a set's backup buttons answer: a toast, once the service has queued a backup that looks in every folder. {0} is the set's name, {1} the job's id.</comment>
+  </data>
+  <data name="Backup_FullQueued" xml:space="preserve">
+    <value>Full backup of '{0}' queued as job {1}.</value>
+    <comment>What a set's backup buttons answer: a toast, once the service has queued a full backup. {0} is the set's name, {1} the job's id.</comment>
+  </data>
+  <data name="FullBackup_Title" xml:space="preserve">
+    <value>Full backup of '{0}'</value>
+    <comment>The confirmation of a full backup: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="FullBackup_Lead" xml:space="preserve">
+    <value>Re-reads and re-captures every byte, ignoring prior versions — hours where an incremental takes minutes. Use it after suspected source-side corruption or a disk swap. To find a change the change journal missed, {0} is enough, and reads no unchanged file again.</value>
+    <comment>The confirmation of a full backup: what a full backup costs, and what is enough instead. {0} is the name of the set's button that looks in every folder, as the set's card says it.</comment>
+  </data>
+  <data name="FullBackup_Go" xml:space="preserve">
+    <value>Run the full backup</value>
+    <comment>The confirmation of a full backup: the button that runs it.</comment>
+  </data>
+  <data name="JobCancel_Refused" xml:space="preserve">
+    <value>Cancel refused</value>
+    <comment>What cancelling a job answers: the lead of the service's refusal to cancel a job, which follows it.</comment>
+  </data>
+  <data name="JobCancel_Commanded" xml:space="preserve">
+    <value>Cancellation commanded — the job will record {0}.</value>
+    <comment>What cancelling a job answers: a toast, once the service has taken the cancellation. {0} is the state the job will settle in, as its badge says it.</comment>
+  </data>
+  <data name="DrillRun_Refused" xml:space="preserve">
+    <value>Restore drill refused</value>
+    <comment>What a destination's restore drill answers: the lead of the service's refusal of a drill, which follows it.</comment>
+  </data>
+  <data name="DrillRun_Title" xml:space="preserve">
+    <value>Restore drill</value>
+    <comment>What a destination's restore drill answers: the heading of a drill's report, when it restored.</comment>
+  </data>
+  <data name="DrillRun_TitleFailed" xml:space="preserve">
+    <value>Restore drill — could not restore</value>
+    <comment>What a destination's restore drill answers: the heading of a drill's report, when it could not restore.</comment>
+  </data>
+  <data name="DrillRun_Lead" xml:space="preserve">
+    <value>A drill restores a sample of files from the destination's own copy, opened the way a stranger would open it, and records the answer on the destination's row.</value>
+    <comment>What a destination's restore drill answers: what a drill does, under its report's heading.</comment>
+  </data>
+  <data name="DiagAct_LevelRefused" xml:space="preserve">
+    <value>The level was not changed</value>
+    <comment>What the Diagnostics view's actions answer: the lead of the service's refusal of a log level, which follows it.</comment>
+  </data>
+  <data name="DiagAct_BundleRefused" xml:space="preserve">
+    <value>The diagnostic bundle was not built</value>
+    <comment>What the Diagnostics view's actions answer: the lead of the service's refusal of a diagnostic bundle, which follows it.</comment>
+  </data>
+  <data name="DiagAct_Records_one" xml:space="preserve">
+    <value>{0} log record</value>
+    <comment>What the Diagnostics view's actions answer: how many log records a saved bundle holds, said in its toast. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="DiagAct_Records_other" xml:space="preserve">
+    <value>{0} log records</value>
+    <comment>What the Diagnostics view's actions answer: how many log records a saved bundle holds, said in its toast. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="DiagAct_LeftOut_one" xml:space="preserve">
+    <value>{0} older left out</value>
+    <comment>What the Diagnostics view's actions answer: how many older log records a saved bundle left out, said in its toast. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="DiagAct_LeftOut_other" xml:space="preserve">
+    <value>{0} older left out</value>
+    <comment>What the Diagnostics view's actions answer: how many older log records a saved bundle left out, said in its toast. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="DiagAct_Saved" xml:space="preserve">
+    <value>Diagnostic bundle saved: {0}, paths left out.</value>
+    <comment>What the Diagnostics view's actions answer: a toast, once a bundle without paths is saved. {0} is how many log records it holds, from DiagAct_Records.</comment>
+  </data>
+  <data name="DiagAct_SavedPaths" xml:space="preserve">
+    <value>Diagnostic bundle saved: {0}, paths included.</value>
+    <comment>What the Diagnostics view's actions answer: a toast, once a bundle with paths is saved. {0} is how many log records it holds, from DiagAct_Records.</comment>
+  </data>
+  <data name="DiagAct_SavedOlder" xml:space="preserve">
+    <value>Diagnostic bundle saved: {0}, {1}, paths left out.</value>
+    <comment>What the Diagnostics view's actions answer: a toast, once a bundle without paths is saved and older records were left out. {0} is how many log records it holds, from DiagAct_Records; {1} how many were left out, from DiagAct_LeftOut.</comment>
+  </data>
+  <data name="DiagAct_SavedOlderPaths" xml:space="preserve">
+    <value>Diagnostic bundle saved: {0}, {1}, paths included.</value>
+    <comment>What the Diagnostics view's actions answer: a toast, once a bundle with paths is saved and older records were left out. {0} is how many log records it holds, from DiagAct_Records; {1} how many were left out, from DiagAct_LeftOut.</comment>
+  </data>
+  <data name="NoticeAct_NamesRefused" xml:space="preserve">
+    <value>The service would not name this notice's files</value>
+    <comment>What a notice's actions answer: the lead of the service's refusal to name the files a notice is about, which follows it.</comment>
+  </data>
+  <data name="NoticeAct_Names" xml:space="preserve">
+    <value>Files this notice names</value>
+    <comment>What a notice's actions answer: the heading of the report of the files a notice is about.</comment>
+  </data>
+  <data name="NoticeAct_NamesLead" xml:space="preserve">
+    <value>As the backup names them. Shown because the set's passphrase was given; asked for again next time.</value>
+    <comment>What a notice's actions answer: under the heading of the report of the files a notice is about.</comment>
+  </data>
+  <data name="NoticeAct_AckRefused" xml:space="preserve">
+    <value>Could not acknowledge</value>
+    <comment>What a notice's actions answer: the lead of the service's refusal to acknowledge a notice, which follows it.</comment>
+  </data>
+  <data name="NoticeAct_SetGone" xml:space="preserve">
+    <value>The set this notice names is no longer configured</value>
+    <comment>What a notice's actions answer: a toast, when a notice's act is asked for a set no longer configured here.</comment>
+  </data>
+  <data name="Retire_Title" xml:space="preserve">
+    <value>Retire the staging archive for '{0}'</value>
+    <comment>The confirmation that retires a set's staging archive: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Retire_Lead" xml:space="preserve">
+    <value>Deletes the local staging archive this set no longer publishes to and reclaims its disk space. The service refuses while any blob your live history still needs has yet to reach a destination, naming them — history then restores from the destinations alone. Bytes no snapshot references go with the archive.</value>
+    <comment>The confirmation that retires a set's staging archive: what retiring does, and when the service refuses it.</comment>
+  </data>
+  <data name="Retire_Go" xml:space="preserve">
+    <value>Retire staging</value>
+    <comment>The confirmation that retires a set's staging archive: the button that retires it.</comment>
+  </data>
+  <data name="Retire_Refused" xml:space="preserve">
+    <value>Staging was not retired</value>
+    <comment>The confirmation that retires a set's staging archive: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Retire_Done" xml:space="preserve">
+    <value>Staging retired</value>
+    <comment>The confirmation that retires a set's staging archive: the heading of the report, once the archive is retired.</comment>
+  </data>
+  <data name="Upgrade_Title" xml:space="preserve">
+    <value>Upgrade the repository format for '{0}'</value>
+    <comment>The confirmation that upgrades a set's repository format: its heading. {0} is the set's name.</comment>
+  </data>
+  <data name="Upgrade_Lead" xml:space="preserve">
+    <value>Appends a signed record to this set's repository. Everything already backed up stays exactly as it is and restores as it always did; the newer format begins at the set's next backup, and the record reaches each destination on the next pass. This cannot be undone: a build older than this one would read the newer backups as damage rather than as a format it does not know.</value>
+    <comment>The confirmation that upgrades a set's repository format: what upgrading does, and that it cannot be undone.</comment>
+  </data>
+  <data name="Upgrade_Go" xml:space="preserve">
+    <value>Upgrade format</value>
+    <comment>The confirmation that upgrades a set's repository format: the button that upgrades it.</comment>
+  </data>
+  <data name="Upgrade_Refused" xml:space="preserve">
+    <value>The format was not upgraded</value>
+    <comment>The confirmation that upgrades a set's repository format: the lead of the service's refusal, which follows it.</comment>
+  </data>
+  <data name="Upgrade_Done" xml:space="preserve">
+    <value>Format upgraded</value>
+    <comment>The confirmation that upgrades a set's repository format: the heading of the report, once the format is upgraded.</comment>
   </data>
 </root>

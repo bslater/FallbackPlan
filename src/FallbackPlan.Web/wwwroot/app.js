@@ -3419,7 +3419,7 @@ const actions = {
       const category = document.getElementById("diag-category").value.trim();
       const result = await run(
         { command: "set_log_level", category: category || null, level: document.getElementById("diag-level").value },
-        { errToast: "The level was not changed" });
+        { errToast: word("DiagAct_LevelRefused"), words: true });
       if (result?.result === "configuration_change") {
         toast("ok", result.lines[0]);
         refreshDiagnostics();
@@ -3431,7 +3431,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "export_diagnostics", includePaths: S.bundlePaths },
-        { errToast: "The diagnostic bundle was not built" });
+        { errToast: word("DiagAct_BundleRefused"), words: true });
       if (result?.result !== "diagnostic_bundle") return;
 
       // The service sends the bytes and writes no file (T-16): the browser
@@ -3447,8 +3447,12 @@ const actions = {
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      const leftOut = result.logRecordsLeftOut > 0 ? `, ${result.logRecordsLeftOut} older left out` : "";
-      toast("ok", `Diagnostic bundle saved: ${result.logRecords} log record(s)${leftOut}, paths ${result.includesPaths ? "included" : "left out"}.`);
+      const records = counted(result.logRecords, "DiagAct_Records", fmtCount(result.logRecords));
+      const older = counted(result.logRecordsLeftOut, "DiagAct_LeftOut", fmtCount(result.logRecordsLeftOut));
+      const saved = result.logRecordsLeftOut > 0
+        ? result.includesPaths ? word("DiagAct_SavedOlderPaths", records, older) : word("DiagAct_SavedOlder", records, older)
+        : result.includesPaths ? word("DiagAct_SavedPaths", records) : word("DiagAct_Saved", records);
+      toast("ok", saved, { words: true });
     });
   },
 
@@ -3464,9 +3468,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: false },
-        { errToast: "Backup refused" });
+        { errToast: word("Backup_Refused"), words: true });
       if (result?.result === "job_accepted") {
-        toast("ok", `Backup of '${el.dataset.set}' queued as job ${result.jobId}.`);
+        toast("ok", word("Backup_Queued", el.dataset.set, result.jobId), { words: true });
         refreshJobs();
         location.hash = "#jobs";
       }
@@ -3502,7 +3506,8 @@ const actions = {
   async "cancel-job"(el) {
     await withBusy(el, async () => {
       trace("cancel-job", { jobId: el.dataset.job });
-      const result = await run({ command: "cancel_job", jobId: el.dataset.job }, { errToast: "Cancel refused" });
+      const result = await run(
+        { command: "cancel_job", jobId: el.dataset.job }, { errToast: word("JobCancel_Refused"), words: true });
       trace("cancel-job", { jobId: el.dataset.job, acknowledged: !!result });
       if (result) {
         // The card carries the state from here: the button disarms and the
@@ -3510,7 +3515,7 @@ const actions = {
         // toast alone was missable, and a still-identical card after a
         // successful command read as a click that did nothing.
         CANCELLING.add(el.dataset.job);
-        toast("ok", "Cancellation commanded — the job will record Cancelled.");
+        toast("ok", word("JobCancel_Commanded", word("JobState_Cancelled")), { words: true });
       }
       await refreshJobs();
     });
@@ -3571,12 +3576,13 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_drill", backupSetName: el.dataset.set, destinationName: el.dataset.destination },
-        { errToast: "Restore drill refused" });
+        { errToast: word("DrillRun_Refused"), words: true });
       if (result?.result === "drill") {
         reportDialog(
-          Number(result.failed) > 0 ? "Restore drill — could not restore" : "Restore drill",
+          Number(result.failed) > 0 ? word("DrillRun_TitleFailed") : word("DrillRun_Title"),
           result.lines,
-          "A drill restores a sample of files from the destination's own copy, opened the way a stranger would open it, and records the answer on the destination's row.");
+          word("DrillRun_Lead"),
+          { words: true });
       }
       refreshStatus();
     });
@@ -4094,9 +4100,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: false, walkInFull: true },
-        { errToast: "Backup refused" });
+        { errToast: word("Backup_Refused"), words: true });
       if (result?.result === "job_accepted") {
-        toast("ok", `Full walk of '${el.dataset.set}' queued as job ${result.jobId}.`);
+        toast("ok", word("Backup_WalkQueued", el.dataset.set, result.jobId), { words: true });
         refreshJobs();
         location.hash = "#jobs";
       }
@@ -4106,13 +4112,13 @@ const actions = {
   "backup-full"(el) {
     const name = el.dataset.set;
     openDialog(`
-      <h3>Full backup of '${esc(name)}'</h3>
-      <p class="dlg-sub">Re-reads and re-captures every byte, ignoring prior versions — hours where an
-      incremental takes minutes. Use it after suspected source-side corruption or a disk swap. To find a
-      change the change journal missed, Walk every folder is enough, and reads no unchanged file again.</p>
+      <div id="full-backup-confirm"${inWords()}>
+      <h3>${esc(word("FullBackup_Title", name))}</h3>
+      <p class="dlg-sub">${esc(word("FullBackup_Lead", word("Set_WalkEveryFolder")))}</p>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" data-action="backup-full-go" data-set="${esc(name)}">Run the full backup</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
+        <button type="button" class="btn primary" data-action="backup-full-go" data-set="${esc(name)}">${esc(word("FullBackup_Go"))}</button>
+      </div>
       </div>`);
   },
 
@@ -4120,10 +4126,10 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: true },
-        { errToast: "Backup refused" });
+        { errToast: word("Backup_Refused"), words: true });
       if (result?.result === "job_accepted") {
         closeDialog();
-        toast("ok", `Full backup of '${el.dataset.set}' queued as job ${result.jobId}.`);
+        toast("ok", word("Backup_FullQueued", el.dataset.set, result.jobId), { words: true });
         refreshJobs();
         location.hash = "#jobs";
       }
@@ -4291,10 +4297,9 @@ const actions = {
     try {
       const result = await run(
         { command: "notice_names", noticeId: el.dataset.id, source },
-        { errToast: "The service would not name this notice's files" });
+        { errToast: word("NoticeAct_NamesRefused"), words: true });
       if (result?.result !== "notice_names") { closeDialog(); return; }
-      reportDialog("Files this notice names", result.names,
-        "As the backup names them. Shown because the set's passphrase was given; asked for again next time.");
+      reportDialog(word("NoticeAct_Names"), result.names, word("NoticeAct_NamesLead"), { words: true });
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4304,7 +4309,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "acknowledge_notice", id: el.dataset.id },
-        { errToast: "Could not acknowledge" });
+        { errToast: word("NoticeAct_AckRefused"), words: true });
       if (result) { await refreshNotices(); refreshStatus(); }
     });
   },
@@ -4317,20 +4322,19 @@ const actions = {
     const setId = (el.dataset.key ?? "").split(":")[1] ?? "";
     if (!S.sets.length) await refreshSets();
     const set = S.sets.find(s => s.id === setId);
-    if (!set) { toast("bad", "The set this notice names is no longer configured"); return; }
+    if (!set) { toast("bad", word("NoticeAct_SetGone"), { words: true }); return; }
     openDialog(`
-      <h3>Retire the staging archive for '${esc(set.name)}'</h3>
-      <p class="dlg-sub">Deletes the local staging archive this set no longer publishes to and reclaims
-      its disk space. The service refuses while any blob your live history still needs has yet to reach
-      a destination, naming them — history then restores from the destinations alone. Bytes no snapshot
-      references go with the archive.</p>
-      <label class="field" for="confirm-word">Type <b>retire</b> to confirm</label>
+      <div id="retire-staging-confirm"${inWords()}>
+      <h3>${esc(word("Retire_Title", set.name))}</h3>
+      <p class="dlg-sub">${esc(word("Retire_Lead"))}</p>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>retire</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="retire" data-enables="retire-staging-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
         <button type="button" class="btn danger" id="retire-staging-go" data-action="retire-staging-go"
-                data-set="${esc(set.name)}" disabled>Retire staging</button>
+                data-set="${esc(set.name)}" disabled>${esc(word("Retire_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("confirm-word").focus();
   },
@@ -4339,9 +4343,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "retire_staging", setName: el.dataset.set },
-        { errToast: "Staging was not retired" });
+        { errToast: word("Retire_Refused"), words: true });
       if (result?.result === "configuration_change") {
-        reportDialog("Staging retired", result.lines);
+        reportDialog(word("Retire_Done"), result.lines, null, { words: true });
         await refreshNotices(); refreshStatus();
       }
     });
@@ -4355,20 +4359,19 @@ const actions = {
     const setId = (el.dataset.key ?? "").split(":")[1] ?? "";
     if (!S.sets.length) await refreshSets();
     const set = S.sets.find(s => s.id === setId);
-    if (!set) { toast("bad", "The set this notice names is no longer configured"); return; }
+    if (!set) { toast("bad", word("NoticeAct_SetGone"), { words: true }); return; }
     openDialog(`
-      <h3>Upgrade the repository format for '${esc(set.name)}'</h3>
-      <p class="dlg-sub">Appends a signed record to this set's repository. Everything already backed up stays
-      exactly as it is and restores as it always did; the newer format begins at the set's next backup, and
-      the record reaches each destination on the next pass. This cannot be undone: a build older than this
-      one would read the newer backups as damage rather than as a format it does not know.</p>
-      <label class="field" for="confirm-word">Type <b>upgrade</b> to confirm</label>
+      <div id="upgrade-format-confirm"${inWords()}>
+      <h3>${esc(word("Upgrade_Title", set.name))}</h3>
+      <p class="dlg-sub">${esc(word("Upgrade_Lead"))}</p>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>upgrade</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="upgrade" data-enables="upgrade-format-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button>
         <button type="button" class="btn danger" id="upgrade-format-go" data-action="upgrade-format-go"
-                data-set="${esc(set.name)}" disabled>Upgrade format</button>
+                data-set="${esc(set.name)}" disabled>${esc(word("Upgrade_Go"))}</button>
+      </div>
       </div>`);
     document.getElementById("confirm-word").focus();
   },
@@ -4377,9 +4380,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "upgrade_set_format", setName: el.dataset.set },
-        { errToast: "The format was not upgraded" });
+        { errToast: word("Upgrade_Refused"), words: true });
       if (result?.result === "configuration_change") {
-        reportDialog("Format upgraded", result.lines);
+        reportDialog(word("Upgrade_Done"), result.lines, null, { words: true });
         await refreshNotices(); refreshStatus();
       }
     });
@@ -4388,7 +4391,7 @@ const actions = {
   async "notice-ack-all"(el) {
     await withBusy(el, async () => {
       for (const notice of (S.notices ?? []).filter(current => !current.acknowledgedAt)) {
-        await run({ command: "acknowledge_notice", id: notice.id }, { errToast: "Could not acknowledge" });
+        await run({ command: "acknowledge_notice", id: notice.id }, { errToast: word("NoticeAct_AckRefused"), words: true });
       }
       await refreshNotices(); refreshStatus();
     });

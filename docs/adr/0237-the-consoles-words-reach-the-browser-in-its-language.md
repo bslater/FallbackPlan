@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)). The title's frame, the rest of the dialogs (an archive's discovery and the restore wizard among them), the token gate, the other toasts and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)), then what the views' other actions answer ([Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer)). The title's frame, the rest of the dialogs (an archive's discovery and the restore wizard among them), the token gate, the other toasts and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -755,6 +755,63 @@ These move:
 - The page's own sentences when the console process does not answer a command.
 - The page title's frame, the token gate and setup, and the stale banner.
 
+## Amendment 17 (2026-12) — what the views' other actions answer
+
+These move:
+- a set's backup, full walk and full backup, with the full backup's confirmation;
+- a job's cancellation;
+- a destination's restore drill, and its report;
+- a log level set and a diagnostic bundle saved from the Diagnostics view;
+- a notice's files, and acknowledging one notice or every notice;
+- retiring a set's staging archive and upgrading its format, each with its confirmation and its report.
+
+**Decision.**
+
+- **The three confirmations are each a region of their own, marked with the words' language**, and so are the reports and toasts the actions raise ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)). The line the service answers a log level with is its own, so that toast marks only its Dismiss.
+- **The word a person types to confirm is kept as the page checks it** ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), in the hole of the label the confirmations share ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)).
+- **A sentence that names another part of the page says it in that part's word.** The full backup's confirmation names the set card's button that looks in every folder, and a cancellation names the state the job will settle in, each as the page says it where it is drawn.
+- **A diagnostic bundle's counts say each form.** "log record(s)" becomes a counted word, so the English changes: "3 log records", "1 log record". How many older records were left out is a counted word of its own, and the toast is one sentence for each way the bundle was saved.
+- **The set editor's save keeps an example of what has not moved.** The drill it used is moved, so `Web.DomTests/SetSavePseudoLocalisedDomTests` now asks for a set's removal instead.
+
+**What moved.** 36 words in 38 forms:
+- four of a set's backup buttons;
+- three of the full backup's confirmation;
+- two of a job's cancellation;
+- four of a drill;
+- eight of the Diagnostics view's actions, two of them counts;
+- five of a notice's actions;
+- five of retiring staging, and five of upgrading a format.
+
+`Page.resx` holds 1177.
+
+**What holds it.**
+
+- `Web.DomTests/ViewActionsPseudoLocalisedDomTests` works through the views' other actions in a browser asking for `qps-ploc`:
+  - It starts a backup, a full walk, and a full backup from its confirmation.
+  - It cancels a job.
+  - It drills a destination that restored, and one that could not.
+  - It sets a log level, and saves a diagnostic bundle with paths and without, with older records left out and with none.
+  - It shows a notice's files behind the passphrase gate, and acknowledges one notice and every notice.
+  - It retires a set's staging archive and upgrades its format, each from its confirmation, and each asked for a set no longer configured.
+  - Each action is refused once.
+
+  No word is cut short, and none is English the page wrote. Set aside: the service's words, a set's and a destination's name, a job's id, a file's path and each word a person types to confirm. Each confirmation, each report and each toast said from the words is marked with the pseudo culture, and nothing inside them marks itself; a toast wholly the service's words marks only its Dismiss. Each toast said from the words is one word whole. A browser naming no language reads every part in English, unmarked.
+- `Web.Tests/ConsoleFormatUpgradeScriptTests` reads what upgrading costs from the word the confirmation says.
+- **The red** was the views' other actions answering in English, their confirmations without a region of their own. Its English twin was read against today's page with the regions added, and it differed only in the bundle's count.
+- **Seventy-four mutants put back a fault each**, and every one failed a test:
+  - any of the three confirmations, a backup's, a full walk's or a full backup's refusal or toast, a cancellation's refusal or toast, a drill's refusal or report, a level's or a bundle's refusal, a bundle saved, a notice's files refused or shown, either acknowledgement's refusal, a set gone from either confirmation, or either confirmation's refusal or report not marked;
+  - the service's level line marked as the page's;
+  - a drill that could not restore said restored, a bundle with paths said without and one without said with, none left out said as some, the records counted as those left out, the walk's button named as the full backup's, the state a cancel settles in said as another, the word to type for either confirmation not in bold, a retirement's set named by its id, and a full walk queued said as a backup;
+  - each of the slice's thirty-six words put back in English, one at a time, a count as its other form.
+- **Two first survived, and the test was tightened for them.** A bundle with older records left out and no paths, and one with paths and none left out, each put back in English, survived: the walk saved a bundle only the other two ways. It now saves one each way.
+
+**What remains.**
+- The other dialogs: an archive's discovery and the passphrase before an adoption, the restore wizard, and letting a restore go.
+- The other reports: what a kept restore did not restore, and what removing or adopting a set, provisioning write-only and setting up say.
+- The other toasts: a restore let go, and a set's removal refused.
+- The page's own sentences when the console process does not answer a command.
+- The page title's frame, the token gate and setup, and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -776,3 +833,4 @@ These move:
 | 2026-12 | Accepted (partly built) | [Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm): the peers' dialogs moved, 72 words: issuing, showing, copying and revoking an invite, pairing and the pairing made, ending a pairing, re-pointing a replica and acknowledging a claim, with their checks, refusals, toasts and reports. Each dialog is marked as a region. A word typed to confirm is a token the page checks, kept as it spells it in the label's hole; a part said in bold within a sentence is a word of its own. Held by `Web.DomTests/PeerDialogsPseudoLocalisedDomTests`; 95 of 96 mutants killed, the survivor equivalent |
 | 2026-12 | Accepted (partly built) | [Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer): the Maintenance view's confirmations and what its actions answer moved, 55 words in 59 forms: applying retention, deleting a snapshot and restarting the service, with their refusals, toasts and reports, and the verification's, check's, destination verification's, sync's, dry run's and configuration's toasts and reports. Each confirmation is marked as a region; a toast wholly the console process's words is not marked; a reason and the advice after it are joined by a word; a verification's counts say each form, so its English changes. Held by `Web.DomTests/MaintenanceActionsPseudoLocalisedDomTests`; 110 of 110 mutants killed, two after the test was tightened |
 | 2026-12 | Accepted (partly built) | [Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate): a job's dialog, its reports and the passphrase gate moved, 57 words in 69 forms: the dialog that shows a run and the run's report, what a run changed and could not capture with their refusals, and the gate before each look at a backup's files with a word for each look. The dialog and the gate are marked as regions; when the console process says no reason, each place that asked says so in its own words; a run's counts say each form and its time taken is said by the span words, so its English changes. Held by `Web.DomTests/JobDialogPseudoLocalisedDomTests`; 90 of 90 mutants killed, two after the test was tightened |
+| 2026-12 | Accepted (partly built) | [Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer): what the views' other actions answer moved, 36 words in 38 forms: a set's backup, full walk and full backup with its confirmation, a job's cancellation, a drill's report, a log level and a diagnostic bundle, a notice's files and acknowledgements, and retiring staging and upgrading a format with their confirmations. The confirmations are marked as regions; a word typed to confirm is kept as the page checks it; a sentence naming another part says that part's word; a bundle's counts say each form, so its English changes. Held by `Web.DomTests/ViewActionsPseudoLocalisedDomTests`; 74 of 74 mutants killed, two after the test was tightened |

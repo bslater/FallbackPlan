@@ -24,7 +24,7 @@ public sealed class ConsolePairingScriptTests
     private static string AppJs() => SetupWizardScriptTests.AppJs();
 
     /// <summary>A word of the page's words in English, as <c>Page.resx</c> holds it.</summary>
-    private static string Word(string key)
+    internal static string Word(string key)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "FallbackPlan.slnx")))

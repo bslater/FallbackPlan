@@ -43,8 +43,9 @@ public sealed class ConsoleFormatUpgradeScriptTests
         Assert.Contains("data-enables=\"upgrade-format-go\"", script, StringComparison.Ordinal);
         Assert.Contains(
             "id=\"upgrade-format-go\" data-action=\"upgrade-format-go\"", script, StringComparison.Ordinal);
+        Assert.Contains("word(\"Upgrade_Lead\")", script, StringComparison.Ordinal);
         Assert.Contains(
-            "cannot be undone", script, StringComparison.Ordinal,
+            "cannot be undone", ConsolePairingScriptTests.Word("Upgrade_Lead"), StringComparison.Ordinal,
             "the dialog says what upgrading costs before it is typed, not after");
     }
 

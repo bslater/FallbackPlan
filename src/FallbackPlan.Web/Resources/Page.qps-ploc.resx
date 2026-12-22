@@ -3434,4 +3434,118 @@
   <data name="JobFailures_More_other" xml:space="preserve">
     <value>⟦… áñď {0} ɱóŕé⟧</value>
   </data>
+  <data name="Backup_Refused" xml:space="preserve">
+    <value>⟦Ɓáçķúþ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Backup_Queued" xml:space="preserve">
+    <value>⟦Ɓáçķúþ óƒ '{0}' ǫúéúéď áš ĵóƀ {1}.⟧</value>
+  </data>
+  <data name="Backup_WalkQueued" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ŵáĺķ óƒ '{0}' ǫúéúéď áš ĵóƀ {1}.⟧</value>
+  </data>
+  <data name="Backup_FullQueued" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ƀáçķúþ óƒ '{0}' ǫúéúéď áš ĵóƀ {1}.⟧</value>
+  </data>
+  <data name="FullBackup_Title" xml:space="preserve">
+    <value>⟦Ƒúĺĺ ƀáçķúþ óƒ '{0}'⟧</value>
+  </data>
+  <data name="FullBackup_Lead" xml:space="preserve">
+    <value>⟦Ŕé-ŕéáďš áñď ŕé-çáþťúŕéš éṽéŕý ƀýťé, íĝñóŕíñĝ þŕíóŕ ṽéŕšíóñš — ĥóúŕš ŵĥéŕé áñ íñçŕéɱéñťáĺ ťáķéš ɱíñúťéš. Úšé íť áƒťéŕ šúšþéçťéď šóúŕçé-šíďé çóŕŕúþťíóñ óŕ á ďíšķ šŵáþ. Ťó ƒíñď á çĥáñĝé ťĥé çĥáñĝé ĵóúŕñáĺ ɱíššéď, {0} íš éñóúĝĥ, áñď ŕéáďš ñó úñçĥáñĝéď ƒíĺé áĝáíñ.⟧</value>
+  </data>
+  <data name="FullBackup_Go" xml:space="preserve">
+    <value>⟦Ŕúñ ťĥé ƒúĺĺ ƀáçķúþ⟧</value>
+  </data>
+  <data name="JobCancel_Refused" xml:space="preserve">
+    <value>⟦Çáñçéĺ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="JobCancel_Commanded" xml:space="preserve">
+    <value>⟦Çáñçéĺĺáťíóñ çóɱɱáñďéď — ťĥé ĵóƀ ŵíĺĺ ŕéçóŕď {0}.⟧</value>
+  </data>
+  <data name="DrillRun_Refused" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ďŕíĺĺ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="DrillRun_Title" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ďŕíĺĺ⟧</value>
+  </data>
+  <data name="DrillRun_TitleFailed" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ďŕíĺĺ — çóúĺď ñóť ŕéšťóŕé⟧</value>
+  </data>
+  <data name="DrillRun_Lead" xml:space="preserve">
+    <value>⟦Á ďŕíĺĺ ŕéšťóŕéš á šáɱþĺé óƒ ƒíĺéš ƒŕóɱ ťĥé ďéšťíñáťíóñ'š óŵñ çóþý, óþéñéď ťĥé ŵáý á šťŕáñĝéŕ ŵóúĺď óþéñ íť, áñď ŕéçóŕďš ťĥé áñšŵéŕ óñ ťĥé ďéšťíñáťíóñ'š ŕóŵ.⟧</value>
+  </data>
+  <data name="DiagAct_LevelRefused" xml:space="preserve">
+    <value>⟦Ťĥé ĺéṽéĺ ŵáš ñóť çĥáñĝéď⟧</value>
+  </data>
+  <data name="DiagAct_BundleRefused" xml:space="preserve">
+    <value>⟦Ťĥé ďíáĝñóšťíç ƀúñďĺé ŵáš ñóť ƀúíĺť⟧</value>
+  </data>
+  <data name="DiagAct_Records_one" xml:space="preserve">
+    <value>⟦{0} ĺóĝ ŕéçóŕď⟧</value>
+  </data>
+  <data name="DiagAct_Records_other" xml:space="preserve">
+    <value>⟦{0} ĺóĝ ŕéçóŕďš⟧</value>
+  </data>
+  <data name="DiagAct_LeftOut_one" xml:space="preserve">
+    <value>⟦{0} óĺďéŕ ĺéƒť óúť⟧</value>
+  </data>
+  <data name="DiagAct_LeftOut_other" xml:space="preserve">
+    <value>⟦{0} óĺďéŕ ĺéƒť óúť⟧</value>
+  </data>
+  <data name="DiagAct_Saved" xml:space="preserve">
+    <value>⟦Ďíáĝñóšťíç ƀúñďĺé šáṽéď: {0}, þáťĥš ĺéƒť óúť.⟧</value>
+  </data>
+  <data name="DiagAct_SavedPaths" xml:space="preserve">
+    <value>⟦Ďíáĝñóšťíç ƀúñďĺé šáṽéď: {0}, þáťĥš íñçĺúďéď.⟧</value>
+  </data>
+  <data name="DiagAct_SavedOlder" xml:space="preserve">
+    <value>⟦Ďíáĝñóšťíç ƀúñďĺé šáṽéď: {0}, {1}, þáťĥš ĺéƒť óúť.⟧</value>
+  </data>
+  <data name="DiagAct_SavedOlderPaths" xml:space="preserve">
+    <value>⟦Ďíáĝñóšťíç ƀúñďĺé šáṽéď: {0}, {1}, þáťĥš íñçĺúďéď.⟧</value>
+  </data>
+  <data name="NoticeAct_NamesRefused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŵóúĺď ñóť ñáɱé ťĥíš ñóťíçé'š ƒíĺéš⟧</value>
+  </data>
+  <data name="NoticeAct_Names" xml:space="preserve">
+    <value>⟦Ƒíĺéš ťĥíš ñóťíçé ñáɱéš⟧</value>
+  </data>
+  <data name="NoticeAct_NamesLead" xml:space="preserve">
+    <value>⟦Áš ťĥé ƀáçķúþ ñáɱéš ťĥéɱ. Šĥóŵñ ƀéçáúšé ťĥé šéť'š þáššþĥŕášé ŵáš ĝíṽéñ; ášķéď ƒóŕ áĝáíñ ñéẋť ťíɱé.⟧</value>
+  </data>
+  <data name="NoticeAct_AckRefused" xml:space="preserve">
+    <value>⟦Çóúĺď ñóť áçķñóŵĺéďĝé⟧</value>
+  </data>
+  <data name="NoticeAct_SetGone" xml:space="preserve">
+    <value>⟦Ťĥé šéť ťĥíš ñóťíçé ñáɱéš íš ñó ĺóñĝéŕ çóñƒíĝúŕéď⟧</value>
+  </data>
+  <data name="Retire_Title" xml:space="preserve">
+    <value>⟦Ŕéťíŕé ťĥé šťáĝíñĝ áŕçĥíṽé ƒóŕ '{0}'⟧</value>
+  </data>
+  <data name="Retire_Lead" xml:space="preserve">
+    <value>⟦Ďéĺéťéš ťĥé ĺóçáĺ šťáĝíñĝ áŕçĥíṽé ťĥíš šéť ñó ĺóñĝéŕ þúƀĺíšĥéš ťó áñď ŕéçĺáíɱš íťš ďíšķ šþáçé. Ťĥé šéŕṽíçé ŕéƒúšéš ŵĥíĺé áñý ƀĺóƀ ýóúŕ ĺíṽé ĥíšťóŕý šťíĺĺ ñééďš ĥáš ýéť ťó ŕéáçĥ á ďéšťíñáťíóñ, ñáɱíñĝ ťĥéɱ — ĥíšťóŕý ťĥéñ ŕéšťóŕéš ƒŕóɱ ťĥé ďéšťíñáťíóñš áĺóñé. Ɓýťéš ñó šñáþšĥóť ŕéƒéŕéñçéš ĝó ŵíťĥ ťĥé áŕçĥíṽé.⟧</value>
+  </data>
+  <data name="Retire_Go" xml:space="preserve">
+    <value>⟦Ŕéťíŕé šťáĝíñĝ⟧</value>
+  </data>
+  <data name="Retire_Refused" xml:space="preserve">
+    <value>⟦Šťáĝíñĝ ŵáš ñóť ŕéťíŕéď⟧</value>
+  </data>
+  <data name="Retire_Done" xml:space="preserve">
+    <value>⟦Šťáĝíñĝ ŕéťíŕéď⟧</value>
+  </data>
+  <data name="Upgrade_Title" xml:space="preserve">
+    <value>⟦Úþĝŕáďé ťĥé ŕéþóšíťóŕý ƒóŕɱáť ƒóŕ '{0}'⟧</value>
+  </data>
+  <data name="Upgrade_Lead" xml:space="preserve">
+    <value>⟦Áþþéñďš á šíĝñéď ŕéçóŕď ťó ťĥíš šéť'š ŕéþóšíťóŕý. Éṽéŕýťĥíñĝ áĺŕéáďý ƀáçķéď úþ šťáýš éẋáçťĺý áš íť íš áñď ŕéšťóŕéš áš íť áĺŵáýš ďíď; ťĥé ñéŵéŕ ƒóŕɱáť ƀéĝíñš áť ťĥé šéť'š ñéẋť ƀáçķúþ, áñď ťĥé ŕéçóŕď ŕéáçĥéš éáçĥ ďéšťíñáťíóñ óñ ťĥé ñéẋť þášš. Ťĥíš çáññóť ƀé úñďóñé: á ƀúíĺď óĺďéŕ ťĥáñ ťĥíš óñé ŵóúĺď ŕéáď ťĥé ñéŵéŕ ƀáçķúþš áš ďáɱáĝé ŕáťĥéŕ ťĥáñ áš á ƒóŕɱáť íť ďóéš ñóť ķñóŵ.⟧</value>
+  </data>
+  <data name="Upgrade_Go" xml:space="preserve">
+    <value>⟦Úþĝŕáďé ƒóŕɱáť⟧</value>
+  </data>
+  <data name="Upgrade_Refused" xml:space="preserve">
+    <value>⟦Ťĥé ƒóŕɱáť ŵáš ñóť úþĝŕáďéď⟧</value>
+  </data>
+  <data name="Upgrade_Done" xml:space="preserve">
+    <value>⟦Ƒóŕɱáť úþĝŕáďéď⟧</value>
+  </data>
 </root>
