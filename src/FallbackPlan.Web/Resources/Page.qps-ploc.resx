@@ -2834,4 +2834,220 @@
   <data name="Picker_Empty" xml:space="preserve">
     <value>⟦Ñó ƒóĺďéŕš íñ ĥéŕé.⟧</value>
   </data>
+  <data name="Peer_YourApproval" xml:space="preserve">
+    <value>⟦ýóúŕ áþþŕóṽáĺ⟧</value>
+  </data>
+  <data name="Peer_TypeToConfirm" xml:space="preserve">
+    <value>⟦Ťýþé {0} ťó çóñƒíŕɱ⟧</value>
+  </data>
+  <data name="Peer_Choice" xml:space="preserve">
+    <value>⟦{0} — {1}…⟧</value>
+  </data>
+  <data name="Peer_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Peer_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="Invite_Title" xml:space="preserve">
+    <value>⟦Íñṽíťé á þééŕ⟧</value>
+  </data>
+  <data name="Invite_Lead" xml:space="preserve">
+    <value>⟦Íššúíñĝ ťĥé íñṽíťé íš {0}: ýóú çĥóóšé ñóŵ ŵĥáť ťĥé ŕéďééɱíñĝ ɱáçĥíñé ŵíĺĺ ƀé ťó ťĥíš óñé. Ŕéáď ťĥé çóďé ťó ťĥé óťĥéŕ óþéŕáťóŕ óṽéŕ á çáĺĺ — íť íš šþóķéñ óñçé, ñéṽéŕ šéñť.⟧</value>
+  </data>
+  <data name="Invite_Label" xml:space="preserve">
+    <value>⟦Ŵĥáť ťó çáĺĺ ťĥéɱ ĥéŕé⟧</value>
+  </data>
+  <data name="Invite_LabelExample" xml:space="preserve">
+    <value>⟦áññá'š ĺáþťóþ⟧</value>
+  </data>
+  <data name="Invite_Role" xml:space="preserve">
+    <value>⟦Ťĥéíŕ ŕóĺé⟧</value>
+  </data>
+  <data name="Invite_RoleHere" xml:space="preserve">
+    <value>⟦ťĥéý ƀáçķ úþ ťó ťĥíš ɱáçĥíñé⟧</value>
+  </data>
+  <data name="Invite_RoleUs" xml:space="preserve">
+    <value>⟦ťĥíš ɱáçĥíñé ƀáçķš úþ ťó ťĥéɱ⟧</value>
+  </data>
+  <data name="Invite_RoleBoth" xml:space="preserve">
+    <value>⟦ƀóťĥ ŵáýš⟧</value>
+  </data>
+  <data name="Invite_Quota" xml:space="preserve">
+    <value>⟦ǫúóťá (ĜíƁ, ƀĺáñķ = ñóñé)⟧</value>
+  </data>
+  <data name="Invite_Valid" xml:space="preserve">
+    <value>⟦ṽáĺíď ƒóŕ (ĥóúŕš)⟧</value>
+  </data>
+  <data name="Invite_Issue" xml:space="preserve">
+    <value>⟦Íššúé íñṽíťé⟧</value>
+  </data>
+  <data name="Invite_NameNeeded" xml:space="preserve">
+    <value>⟦Ñáɱé ťĥé þééŕ ťĥíš íñṽíťé íš ƒóŕ.⟧</value>
+  </data>
+  <data name="Invite_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťĥé íñṽíťé⟧</value>
+  </data>
+  <data name="Invite_IssuedTitle" xml:space="preserve">
+    <value>⟦Íñṽíťé íššúéď⟧</value>
+  </data>
+  <data name="Invite_IssuedLead" xml:space="preserve">
+    <value>⟦Ŕéáď ťĥíš ťó ťĥé óťĥéŕ óþéŕáťóŕ. Íť íš šĥóŵñ {0} — ťĥé šéŕṽíçé ķééþš óñĺý ŵĥáť íť ñééďš ťó ŕéçóĝñíšé íť, ñóť ťĥé çóďé íťšéĺƒ.⟧</value>
+  </data>
+  <data name="Invite_Once" xml:space="preserve">
+    <value>⟦óñçé⟧</value>
+  </data>
+  <data name="Invite_Copy" xml:space="preserve">
+    <value>⟦Çóþý çóďé⟧</value>
+  </data>
+  <data name="Invite_PairAgainst" xml:space="preserve">
+    <value>⟦Ťĥéý šĥóúĺď þáíŕ áĝáíñšť {0} (úšé ťĥíš ɱáçĥíñé'š ŕéáçĥáƀĺé áďďŕéšš ŵíťĥ ťĥáť þóŕť).⟧</value>
+  </data>
+  <data name="Invite_Expires" xml:space="preserve">
+    <value>⟦Éẋþíŕéš {0}.⟧</value>
+  </data>
+  <data name="Invite_Copied" xml:space="preserve">
+    <value>⟦Çóďé çóþíéď.⟧</value>
+  </data>
+  <data name="Invite_NoClipboard" xml:space="preserve">
+    <value>⟦Ťĥé ƀŕóŵšéŕ ŕéƒúšéď ťĥé çĺíþƀóáŕď — šéĺéçť ťĥé çóďé áñď çóþý íť ƀý ĥáñď.⟧</value>
+  </data>
+  <data name="Invite_RevokeTitle" xml:space="preserve">
+    <value>⟦Ŕéṽóķé ťĥé íñṽíťé⟧</value>
+  </data>
+  <data name="Invite_RevokeLead" xml:space="preserve">
+    <value>⟦Ťĥé íñṽíťé ƒóŕ {0} šťóþš ŵóŕķíñĝ: íťš çóďé ŵíĺĺ ñó ĺóñĝéŕ þáíŕ ŵíťĥ ťĥíš šéŕṽíçé. Ñóťĥíñĝ ƀŕíñĝš íť ƀáçķ; þáíŕíñĝ ťĥéɱ ĺáťéŕ ťáķéš á ñéŵ íñṽíťé áñď á ñéŵ çóďé.⟧</value>
+  </data>
+  <data name="Invite_RevokeLeadId" xml:space="preserve">
+    <value>⟦Ťĥé íñṽíťé {0} šťóþš ŵóŕķíñĝ: íťš çóďé ŵíĺĺ ñó ĺóñĝéŕ þáíŕ ŵíťĥ ťĥíš šéŕṽíçé. Ñóťĥíñĝ ƀŕíñĝš íť ƀáçķ; þáíŕíñĝ ťĥéɱ ĺáťéŕ ťáķéš á ñéŵ íñṽíťé áñď á ñéŵ çóďé.⟧</value>
+  </data>
+  <data name="Invite_RevokeGo" xml:space="preserve">
+    <value>⟦Ŕéṽóķé ťĥé íñṽíťé⟧</value>
+  </data>
+  <data name="Invite_RevokeRefused" xml:space="preserve">
+    <value>⟦Ŕéṽóķé ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Invite_Revoked" xml:space="preserve">
+    <value>⟦Íñṽíťé ŕéṽóķéď.⟧</value>
+  </data>
+  <data name="Pair_Title" xml:space="preserve">
+    <value>⟦Þáíŕ ŵíťĥ á ŕéɱóťé šéŕṽíçé⟧</value>
+  </data>
+  <data name="Pair_Lead" xml:space="preserve">
+    <value>⟦Éñťéŕíñĝ ťĥé çóďé íš {0}. Ťĥíš šéŕṽíçé ďíáĺš ťĥéíŕš, ƀóťĥ þŕóṽé ťĥéý ĥóĺď ťĥé íñṽíťé, áñď éáçĥ þíñš ťĥé óťĥéŕ'š ķéý — ťĥé çóďé íš šþéñť ťĥé ɱóɱéñť íť ŵóŕķš.⟧</value>
+  </data>
+  <data name="Pair_Code" xml:space="preserve">
+    <value>⟦Íñṽíťé çóďé⟧</value>
+  </data>
+  <data name="Pair_CodeNote" xml:space="preserve">
+    <value>⟦— áš ťĥé óťĥéŕ óþéŕáťóŕ ŕéáď íť⟧</value>
+  </data>
+  <data name="Pair_Host" xml:space="preserve">
+    <value>⟦Ťĥéíŕ áďďŕéšš⟧</value>
+  </data>
+  <data name="Pair_HostNote" xml:space="preserve">
+    <value>⟦— áñ ÍÞ áďďŕéšš óŕ ĥóšť ñáɱé⟧</value>
+  </data>
+  <data name="Pair_HostExample" xml:space="preserve">
+    <value>⟦{0} óŕ {1}⟧</value>
+  </data>
+  <data name="Pair_Port" xml:space="preserve">
+    <value>⟦Þóŕť⟧</value>
+  </data>
+  <data name="Pair_Label" xml:space="preserve">
+    <value>⟦Ŵĥáť ťó çáĺĺ ťĥéɱ ĥéŕé⟧</value>
+  </data>
+  <data name="Pair_LabelExample" xml:space="preserve">
+    <value>⟦ťĥé ṽáúĺť⟧</value>
+  </data>
+  <data name="Pair_Go" xml:space="preserve">
+    <value>⟦Þáíŕ⟧</value>
+  </data>
+  <data name="Pair_Needed" xml:space="preserve">
+    <value>⟦Ťĥé çóďé, ťĥé áďďŕéšš áñď ťĥé þóŕť áŕé áĺĺ ñééďéď.⟧</value>
+  </data>
+  <data name="Pair_Refused" xml:space="preserve">
+    <value>⟦Þáíŕíñĝ ƒáíĺéď⟧</value>
+  </data>
+  <data name="Pair_DoneTitle" xml:space="preserve">
+    <value>⟦Þáíŕéď⟧</value>
+  </data>
+  <data name="Pair_DoneLead" xml:space="preserve">
+    <value>⟦{0} íš þíññéď áš {1}. Ťĥéý ŕéçóŕďéď ťĥíš ɱáçĥíñé áš {2}.⟧</value>
+  </data>
+  <data name="Pair_DoneLeadQuota" xml:space="preserve">
+    <value>⟦{0} íš þíññéď áš {1}. Ťĥéý ŕéçóŕďéď ťĥíš ɱáçĥíñé áš {2} ŵíťĥ á {3} ǫúóťá.⟧</value>
+  </data>
+  <data name="Pair_DoneNext" xml:space="preserve">
+    <value>⟦Ťó ƀáçķ úþ ťó ťĥéɱ, áďď ťĥéɱ áš á ďéšťíñáťíóñ áñď ŕéƒéŕéñçé íť ƒŕóɱ á šéť.⟧</value>
+  </data>
+  <data name="Pair_AddDestination" xml:space="preserve">
+    <value>⟦Áďď áš ďéšťíñáťíóñ⟧</value>
+  </data>
+  <data name="Unpair_Title" xml:space="preserve">
+    <value>⟦Éñď ťĥé þáíŕíñĝ ŵíťĥ '{0}'⟧</value>
+  </data>
+  <data name="Unpair_Lead" xml:space="preserve">
+    <value>⟦Ťĥé þééŕ íš ťóĺď ŵĥíĺé ťĥé þáíŕíñĝ šťíĺĺ áúťĥéñťíçáťéš ťĥé šéššíóñ, ťĥéñ ťĥé ĝŕáñť íš ŕéṽóķéď ĥéŕé ŵíťĥ á ťóɱƀšťóñé — íťš ñéẋť ďíáĺ ŕéáďš 'ŕéṽóķéď', ñéṽéŕ 'ñéṽéŕ þáíŕéď'. Ñóťĥíñĝ íš ďéĺéťéď áñýŵĥéŕé: ŵĥáť íť šťóŕéš ƒóŕ ýóú, áñď ŵĥáť ýóú šťóŕé ƒóŕ íť, šťáýš þúť. Á ďéšťíñáťíóñ ťĥáť ŕéƒéŕéñçéš ťĥíš þééŕ ɱúšť ƀé ŕéɱóṽéď ƒíŕšť — ťĥé šéŕṽíçé ŕéƒúšéš óťĥéŕŵíšé.⟧</value>
+  </data>
+  <data name="Unpair_Endpoint" xml:space="preserve">
+    <value>⟦Þééŕ áďďŕéšš ƒóŕ ťĥé áññóúñçéɱéñť⟧</value>
+  </data>
+  <data name="Unpair_EndpointNote" xml:space="preserve">
+    <value>⟦— ĥóšť:þóŕť, óþťíóñáĺ⟧</value>
+  </data>
+  <data name="Unpair_Notify" xml:space="preserve">
+    <value>⟦Ťéĺĺ ťĥé þééŕ ñóŵ — óťĥéŕŵíšé íť ĺéáŕñš áť íťš ñéẋť ďíáĺ⟧</value>
+  </data>
+  <data name="Unpair_Go" xml:space="preserve">
+    <value>⟦Éñď ťĥé þáíŕíñĝ⟧</value>
+  </data>
+  <data name="Unpair_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťó éñď ťĥé þáíŕíñĝ⟧</value>
+  </data>
+  <data name="Unpair_Done" xml:space="preserve">
+    <value>⟦Þáíŕíñĝ éñďéď⟧</value>
+  </data>
+  <data name="Repoint_Title" xml:space="preserve">
+    <value>⟦Ŕé-þóíñť ŕéþĺíçá {0}…⟧</value>
+  </data>
+  <data name="Repoint_Lead" xml:space="preserve">
+    <value>⟦Ťĥíš ŕéþĺíçá ŵáš ŕéçóŕďéď ƀéƒóŕé íťš óŵñéŕ þúƀĺíšĥéď á çĺáíɱ ķéý, šó ťĥé þáššþĥŕášé áĺóñé çáññóť çĺáíɱ íť ƀáçķ: ťĥé ɱáçĥíñé íť ƀéĺóñĝéď ťó íš ĝóñé, áñď óñĺý ýóú çáñ šáý ŵĥíçĥ þáíŕéď ďéṽíçé íš ťĥáť óŵñéŕ'š ŕéƀúíĺť óñé. Ƒŕóɱ ťĥéñ óñ ťĥé óĺď íďéñťíťý'š óƒƒéŕš áñď ŕéťŕíéṽáĺš ƒóŕ íť áŕé ŕéƒúšéď, áñď ťĥé ñéŵ ďéṽíçé ŕéáďš íť úñďéŕ íťš óŵñ þáíŕíñĝ. Ñóťĥíñĝ áť ŕéšť çĥáñĝéš.⟧</value>
+  </data>
+  <data name="Repoint_Current" xml:space="preserve">
+    <value>⟦Çúŕŕéñťĺý áťťŕíƀúťéď ťó {0} {1}⟧</value>
+  </data>
+  <data name="Repoint_To" xml:space="preserve">
+    <value>⟦Ñóŵ ƀéĺóñĝš ťó⟧</value>
+  </data>
+  <data name="Repoint_None" xml:space="preserve">
+    <value>⟦Ñó óťĥéŕ þáíŕéď ďéṽíçé šťóŕéš ĥéŕé. Þáíŕ ťĥé ŕéƀúíĺť ɱáçĥíñé ƒíŕšť — áš óñé ťĥáť šťóŕéš ĥéŕé — ťĥéñ ŕé-þóíñť.⟧</value>
+  </data>
+  <data name="Repoint_Go" xml:space="preserve">
+    <value>⟦Ŕé-þóíñť ťĥé ŕéþĺíçá⟧</value>
+  </data>
+  <data name="Repoint_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťó ŕé-þóíñť ťĥé ŕéþĺíçá⟧</value>
+  </data>
+  <data name="Repoint_Done" xml:space="preserve">
+    <value>⟦Ŕéþĺíçá ŕé-þóíñťéď⟧</value>
+  </data>
+  <data name="Claim_Title" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé ťĥé çĺáíɱ óñ ŕéþĺíçá {0}…⟧</value>
+  </data>
+  <data name="Claim_Lead" xml:space="preserve">
+    <value>⟦Á þáíŕéď ďéṽíçé þŕóṽéď íť ĥóĺďš ťĥíš ŕéþĺíçá'š óŵñéŕ'š þáššþĥŕášé áñď çĺáíɱéď íť. Íť çáñ ŕéáď ťĥé ŕéþĺíçá áĺŕéáďý; úñťíĺ ýóú áçķñóŵĺéďĝé ťĥé çĺáíɱ, íť çáññóť ďéĺéťé áñýťĥíñĝ ƒŕóɱ íť. Áçķñóŵĺéďĝíñĝ ĺéťš íť íñšťŕúçť ďéĺéťíóñš ĺíķé áñý óŵñéŕ, šťíĺĺ ĥéĺď ťó íťš þáíŕíñĝ'š ŕéťéñťíóñ ƒĺóóŕ. Áçķñóŵĺéďĝé óñĺý íƒ ýóú ķñóŵ ťĥé çĺáíɱ íš ťĥé óŵñéŕ'š óŵñ — ťĥéíŕ ŕéƀúíĺť ɱáçĥíñé, šáý. Íƒ ýóú ŵéŕé ñóť éẋþéçťíñĝ óñé, ťĥé þáššþĥŕášé ɱáý ƀé íñ ťĥé ŵŕóñĝ ĥáñďš: çáñçéĺ, ĺéáṽé ťĥé çĺáíɱ úñáçķñóŵĺéďĝéď, áñď éñď ťĥé þáíŕíñĝ ŵíťĥ ťĥé çĺáíɱáñť.⟧</value>
+  </data>
+  <data name="Claim_By" xml:space="preserve">
+    <value>⟦Çĺáíɱéď ƀý {0}⟧</value>
+  </data>
+  <data name="Claim_Go" xml:space="preserve">
+    <value>⟦Áçķñóŵĺéďĝé ťĥé çĺáíɱ⟧</value>
+  </data>
+  <data name="Claim_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťó áçķñóŵĺéďĝé ťĥé çĺáíɱ⟧</value>
+  </data>
+  <data name="Claim_Done" xml:space="preserve">
+    <value>⟦Çĺáíɱ áçķñóŵĺéďĝéď⟧</value>
+  </data>
 </root>

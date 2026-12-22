@@ -4123,22 +4123,19 @@ const actions = {
     const label = el.dataset.label;
     const known = S.destinations.find(destination =>
       destination.kind === "peer" && destination.fingerprint === fingerprint)?.endpoint ?? "";
-    openDialog(`
-      <h3>End the pairing with '${esc(label)}'</h3>
-      <p class="dlg-sub">The peer is told while the pairing still authenticates the session, then the grant is
-      revoked here with a tombstone — its next dial reads 'revoked', never 'never paired'. Nothing is deleted
-      anywhere: what it stores for you, and what you store for it, stays put. A destination that references
-      this peer must be removed first — the service refuses otherwise.</p>
-      <label class="field" for="unpair-endpoint">Peer address for the announcement <span class="plain">— host:port, optional</span></label>
+    openDialog(`<div id="unpair-editor"${inWords()}>
+      <h3>${esc(word("Unpair_Title", label))}</h3>
+      <p class="dlg-sub">${esc(word("Unpair_Lead"))}</p>
+      <label class="field" for="unpair-endpoint">${esc(word("Unpair_Endpoint"))} <span class="plain">${esc(word("Unpair_EndpointNote"))}</span></label>
       <input type="text" id="unpair-endpoint" class="mono" value="${esc(known)}" spellcheck="false" placeholder="192.168.1.20:9420">
-      <label class="check-row"><input type="checkbox" id="unpair-notify" checked> Tell the peer now — otherwise it learns at its next dial</label>
-      <label class="field" for="confirm-word">Type <b>${esc(label)}</b> to confirm</label>
+      <label class="check-row"><input type="checkbox" id="unpair-notify" checked> ${esc(word("Unpair_Notify"))}</label>
+      <label class="field" for="confirm-word">${wordHtml("Peer_TypeToConfirm", `<b>${esc(label)}</b>`)}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="${esc(label.toLowerCase())}" data-enables="unpair-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="unpair-go" data-action="unpair-go" data-fingerprint="${esc(fingerprint)}" disabled>End the pairing</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        <button type="button" class="btn danger" id="unpair-go" data-action="unpair-go" data-fingerprint="${esc(fingerprint)}" disabled>${esc(word("Unpair_Go"))}</button>
+      </div></div>`);
     document.getElementById("confirm-word").focus();
   },
 
@@ -4151,10 +4148,10 @@ const actions = {
         fingerprint: el.dataset.fingerprint,
         notify,
         endpoint: endpoint || null,
-      }, { errToast: "The service refused to end the pairing" });
+      }, { errToast: word("Unpair_Refused"), words: true });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog("Pairing ended", result.lines);
+        reportDialog(word("Unpair_Done"), result.lines, null, { words: true });
         refreshConfigData(); refreshStatus();
       }
     });
@@ -4169,26 +4166,23 @@ const actions = {
     const owner = el.dataset.owner;
     const candidates = S.pairings.filter(pairing =>
       pairing.role !== "stores-for-us" && pairing.fingerprint !== owner);
-    openDialog(`
-      <h3>Re-point replica ${esc(repository.slice(0, 12))}…</h3>
-      <p class="dlg-sub">This replica was recorded before its owner published a claim key, so the passphrase
-      alone cannot claim it back: the machine it belonged to is gone, and only you can say which paired device
-      is that owner's rebuilt one. From then on the old identity's offers and retrievals for it are refused,
-      and the new device reads it under its own pairing. Nothing at rest changes.</p>
-      <p class="sub">Currently attributed to <b>${esc(el.dataset.label)}</b> <span class="mono">${esc(owner.slice(0, 10))}…</span></p>
+    openDialog(`<div id="reattribute-editor"${inWords()}>
+      <h3>${esc(word("Repoint_Title", repository.slice(0, 12)))}</h3>
+      <p class="dlg-sub">${esc(word("Repoint_Lead"))}</p>
+      <p class="sub">${wordHtml("Repoint_Current", `<b>${esc(el.dataset.label)}</b>`, `<span class="mono">${esc(owner.slice(0, 10))}…</span>`)}</p>
       ${candidates.length ? `
-      <label class="field" for="reattribute-to">Now belongs to</label>
+      <label class="field" for="reattribute-to">${esc(word("Repoint_To"))}</label>
       <select id="reattribute-to">
-        ${candidates.map(pairing => `<option value="${esc(pairing.fingerprint)}">${esc(pairing.label)} — ${esc(pairing.fingerprint.slice(0, 12))}…</option>`).join("")}
+        ${candidates.map(pairing => `<option value="${esc(pairing.fingerprint)}">${esc(word("Peer_Choice", pairing.label, pairing.fingerprint.slice(0, 12)))}</option>`).join("")}
       </select>
-      <label class="field" for="confirm-word">Type <b>re-point</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Peer_TypeToConfirm", "<b>re-point</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="re-point" data-enables="reattribute-go">`
-      : `<p class="sub">No other paired device stores here. Pair the rebuilt machine first — as one that stores here — then re-point.</p>`}
+      : `<p class="sub">${esc(word("Repoint_None"))}</p>`}
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        ${candidates.length ? `<button type="button" class="btn danger" id="reattribute-go" data-action="reattribute-go" data-repository="${esc(repository)}" disabled>Re-point the replica</button>` : ""}
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        ${candidates.length ? `<button type="button" class="btn danger" id="reattribute-go" data-action="reattribute-go" data-repository="${esc(repository)}" disabled>${esc(word("Repoint_Go"))}</button>` : ""}
+      </div></div>`);
     document.getElementById("confirm-word")?.focus();
   },
 
@@ -4199,10 +4193,10 @@ const actions = {
         command: "reattribute_replica",
         repositoryId: el.dataset.repository,
         fingerprint: fingerprint,
-      }, { errToast: "The service refused to re-point the replica" });
+      }, { errToast: word("Repoint_Refused"), words: true });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog("Replica re-pointed", result.lines);
+        reportDialog(word("Repoint_Done"), result.lines, null, { words: true });
         refreshConfigData(); refreshNotices(); refreshStatus();
       }
     });
@@ -4218,22 +4212,17 @@ const actions = {
     const repository = el.dataset.repository;
     const row = S.attributions.find(candidate => candidate.repositoryId === repository);
     const claimant = row ? row.ownerLabel ?? `${row.ownerFingerprint.slice(0, 10)}…` : null;
-    openDialog(`
-      <h3>Acknowledge the claim on replica ${esc(repository.slice(0, 12))}…</h3>
-      <p class="dlg-sub">A paired device proved it holds this replica's owner's passphrase and claimed it. It can
-      read the replica already; until you acknowledge the claim, it cannot delete anything from it. Acknowledging
-      lets it instruct deletions like any owner, still held to its pairing's retention floor. Acknowledge only if
-      you know the claim is the owner's own — their rebuilt machine, say. If you were not expecting one, the
-      passphrase may be in the wrong hands: cancel, leave the claim unacknowledged, and end the pairing with the
-      claimant.</p>
-      ${claimant ? `<p class="sub">Claimed by <b>${esc(claimant)}</b></p>` : ""}
-      <label class="field" for="confirm-word">Type <b>acknowledge</b> to confirm</label>
+    openDialog(`<div id="claim-ack"${inWords()}>
+      <h3>${esc(word("Claim_Title", repository.slice(0, 12)))}</h3>
+      <p class="dlg-sub">${esc(word("Claim_Lead"))}</p>
+      ${claimant ? `<p class="sub">${wordHtml("Claim_By", `<b>${esc(claimant)}</b>`)}</p>` : ""}
+      <label class="field" for="confirm-word">${wordHtml("Peer_TypeToConfirm", "<b>acknowledge</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="acknowledge" data-enables="claim-ack-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="claim-ack-go" data-action="claim-ack-go" data-repository="${esc(repository)}" disabled>Acknowledge the claim</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        <button type="button" class="btn danger" id="claim-ack-go" data-action="claim-ack-go" data-repository="${esc(repository)}" disabled>${esc(word("Claim_Go"))}</button>
+      </div></div>`);
     document.getElementById("confirm-word")?.focus();
   },
 
@@ -4242,10 +4231,10 @@ const actions = {
       const result = await run({
         command: "acknowledge_replica_claim",
         repositoryId: el.dataset.repository,
-      }, { errToast: "The service refused to acknowledge the claim" });
+      }, { errToast: word("Claim_Refused"), words: true });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog("Claim acknowledged", result.lines);
+        reportDialog(word("Claim_Done"), result.lines, null, { words: true });
         refreshConfigData(); refreshNotices(); refreshStatus();
       }
     });
@@ -6447,32 +6436,31 @@ Object.assign(actions, {
   },
 
   "invite-open"() {
-    openDialog(`
-      <h3>Invite a peer</h3>
-      <p class="dlg-sub">Issuing the invite is <b>your approval</b>: you choose now what the redeeming machine
-      will be to this one. Read the code to the other operator over a call — it is spoken once, never sent.</p>
-      <label class="field" for="inv-label">What to call them here</label>
-      <input type="text" id="inv-label" spellcheck="false" placeholder="anna's laptop">
-      <div class="field" id="inv-role-said">Their role</div>
+    openDialog(`<div id="invite-editor"${inWords()}>
+      <h3>${esc(word("Invite_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("Invite_Lead", `<b>${esc(word("Peer_YourApproval"))}</b>`)}</p>
+      <label class="field" for="inv-label">${esc(word("Invite_Label"))}</label>
+      <input type="text" id="inv-label" spellcheck="false" placeholder="${esc(word("Invite_LabelExample"))}">
+      <div class="field" id="inv-role-said">${esc(word("Invite_Role"))}</div>
       <div class="radio-row" role="radiogroup" aria-labelledby="inv-role-said">
-        <label><input type="radio" name="inv-role" value="stores-here" checked> they back up <b>to</b> this machine</label>
-        <label><input type="radio" name="inv-role" value="stores-for-us"> this machine backs up <b>to them</b></label>
-        <label><input type="radio" name="inv-role" value="both"> both ways</label>
+        <label><input type="radio" name="inv-role" value="stores-here" checked> ${esc(word("Invite_RoleHere"))}</label>
+        <label><input type="radio" name="inv-role" value="stores-for-us"> ${esc(word("Invite_RoleUs"))}</label>
+        <label><input type="radio" name="inv-role" value="both"> ${esc(word("Invite_RoleBoth"))}</label>
       </div>
       <div class="field-row wrap">
-        <label class="mini">quota (GiB, blank = none) <input type="text" id="inv-quota" class="num"></label>
-        <label class="mini">valid for (hours) <input type="text" id="inv-ttl" class="num" value="24"></label>
+        <label class="mini">${esc(word("Invite_Quota"))} <input type="text" id="inv-quota" class="num"></label>
+        <label class="mini">${esc(word("Invite_Valid"))} <input type="text" id="inv-ttl" class="num" value="24"></label>
       </div>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" data-action="invite-create">Issue invite</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        <button type="button" class="btn primary" data-action="invite-create">${esc(word("Invite_Issue"))}</button>
+      </div></div>`);
     document.getElementById("inv-label").focus();
   },
 
   async "invite-create"(el) {
     const label = document.getElementById("inv-label").value.trim();
-    if (!label) { toast("warn", "Name the peer this invite is for."); return; }
+    if (!label) { toast("warn", word("Invite_NameNeeded"), { words: true }); return; }
     const role = document.querySelector("input[name=inv-role]:checked").value;
     const quotaGib = Number(document.getElementById("inv-quota").value.trim() || "0");
     const ttlHours = Number(document.getElementById("inv-ttl").value.trim() || "24");
@@ -6483,25 +6471,22 @@ Object.assign(actions, {
         label, role,
         quotaBytes: quotaGib > 0 ? Math.round(quotaGib * 1024 * 1024 * 1024) : null,
         timeToLiveMinutes: Math.max(1, Math.round(ttlHours * 60)),
-      }, { errToast: "The service refused the invite" });
+      }, { errToast: word("Invite_Refused"), words: true });
       if (result?.result !== "pairing_invite") return;
 
-      openDialog(`
-        <h3>Invite issued</h3>
-        <p class="dlg-sub">Read this to the other operator. It is shown <b>once</b> — the service keeps only
-        what it needs to recognise it, not the code itself.</p>
+      openDialog(`<div id="invite-issued"${inWords()}>
+        <h3>${esc(word("Invite_IssuedTitle"))}</h3>
+        <p class="dlg-sub">${wordHtml("Invite_IssuedLead", `<b>${esc(word("Invite_Once"))}</b>`)}</p>
         <div class="code-display mono" id="invite-code">${esc(result.code)}</div>
         <div class="actions-row">
-          <button type="button" class="btn small" data-action="invite-copy">⧉ Copy code</button>
+          <button type="button" class="btn small" data-action="invite-copy">⧉ ${esc(word("Invite_Copy"))}</button>
         </div>
         <p class="dlg-sub">
-          ${result.listeningEndpoint
-            ? `They should pair against <b class="mono">${esc(result.listeningEndpoint)}</b> (use this machine's reachable address with that port).`
-            : ""}
-          Expires ${esc(fmtWhen(result.expiresAt))}.
+          ${result.listeningEndpoint ? wordHtml("Invite_PairAgainst", `<b class="mono">${esc(result.listeningEndpoint)}</b>`) : ""}
+          ${esc(word("Invite_Expires", fmtWhen(result.expiresAt)))}
         </p>
         ${result.warning ? `<ul class="warnings"><li>${esc(result.warning)}</li></ul>` : ""}
-        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">Close</button></div>`);
+        <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">${esc(word("Peer_Close"))}</button></div></div>`);
       refreshConfigData();
     });
   },
@@ -6509,9 +6494,9 @@ Object.assign(actions, {
   async "invite-copy"() {
     try {
       await navigator.clipboard.writeText(document.getElementById("invite-code").textContent.trim());
-      toast("ok", "Code copied.");
+      toast("ok", word("Invite_Copied"), { words: true });
     } catch {
-      toast("warn", "The browser refused the clipboard — select the code and copy it by hand.");
+      toast("warn", word("Invite_NoClipboard"), { words: true });
     }
   },
 
@@ -6519,48 +6504,47 @@ Object.assign(actions, {
   // later takes a new invite (WCAG 3.3.4, ADR-0036 Amendment 29).
   "invite-revoke"(el) {
     const invite = (S.invites ?? []).find(current => current.inviteId === el.dataset.id);
-    const named = invite ? `for <b>${esc(invite.label)}</b>` : `<span class="mono">${esc(el.dataset.id)}</span>`;
-    openDialog(`
-      <h3>Revoke the invite</h3>
-      <p class="dlg-sub">The invite ${named} stops working: its code will no longer pair with this service.
-      Nothing brings it back; pairing them later takes a new invite and a new code.</p>
+    const lead = invite ? wordHtml("Invite_RevokeLead", `<b>${esc(invite.label)}</b>`)
+      : wordHtml("Invite_RevokeLeadId", `<span class="mono">${esc(el.dataset.id)}</span>`);
+    openDialog(`<div id="invite-revoke"${inWords()}>
+      <h3>${esc(word("Invite_RevokeTitle"))}</h3>
+      <p class="dlg-sub">${lead}</p>
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="invite-revoke-go" data-action="invite-revoke-go" data-id="${esc(el.dataset.id)}">Revoke the invite</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        <button type="button" class="btn danger" id="invite-revoke-go" data-action="invite-revoke-go" data-id="${esc(el.dataset.id)}">${esc(word("Invite_RevokeGo"))}</button>
+      </div></div>`);
   },
 
   async "invite-revoke-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: "Revoke refused" });
+        { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: word("Invite_RevokeRefused"), words: true });
       if (result) {
         closeDialog();
-        toast("ok", "Invite revoked.");
+        toast("ok", word("Invite_Revoked"), { words: true });
         refreshConfigData();
       }
     });
   },
 
   "pair-open"() {
-    openDialog(`
-      <h3>Pair with a remote service</h3>
-      <p class="dlg-sub">Entering the code is <b>your approval</b>. This service dials theirs, both prove they
-      hold the invite, and each pins the other's key — the code is spent the moment it works.</p>
-      <label class="field" for="pair-code">Invite code <span class="plain">— as the other operator read it</span></label>
+    openDialog(`<div id="pair-editor"${inWords()}>
+      <h3>${esc(word("Pair_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("Pair_Lead", `<b>${esc(word("Peer_YourApproval"))}</b>`)}</p>
+      <label class="field" for="pair-code">${esc(word("Pair_Code"))} <span class="plain">${esc(word("Pair_CodeNote"))}</span></label>
       <input type="text" id="pair-code" class="mono" spellcheck="false" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xx">
       <div class="field-row">
-        <span class="grow"><label class="field" for="pair-host">Their address <span class="plain">— an IP address or host name</span></label>
-        <input type="text" id="pair-host" class="mono" spellcheck="false" placeholder="203.0.113.7 or vault.example"></span>
-        <span><label class="field" for="pair-port">Port</label>
+        <span class="grow"><label class="field" for="pair-host">${esc(word("Pair_Host"))} <span class="plain">${esc(word("Pair_HostNote"))}</span></label>
+        <input type="text" id="pair-host" class="mono" spellcheck="false" placeholder="${esc(word("Pair_HostExample", "203.0.113.7", "vault.example"))}"></span>
+        <span><label class="field" for="pair-port">${esc(word("Pair_Port"))}</label>
         <input type="text" id="pair-port" class="num" value=""></span>
       </div>
-      <label class="field" for="pair-label">What to call them here</label>
-      <input type="text" id="pair-label" spellcheck="false" placeholder="the vault">
+      <label class="field" for="pair-label">${esc(word("Pair_Label"))}</label>
+      <input type="text" id="pair-label" spellcheck="false" placeholder="${esc(word("Pair_LabelExample"))}">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn primary" data-action="pair-go">Pair</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Cancel"))}</button>
+        <button type="button" class="btn primary" data-action="pair-go">${esc(word("Pair_Go"))}</button>
+      </div></div>`);
     document.getElementById("pair-code").focus();
   },
 
@@ -6569,25 +6553,25 @@ Object.assign(actions, {
     const host = document.getElementById("pair-host").value.trim();
     const port = Number(document.getElementById("pair-port").value.trim());
     const label = document.getElementById("pair-label").value.trim() || host;
-    if (!code || !host || !port) { toast("warn", "The code, the address and the port are all needed."); return; }
+    if (!code || !host || !port) { toast("warn", word("Pair_Needed"), { words: true }); return; }
 
     await withBusy(el, async () => {
       const result = await run(
-        { command: "pair_with_invite", code, host, port, label }, { errToast: "Pairing failed" });
+        { command: "pair_with_invite", code, host, port, label }, { errToast: word("Pair_Refused"), words: true });
       if (result?.result !== "pairing_completed") return;
 
-      openDialog(`
-        <h3>${ico("✔")} Paired</h3>
-        <p class="dlg-sub"><b>${esc(result.label)}</b> is pinned as
-        <span class="mono">${esc(result.fingerprint)}</span>. They recorded this machine as
-        <b>${esc(result.theirRole)}</b>${result.quotaBytes ? ` with a ${fmtBytes(result.quotaBytes)} quota` : ""}.</p>
-        <p class="dlg-sub">To back up to them, add them as a destination and reference it from a set.</p>
+      const pinned = [`<b>${esc(result.label)}</b>`, `<span class="mono">${esc(result.fingerprint)}</span>`, `<b>${esc(result.theirRole)}</b>`];
+      openDialog(`<div id="pair-done"${inWords()}>
+        <h3>${ico("✔")} ${esc(word("Pair_DoneTitle"))}</h3>
+        <p class="dlg-sub">${result.quotaBytes ? wordHtml("Pair_DoneLeadQuota", ...pinned, esc(fmtBytes(result.quotaBytes)))
+          : wordHtml("Pair_DoneLead", ...pinned)}</p>
+        <p class="dlg-sub">${esc(word("Pair_DoneNext"))}</p>
         <div class="dlg-actions">
-          <button type="button" class="btn" data-action="close-dialog">Close</button>
+          <button type="button" class="btn" data-action="close-dialog">${esc(word("Peer_Close"))}</button>
           <button type="button" class="btn primary" data-action="pair-add-dest"
                   data-label="${esc(result.label)}" data-fp="${esc(result.fingerprint)}"
-                  data-endpoint="${esc(host)}:${port}">Add as destination</button>
-        </div>`);
+                  data-endpoint="${esc(host)}:${port}">${esc(word("Pair_AddDestination"))}</button>
+        </div></div>`);
       refreshConfigData();
     });
   },
