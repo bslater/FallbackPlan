@@ -1633,4 +1633,464 @@
     <value>A backup for this set is already running — a new trigger would attach to it</value>
     <comment>On hover over a set's backup buttons while a backup of it runs.</comment>
   </data>
+  <data name="DestState_InSync" xml:space="preserve">
+    <value>in-sync</value>
+    <comment>A destination's row on a set's card: where the destination stands, the service's token for one that is up to date with the set.</comment>
+  </data>
+  <data name="DestState_Behind" xml:space="preserve">
+    <value>behind</value>
+    <comment>A destination's row on a set's card: where the destination stands, the service's token for one that lacks what the set holds.</comment>
+  </data>
+  <data name="DestState_Unavailable" xml:space="preserve">
+    <value>unavailable</value>
+    <comment>A destination's row on a set's card: where the destination stands, the service's token for one that could not be reached.</comment>
+  </data>
+  <data name="DestState_Failed" xml:space="preserve">
+    <value>failed</value>
+    <comment>A destination's row on a set's card: where the destination stands, the service's token for one that failed its last sync.</comment>
+  </data>
+  <data name="DestState_NotSupported" xml:space="preserve">
+    <value>not-supported</value>
+    <comment>A destination's row on a set's card: where the destination stands, the service's token for one that cannot hold this set.</comment>
+  </data>
+  <data name="Dest_Syncing" xml:space="preserve">
+    <value>syncing</value>
+    <comment>A destination's row on a set's card: where the destination stands while it catches up with a backup completed after its last sync.</comment>
+  </data>
+  <data name="Dest_AwaitingFirstBackup" xml:space="preserve">
+    <value>waiting for first backup</value>
+    <comment>A destination's row on a set's card: where the destination stands while the set has no backup yet for it to hold.</comment>
+  </data>
+  <data name="Dest_AwaitingSeed" xml:space="preserve">
+    <value>awaiting seed</value>
+    <comment>A destination's row on a set's card: the destination is owed its full backup, and incrementals pass it by until it holds one.</comment>
+  </data>
+  <data name="Dest_RestoresNothing" xml:space="preserve">
+    <value>restores nothing</value>
+    <comment>A destination's row on a set's card: nothing restores from the destination, since its store holds metadata only in an archival tier.</comment>
+  </data>
+  <data name="Dest_Priority" xml:space="preserve">
+    <value>priority {0}</value>
+    <comment>A destination's row on a set's card: the order backups ship to it in. {0} is the destination's priority, a number.</comment>
+  </data>
+  <data name="Dest_PriorityTitle" xml:space="preserve">
+    <value>Backups ship to destinations in priority order</value>
+    <comment>On hover over Dest_Priority.</comment>
+  </data>
+  <data name="Dest_Held" xml:space="preserve">
+    <value>held</value>
+    <comment>What the tick beside Dest_HeldSince means, said to a screen reader.</comment>
+  </data>
+  <data name="Dest_HeldSince" xml:space="preserve">
+    <value>{0} since {1}</value>
+    <comment>A destination's row on a set's card: since when the destination has held a full backup. {0} is a tick that says Dest_Held, {1} how long ago, such as "10 d ago".</comment>
+  </data>
+  <data name="Dest_HeldTitle" xml:space="preserve">
+    <value>First held a full backup {0}</value>
+    <comment>On hover over Dest_HeldSince. {0} is the date and time.</comment>
+  </data>
+  <data name="Dest_NeverHeld" xml:space="preserve">
+    <value>never</value>
+    <comment>A destination's row on a set's card: the destination has never held a full backup.</comment>
+  </data>
+  <data name="Dest_Finishing" xml:space="preserve">
+    <value>finishing</value>
+    <comment>A destination's row on a set's card: what a running backup is doing at the destination while it publishes.</comment>
+  </data>
+  <data name="Dest_BackingUp" xml:space="preserve">
+    <value>backing up</value>
+    <comment>A destination's row on a set's card: what a running backup is doing at the destination it writes to.</comment>
+  </data>
+  <data name="Dest_AfterPublish" xml:space="preserve">
+    <value>syncs once this backup is published</value>
+    <comment>A destination's row on a set's card: what happens at a destination a running backup does not write to.</comment>
+  </data>
+  <data name="Dest_SyncingNow" xml:space="preserve">
+    <value>syncing</value>
+    <comment>A destination's row on a set's card: what a sync under way is doing at the destination.</comment>
+  </data>
+  <data name="Dest_NotBackedUp_one" xml:space="preserve">
+    <value> · {0} not backed up</value>
+    <comment>A destination's row on a set's card: how many of the newest backup's files the destination lacks, put after what it holds. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Dest_NotBackedUp_other" xml:space="preserve">
+    <value> · {0} not backed up</value>
+    <comment>A destination's row on a set's card: how many of the newest backup's files the destination lacks, put after what it holds. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Dest_NothingYet" xml:space="preserve">
+    <value>nothing backed up yet</value>
+    <comment>A destination's row on a set's card: the set has no backup yet, so the destination holds nothing.</comment>
+  </data>
+  <data name="Dest_NotCounted" xml:space="preserve">
+    <value>not counted yet — no pass has reached it</value>
+    <comment>A destination's row on a set's card: nobody has counted what the destination holds.</comment>
+  </data>
+  <data name="Dest_Doing_one" xml:space="preserve">
+    <value>{0}% of {1} file backed up{2} — {3}</value>
+    <comment>A destination's row on a set's card while something moves files there. {0} is the share it holds, a number; {1} the files in the backup; {2} Dest_NotBackedUp or nothing; {3} what is moving them. Counted by {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Dest_Doing_other" xml:space="preserve">
+    <value>{0}% of {1} files backed up{2} — {3}</value>
+    <comment>A destination's row on a set's card while something moves files there. {0} is the share it holds, a number; {1} the files in the backup; {2} Dest_NotBackedUp or nothing; {3} what is moving them. Counted by {1}. The form for any other count.</comment>
+  </data>
+  <data name="Dest_HoldsAll_one" xml:space="preserve">
+    <value>holds its {0} file · last synced {1}</value>
+    <comment>A destination's row on a set's card: the destination holds the newest backup whole. {0} is its files, {1} how long ago it last synced. The form for a count of one.</comment>
+  </data>
+  <data name="Dest_HoldsAll_other" xml:space="preserve">
+    <value>holds all {0} files · last synced {1}</value>
+    <comment>A destination's row on a set's card: the destination holds the newest backup whole. {0} is its files, {1} how long ago it last synced. The form for any other count.</comment>
+  </data>
+  <data name="Dest_Holds_one" xml:space="preserve">
+    <value>{0} of {1} file{2} · last synced {3}</value>
+    <comment>A destination's row on a set's card: how many of the newest backup's files the destination holds. {0} is the files it holds, {1} the files in the backup, {2} Dest_NotBackedUp or nothing, {3} how long ago it last synced. Counted by {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Dest_Holds_other" xml:space="preserve">
+    <value>{0} of {1} files{2} · last synced {3}</value>
+    <comment>A destination's row on a set's card: how many of the newest backup's files the destination holds. {0} is the files it holds, {1} the files in the backup, {2} Dest_NotBackedUp or nothing, {3} how long ago it last synced. Counted by {1}. The form for any other count.</comment>
+  </data>
+  <data name="Dest_FullBackup" xml:space="preserve">
+    <value>Full backup</value>
+    <comment>A destination's row on a set's card, opened: the label beside since when it has held a full backup.</comment>
+  </data>
+  <data name="Dest_BytesHeldLabel" xml:space="preserve">
+    <value>Bytes held</value>
+    <comment>A destination's row on a set's card, opened: the label beside how much of what it keeps it holds.</comment>
+  </data>
+  <data name="Dest_BytesHeld" xml:space="preserve">
+    <value>{0} of {1} it keeps · {2}%</value>
+    <comment>A destination's row on a set's card, opened: how much of what it keeps it holds. {0} and {1} are sizes, {2} the share as a number.</comment>
+  </data>
+  <data name="Dest_FailureDomain" xml:space="preserve">
+    <value>Failure domain</value>
+    <comment>A destination's row on a set's card, opened: the label beside where the destination sits relative to the source.</comment>
+  </data>
+  <data name="Dest_Possession" xml:space="preserve">
+    <value>Possession</value>
+    <comment>A destination's row on a set's card, opened: the label beside where it stands on proving it holds what it was sent.</comment>
+  </data>
+  <data name="Dest_RestoreDrill" xml:space="preserve">
+    <value>Restore drill</value>
+    <comment>A destination's row on a set's card, opened: the label beside what its last restore drill found.</comment>
+  </data>
+  <data name="Dest_RunDrill" xml:space="preserve">
+    <value>Run restore drill</value>
+    <comment>A destination's row on a set's card, opened: the button that restores a sample of files from the destination's copy now.</comment>
+  </data>
+  <data name="Dest_RunDrillTitle" xml:space="preserve">
+    <value>Restore a sample of files from this destination's own copy now, and record the answer here</value>
+    <comment>On hover over Dest_RunDrill.</comment>
+  </data>
+  <data name="Dest_ProvenBackup" xml:space="preserve">
+    <value>Proven backup</value>
+    <comment>A destination's row on a set's card, opened: the label beside where its proof of new backups stands.</comment>
+  </data>
+  <data name="Dest_DeepVerify" xml:space="preserve">
+    <value>Deep verify</value>
+    <comment>A destination's row on a set's card, opened: the label beside when every object it stores was last read back.</comment>
+  </data>
+  <data name="Dest_Requests" xml:space="preserve">
+    <value>Requests</value>
+    <comment>A destination's row on a set's card, opened: the label beside what its store was asked.</comment>
+  </data>
+  <data name="Dest_LastSync" xml:space="preserve">
+    <value>Last sync</value>
+    <comment>A destination's row on a set's card, opened: the label beside how long ago it last synced.</comment>
+  </data>
+  <data name="Dest_CatchingUp" xml:space="preserve">
+    <value>last backup finished {0}; this destination last synced {1} — heals on the next sync pass</value>
+    <comment>A destination's row on a set's card, opened, while it catches up. {0} is when the set's last backup finished, {1} how long ago the destination last synced.</comment>
+  </data>
+  <data name="Domain_SameVolume" xml:space="preserve">
+    <value>same-volume</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination on the same volume as the source.</comment>
+  </data>
+  <data name="Domain_SameMachine" xml:space="preserve">
+    <value>same-machine</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination on the same machine as the source.</comment>
+  </data>
+  <data name="Domain_SameSite" xml:space="preserve">
+    <value>same-site</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination at the same site as the source.</comment>
+  </data>
+  <data name="Domain_Independent" xml:space="preserve">
+    <value>independent</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination independent of the source.</comment>
+  </data>
+  <data name="Possession_Proven" xml:space="preserve">
+    <value>proven</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination proven to hold what it was last sent.</comment>
+  </data>
+  <data name="Possession_Stale" xml:space="preserve">
+    <value>stale</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination proven once, but not for what it was last sent.</comment>
+  </data>
+  <data name="Possession_Unproven" xml:space="preserve">
+    <value>unproven</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination never proven to hold anything.</comment>
+  </data>
+  <data name="Possession_UnprovableAccepted" xml:space="preserve">
+    <value>unprovable (accepted)</value>
+    <comment>A destination's row on a set's card, opened: the service's token for a destination knowingly kept without proof.</comment>
+  </data>
+  <data name="Tier_Tag_one" xml:space="preserve">
+    <value>{0} by tag</value>
+    <comment>A destination's row on a set's card, opened: how many verifications rested on a record's tag opening at the destination. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Tier_Tag_other" xml:space="preserve">
+    <value>{0} by tag</value>
+    <comment>A destination's row on a set's card, opened: how many verifications rested on a record's tag opening at the destination. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Tier_Digest_one" xml:space="preserve">
+    <value>{0} by digest</value>
+    <comment>A destination's row on a set's card, opened: how many verifications hashed a whole sealed blob against its signed digest. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Tier_Digest_other" xml:space="preserve">
+    <value>{0} by digest</value>
+    <comment>A destination's row on a set's card, opened: how many verifications hashed a whole sealed blob against its signed digest. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Tier_Chunk_one" xml:space="preserve">
+    <value>{0} by chunk</value>
+    <comment>A destination's row on a set's card, opened: how many verifications checked one leaf of a blob's commitment against its signed root. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Tier_Chunk_other" xml:space="preserve">
+    <value>{0} by chunk</value>
+    <comment>A destination's row on a set's card, opened: how many verifications checked one leaf of a blob's commitment against its signed root. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Drill_Never" xml:space="preserve">
+    <value>never drilled</value>
+    <comment>A destination's row on a set's card, opened: no restore drill has run for the destination.</comment>
+  </data>
+  <data name="Drill_Failed" xml:space="preserve">
+    <value>could not restore</value>
+    <comment>A destination's row on a set's card, opened: the last restore drill failed.</comment>
+  </data>
+  <data name="Drill_When" xml:space="preserve">
+    <value>{0} — {1}</value>
+    <comment>A destination's row on a set's card, opened: when the last drill ran and what it said. {0} is how long ago, {1} the drill's own words as the service gave them.</comment>
+  </data>
+  <data name="Drill_Restored_one" xml:space="preserve">
+    <value>{0} file restored</value>
+    <comment>A destination's row on a set's card, opened: the last drill restored files from the destination's copy. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Drill_Restored_other" xml:space="preserve">
+    <value>{0} files restored</value>
+    <comment>A destination's row on a set's card, opened: the last drill restored files from the destination's copy. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Drill_RestoredNone" xml:space="preserve">
+    <value>restored</value>
+    <comment>A destination's row on a set's card, opened: the last drill restored from the destination's copy, counting no files.</comment>
+  </data>
+  <data name="Drill_Sealed_one" xml:space="preserve">
+    <value>{0} file proved to the sealed content</value>
+    <comment>A destination's row on a set's card, opened: the last drill of a write-only set proved files as far as their sealed content. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Drill_Sealed_other" xml:space="preserve">
+    <value>{0} files proved to the sealed content</value>
+    <comment>A destination's row on a set's card, opened: the last drill of a write-only set proved files as far as their sealed content. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Drill_SealedNone" xml:space="preserve">
+    <value>proved to the sealed content</value>
+    <comment>A destination's row on a set's card, opened: the last drill of a write-only set proved its files as far as their sealed content, counting none.</comment>
+  </data>
+  <data name="Drill_Read" xml:space="preserve">
+    <value>{0}, read {1}</value>
+    <comment>A destination's row on a set's card, opened: what the last drill did, and how much it read from the replica. {0} is what it did, {1} a size.</comment>
+  </data>
+  <data name="Sweep_OnlyWhenAsked" xml:space="preserve">
+    <value>only when asked — {0} reads it in full</value>
+    <comment>A destination's row on a set's card, opened: the destination is read back in full only when a person asks. {0} is the command line's verb that does it.</comment>
+  </data>
+  <data name="Sweep_Every_one" xml:space="preserve">
+    <value>every {0} day</value>
+    <comment>A destination's row on a set's card, opened: how often every object it stores is read back. {0} is the days. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_Every_other" xml:space="preserve">
+    <value>every {0} days</value>
+    <comment>A destination's row on a set's card, opened: how often every object it stores is read back. {0} is the days. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_EveryStored" xml:space="preserve">
+    <value>every stored object</value>
+    <comment>A destination's row on a set's card, opened: what a full read back covered.</comment>
+  </data>
+  <data name="Sweep_EveryStoredBut_one" xml:space="preserve">
+    <value>every stored object but {0} held only in an archival tier</value>
+    <comment>A destination's row on a set's card, opened: what a full read back covered, passing over objects held only in an archival tier. {0} is how many it passed over. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_EveryStoredBut_other" xml:space="preserve">
+    <value>every stored object but {0} held only in an archival tier</value>
+    <comment>A destination's row on a set's card, opened: what a full read back covered, passing over objects held only in an archival tier. {0} is how many it passed over. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_Stopped" xml:space="preserve">
+    <value>stopped</value>
+    <comment>A destination's row on a set's card, opened: the full read back is stuck.</comment>
+  </data>
+  <data name="Sweep_StalledAtBlob_one" xml:space="preserve">
+    <value>{0} time in a row at a blob that will not read</value>
+    <comment>A destination's row on a set's card, opened: how often the full read back has stopped at one blob. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_StalledAtBlob_other" xml:space="preserve">
+    <value>{0} times in a row at a blob that will not read</value>
+    <comment>A destination's row on a set's card, opened: how often the full read back has stopped at one blob. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_StalledNothing_one" xml:space="preserve">
+    <value>{0} time in a row because nothing there could be read</value>
+    <comment>A destination's row on a set's card, opened: how often the full read back has stopped with nothing read. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_StalledNothing_other" xml:space="preserve">
+    <value>{0} times in a row because nothing there could be read</value>
+    <comment>A destination's row on a set's card, opened: how often the full read back has stopped with nothing read. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_StalledSince" xml:space="preserve">
+    <value>{0} · {1} last read back {2}</value>
+    <comment>A destination's row on a set's card, opened: a stuck read back, and when it last closed. {0} is Sweep_StalledAtBlob or Sweep_StalledNothing, {1} what was read back, {2} how long ago.</comment>
+  </data>
+  <data name="Sweep_ReadBack" xml:space="preserve">
+    <value>{0} read back {1}</value>
+    <comment>A destination's row on a set's card, opened: when every object was last read back. {0} is what was read back, {1} how long ago.</comment>
+  </data>
+  <data name="Sweep_NextRead_one" xml:space="preserve">
+    <value>{0} blob read of the next</value>
+    <comment>A destination's row on a set's card, opened: how far the read back under way has got. {0} is the blobs read. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_NextRead_other" xml:space="preserve">
+    <value>{0} blobs read of the next</value>
+    <comment>A destination's row on a set's card, opened: how far the read back under way has got. {0} is the blobs read. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_FirstRead" xml:space="preserve">
+    <value>first full read {0}</value>
+    <comment>A destination's row on a set's card, opened: the first full read back is under way. {0} is how far it has got.</comment>
+  </data>
+  <data name="Sweep_ReadSoFar_one" xml:space="preserve">
+    <value>{0} blob read so far</value>
+    <comment>A destination's row on a set's card, opened: how far the first full read back has got. {0} is the blobs read. The form for a count of one.</comment>
+  </data>
+  <data name="Sweep_ReadSoFar_other" xml:space="preserve">
+    <value>{0} blobs read so far</value>
+    <comment>A destination's row on a set's card, opened: how far the first full read back has got. {0} is the blobs read. The form for any other count.</comment>
+  </data>
+  <data name="Sweep_UnderWay" xml:space="preserve">
+    <value>under way</value>
+    <comment>A destination's row on a set's card, opened: the first full read back has begun.</comment>
+  </data>
+  <data name="Sweep_NotYet" xml:space="preserve">
+    <value>not read back in full yet · {0}</value>
+    <comment>A destination's row on a set's card, opened: no full read back has run. {0} is how often one runs.</comment>
+  </data>
+  <data name="Requests_Put_one" xml:space="preserve">
+    <value>{0} put</value>
+    <comment>A destination's row on a set's card, opened: how many put requests the destination's store was sent. {0} is the count; put is the operation's name. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_Put_other" xml:space="preserve">
+    <value>{0} put</value>
+    <comment>A destination's row on a set's card, opened: how many put requests the destination's store was sent. {0} is the count; put is the operation's name. The form for any other count.</comment>
+  </data>
+  <data name="Requests_Get_one" xml:space="preserve">
+    <value>{0} get</value>
+    <comment>A destination's row on a set's card, opened: how many get requests the destination's store was sent. {0} is the count; get is the operation's name. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_Get_other" xml:space="preserve">
+    <value>{0} get</value>
+    <comment>A destination's row on a set's card, opened: how many get requests the destination's store was sent. {0} is the count; get is the operation's name. The form for any other count.</comment>
+  </data>
+  <data name="Requests_Head_one" xml:space="preserve">
+    <value>{0} head</value>
+    <comment>A destination's row on a set's card, opened: how many head requests the destination's store was sent. {0} is the count; head is the operation's name. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_Head_other" xml:space="preserve">
+    <value>{0} head</value>
+    <comment>A destination's row on a set's card, opened: how many head requests the destination's store was sent. {0} is the count; head is the operation's name. The form for any other count.</comment>
+  </data>
+  <data name="Requests_List_one" xml:space="preserve">
+    <value>{0} list</value>
+    <comment>A destination's row on a set's card, opened: how many list requests the destination's store was sent. {0} is the count; list is the operation's name. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_List_other" xml:space="preserve">
+    <value>{0} list</value>
+    <comment>A destination's row on a set's card, opened: how many list requests the destination's store was sent. {0} is the count; list is the operation's name. The form for any other count.</comment>
+  </data>
+  <data name="Requests_Delete_one" xml:space="preserve">
+    <value>{0} delete</value>
+    <comment>A destination's row on a set's card, opened: how many delete requests the destination's store was sent. {0} is the count; delete is the operation's name. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_Delete_other" xml:space="preserve">
+    <value>{0} delete</value>
+    <comment>A destination's row on a set's card, opened: how many delete requests the destination's store was sent. {0} is the count; delete is the operation's name. The form for any other count.</comment>
+  </data>
+  <data name="Requests_Window_one" xml:space="preserve">
+    <value>in the last {0} day · {1} sent, {2} received</value>
+    <comment>A destination's row on a set's card, opened: the window the requests were counted over, and the bytes both ways. {0} is the days, {1} and {2} sizes. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_Window_other" xml:space="preserve">
+    <value>in the last {0} days · {1} sent, {2} received</value>
+    <comment>A destination's row on a set's card, opened: the window the requests were counted over, and the bytes both ways. {0} is the days, {1} and {2} sizes. The form for any other count.</comment>
+  </data>
+  <data name="Requests_WindowSince_one" xml:space="preserve">
+    <value>in the last {0} day, counted since {1} · {2} sent, {3} received</value>
+    <comment>A destination's row on a set's card, opened: the window the requests were counted over, a count begun inside it, and the bytes both ways. {0} is the days, {1} the date and time the count began, {2} and {3} sizes. The form for a count of one.</comment>
+  </data>
+  <data name="Requests_WindowSince_other" xml:space="preserve">
+    <value>in the last {0} days, counted since {1} · {2} sent, {3} received</value>
+    <comment>A destination's row on a set's card, opened: the window the requests were counted over, a count begun inside it, and the bytes both ways. {0} is the days, {1} the date and time the count began, {2} and {3} sizes. The form for any other count.</comment>
+  </data>
+  <data name="Proof_Backup" xml:space="preserve">
+    <value>backup {0}</value>
+    <comment>A destination's row on a set's card, opened: a backup named by its identity, where the service no longer says when it was taken. {0} is the identity.</comment>
+  </data>
+  <data name="Proof_BackupOf" xml:space="preserve">
+    <value>the backup of {0}</value>
+    <comment>A destination's row on a set's card, opened: a backup named by when it was taken. {0} is the date and time.</comment>
+  </data>
+  <data name="Proof_Blobs_one" xml:space="preserve">
+    <value>{0} of {1} blob proven</value>
+    <comment>A destination's row on a set's card, opened: how far a proof under way has got. {0} is the blobs proven, {1} the blobs it needs. Counted by {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Proof_Blobs_other" xml:space="preserve">
+    <value>{0} of {1} blobs proven</value>
+    <comment>A destination's row on a set's card, opened: how far a proof under way has got. {0} is the blobs proven, {1} the blobs it needs. Counted by {1}. The form for any other count.</comment>
+  </data>
+  <data name="Proof_NoneYet" xml:space="preserve">
+    <value>no backup proven here yet</value>
+    <comment>A destination's row on a set's card, opened: no backup has been proven at the destination.</comment>
+  </data>
+  <data name="Proof_Before" xml:space="preserve">
+    <value>{0} proven before it</value>
+    <comment>A destination's row on a set's card, opened: the backup proven at the destination before the one being checked. {0} is Proof_Backup or Proof_BackupOf.</comment>
+  </data>
+  <data name="Proof_DidNotProve" xml:space="preserve">
+    <value>{0} did not prove</value>
+    <comment>A destination's row on a set's card, opened: the blob a failed proof stopped at. {0} is the blob's name.</comment>
+  </data>
+  <data name="Proof_Failed" xml:space="preserve">
+    <value>{0} failed its check</value>
+    <comment>A destination's row on a set's card, opened: a backup's proof failed. {0} is Proof_Backup or Proof_BackupOf.</comment>
+  </data>
+  <data name="Proof_Passes_one" xml:space="preserve">
+    <value>at least {0} more pass</value>
+    <comment>A destination's row on a set's card, opened: how many more passes at the destination's share a proof needs. {0} is the count. The form for a count of one.</comment>
+  </data>
+  <data name="Proof_Passes_other" xml:space="preserve">
+    <value>at least {0} more passes</value>
+    <comment>A destination's row on a set's card, opened: how many more passes at the destination's share a proof needs. {0} is the count. The form for any other count.</comment>
+  </data>
+  <data name="Proof_UnderWay" xml:space="preserve">
+    <value>under way</value>
+    <comment>A destination's row on a set's card, opened: a proof has begun, with nothing counted yet.</comment>
+  </data>
+  <data name="Proof_Checking" xml:space="preserve">
+    <value>checking {0}</value>
+    <comment>A destination's row on a set's card, opened: a backup's proof is under way. {0} is Proof_Backup or Proof_BackupOf.</comment>
+  </data>
+  <data name="Archived_Nothing" xml:space="preserve">
+    <value>Nothing can be restored from here.</value>
+    <comment>A destination's row on a set's card, opened, where its store holds the replica's own metadata only in an archival tier.</comment>
+  </data>
+  <data name="Archived_Held" xml:space="preserve">
+    <value>The store has held {0} only in an archival tier, and every restore opens the replica through it. Rehydrate it at the store, and keep everything but {1} out of the store's lifecycle rule: only the data blobs may be held archived.</value>
+    <comment>A destination's row on a set's card, opened: what the store holds archived and what to do. {0} is the object, {1} the prefix of the data blobs.</comment>
+  </data>
+  <data name="Archived_HeldSince" xml:space="preserve">
+    <value>The store has held {0} only in an archival tier since {1}, and every restore opens the replica through it. Rehydrate it at the store, and keep everything but {2} out of the store's lifecycle rule: only the data blobs may be held archived.</value>
+    <comment>A destination's row on a set's card, opened: what the store holds archived, since when, and what to do. {0} is the object, {1} how long ago it was found so, {2} the prefix of the data blobs.</comment>
+  </data>
 </root>

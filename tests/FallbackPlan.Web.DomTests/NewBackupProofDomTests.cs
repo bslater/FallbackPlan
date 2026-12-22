@@ -172,7 +172,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) restored", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files restored", new() { Exact = false })).ToBeVisibleAsync();
         await Expect(vault.GetByText("was not yet proven here", new() { Exact = false })).ToBeVisibleAsync();
         await Expect(vault.GetByText("sealed content", new() { Exact = false })).ToHaveCountAsync(0);
     }
@@ -188,7 +188,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -202,7 +202,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -216,7 +216,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) restored", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files restored", new() { Exact = false })).ToBeVisibleAsync();
         await Expect(vault.GetByText("proved to the sealed content", new() { Exact = false })).ToHaveCountAsync(0);
     }
 
@@ -234,7 +234,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) proved to the sealed content, read 1.8 KiB", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files proved to the sealed content, read 1.8 KiB", new() { Exact = false })).ToBeVisibleAsync();
     }
 
     [TestMethod]
@@ -248,7 +248,7 @@ public sealed class NewBackupProofDomTests
 
         var vault = page.Locator("details.dest[data-dest=\"docs|vault\"]");
         await vault.Locator("> summary").ClickAsync();
-        await Expect(vault.GetByText("3 file(s) proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
+        await Expect(vault.GetByText("3 files proved to the sealed content", new() { Exact = false })).ToBeVisibleAsync();
         await Expect(vault.GetByText(", read ", new() { Exact = false })).ToHaveCountAsync(0);
     }
 
