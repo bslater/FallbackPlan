@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -102,7 +102,7 @@ Each later slice moves a view, and a run reads it.
    - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
 2. **Each view in turn**, with its region's name and a run that reads it.
 
-   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)); the other five remain.
+   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)); the other four remain.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
 > **2026-12:** step 1 done.
@@ -179,6 +179,34 @@ The third part moved is the Jobs view: its history of settled runs and a card fo
 
 **What remains.** Five views, their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner.
 
+## Amendment 3 (2026-12) — the Snapshots view, lists and spans
+
+The fourth part moved is the Snapshots view: every snapshot with how it was captured, how far its machine's clock stood from its peer's, and whether its capture time fits or its deletion waits, and above them the restores left unfinished. It is the first part to say a list of names, and the first to say a span of time in more than one unit.
+
+**Decision.**
+
+- **A list is parted as the words' language parts one**, through the browser's list formatting in that language, with no "and": its items are names, or clauses of their own. English reads "vault, offsite" as before. The copies a deletion waits on are a list, and so is a run's description and how it writes.
+- **A span of time is said a unit at a time.** Each of days, hours, minutes and seconds is a word, as a count beside a unit's abbreviation is ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), and a span of two units is a word of its own that orders them, so a language may put the smaller first.
+- **A choice the service makes is said whole for each answer it gives.** A run that renames or overwrites a file in its way is said in a sentence for each, and an answer from a newer service, which this page does not know, is put in a sentence as it came. So is a direction a capture time is out of step that the page does not know, and the number of a way of capture it does not know. A way of capture's name is the specification's term in English, and a translator says each as a different promise.
+- **A run is described in the words where it is described**, as a helper is (Amendment 2): the dialogs that resume a run or let it go say the same description.
+- A capture's date and a run's are the browser's. A snapshot's and a run's identity, a set's and a destination's name and a folder are names.
+
+**What moved.** 49 words: the view's lead, its filter, its columns, its empty state, the two badges and three buttons of a row, four ways of capture and one not known, the clock in step, behind and ahead, four units of a span and their pair, three capture times out of step, two deletions pending, the card of restores left unfinished with its three buttons, and a run's description in eight parts. `Page.resx` holds 151.
+
+**What holds it.**
+
+- `Web.DomTests/SnapshotsPseudoLocalisedDomTests` opens the Snapshots view in a browser asking for `qps-ploc` with two sets and six snapshots, one for each way of capture and one that names none, complete and partial, a clock in step, one 1 min 30 s behind, one 6 min 40 s ahead and one 2 d 3 h behind, each capture time out of step and a deletion of each kind. Four restores are left unfinished: in place and renaming, to where its files came from and overwriting, with an answer the page does not know, and with none. It reads them, then the view filtered to a set with no snapshot. No word is cut short and none is English the page wrote. Each choice of a list is read apart from the next. The view is marked with the pseudo culture while the page is declared English. A browser naming no language reads it in English, unmarked.
+- `Web.Tests/ConsolePageWordsTests` holds the Snapshots view's section to be a marked part named by a word.
+- `Web.Tests/ConsoleSnapshotClockScriptTests` and `Web.Tests/ConsoleSnapshotImplausibleTimeScriptTests` name the words for the clock and for a capture time out of step where they named their English.
+- **The red** was 180 English words in the view, and the section naming itself in English.
+- **Twenty mutants put back a fault each**, and each failed a test:
+  - the heading, a way of capture, a way the page does not know, a clock in step, a unit of a span, a direction the page does not know, a deletion every copy has let go, when a run began, what it holds, the Actions column's name, a badge and the empty view, each in English;
+  - a span's two parts joined by a space, and a run's overwrite said as the service's token;
+  - the direction turned round, a list said with an "and", and a run's set and its writing in place left unsaid;
+  - the view not marked as a part, and its region named in English.
+
+**What remains.** Four views (Overview, Configuration, Maintenance and Diagnostics), their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. The Snapshots view's dialogs, to browse, restore and delete a snapshot and to run a kept plan, move with the dialogs.
+
 ## Status history
 
 | Date | Status | Note |
@@ -186,3 +214,4 @@ The third part moved is the Jobs view: its history of settled runs and a card fo
 | 2026-12 | Accepted (partly built) | The console's page says its words from `Page.resx`, which the host gives as a module at `/words.js` in the first language the browser names that has words, English otherwise. `Web/ConsoleWords` chooses and writes it, `eng/generate-resources.py` writes its pseudo-localised form, and the markup and script name each word by key. The parts said from the words are marked with their language while the page is declared English. The shell moved first, held by `Web.Tests/ConsoleWordsTests`, `Web.Tests/ConsolePageWordsTests` and `Web.DomTests/ShellPseudoLocalisedDomTests`. The service's words in a language of their own are not decided. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times): the Notices view moved, the first part with holes, filled by position, and the first to say how long ago in the words, through a worded twin of the English helper the unmoved parts keep. Dates and numbers stay the browser's. Its region is named by a word and marked as a part, and the title names a moved view in the words. Held by `Web.DomTests/NoticesPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 11 of 11 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts): the Jobs view moved, 67 words. A helper is said in the words where it stands, its English unchanged, and Amendment 1's worded twin is gone; no translation of `Page.resx` is added until every part has moved. A word that says a count has a form for each plural category, and a word inside markup takes markup in its holes. A size's number is the browser's and its unit a word. Held by `Web.DomTests/JobsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 17 of 17 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans): the Snapshots view moved, 49 words. A list is parted as the words' language parts one, and a span of time is said a unit at a time with a word that orders two. A choice the service makes is said whole for each answer it gives, and one this page does not know as it came. Held by `Web.DomTests/SnapshotsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 20 of 20 mutants killed |

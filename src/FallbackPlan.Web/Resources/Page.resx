@@ -465,4 +465,200 @@
     <value>Cancel</value>
     <comment>A running job's button that cancels it.</comment>
   </data>
+  <data name="Snapshots_Lead" xml:space="preserve">
+    <value>Every committed point in time. Restores write on the service's machine — content never streams to this page.</value>
+    <comment>The Snapshots view's lead, under its heading.</comment>
+  </data>
+  <data name="Snapshots_RunKeptPlan" xml:space="preserve">
+    <value>Run a kept plan…</value>
+    <comment>The Snapshots view's button that opens a restore plan kept as a file and runs it.</comment>
+  </data>
+  <data name="Snapshots_FilterSet" xml:space="preserve">
+    <value>Backup set</value>
+    <comment>The label of the Snapshots view's filter, which narrows the list to one backup set.</comment>
+  </data>
+  <data name="Snapshots_AllSets" xml:space="preserve">
+    <value>All sets</value>
+    <comment>The Snapshots view's filter choice that lists every backup set's snapshots.</comment>
+  </data>
+  <data name="Snapshots_None" xml:space="preserve">
+    <value>No snapshots yet. The first backup creates one.</value>
+    <comment>The Snapshots view with no snapshot to list.</comment>
+  </data>
+  <data name="Snapshots_ColumnCaptured" xml:space="preserve">
+    <value>Captured</value>
+    <comment>The snapshots table's column: when the snapshot was captured.</comment>
+  </data>
+  <data name="Snapshots_ColumnSet" xml:space="preserve">
+    <value>Set</value>
+    <comment>The snapshots table's column: the backup set the snapshot is of.</comment>
+  </data>
+  <data name="Snapshots_ColumnFiles" xml:space="preserve">
+    <value>Files</value>
+    <comment>The snapshots table's column: how many files the snapshot holds.</comment>
+  </data>
+  <data name="Snapshots_ColumnCapture" xml:space="preserve">
+    <value>Capture</value>
+    <comment>The snapshots table's column: whether the capture is complete, how it was taken and how its machine's clock stood.</comment>
+  </data>
+  <data name="Snapshots_ColumnDestinations" xml:space="preserve">
+    <value>Destinations</value>
+    <comment>The snapshots table's column: the destinations holding a copy.</comment>
+  </data>
+  <data name="Snapshots_ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>The accessible name of the snapshots table's column of buttons, which shows no heading.</comment>
+  </data>
+  <data name="Snapshots_Complete" xml:space="preserve">
+    <value>complete</value>
+    <comment>A snapshot's badge: every file in scope was captured.</comment>
+  </data>
+  <data name="Snapshots_Partial" xml:space="preserve">
+    <value>partial</value>
+    <comment>A snapshot's badge: some file in scope was not captured.</comment>
+  </data>
+  <data name="Snapshots_Browse" xml:space="preserve">
+    <value>Browse</value>
+    <comment>A snapshot's button that lists its files.</comment>
+  </data>
+  <data name="Snapshots_Restore" xml:space="preserve">
+    <value>Restore…</value>
+    <comment>A snapshot's button that opens a restore of it.</comment>
+  </data>
+  <data name="Snapshots_Delete" xml:space="preserve">
+    <value>Delete…</value>
+    <comment>A snapshot's button that opens its deletion.</comment>
+  </data>
+  <data name="Consistency_Live" xml:space="preserve">
+    <value>live capture</value>
+    <comment>How a snapshot was captured: files read as they stood, with no snapshot of the volume. The specification's term, kept apart from the others because each is a different promise.</comment>
+  </data>
+  <data name="Consistency_Vss" xml:space="preserve">
+    <value>VSS</value>
+    <comment>How a snapshot was captured: through a Windows volume shadow copy. The platform's name for it.</comment>
+  </data>
+  <data name="Consistency_FilesystemSnapshot" xml:space="preserve">
+    <value>filesystem snapshot</value>
+    <comment>How a snapshot was captured: from a snapshot the file system took.</comment>
+  </data>
+  <data name="Consistency_ApplicationQuiesced" xml:space="preserve">
+    <value>application-quiesced</value>
+    <comment>How a snapshot was captured: with each application asked to settle its files first.</comment>
+  </data>
+  <data name="Consistency_Unknown" xml:space="preserve">
+    <value>unknown ({0})</value>
+    <comment>How a snapshot was captured, by a method this page does not know. {0} is the method's number.</comment>
+  </data>
+  <data name="Skew_InStep" xml:space="preserve">
+    <value>clock in step with its peer</value>
+    <comment>A snapshot's capturing machine's clock, within two seconds of its peer's.</comment>
+  </data>
+  <data name="Skew_Behind" xml:space="preserve">
+    <value>clock {0} behind its peer</value>
+    <comment>A snapshot's capturing machine's clock, behind its peer's. {0} is how far, in one or two units such as "1 min 30 s".</comment>
+  </data>
+  <data name="Skew_Ahead" xml:space="preserve">
+    <value>clock {0} ahead of its peer</value>
+    <comment>A snapshot's capturing machine's clock, ahead of its peer's. {0} is how far, in one or two units such as "1 min 30 s".</comment>
+  </data>
+  <data name="Span_Days" xml:space="preserve">
+    <value>{0} d</value>
+    <comment>A span of whole days, where a clock's distance from its peer is said. {0} is how many.</comment>
+  </data>
+  <data name="Span_Hours" xml:space="preserve">
+    <value>{0} h</value>
+    <comment>A span of whole hours, where a clock's distance from its peer is said. {0} is how many.</comment>
+  </data>
+  <data name="Span_Minutes" xml:space="preserve">
+    <value>{0} min</value>
+    <comment>A span of whole minutes, where a clock's distance from its peer is said. {0} is how many.</comment>
+  </data>
+  <data name="Span_Seconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>A span of whole seconds, where a clock's distance from its peer is said. {0} is how many.</comment>
+  </data>
+  <data name="Span_Pair" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>A span said in two units, such as "1 min 30 s". {0} is the larger unit's part, {1} the smaller's.</comment>
+  </data>
+  <data name="Implausible_Behind" xml:space="preserve">
+    <value>capture time implausible: dated before snapshots taken ahead of it — kept, never expired</value>
+    <comment>A snapshot whose capture time is earlier than snapshots taken before it, which retention keeps.</comment>
+  </data>
+  <data name="Implausible_Ahead" xml:space="preserve">
+    <value>capture time implausible: dated after snapshots taken after it — kept, never expired</value>
+    <comment>A snapshot whose capture time is later than snapshots taken after it, which retention keeps.</comment>
+  </data>
+  <data name="Implausible_Other" xml:space="preserve">
+    <value>capture time implausible ({0}) — kept, never expired</value>
+    <comment>A snapshot whose capture time does not fit, which retention keeps. {0} is the service's own word for how, as it sent it.</comment>
+  </data>
+  <data name="Deletion_WaitingOn" xml:space="preserve">
+    <value>deletion pending — waiting on {0}</value>
+    <comment>A snapshot a person asked to delete, which stays until its copies let it go. {0} is the destinations it waits on, listed.</comment>
+  </data>
+  <data name="Deletion_LetGo" xml:space="preserve">
+    <value>deletion pending — every copy has let it go; delete it again to finish</value>
+    <comment>A snapshot a person asked to delete, which every copy has let go.</comment>
+  </data>
+  <data name="Unfinished_Heading" xml:space="preserve">
+    <value>Restores left unfinished</value>
+    <comment>The heading of the Snapshots view's card of the restores begun and not finished.</comment>
+  </data>
+  <data name="Unfinished_Lead" xml:space="preserve">
+    <value>Each was begun and did not finish. Restoring what is left asks it again as it was asked: each file already holding the snapshot's content stays as it stands.</value>
+    <comment>The lead of the card of restores left unfinished.</comment>
+  </data>
+  <data name="Unfinished_Begun" xml:space="preserve">
+    <value>· begun {0}</value>
+    <comment>A restore left unfinished, after its description. {0} is how long ago it began, such as "1 h ago".</comment>
+  </data>
+  <data name="Unfinished_Holds" xml:space="preserve">
+    <value>· holds {0} it had assembled</value>
+    <comment>A restore left unfinished, after when it began. {0} is the size of the parts it kept, such as "3.0 MiB".</comment>
+  </data>
+  <data name="Unfinished_Resume" xml:space="preserve">
+    <value>Restore what is left…</value>
+    <comment>A restore left unfinished's button that resumes it.</comment>
+  </data>
+  <data name="Unfinished_LetGo" xml:space="preserve">
+    <value>Let it go…</value>
+    <comment>A restore left unfinished's button that forgets it and the parts it kept.</comment>
+  </data>
+  <data name="Unfinished_LetAllGo" xml:space="preserve">
+    <value>Let them all go…</value>
+    <comment>The button that forgets every restore left unfinished.</comment>
+  </data>
+  <data name="Run_OfSet" xml:space="preserve">
+    <value>Run {0}: the backup {1} of {2} {3}</value>
+    <comment>A restore run, described. {0} is the run's name, {1} the backup's identity, {2} the backup set's name, {3} where it writes ("to …").</comment>
+  </data>
+  <data name="Run_NoSet" xml:space="preserve">
+    <value>Run {0}: the backup {1} {2}</value>
+    <comment>A restore run of a backup whose set is not named. {0} is the run's name, {1} the backup's identity, {2} where it writes ("to …").</comment>
+  </data>
+  <data name="Run_ToFolder" xml:space="preserve">
+    <value>to {0}</value>
+    <comment>Where a restore run writes: a folder. {0} is the folder.</comment>
+  </data>
+  <data name="Run_ToOrigin" xml:space="preserve">
+    <value>to where its files came from</value>
+    <comment>Where a restore run writes: back where each file was captured from.</comment>
+  </data>
+  <data name="Run_InPlace" xml:space="preserve">
+    <value>in place</value>
+    <comment>A restore run that writes each file over the one it replaces, listed after where it writes.</comment>
+  </data>
+  <data name="Run_Rename" xml:space="preserve">
+    <value>rename where a file is in the way</value>
+    <comment>A restore run that writes beside a file in its way under a new name, listed after where it writes.</comment>
+  </data>
+  <data name="Run_Overwrite" xml:space="preserve">
+    <value>overwrite where a file is in the way</value>
+    <comment>A restore run that replaces a file in its way, listed after where it writes.</comment>
+  </data>
+  <data name="Run_Existing" xml:space="preserve">
+    <value>{0} where a file is in the way</value>
+    <comment>A restore run's answer to a file in its way that this page does not know. {0} is the service's word for it, as it sent it.</comment>
+  </data>
 </root>
