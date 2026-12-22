@@ -899,4 +899,40 @@
   <data name="Restores_LetAllGo" xml:space="preserve">
     <value>⟦Ĺéť ťĥéɱ áĺĺ ĝó…⟧</value>
   </data>
+  <data name="Overview_Waiting" xml:space="preserve">
+    <value>⟦Ŵáíťíñĝ ƒóŕ ťĥé šéŕṽíçé'š ƒíŕšť áñšŵéŕ…⟧</value>
+  </data>
+  <data name="Overview_ObservedOn" xml:space="preserve">
+    <value>⟦Óƀšéŕṽéď {0} óñ {1}⟧</value>
+  </data>
+  <data name="Overview_NoSets" xml:space="preserve">
+    <value>⟦Ñó ƀáçķúþ šéťš áŕé çóñƒíĝúŕéď ýéť.⟧</value>
+  </data>
+  <data name="Overview_CreateOne" xml:space="preserve">
+    <value>⟦Çŕéáťé óñé úñďéŕ {0} — áďď á ďéšťíñáťíóñ ƒíŕšť; éṽéŕý šéť ñééďš áť ĺéášť óñé.⟧</value>
+  </data>
+  <data name="Overview_Lead" xml:space="preserve">
+    <value>⟦Þéŕ šéť, þéŕ ďéšťíñáťíóñ — áš ťĥé šéŕṽíçé ďéŕíṽéš íť. Óƀšéŕṽéď {0}.⟧</value>
+  </data>
+  <data name="Overview_WindowOpen" xml:space="preserve">
+    <value>⟦Ɓáçķĝŕóúñď ŵíñďóŵ {0} — óþéñ, šĥúťš {1}.⟧</value>
+  </data>
+  <data name="Overview_WindowShut" xml:space="preserve">
+    <value>⟦Ɓáçķĝŕóúñď ŵíñďóŵ {0} — {1}, óþéñš {2}.⟧</value>
+  </data>
+  <data name="Overview_Shut" xml:space="preserve">
+    <value>⟦šĥúť⟧</value>
+  </data>
+  <data name="Overview_Limited" xml:space="preserve">
+    <value>⟦Ɓáçķĝŕóúñď ŵóŕķ íš ĺíɱíťéď — {0}.⟧</value>
+  </data>
+  <data name="Overview_LimitRead" xml:space="preserve">
+    <value>⟦ŕéáďš ťó {0}⟧</value>
+  </data>
+  <data name="Overview_LimitTransfer" xml:space="preserve">
+    <value>⟦ťŕáñšƒéŕš ťó '{0}' ťó {1}⟧</value>
+  </data>
+  <data name="Overview_LimitCpu" xml:space="preserve">
+    <value>⟦ÇÞÚ ťó {0} óƒ ťĥíš ɱáçĥíñé'š þŕóçéššóŕš⟧</value>
+  </data>
 </root>

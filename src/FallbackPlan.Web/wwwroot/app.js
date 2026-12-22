@@ -72,6 +72,13 @@ const LIST = new Intl.ListFormat(WORDS_LANG, { style: "short", type: "unit" });
 
 function fmtList(items) { return LIST.format(items); }
 
+// A part said from the words inside a view not yet wholly moved says its
+// language itself where it is drawn, as a marked part does at boot (ADR-0036
+// Amendment 57); nothing where the words are the page's own language.
+function inWords() {
+  return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
+}
+
 // The markup names its words rather than writing them: a word on show, a
 // control's name (its title and accessible name alike), or a region's
 // accessible name. While the page is declared English, each part said from
@@ -324,9 +331,9 @@ function until(ms) {
 function windowNote() {
   const w = S.status?.backgroundWindow;
   if (!w) return "";
-  return w.open
-    ? ` Background window ${esc(w.text)} — open, shuts ${esc(until(w.changesAt))}.`
-    : ` Background window ${esc(w.text)} — <strong>shut</strong>, opens ${esc(until(w.changesAt))}.`;
+  return " " + (w.open
+    ? esc(word("Overview_WindowOpen", w.text, until(w.changesAt)))
+    : wordHtml("Overview_WindowShut", esc(w.text), `<strong>${esc(word("Overview_Shut"))}</strong>`, esc(until(w.changesAt))));
 }
 
 // The limits in force (contract 1.43, ADR-0074; the CPU share since 1.97,
@@ -337,10 +344,10 @@ function limitsNote() {
   const l = S.status?.backgroundLimits;
   if (!l) return "";
   const parts = [];
-  if (l.readLimit) parts.push(`reads to ${esc(l.readLimit.text)}`);
-  for (const t of l.transferLimits ?? []) parts.push(`transfers to '${esc(t.destinationName)}' to ${esc(t.text)}`);
-  if (l.cpuLimit) parts.push(`CPU to ${esc(l.cpuLimit.text)} of this machine's processors`);
-  return parts.length ? ` Background work is limited — ${parts.join(", ")}.` : "";
+  if (l.readLimit) parts.push(word("Overview_LimitRead", l.readLimit.text));
+  for (const t of l.transferLimits ?? []) parts.push(word("Overview_LimitTransfer", t.destinationName, t.text));
+  if (l.cpuLimit) parts.push(word("Overview_LimitCpu", l.cpuLimit.text));
+  return parts.length ? " " + esc(word("Overview_Limited", fmtList(parts))) : "";
 }
 
 function setName(backupSetId) {
@@ -942,17 +949,17 @@ function drawOverview() {
   const sets = S.status?.sets ?? [];
 
   if (!S.status) {
-    el.innerHTML = `<h2 tabindex="-1">Overview</h2><div class="card empty"><span class="big" aria-hidden="true">⏳</span>Waiting for the service's first answer…</div>`;
+    el.innerHTML = `<h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2><div class="card empty"${inWords()}><span class="big" aria-hidden="true">⏳</span>${esc(word("Overview_Waiting"))}</div>`;
     return;
   }
 
   if (sets.length === 0) {
     el.innerHTML = `
-      <h2 tabindex="-1">Overview</h2>
-      <p class="view-sub">Observed ${esc(rel(S.status.observedAt))} on ${esc(S.status.machineName)}${windowNote()}${limitsNote()}</p>
-      <div class="card empty"><span class="big" aria-hidden="true">🗂</span>
-        No backup sets are configured yet.<br>
-        Create one under <a href="#config">Configuration</a> — add a destination first; every set needs at least one.
+      <h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2>
+      <p class="view-sub"${inWords()}>${esc(word("Overview_ObservedOn", rel(S.status.observedAt), S.status.machineName))}${windowNote()}${limitsNote()}</p>
+      <div class="card empty"${inWords()}><span class="big" aria-hidden="true">🗂</span>
+        ${esc(word("Overview_NoSets"))}<br>
+        ${wordHtml("Overview_CreateOne", `<a href="#config">${esc(word("View_Configuration"))}</a>`)}
       </div>`;
     return;
   }
@@ -965,8 +972,8 @@ function drawOverview() {
   }
 
   el.innerHTML = `
-    <h2 tabindex="-1">Overview</h2>
-    <p class="view-sub">Per set, per destination — as the service derives it. Observed ${esc(rel(S.status.observedAt))}.${windowNote()}${limitsNote()}</p>
+    <h2 tabindex="-1"${inWords()}>${esc(word("View_Overview"))}</h2>
+    <p class="view-sub"${inWords()}>${esc(word("Overview_Lead", rel(S.status.observedAt)))}${windowNote()}${limitsNote()}</p>
     <div class="set-stack">${sets.map(renderSetCard).join("")}</div>`;
 
   // The CSP forbids inline style attributes, so mark widths are set from

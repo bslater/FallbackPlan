@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -102,7 +102,7 @@ Each later slice moves a view, and a run reads it.
    - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
 2. **Each view in turn**, with its region's name and a run that reads it.
 
-   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)); the other two remain.
+   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)); the Overview's set cards and the Configuration view remain.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
 > **2026-12:** step 1 done.
@@ -270,6 +270,29 @@ The sixth part moved is the Maintenance view: its cards to verify, sync and run 
 
 **What remains.** Two views (Overview and Configuration), their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. The Maintenance view's actions answer in dialogs and toasts, which move with them.
 
+## Amendment 6 (2026-12) — the Overview's frame, a part smaller than a view
+
+The Overview view is the largest of the seven: each backup set's card, drawn through some twenty helpers, says how every destination stands. It moves in slices, and its frame moves first: the heading, the lead, the view waiting for the service's first answer, the view with no set configured, and the notes on the background window and the limits in force.
+
+**Decision.**
+
+- **A part smaller than a view is marked where it is drawn.** `inWords()` gives a moved element the words' language when it differs from the page's, as a part marked in the markup is given it at boot (§4). The view's own region is marked and named by a word only once all of it has moved, so its name, and the title that names the view on show ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), stay English until then: a region declared in one language would otherwise hold English the page wrote.
+- **What the service says a window or a limit is**, as text ("22:00–06:00", "4 MiB/s", "25%"), is the service's, put in a word's hole as it came (§5). The limits are a list, parted as the words' language parts one ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), and the word for shut keeps its bold through a hole of its own.
+
+**What moved.** 12 words: the waiting state, the lead in each of its two forms, the empty state and its way to Configuration, the window open and shut, and the limits on reads, a destination's transfers and the processors. `Page.resx` holds 306.
+
+**What holds it.**
+
+- `Web.DomTests/OverviewPseudoLocalisedDomTests` opens the Overview in a browser asking for `qps-ploc` three times: before the service has answered, with no set configured, the window open and every kind of limit, and with a set, the window shut and no limit. It reads each part said in the words, seven in all, with no word cut short and none English the page wrote; the service's texts and the names are set aside. Each part is marked with the pseudo culture, while the view, its set's card and the page are not. A browser naming no language reads the same parts in English, unmarked.
+- `Web.Tests/ConsoleBackgroundLimitsScriptTests` names the processors' limit's word where it named its English.
+- **The red** was no part of the view said in the words.
+- **Fifteen mutants put back a fault each**, and each failed a test:
+  - no part marked with the words' language, and the empty card or the lead left unmarked;
+  - the heading, waiting, when and where observed, no sets, the way to create one, the lead, the window open, shut, the limits, a transfer limit and the processors' limit, each in English;
+  - the window's note run into what goes before it.
+
+**What remains.** The Overview's set cards and the Configuration view, the regions' names of both, the title's frame, the gates, dialogs, toasts and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
@@ -280,3 +303,4 @@ The sixth part moved is the Maintenance view: its cards to verify, sync and run 
 | 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans): the Snapshots view moved, 49 words. A list is parted as the words' language parts one, and a span of time is said a unit at a time with a word that orders two. A choice the service makes is said whole for each answer it gives, and one this page does not know as it came. Held by `Web.DomTests/SnapshotsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 20 of 20 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings): the Diagnostics view moved, 36 words. The configuration's spellings are said as written, each in a word's hole, and a record is the log's. The ring's size and the files kept are counts, so the view says "1 record". Held by `Web.DomTests/DiagnosticsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 16 of 16 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words): the Maintenance view moved, 107 words. A receipt's kind, role and state and a restore's outcome are words, one the page does not know shown as it came; a depth's name is the command line's spelling; what became of a restore's files is said a count at a time and listed. Held by `Web.DomTests/MaintenancePseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 25 of 25 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view): the Overview's frame moved, 12 words, the first part smaller than a view: each moved element is marked with the words' language where it is drawn, and the view's region is marked and named by a word only once all of it has moved. What the service says a window or a limit is stays its own text. Held by `Web.DomTests/OverviewPseudoLocalisedDomTests`; 15 of 15 mutants killed |
