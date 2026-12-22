@@ -428,7 +428,7 @@ async function api(command, { signal } = {}) {
     // the command's work.
     if (error.name === "AbortError") throw new ConsoleError("aborted", "This request was superseded.");
     setConnected(false);
-    throw new ConsoleError("unreachable", "The console process stopped answering.");
+    throw new ConsoleError("unreachable", word("Api_NotAnswering"));
   }
 
   if (response.status === 401) { trace("api", `${command?.command ?? "?"} — 401, token refused`); gateEl.hidden = false; appEl.hidden = true; throw new ConsoleError("token", "Token refused."); }
@@ -436,12 +436,13 @@ async function api(command, { signal } = {}) {
     trace("api", `${command?.command ?? "?"} — 503, service not listening`);
     setConnected(false);
     const body = await safeJson(response);
-    throw new ConsoleError("unreachable", body?.message ?? "The service is not listening.");
+    throw body?.message ? new ConsoleError("unreachable", body.message) : new ConsoleError("unreachable", word("Api_NotListening"));
   }
   if (!response.ok) {
     trace("api", `${command?.command ?? "?"} — HTTP ${response.status}`);
     const body = await safeJson(response);
-    throw new ConsoleError("transport", body?.message ?? `The console answered ${response.status}.`);
+    throw body?.message ? new ConsoleError("transport", body.message)
+      : new ConsoleError("transport", word("Api_Answered", response.status), true);
   }
 
   setConnected(true);
@@ -492,8 +493,11 @@ function sessionExpired() {
 
 async function safeJson(response) { try { return await response.json(); } catch { return null; } }
 
+// `words` says a message shown alone is the page's own sentence, said from the
+// words, and not the console process's. One the service cannot be reached by
+// is always said inside the page's own sentence, so needs no such mark.
 class ConsoleError extends Error {
-  constructor(kind, message) { super(message); this.kind = kind; }
+  constructor(kind, message, words = false) { super(message); this.kind = kind; this.words = words; }
 }
 
 // A command whose ServiceError should surface as a toast rather than a throw.
@@ -514,8 +518,8 @@ async function run(command, { okToast, errToast, signal, refused, words = false 
     return result;
   } catch (error) {
     if (error.kind === "aborted") return null; // superseded on purpose; nothing to tell anyone
-    if (error.kind === "unreachable") toast("warn", `Service unreachable — ${error.message}`);
-    else if (error.kind !== "token") toast("bad", error.message);
+    if (error.kind === "unreachable") toast("warn", word("Api_Unreachable", error.message), { words: true });
+    else if (error.kind !== "token") toast("bad", error.message, { words: error.words });
     refused?.(error.message);
     return null;
   }
@@ -546,8 +550,8 @@ function renderConn() {
     text.textContent = word("Shell_Unreachable");
     banner.hidden = false;
     banner.textContent = S.lastContact
-      ? `Service unreachable — everything below is as of last contact, ${rel(S.lastContact)}. The console keeps retrying.`
-      : "No service has answered yet. Start it with `fallbackplan-agent run`, and this page will attach on its own.";
+      ? word("Shell_StaleAsOf", rel(S.lastContact))
+      : word("Shell_NeverAnswered", "`fallbackplan-agent run`");
     document.body.classList.add("stale");
   }
   if (S.updatesHeld) text.textContent = word("Shell_UpdatesHeld");
@@ -861,8 +865,8 @@ function titlePage() {
   const gate = ["gate", "setup", "signin"].map(id => document.getElementById(id)).find(host => host && !host.hidden);
   const place = gate ? gate.querySelector("h1, h2")?.textContent.trim()
     : document.getElementById("view-" + S.view)?.getAttribute("aria-label");
-  const machine = !gate && S.status?.machineName ? ` on ${S.status.machineName}` : "";
-  document.title = place ? `${place} — FallbackPlan${machine}` : "FallbackPlan";
+  const machine = !gate ? S.status?.machineName : null;
+  document.title = !place ? "FallbackPlan" : machine ? word("Shell_TitleOn", place, machine) : word("Shell_Title", place);
 }
 
 /* ----- overview ----- */
@@ -6386,13 +6390,16 @@ Object.assign(actions, {
       writeBehindRoom: document.getElementById("svc-write-behind-room").value.trim(),
     };
     if (!Number.isInteger(update.maxConcurrentBackups)) {
-      toast("warn", "The pool's width is a whole number, 1 to 5."); return;
+      toast("warn", word("Settings_PoolWidth"), { words: true }); return;
     }
 
     await withBusy(el, async () => {
-      const result = await run(update, { errToast: "The service refused the settings" });
+      const result = await run(update, { errToast: word("Settings_Refused"), words: true });
       if (result) {
-        toast("ok", (result.lines ?? []).join(" ") || "Settings saved.");
+        // What the service says changed is its own; where it says nothing, the page says it saved.
+        const lines = (result.lines ?? []).join(" ");
+        if (lines) toast("ok", lines);
+        else toast("ok", word("Settings_Saved"), { words: true });
         refreshConfigData(); refreshStatus();
       }
     });
