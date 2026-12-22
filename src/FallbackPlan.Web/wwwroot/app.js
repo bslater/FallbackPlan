@@ -29,9 +29,14 @@ const token = sessionStorage.getItem("fbp-token");
 /* ---------------------------------------------------------------- words */
 
 // Every word the page says is named by its key in Page.resx. A key the words
-// lack is said as itself, which ConsolePageWordsTests holds never happens.
-function word(key) {
-  return Object.hasOwn(WORDS, key) ? WORDS[key] : key;
+// lack is said as itself, which ConsolePageWordsTests holds never happens; it
+// finds a key only where it is written as one, so each is. A word's holes are {0}, {1}, filled by position, so a translation may put them
+// in another order. What it says is text: a template escapes it as it escapes
+// anything else it interpolates.
+function word(key, ...holes) {
+  const said = Object.hasOwn(WORDS, key) ? WORDS[key] : key;
+  return holes.length === 0 ? said
+    : said.replace(/\{(\d+)\}/g, (hole, at) => (Number(at) < holes.length ? String(holes[Number(at)]) : hole));
 }
 
 // The markup names its words rather than writing them: a word on show, a
@@ -253,6 +258,18 @@ function rel(ms) {
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 172800) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} d ago`;
+}
+
+// rel() said in the words (ADR-0237 Amendment 1). A part moved to the words
+// says how long ago with this; rel() stays English for the parts still
+// writing their own, and goes with the last of them.
+function ago(ms) {
+  if (!ms) return word("Time_Never");
+  const s = Math.max(0, (Date.now() - Number(ms)) / 1000);
+  if (s < 50) return word("Time_JustNow");
+  if (s < 3600) return word("Time_MinutesAgo", Math.round(s / 60));
+  if (s < 172800) return word("Time_HoursAgo", Math.round(s / 3600));
+  return word("Time_DaysAgo", Math.round(s / 86400));
 }
 
 // rel()'s forward twin. A window's next change is ahead of now, and "in 4
@@ -1903,32 +1920,33 @@ function drawNotices() {
   const el = document.getElementById("view-notices");
   const notices = S.notices ?? [];
   const pending = notices.filter(notice => !notice.acknowledgedAt);
+  // A notice's message is the service's, shown as it came (ADR-0237 §5); a
+  // moment's date is the browser's own formatting.
   el.innerHTML = `
-    <h2 tabindex="-1">Notices</h2>
-    <p class="view-sub">Durable events awaiting a person — a peering ended, terms narrowed, a set reconfigured, a hold
-    outstayed its deferral. Acknowledging says you have seen one; it stays on record.</p>
+    <h2 tabindex="-1">${esc(word("View_Notices"))}</h2>
+    <p class="view-sub">${esc(word("Notices_Lead"))}</p>
     <div class="actions-row">
-      ${pending.length > 1 ? `<button type="button" class="btn small" data-action="notice-ack-all">Acknowledge all</button>` : ""}
-      <button type="button" class="btn small" data-action="notice-history">${S.noticesHistory ? "Hide" : "Show"} acknowledged history</button>
+      ${pending.length > 1 ? `<button type="button" class="btn small" data-action="notice-ack-all">${esc(word("Notices_AcknowledgeAll"))}</button>` : ""}
+      <button type="button" class="btn small" data-action="notice-history">${esc(S.noticesHistory ? word("Notices_HideHistory") : word("Notices_ShowHistory"))}</button>
     </div>
     ${notices.length === 0
-      ? `<div class="card empty"><span class="big" aria-hidden="true">✅</span>${S.noticesHistory ? "No notices have ever been raised." : "Nothing awaits you."}</div>`
+      ? `<div class="card empty"><span class="big" aria-hidden="true">✅</span>${esc(S.noticesHistory ? word("Notices_NoneEver") : word("Notices_NoneWaiting"))}</div>`
       : `<div class="card notice-list">${notices.map(notice => `
           <div class="notice${notice.acknowledgedAt ? " done" : ""}">
             <span class="text">${esc(notice.message)}
-              <span class="subtle" title="${esc(fmtWhen(notice.raisedAt))}">· raised ${esc(rel(notice.raisedAt))}
-              ${notice.acknowledgedAt ? `· acknowledged ${esc(rel(notice.acknowledgedAt))}` : ""}</span></span>
+              <span class="subtle" title="${esc(fmtWhen(notice.raisedAt))}">· ${esc(word("Notices_Raised", ago(notice.raisedAt)))}
+              ${notice.acknowledgedAt ? `· ${esc(word("Notices_AcknowledgedAgo", ago(notice.acknowledgedAt)))}` : ""}</span></span>
             ${!notice.acknowledgedAt && notice.key?.startsWith("staging-retirable:")
-              ? `<button type="button" class="btn small" data-action="retire-staging" data-key="${esc(notice.key)}">Retire staging…</button>` : ""}
+              ? `<button type="button" class="btn small" data-action="retire-staging" data-key="${esc(notice.key)}">${esc(word("Notices_RetireStaging"))}</button>` : ""}
             ${!notice.acknowledgedAt && notice.key?.startsWith("restore-unfinished:")
-              ? `<button type="button" class="btn small" data-action="resume-run" data-run="${esc(notice.key.slice("restore-unfinished:".length))}">Restore what is left…</button>` : ""}
+              ? `<button type="button" class="btn small" data-action="resume-run" data-run="${esc(notice.key.slice("restore-unfinished:".length))}">${esc(word("Notices_RestoreWhatIsLeft"))}</button>` : ""}
             ${!notice.acknowledgedAt && notice.key?.startsWith("format-upgradable:")
-              ? `<button type="button" class="btn small" data-action="upgrade-format" data-key="${esc(notice.key)}">Upgrade format…</button>` : ""}
+              ? `<button type="button" class="btn small" data-action="upgrade-format" data-key="${esc(notice.key)}">${esc(word("Notices_UpgradeFormat"))}</button>` : ""}
             ${!notice.acknowledgedAt && S.signedInRole === "Owner" && notice.key?.startsWith("replica-claimed:")
-              ? `<button type="button" class="btn small" data-action="claim-ack-open" data-repository="${esc(notice.key.slice("replica-claimed:".length))}">Acknowledge claim…</button>` : ""}
+              ? `<button type="button" class="btn small" data-action="claim-ack-open" data-repository="${esc(notice.key.slice("replica-claimed:".length))}">${esc(word("Notices_AcknowledgeClaim"))}</button>` : ""}
             ${notice.namesWithheld > 0 && notice.setId
-              ? `<button type="button" class="btn small" data-action="notice-names" data-id="${esc(notice.id)}" data-set="${esc(notice.setId)}">Show files…</button>` : ""}
-            ${notice.acknowledgedAt ? "" : `<button type="button" class="btn small" data-action="notice-ack" data-id="${esc(notice.id)}">Acknowledge</button>`}
+              ? `<button type="button" class="btn small" data-action="notice-names" data-id="${esc(notice.id)}" data-set="${esc(notice.setId)}">${esc(word("Notices_ShowFiles"))}</button>` : ""}
+            ${notice.acknowledgedAt ? "" : `<button type="button" class="btn small" data-action="notice-ack" data-id="${esc(notice.id)}">${esc(word("Notices_Acknowledge"))}</button>`}
           </div>`).join("")}</div>`}`;
 }
 

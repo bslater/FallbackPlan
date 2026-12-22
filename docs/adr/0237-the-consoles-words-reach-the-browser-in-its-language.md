@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first part: the link past the bar and the bar itself ([Building it](#building-it), step 1). The views, their regions' names, the page's title, the gates and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -53,11 +53,15 @@ A word the chosen language lacks is given in English. The answer is asked for ag
 
 A word with a hole takes `{0}`, `{1}` as the messages in `Strings.resx` do, so a translator may reorder them. No word moved so far has one; the first that does builds the filling.
 
+> **Done 2026-12** ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)): `word(key, …)` fills a word's holes by position, and the Notices view's words are the first to have them.
+
 ### 4. The page's language is declared where its words are
 
 While English is most of the page, the page stays declared English. Each part said from the words carries their language in its own `lang` (WCAG 3.1.2, [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so)). Where the words are English, nothing is marked.
 
 A part is marked whole only where every word in it is the words', or a name: the product's, the machine's, or the person's signed in. Once the last view moves, the page itself takes the words' language and the parts' marks go. The page's title is the page's, so it moves then too, with the views' names it is made of.
+
+> **Amended 2026-12** ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)): the title names the view on show as its region is named, so a moved view's name is said in the words from the slice that moves it. The title's frame, around the name, still moves last.
 
 ### 5. What the service says is not decided here
 
@@ -97,6 +101,8 @@ Each later slice moves a view, and a run reads it.
    - the link past the bar and the bar write no words of their own, and each is marked as a part;
    - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
 2. **Each view in turn**, with its region's name and a run that reads it.
+
+   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)); the other six remain.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
 > **2026-12:** step 1 done.
@@ -107,8 +113,38 @@ Each later slice moves a view, and a run reads it.
 - The page's title, and the page's own language.
 - §5: the service's words, in a language of their own.
 
+## Amendment 1 (2026-12) — the Notices view, with holes and times
+
+The second part moved is the Notices view, the smallest of the seven. It is the first part whose words have holes, and the first to say how long ago something happened.
+
+**Decision.**
+
+- **A word's holes are filled by position.** `word(key, …)` puts each value it is given into `{0}`, `{1}` and so on, wherever the translation puts them. A hole with no value stays as written. What a word says is text, and a template escapes it as it escapes anything else.
+- **Each key is written as one.** A test finds the words the page says by reading `word("…")` and the markup's attributes, so the script never chooses a key at run time: a choice between two words is two calls.
+- **How long ago is said in the words.** `ago()` says "just now", "5 min ago", "3 h ago" and "3 d ago" from the words, and "never" for a moment that has not happened. A part moved to the words uses it. `rel()`, which says the same in English, stays for the parts still writing their own, so no unmoved English sentence holds a translated time. It goes when the last of them moves. The same holds for every helper that writes words.
+- **Dates and numbers are the browser's.** A moment's date, in a notice's title, is formatted by the browser in its own locale, as before. It is the platform's to say, as the platform's refusal is in a restore's receipt ([ADR-0031 Amendment 28](0031-exception-messages-are-resources.md#amendment-28-2026-12--what-a-restore-receipt-says-of-an-item-and-why-a-run-wrote-nothing-are-resources)).
+- **A notice's message is the service's**, shown as it came (§5).
+- **The view is a part.** Its section is marked with the words' language and named by a word (`View_Notices`, the word the bar names it by). The title names the view on show by its region's name, so the Notices view's title says its name in the words now; §4 is amended to say so.
+
+**What moved.** 19 words: the view's lead, its buttons, its two empty states, when a notice was raised and acknowledged, and how long ago in five forms. Page.resx holds 35.
+
+**What holds it.**
+
+- `Web.DomTests/NoticesPseudoLocalisedDomTests` opens the Notices view in a browser asking for `qps-ploc`. It shows a notice of every kind with a button of its own, for a person in the owner's role, raised just now and 5 minutes, 3 hours and 3 days ago. It reads them waiting, then with the history, and then each empty state. No word is cut short and none is English the page wrote; the notices' messages are set aside as the service's, and the dates as the browser's. The view is marked with the pseudo culture while the page is declared English. A browser naming no language reads it in English, unmarked, with its title.
+- `Web.Tests/ConsolePageWordsTests` holds the Notices view's section to be marked as a part and named by a word.
+- **The red** was 154 English words in the view, and the section naming itself in English.
+- **Eleven mutants put back a fault each**, and each failed a test:
+  - a word's holes left unfilled;
+  - minutes ago said in English, and hours counted in minutes;
+  - the heading, the history's button, the empty state of a history with nothing in it, a claim's button and when a notice was acknowledged, each in English;
+  - every word said as its key;
+  - the view not marked as a part, and its region named in English.
+
+**What remains.** The other six views, their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. The Notices view's actions still say their refusals in toasts, which move with the toasts.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (partly built) | The console's page says its words from `Page.resx`, which the host gives as a module at `/words.js` in the first language the browser names that has words, English otherwise. `Web/ConsoleWords` chooses and writes it, `eng/generate-resources.py` writes its pseudo-localised form, and the markup and script name each word by key. The parts said from the words are marked with their language while the page is declared English. The shell moved first, held by `Web.Tests/ConsoleWordsTests`, `Web.Tests/ConsolePageWordsTests` and `Web.DomTests/ShellPseudoLocalisedDomTests`. The service's words in a language of their own are not decided. |
+| 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times): the Notices view moved, the first part with holes, filled by position, and the first to say how long ago in the words, through a worded twin of the English helper the unmoved parts keep. Dates and numbers stay the browser's. Its region is named by a word and marked as a part, and the title names a moved view in the words. Held by `Web.DomTests/NoticesPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 11 of 11 mutants killed |

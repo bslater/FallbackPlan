@@ -121,4 +121,80 @@
     <value>Switch theme</value>
     <comment>The name of the control that switches between the light and dark themes.</comment>
   </data>
+  <data name="Notices_Lead" xml:space="preserve">
+    <value>Durable events awaiting a person — a peering ended, terms narrowed, a set reconfigured, a hold outstayed its deferral. Acknowledging says you have seen one; it stays on record.</value>
+    <comment>The line under the Notices view's heading, saying what a notice is.</comment>
+  </data>
+  <data name="Notices_AcknowledgeAll" xml:space="preserve">
+    <value>Acknowledge all</value>
+    <comment>The Notices view's button that acknowledges every notice waiting.</comment>
+  </data>
+  <data name="Notices_ShowHistory" xml:space="preserve">
+    <value>Show acknowledged history</value>
+    <comment>The Notices view's button that lists the notices already acknowledged too.</comment>
+  </data>
+  <data name="Notices_HideHistory" xml:space="preserve">
+    <value>Hide acknowledged history</value>
+    <comment>The Notices view's button that lists only the notices waiting again.</comment>
+  </data>
+  <data name="Notices_NoneWaiting" xml:space="preserve">
+    <value>Nothing awaits you.</value>
+    <comment>The Notices view when no notice is waiting.</comment>
+  </data>
+  <data name="Notices_NoneEver" xml:space="preserve">
+    <value>No notices have ever been raised.</value>
+    <comment>The Notices view, with its history shown, when no notice was ever raised.</comment>
+  </data>
+  <data name="Notices_Raised" xml:space="preserve">
+    <value>raised {0}</value>
+    <comment>Beside a notice: when it was raised. {0} is how long ago, such as "5 min ago".</comment>
+  </data>
+  <data name="Notices_AcknowledgedAgo" xml:space="preserve">
+    <value>acknowledged {0}</value>
+    <comment>Beside a notice in the history: when it was acknowledged. {0} is how long ago.</comment>
+  </data>
+  <data name="Notices_RetireStaging" xml:space="preserve">
+    <value>Retire staging…</value>
+    <comment>A notice's button that opens the retirement of a set's staging archive.</comment>
+  </data>
+  <data name="Notices_RestoreWhatIsLeft" xml:space="preserve">
+    <value>Restore what is left…</value>
+    <comment>A notice's button that resumes a restore that stopped before it finished.</comment>
+  </data>
+  <data name="Notices_UpgradeFormat" xml:space="preserve">
+    <value>Upgrade format…</value>
+    <comment>A notice's button that opens the upgrade of a set to a newer format.</comment>
+  </data>
+  <data name="Notices_AcknowledgeClaim" xml:space="preserve">
+    <value>Acknowledge claim…</value>
+    <comment>A notice's button that opens the acknowledgement of a replica another machine claimed.</comment>
+  </data>
+  <data name="Notices_ShowFiles" xml:space="preserve">
+    <value>Show files…</value>
+    <comment>A notice's button that lists the files a backup left out.</comment>
+  </data>
+  <data name="Notices_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+    <comment>A notice's button that says a person has seen it.</comment>
+  </data>
+  <data name="Time_Never" xml:space="preserve">
+    <value>never</value>
+    <comment>How long ago something happened, when it never has.</comment>
+  </data>
+  <data name="Time_JustNow" xml:space="preserve">
+    <value>just now</value>
+    <comment>How long ago something happened, when it was under a minute ago.</comment>
+  </data>
+  <data name="Time_MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+    <comment>How long ago something happened, in minutes. {0} is the number.</comment>
+  </data>
+  <data name="Time_HoursAgo" xml:space="preserve">
+    <value>{0} h ago</value>
+    <comment>How long ago something happened, in hours. {0} is the number.</comment>
+  </data>
+  <data name="Time_DaysAgo" xml:space="preserve">
+    <value>{0} d ago</value>
+    <comment>How long ago something happened, in days. {0} is the number.</comment>
+  </data>
 </root>

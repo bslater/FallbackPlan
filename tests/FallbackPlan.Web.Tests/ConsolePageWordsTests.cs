@@ -9,7 +9,9 @@ namespace FallbackPlan.Web.Tests;
 /// names is a word of <c>Page.resx</c>, every word there is named by the
 /// page, and the link past the bar and the bar itself hold no words and no
 /// control's name of their own, only the product's name and glyphs a word
-/// names. Each is marked as a part said in the words' language (ADR-0237 §4).
+/// names. Each is marked as a part said in the words' language (ADR-0237 §4),
+/// and so is each view moved, named by a word rather than in English
+/// (ADR-0237 Amendment 1).
 /// </summary>
 [TestClass]
 public sealed partial class ConsolePageWordsTests
@@ -85,6 +87,18 @@ public sealed partial class ConsolePageWordsTests
             text = Entity().Replace(text, " ");
             Assert.DoesNotMatchRegex(Letters(), text, $"the shell writes words of its own: {text.Trim()}");
         }
+    }
+
+    [TestMethod]
+    [DataRow("view-notices")]
+    public void AMovedView_IsMarkedAsAPart_AndNamedByAWord(string view)
+    {
+        var html = Web("wwwroot", "index.html");
+        var section = Regex.Match(html, $@"<section[^>]*\bid=""{view}""[^>]*>");
+        Assert.IsTrue(section.Success, $"index.html no longer holds the section {view}");
+        Assert.DoesNotMatchRegex(OwnName(), section.Value, $"the view names itself in English: {section.Value}");
+        Assert.Contains(" data-words", section.Value, StringComparison.Ordinal);
+        Assert.Contains(" data-say-aria=", section.Value, StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"\bdata-say(?:-label|-aria)?=""([^""]+)""")]
