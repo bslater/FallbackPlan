@@ -4006,6 +4006,7 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 **What remains, and why this record stays Partly built.**
 
 - **What no run reaches yet**: the web console.
+  > **Begun 2026-12** ([ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md)): the console's page says its words from `Page.resx` in the language the browser asks for, and a run in a browser asking for the pseudo culture reads its shell; its views remain.
 
 ## Status history
 
@@ -4123,3 +4124,4 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 | 2026-12 | Accepted | Amendment 108: the agent's labels are resources, held by `Hosts.Tests/AgentHostWordsTests`; the agent's run owes nothing; 2 909 messages |
 | 2026-12 | Accepted | Amendment 109: a pairing's role is listed as the verbs spell it, held by `Protocol.Tests/PeerRoleSpellingTests` and `Hosts.Tests/AgentPairingVerbsTests`; the agent's run lists two pairings and owes nothing |
 | 2026-12 | Accepted | Amendment 110: the pseudo-localised run reaches the agent's mail, `Hosts.Tests/MailPseudoLocalisedRunTests` reading the mail sent and the notice of a send refused or unable to connect; they owe nothing |
+| 2026-12 | Noted | [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) begins the web console: its page's words are a resx of their own, given in the language the browser asks for, and `Web.DomTests/ShellPseudoLocalisedDomTests` reads its shell in the pseudo culture; its views remain |

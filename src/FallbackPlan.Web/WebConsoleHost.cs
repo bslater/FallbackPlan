@@ -197,6 +197,7 @@ public static class WebConsoleHost
         MapStaticAsset(app, "/", "wwwroot/index.html", "text/html; charset=utf-8", log);
         MapStaticAsset(app, "/app.css", "wwwroot/app.css", "text/css; charset=utf-8", log);
         MapStaticAsset(app, "/app.js", "wwwroot/app.js", "text/javascript; charset=utf-8", log);
+        app.MapGet("/words.js", ConsoleWords.ServeAsync);
 
         app.MapPost("/api/command", (HttpContext context) =>
             TimedAsync(context, log, "/api/command", () => ExchangeAsync(context, clients, auth, log)));

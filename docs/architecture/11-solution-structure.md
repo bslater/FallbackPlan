@@ -223,7 +223,7 @@ The neutral model exists so that the same import pipeline serves an importer for
 |---------|--------|------|
 | Runtime | .NET 10 LTS | |
 | Command surface, both bindings | Local: Unix domain socket / named pipe. Remote: TLS over TCP, off by default | [ADR-0028](../adr/0028-service-boundary-and-deployment-topologies.md) §5 |
-| Local web console | Kestrel (in-box shared framework), loopback only, per-run token; embedded static page, no framework | [ADR-0036](../adr/0036-local-web-console.md) |
+| Local web console | Kestrel (in-box shared framework), loopback only, per-run token; embedded static page, no framework, its words given in the language the browser asks for | [ADR-0036](../adr/0036-local-web-console.md), [ADR-0237](../adr/0237-the-consoles-words-reach-the-browser-in-its-language.md) |
 | Typed control operations | gRPC | Transport-independent contract; the binding is chosen per §5, not per message |
 | Remote client authentication | Paired device identity, pinned on approval | Reuses [09 §3](09-replication-and-peers.md#3-pairing); no password, no token file |
 | Repository server | ASP.NET Core | A separate remote-destination gateway, not the client surface |

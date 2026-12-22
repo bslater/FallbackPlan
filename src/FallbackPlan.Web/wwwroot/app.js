@@ -10,6 +10,11 @@
 // DOM, template strings escaped at every interpolation, and one delegated
 // click handler.
 
+// The page's words, in the language the browser asked for (ADR-0237). The
+// host writes the module from Page.resx at each request, and an import is
+// resolved before a line here runs, so nothing is drawn without its words.
+import { lang as WORDS_LANG, words as WORDS } from "/words.js";
+
 /* ---------------------------------------------------------------- token */
 
 const params = new URLSearchParams(location.search);
@@ -20,6 +25,32 @@ if (params.get("token")) {
   history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
 }
 const token = sessionStorage.getItem("fbp-token");
+
+/* ---------------------------------------------------------------- words */
+
+// Every word the page says is named by its key in Page.resx. A key the words
+// lack is said as itself, which ConsolePageWordsTests holds never happens.
+function word(key) {
+  return Object.hasOwn(WORDS, key) ? WORDS[key] : key;
+}
+
+// The markup names its words rather than writing them: a word on show, a
+// control's name (its title and accessible name alike), or a region's
+// accessible name. While the page is declared English, each part said from
+// words in another language says so itself (WCAG 3.1.2, ADR-0036
+// Amendment 57).
+function fillWords() {
+  for (const el of document.querySelectorAll("[data-say]")) el.textContent = word(el.dataset.say);
+  for (const el of document.querySelectorAll("[data-say-label]")) {
+    const label = word(el.dataset.sayLabel);
+    el.title = label;
+    el.setAttribute("aria-label", label);
+  }
+  for (const el of document.querySelectorAll("[data-say-aria]")) el.setAttribute("aria-label", word(el.dataset.sayAria));
+  if (WORDS_LANG !== document.documentElement.lang) {
+    for (const el of document.querySelectorAll("[data-words]")) el.lang = WORDS_LANG;
+  }
+}
 
 /* ---------------------------------------------------------------- trace */
 
@@ -428,18 +459,18 @@ function renderConn() {
   conn.classList.toggle("ok", S.connected === true && !S.updatesHeld);
   conn.classList.toggle("bad", S.connected === false && !S.updatesHeld);
   if (S.connected) {
-    text.textContent = "service reachable";
+    text.textContent = word("Shell_Reachable");
     banner.hidden = true;
     document.body.classList.remove("stale");
   } else {
-    text.textContent = "service unreachable";
+    text.textContent = word("Shell_Unreachable");
     banner.hidden = false;
     banner.textContent = S.lastContact
       ? `Service unreachable — everything below is as of last contact, ${rel(S.lastContact)}. The console keeps retrying.`
       : "No service has answered yet. Start it with `fallbackplan-agent run`, and this page will attach on its own.";
     document.body.classList.add("stale");
   }
-  if (S.updatesHeld) text.textContent = "updates held";
+  if (S.updatesHeld) text.textContent = word("Shell_UpdatesHeld");
 }
 
 /* ---------------------------------------------------------------- refresh */
@@ -8073,6 +8104,7 @@ function letToastGo(shown) {
 
 function boot() {
   trace("boot", { assetVersion: CONSOLE_ASSET_VERSION, hash: location.hash, hasToken: !!token });
+  fillWords();
   // Theme: system by default; the toggle pins an explicit choice.
   const savedTheme = localStorage.getItem("fbp-theme");
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;

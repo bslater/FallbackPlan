@@ -10,28 +10,32 @@
 </head>
 <body>
 <div id="app" hidden>
-  <a class="skip-link" href="#main" data-action="skip-to-view">Skip to the view</a>
-  <header class="topbar">
+  <!-- The link past the bar and the bar itself write no words of their own:
+       app.js fills each element naming a word from the words the host gave
+       it (ADR-0237), and marks each part with their language while the page
+       is still declared English. ConsolePageWordsTests pins both. -->
+  <a class="skip-link" href="#main" data-action="skip-to-view" data-words data-say="Shell_SkipToView"></a>
+  <header class="topbar" data-words>
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8 3.6 5v6.3c0 5 3.6 9.7 8.4 10.9 4.8-1.2 8.4-5.9 8.4-10.9V5Zm0 2.2 6.4 2.4v4.9c0 4-2.7 7.8-6.4 8.9-3.7-1.1-6.4-4.9-6.4-8.9V6.4Z"/><path fill="currentColor" d="m10.9 14.6-2.5-2.5-1.3 1.3 3.8 3.8 6-6-1.3-1.3z"/></svg>
       <h1 class="brand-name">FallbackPlan</h1>
       <span class="machine" id="machine-name"></span>
     </div>
-    <nav class="nav" id="nav" aria-label="Sections">
-      <a href="#overview" data-view="overview">Overview</a>
-      <a href="#snapshots" data-view="snapshots">Snapshots</a>
-      <a href="#jobs" data-view="jobs">Jobs&nbsp;<span class="count" id="jobs-count" hidden></span></a>
-      <a href="#notices" data-view="notices">Notices&nbsp;<span class="count warn" id="notices-count" hidden></span></a>
-      <a href="#config" data-view="config">Configuration</a>
-      <a href="#maintenance" data-view="maintenance">Maintenance</a>
-      <a href="#diagnostics" data-view="diagnostics">Diagnostics</a>
+    <nav class="nav" id="nav" data-say-aria="Shell_Sections">
+      <a href="#overview" data-view="overview" data-say="View_Overview"></a>
+      <a href="#snapshots" data-view="snapshots" data-say="View_Snapshots"></a>
+      <a href="#jobs" data-view="jobs"><span data-say="View_Jobs"></span>&nbsp;<span class="count" id="jobs-count" hidden></span></a>
+      <a href="#notices" data-view="notices"><span data-say="View_Notices"></span>&nbsp;<span class="count warn" id="notices-count" hidden></span></a>
+      <a href="#config" data-view="config" data-say="View_Configuration"></a>
+      <a href="#maintenance" data-view="maintenance" data-say="View_Maintenance"></a>
+      <a href="#diagnostics" data-view="diagnostics" data-say="View_Diagnostics"></a>
     </nav>
     <div class="top-actions">
-      <span class="conn" id="conn" role="status"><span class="dot"></span><span id="conn-text">connecting…</span></span>
+      <span class="conn" id="conn" role="status"><span class="dot"></span><span id="conn-text" data-say="Shell_Connecting"></span></span>
       <span class="who" id="signed-in" hidden></span>
-      <button type="button" class="icon-btn" id="hold-updates" data-action="hold-updates" aria-pressed="false" title="Hold updates" aria-label="Hold updates">❚❚</button>
-      <button type="button" class="icon-btn" id="sign-out" title="Sign out" aria-label="Sign out" hidden>⎋</button>
-      <button type="button" class="icon-btn" id="theme-toggle" title="Switch theme" aria-label="Switch theme">◐</button>
+      <button type="button" class="icon-btn" id="hold-updates" data-action="hold-updates" aria-pressed="false" data-say-label="Shell_HoldUpdates">❚❚</button>
+      <button type="button" class="icon-btn" id="sign-out" data-say-label="Shell_SignOut" hidden>⎋</button>
+      <button type="button" class="icon-btn" id="theme-toggle" data-say-label="Shell_SwitchTheme">◐</button>
     </div>
   </header>
 
