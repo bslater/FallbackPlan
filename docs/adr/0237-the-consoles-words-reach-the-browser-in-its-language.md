@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)). The other views, their regions' names, the title's frame, the gates and the stale banner still write their own English. §5 is not decided.
 
 ---
 
@@ -102,7 +102,7 @@ Each later slice moves a view, and a run reads it.
    - a browser asking for `qps-ploc` reads the shell with no word cut short and none in English, marked as the pseudo culture's while the page is declared English; one naming no language reads it in English, unmarked.
 2. **Each view in turn**, with its region's name and a run that reads it.
 
-   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)); the other six remain.
+   > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)); the other five remain.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
 > **2026-12:** step 1 done.
@@ -122,6 +122,8 @@ The second part moved is the Notices view, the smallest of the seven. It is the 
 - **A word's holes are filled by position.** `word(key, …)` puts each value it is given into `{0}`, `{1}` and so on, wherever the translation puts them. A hole with no value stays as written. What a word says is text, and a template escapes it as it escapes anything else.
 - **Each key is written as one.** A test finds the words the page says by reading `word("…")` and the markup's attributes, so the script never chooses a key at run time: a choice between two words is two calls.
 - **How long ago is said in the words.** `ago()` says "just now", "5 min ago", "3 h ago" and "3 d ago" from the words, and "never" for a moment that has not happened. A part moved to the words uses it. `rel()`, which says the same in English, stays for the parts still writing their own, so no unmoved English sentence holds a translated time. It goes when the last of them moves. The same holds for every helper that writes words.
+
+  > **Amended 2026-12** ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)): a helper is said in the words where it stands. `rel()` says its words for every part, its English unchanged, and `ago()` is gone; no translation is added until every part has moved, so no unmoved sentence can hold a translated time.
 - **Dates and numbers are the browser's.** A moment's date, in a notice's title, is formatted by the browser in its own locale, as before. It is the platform's to say, as the platform's refusal is in a restore's receipt ([ADR-0031 Amendment 28](0031-exception-messages-are-resources.md#amendment-28-2026-12--what-a-restore-receipt-says-of-an-item-and-why-a-run-wrote-nothing-are-resources)).
 - **A notice's message is the service's**, shown as it came (§5).
 - **The view is a part.** Its section is marked with the words' language and named by a word (`View_Notices`, the word the bar names it by). The title names the view on show by its region's name, so the Notices view's title says its name in the words now; §4 is amended to say so.
@@ -142,9 +144,45 @@ The second part moved is the Notices view, the smallest of the seven. It is the 
 
 **What remains.** The other six views, their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner. The Notices view's actions still say their refusals in toasts, which move with the toasts.
 
+## Amendment 2 (2026-12) — the Jobs view, a helper said where it stands, and counts
+
+The third part moved is the Jobs view: its history of settled runs and a card for each running job. It says through six helpers its neighbours share: how long ago, a size, a job's state, the estimate of time left, the rate, and what a finishing job is doing.
+
+**What was found.** [Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times) kept `rel()` in English for the parts not yet moved, and gave a moved part a worded twin of it, so no unmoved English sentence would hold a translated time. Twinning each of the six would keep two of every helper until the last part moves. And no translation of `Page.resx` exists: until one does, only the pseudo culture has words, and only the runs that read moved parts ask for it.
+
+**Decision.**
+
+- **A helper is said in the words where it stands.** How long ago, when next, a size, a job's state, the estimate, the rate and the finishing line say their words for every part that calls them, and their English is unchanged. `ago()` is gone, and Amendment 1 is amended.
+- **No translation of `Page.resx` is added until every part has moved** (§6). An unmoved English sentence then never holds a translated time or size in any language a person can choose.
+- **A word that says a count has a form for each plural category** its language has, keyed `<key>_<category>` as Unicode's plural rules name them (zero, one, two, few, many, other). English has one and other. The category is chosen in the words' language, and a form the words lack is said as other. A count beside a unit's abbreviation (min, h, s, MiB) is said by a word of its own, without forms. The view now says "1 file so far" where it said "1 file(s) so far".
+- **A word inside markup takes markup in its holes.** `wordHtml(key, …)` escapes the word's text and puts each hole's markup in as given, so a count stays bold within a sentence a translator may reorder.
+- **A size's number is the browser's and its unit a word**, since a language may abbreviate a mebibyte its own way. The number keeps one decimal below 100 and none from there, as before, now in the browser's locale; so does the estimate's hours.
+- **A job's detail is the service's**, shown as it came (§5). A job's identity, a snapshot's and a set's name are names.
+
+**What moved.** 67 words: the view's lead, its empty state, its history's heading, columns and the name of each row's button, every line of a live card, sixteen job states, the estimate in five forms, the rate in two, six units of size, and when something next happens in four. `Page.resx` holds 102.
+
+**What holds it.**
+
+- `Web.DomTests/JobsPseudoLocalisedDomTests` opens the Jobs view in a browser asking for `qps-ploc` with sixteen running jobs and six settled ones, one in each state the view shows. It reads the cards before the estimate has settled, then six seconds on, with a job stored at ten mebibytes a second to each of almost done, seconds, minutes and hours left, and one handling ten files a second. Then it reads a cancel commanded and the empty view. No word is cut short and none is English the page wrote; the jobs' details are set aside as the service's, the runs' dates as the browser's, and the jobs' identities and the set's name as names. The view is marked with the pseudo culture while the page is declared English. A browser naming no language reads it in English, unmarked, a count of one in the singular.
+- `Web.Tests/ConsolePageWordsTests` reads a counted word's key from `counted(…)` and `countedHtml(…)` and holds its one and other forms to be in `Page.resx`, and holds the Jobs view's section to be a marked part named by a word.
+- `Web.Tests/ConsoleProgressScriptTests` names the words for scanning and for files a second where it named their English.
+- **The red** was 264 English words in the view, and "1 file so far" read "1 file(s) so far".
+- **Seventeen mutants put back a fault each**, and each failed a test:
+  - every count said in its other form;
+  - seconds, hours and almost done left, and an estimate not yet settled, each in English;
+  - files a second, and a size's unit, in English;
+  - a failed run's state, a cancelled job's badge, the history's outcome column, the name of a run's button, a paused job's line, files so far, the identities a finishing job records and the empty view, each in English;
+  - a size's number given no decimal where it has one;
+  - the view not marked as a part.
+
+  The cancelled badge's mutant first survived: the run read the card while the cancel was in flight, before the answer redrew it. It now waits for the card the answer draws.
+
+**What remains.** Five views, their regions' names, the title's frame, the gates, dialogs, toasts and the stale banner.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (partly built) | The console's page says its words from `Page.resx`, which the host gives as a module at `/words.js` in the first language the browser names that has words, English otherwise. `Web/ConsoleWords` chooses and writes it, `eng/generate-resources.py` writes its pseudo-localised form, and the markup and script name each word by key. The parts said from the words are marked with their language while the page is declared English. The shell moved first, held by `Web.Tests/ConsoleWordsTests`, `Web.Tests/ConsolePageWordsTests` and `Web.DomTests/ShellPseudoLocalisedDomTests`. The service's words in a language of their own are not decided. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times): the Notices view moved, the first part with holes, filled by position, and the first to say how long ago in the words, through a worded twin of the English helper the unmoved parts keep. Dates and numbers stay the browser's. Its region is named by a word and marked as a part, and the title names a moved view in the words. Held by `Web.DomTests/NoticesPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 11 of 11 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts): the Jobs view moved, 67 words. A helper is said in the words where it stands, its English unchanged, and Amendment 1's worded twin is gone; no translation of `Page.resx` is added until every part has moved. A word that says a count has a form for each plural category, and a word inside markup takes markup in its holes. A size's number is the browser's and its unit a word. Held by `Web.DomTests/JobsPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 17 of 17 mutants killed |

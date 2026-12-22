@@ -43,9 +43,18 @@ public sealed partial class ConsolePageWordsTests
             named.Add(markup.Groups[1].Value);
         }
 
-        foreach (Match script in ScriptKey().Matches(Web("wwwroot", "app.js")))
+        var script = Web("wwwroot", "app.js");
+        foreach (Match said in ScriptKey().Matches(script))
         {
-            named.Add(script.Groups[1].Value);
+            named.Add(said.Groups[1].Value);
+        }
+
+        // A word that says a count is named by its key, and has a form for
+        // each plural category; English has one and other.
+        foreach (Match said in CountedKey().Matches(script))
+        {
+            named.Add(said.Groups[1].Value + "_one");
+            named.Add(said.Groups[1].Value + "_other");
         }
 
         return named;
@@ -91,6 +100,7 @@ public sealed partial class ConsolePageWordsTests
 
     [TestMethod]
     [DataRow("view-notices")]
+    [DataRow("view-jobs")]
     public void AMovedView_IsMarkedAsAPart_AndNamedByAWord(string view)
     {
         var html = Web("wwwroot", "index.html");
@@ -104,8 +114,11 @@ public sealed partial class ConsolePageWordsTests
     [GeneratedRegex(@"\bdata-say(?:-label|-aria)?=""([^""]+)""")]
     private static partial Regex MarkupKey();
 
-    [GeneratedRegex(@"\bword\(""([^""]+)""")]
+    [GeneratedRegex(@"\b(?:word|wordHtml)\(""([^""]+)""")]
     private static partial Regex ScriptKey();
+
+    [GeneratedRegex(@"\b(?:counted|countedHtml)\([^,]+,\s*""([^""]+)""")]
+    private static partial Regex CountedKey();
 
     [GeneratedRegex(@"<a class=""skip-link""[^>]*>")]
     private static partial Regex SkipLink();

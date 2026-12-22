@@ -99,9 +99,10 @@ public sealed class ConsoleProgressScriptTests
     public void TheScanningStage_IsNamedWhileThePlanIsStillOpen()
     {
         // Before the totals land the run is walking the source to count it;
-        // the card says so instead of showing a meaningless bar.
+        // the card says so, in the words (ADR-0237), instead of showing a
+        // meaningless bar.
         var card = FunctionBody(AppJs(), "renderLiveJob");
-        Assert.Contains("Scanning for files", card, StringComparison.Ordinal);
+        Assert.Contains("\"Jobs_ScanningFound\"", card, StringComparison.Ordinal);
     }
 
     [TestMethod]
@@ -153,7 +154,7 @@ public sealed class ConsoleProgressScriptTests
 
         Assert.Contains("byteRate", rate, StringComparison.Ordinal,
             "throughput is bytes-per-second while content moves");
-        Assert.Contains("files/s", rate, StringComparison.Ordinal,
+        Assert.Contains("\"Rate_FilesPerSecond\"", rate, StringComparison.Ordinal,
             "a reuse-heavy run moves no bytes; files-per-second is its honest rate");
         Assert.Contains("jobRate(", FunctionBody(script, "renderLiveJob"), StringComparison.Ordinal);
     }

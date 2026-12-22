@@ -197,4 +197,272 @@
     <value>{0} d ago</value>
     <comment>How long ago something happened, in days. {0} is the number.</comment>
   </data>
+  <data name="Time_InUnderAMinute" xml:space="preserve">
+    <value>in under a minute</value>
+    <comment>When something next happens, under a minute from now.</comment>
+  </data>
+  <data name="Time_InMinutes" xml:space="preserve">
+    <value>in {0} min</value>
+    <comment>When something next happens, in minutes from now. {0} is the number.</comment>
+  </data>
+  <data name="Time_InHours" xml:space="preserve">
+    <value>in {0} h</value>
+    <comment>When something next happens, in hours from now. {0} is the number.</comment>
+  </data>
+  <data name="Time_InDays" xml:space="preserve">
+    <value>in {0} d</value>
+    <comment>When something next happens, in days from now. {0} is the number.</comment>
+  </data>
+  <data name="Size_B" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>A size in B. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Size_KiB" xml:space="preserve">
+    <value>{0} KiB</value>
+    <comment>A size in KiB. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Size_MiB" xml:space="preserve">
+    <value>{0} MiB</value>
+    <comment>A size in MiB. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Size_GiB" xml:space="preserve">
+    <value>{0} GiB</value>
+    <comment>A size in GiB. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Size_TiB" xml:space="preserve">
+    <value>{0} TiB</value>
+    <comment>A size in TiB. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Size_PiB" xml:space="preserve">
+    <value>{0} PiB</value>
+    <comment>A size in PiB. {0} is the number, formatted by the browser.</comment>
+  </data>
+  <data name="Rate_PerSecond" xml:space="preserve">
+    <value>{0}/s</value>
+    <comment>How fast a job moves content. {0} is a size, such as "10.0 MiB".</comment>
+  </data>
+  <data name="Rate_FilesPerSecond" xml:space="preserve">
+    <value>{0} files/s</value>
+    <comment>How fast a job handles files, when it moves next to no content. {0} is the number.</comment>
+  </data>
+  <data name="Eta_Estimating" xml:space="preserve">
+    <value>estimating…</value>
+    <comment>A running job's time left, before its rate has settled.</comment>
+  </data>
+  <data name="Eta_AlmostDone" xml:space="preserve">
+    <value>almost done</value>
+    <comment>A running job's time left, when it is under five seconds.</comment>
+  </data>
+  <data name="Eta_Seconds" xml:space="preserve">
+    <value>~{0}s left</value>
+    <comment>A running job's time left, in seconds. {0} is the number.</comment>
+  </data>
+  <data name="Eta_Minutes" xml:space="preserve">
+    <value>~{0} min left</value>
+    <comment>A running job's time left, in minutes. {0} is the number.</comment>
+  </data>
+  <data name="Eta_Hours" xml:space="preserve">
+    <value>~{0}h left</value>
+    <comment>A running job's time left, in hours. {0} is the number, with one decimal.</comment>
+  </data>
+  <data name="JobState_Pending" xml:space="preserve">
+    <value>Pending</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Scanning" xml:space="preserve">
+    <value>Scanning</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Reading" xml:space="preserve">
+    <value>Reading</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Segmenting" xml:space="preserve">
+    <value>Segmenting</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Packing" xml:space="preserve">
+    <value>Packing</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Uploading" xml:space="preserve">
+    <value>Uploading</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Publishing" xml:space="preserve">
+    <value>Publishing</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Verifying" xml:space="preserve">
+    <value>Verifying</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Complete" xml:space="preserve">
+    <value>Complete</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Paused" xml:space="preserve">
+    <value>Paused</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Retrying" xml:space="preserve">
+    <value>Retrying</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_FailedRecoverable" xml:space="preserve">
+    <value>Failed — will retry</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_FailedPermanent" xml:space="preserve">
+    <value>Failed — needs attention</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_CompletedWithFailures" xml:space="preserve">
+    <value>Partial</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="JobState_Skipped" xml:space="preserve">
+    <value>Skipped — no destination reachable</value>
+    <comment>A job's state, in its badge.</comment>
+  </data>
+  <data name="Jobs_Lead" xml:space="preserve">
+    <value>Live progress streams from the service; the list below is its authoritative job record.</value>
+    <comment>The line under the Jobs view's heading.</comment>
+  </data>
+  <data name="Jobs_None" xml:space="preserve">
+    <value>No jobs yet. Scheduled backups appear here as they run.</value>
+    <comment>The Jobs view when no job has run.</comment>
+  </data>
+  <data name="Jobs_History" xml:space="preserve">
+    <value>History</value>
+    <comment>The heading of the Jobs view's table of settled runs.</comment>
+  </data>
+  <data name="Jobs_ColumnStarted" xml:space="preserve">
+    <value>Started</value>
+    <comment>A column of the Jobs view's history: when the run started.</comment>
+  </data>
+  <data name="Jobs_ColumnSet" xml:space="preserve">
+    <value>Set</value>
+    <comment>A column of the Jobs view's history: the backup set it ran for.</comment>
+  </data>
+  <data name="Jobs_ColumnOutcome" xml:space="preserve">
+    <value>Outcome</value>
+    <comment>A column of the Jobs view's history: how the run ended.</comment>
+  </data>
+  <data name="Jobs_ColumnSnapshot" xml:space="preserve">
+    <value>Snapshot</value>
+    <comment>A column of the Jobs view's history: the snapshot it published.</comment>
+  </data>
+  <data name="Jobs_ColumnDetail" xml:space="preserve">
+    <value>Detail</value>
+    <comment>A column of the Jobs view's history: what the service said of the run.</comment>
+  </data>
+  <data name="Jobs_RunDetails" xml:space="preserve">
+    <value>Details of the run started {0}</value>
+    <comment>The name a screen reader gives a history row's button. {0} is the date it started.</comment>
+  </data>
+  <data name="Jobs_CardStarted" xml:space="preserve">
+    <value>Job {0} · started {1}</value>
+    <comment>A running job's card. {0} is the job's identity, {1} how long ago it started.</comment>
+  </data>
+  <data name="Jobs_Suspended" xml:space="preserve">
+    <value>Suspended for a higher-priority run — it resumes when a pool slot frees.</value>
+    <comment>A paused job's card, when the service gave no reason.</comment>
+  </data>
+  <data name="Jobs_ScanningFound_one" xml:space="preserve">
+    <value>Scanning for files… {0} found</value>
+    <comment>A scanning job's card. {0} is how many files it has found. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_ScanningFound_other" xml:space="preserve">
+    <value>Scanning for files… {0} found</value>
+    <comment>A scanning job's card. {0} is how many files it has found. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_Scanned_one" xml:space="preserve">
+    <value>scanned {0}</value>
+    <comment>A running job's card. {0} is how many files it scanned. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_Scanned_other" xml:space="preserve">
+    <value>scanned {0}</value>
+    <comment>A running job's card. {0} is how many files it scanned. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_Processed_one" xml:space="preserve">
+    <value>processed {0}</value>
+    <comment>A running job's card. {0} is how many files it processed. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_Processed_other" xml:space="preserve">
+    <value>processed {0}</value>
+    <comment>A running job's card. {0} is how many files it processed. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_StoredOf_one" xml:space="preserve">
+    <value>stored {0} of {1} file</value>
+    <comment>A running job's card. {0} is how many files are stored, {1} how many in all; the form follows {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_StoredOf_other" xml:space="preserve">
+    <value>stored {0} of {1} files</value>
+    <comment>A running job's card. {0} is how many files are stored, {1} how many in all; the form follows {1}. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_FilesSoFar_one" xml:space="preserve">
+    <value>{0} file so far</value>
+    <comment>A running job's card, before it knows how many files there are. {0} is how many it handled. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_FilesSoFar_other" xml:space="preserve">
+    <value>{0} files so far</value>
+    <comment>A running job's card, before it knows how many files there are. {0} is how many it handled. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_Percent" xml:space="preserve">
+    <value>{0}%</value>
+    <comment>How far a running job is. {0} is the number.</comment>
+  </data>
+  <data name="Jobs_FinishingHints_one" xml:space="preserve">
+    <value>Finishing: recording file identities · {0} of {1}</value>
+    <comment>A finishing job's card. {0} is how many identities are recorded, {1} how many in all; the form follows {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_FinishingHints_other" xml:space="preserve">
+    <value>Finishing: recording file identities · {0} of {1}</value>
+    <comment>A finishing job's card. {0} is how many identities are recorded, {1} how many in all; the form follows {1}. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_Finishing" xml:space="preserve">
+    <value>Finishing</value>
+    <comment>A finishing job's card, when it says no more.</comment>
+  </data>
+  <data name="Jobs_BytesStored" xml:space="preserve">
+    <value>{0} of {1} stored</value>
+    <comment>A running job's card. {0} and {1} are sizes: stored, and in all.</comment>
+  </data>
+  <data name="Jobs_Unchanged_one" xml:space="preserve">
+    <value>{0} unchanged</value>
+    <comment>A running job's card. {0} is how many files were unchanged. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_Unchanged_other" xml:space="preserve">
+    <value>{0} unchanged</value>
+    <comment>A running job's card. {0} is how many files were unchanged. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_Failed_one" xml:space="preserve">
+    <value>{0} failed</value>
+    <comment>A running job's card. {0} is how many files failed. The form for a count of one.</comment>
+  </data>
+  <data name="Jobs_Failed_other" xml:space="preserve">
+    <value>{0} failed</value>
+    <comment>A running job's card. {0} is how many files failed. The form for any other count.</comment>
+  </data>
+  <data name="Jobs_WrittenOfRead" xml:space="preserve">
+    <value>{0} written of {1} read</value>
+    <comment>A running job's card. {0} and {1} are sizes: written, and read.</comment>
+  </data>
+  <data name="Jobs_WaitingForProgress" xml:space="preserve">
+    <value>Waiting for the first progress event…</value>
+    <comment>A running job's card, before the service has said how it is going.</comment>
+  </data>
+  <data name="Jobs_Cancelling" xml:space="preserve">
+    <value>Cancelling…</value>
+    <comment>A job's badge and button, once a person has cancelled it.</comment>
+  </data>
+  <data name="Jobs_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>A running job's button that cancels it.</comment>
+  </data>
 </root>
