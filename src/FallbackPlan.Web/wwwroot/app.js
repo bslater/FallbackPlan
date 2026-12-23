@@ -1808,14 +1808,15 @@ async function keptPlanPost(endpoint, body, refused) {
       body: JSON.stringify(body),
     });
   } catch {
-    toast("warn", "The console process stopped answering.");
-    refused?.("The console process stopped answering.");
+    toast("warn", word("Rst_ConsoleStopped"), { words: true });
+    refused?.(word("Rst_ConsoleStopped"));
     return null;
   }
   const answer = await safeJson(response);
   if (!response.ok || answer?.result === "error") {
-    toast("bad", answer?.message ?? "The kept plan could not be read.");
-    refused?.(answer?.message ?? "The kept plan could not be read.");
+    const why = answer?.message || word("Rst_KeptUnread");
+    toast("bad", why, { words: !answer?.message });
+    refused?.(why);
     return null;
   }
   return answer;
@@ -1848,13 +1849,12 @@ async function keptPlanChosen(input) {
 function describeKeptRun(kept) {
   const runShape = kept.run;
   const paths = runShape.paths?.length ? runShape.paths : runShape.path ? [runShape.path] : [];
-  const what = paths.length ? paths.map(path => `<span class="mono">${esc(path)}</span>`).join(", ") : "all of it";
+  const what = paths.length ? fmtList(paths.map(path => `<span class="mono">${esc(path)}</span>`)) : esc(word("Rst_KeptAll"));
   const where = runShape.target === "original"
-    ? "where its files came from"
-    : `<span class="mono">${esc(runShape.outputDirectory ?? "")}</span>`;
-  const how = [runShape.inPlace ? "in place" : "", runShape.existing ? `${esc(runShape.existing)} where a file is in the way` : ""]
-    .filter(Boolean).join(", ");
-  return `${what} of the backup <span class="mono">${esc(runShape.snapshotId.slice(0, 16))}</span> to ${where}${how ? `, ${how}` : ""}`;
+    ? esc(word("Run_ToOrigin"))
+    : wordHtml("Run_ToFolder", `<span class="mono">${esc(runShape.outputDirectory ?? "")}</span>`);
+  const backup = `<span class="mono">${esc(runShape.snapshotId.slice(0, 16))}</span>`;
+  return fmtList([wordHtml("Rst_KeptRun", what, backup, where), ...runHow(runShape)]);
 }
 
 /* A restore run, as a person chooses whether to resume it. */
@@ -7164,12 +7164,9 @@ const RST_STEPS = [
   word("Rst_StepFiles"), word("Rst_StepTarget"), word("Rst_StepRestore"),
 ];
 
-// The review writes its own English, so on it the wizard is not marked and
-// its heading and steps, said from the words, are marked where they stand.
 function rstHeader() {
-  const mark = W.step === 6 ? inWords() : "";
-  return `<h3${mark}>${esc(word("Rst_Title"))}</h3>
-    <div class="rst-steps"${mark}>${RST_STEPS.map((name, index) => `
+  return `<h3>${esc(word("Rst_Title"))}</h3>
+    <div class="rst-steps">${RST_STEPS.map((name, index) => `
       <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${esc(word("Rst_Step", index + 1, name))}${index + 1 < W.step ? ` ${said("✓", word("Rst_StepDone"))}` : ""}</span>`).join("")}
     </div>`;
 }
@@ -7184,7 +7181,7 @@ function rstNav(continueLabel = word("Rst_Next"), danger = false) {
 
 function rstRender() {
   const body = [rstStep1, rstStep2, rstStep3, rstStep4, rstStep5, rstStep6][W.step - 1]();
-  openDialog(`<div id="rst"${W.step < 6 ? inWords() : ""}>${rstHeader()}${body}</div>`);
+  openDialog(`<div id="rst"${inWords()}>${rstHeader()}${body}</div>`);
   if (W.step === 4) rstPaintTriState();
 }
 
@@ -7426,8 +7423,20 @@ function rstStep5() {
 function rstRunReadFrom(result) {
   const copies = result.readFrom ?? [];
   if (!copies.length) return "";
-  return `<p class="dlg-sub" id="rst-run-read-from">Read from the set's other copies:
-    ${copies.map(copy => `${fmtCount(copy.blobs)} blob(s)${copy.readBytes != null ? ` (${fmtBytes(copy.readBytes)})` : ""} from <b>${esc(copy.name)}</b>`).join(", ")}.</p>`;
+  const each = copies.map(copy => copy.readBytes != null
+    ? countedHtml(copy.blobs, "Rst_RunCopySized", esc(fmtCount(copy.blobs)), esc(fmtBytes(copy.readBytes)), `<b>${esc(copy.name)}</b>`)
+    : countedHtml(copy.blobs, "Rst_RunCopy", esc(fmtCount(copy.blobs)), `<b>${esc(copy.name)}</b>`));
+  return `<p class="dlg-sub" id="rst-run-read-from">${wordHtml("Rst_RunReadFrom", fmtList(each))}</p>`;
+}
+
+// A run's outcome as its heading says it: the service's four by their words,
+// and one from a newer service as it came.
+function rstOutcome(outcome) {
+  if (outcome === "complete") return word("Rst_ResultComplete");
+  if (outcome === "failed") return word("Rst_ResultFailed");
+  if (outcome === "cancelled") return word("Rst_ResultCancelled");
+  if (outcome === "partial") return word("Rst_ResultPartial");
+  return word("Rst_ResultOther", outcome);
 }
 
 /* step 6 — review, run, result */
@@ -7442,85 +7451,83 @@ function rstStep6() {
     // asked (ADR-0123), once the person chooses to restore what is left.
     const offer = resumable && W.resumeOffer?.run === W.result.run ? W.resumeOffer : null;
     return `
-      <h3>${clean ? `${ico("✔")} Restore complete` : `${ico("◐")} Restore ${esc(W.result.outcome)}`}</h3>
+      <h3>${ico(clean ? "✔" : "◐")} ${esc(rstOutcome(W.result.outcome))}</h3>
       <div class="plan-figures">
-        <div class="fig"><b>${fmtCount(W.result.restored)}</b><span>files written</span></div>
-        <div class="fig"><b>${fmtCount(W.result.failed)}</b><span>failures</span></div>
-        <div class="fig"><b>${fmtCount(W.result.writtenBeside)}</b><span>kept beside</span></div>
-        <div class="fig"><b>${fmtCount(W.result.displaced)}</b><span>moved aside</span></div>
-        ${W.result.readBytes != null ? `<div class="fig" id="rst-run-read"><b>${fmtBytes(W.result.readBytes)}</b><span>read</span></div>` : ""}
+        <div class="fig"><b>${fmtCount(W.result.restored)}</b><span>${esc(word("Rst_FigWritten"))}</span></div>
+        <div class="fig"><b>${fmtCount(W.result.failed)}</b><span>${esc(word("Rst_FigFailures"))}</span></div>
+        <div class="fig"><b>${fmtCount(W.result.writtenBeside)}</b><span>${esc(word("Rst_FigBeside"))}</span></div>
+        <div class="fig"><b>${fmtCount(W.result.displaced)}</b><span>${esc(word("Rst_FigAside"))}</span></div>
+        ${W.result.readBytes != null ? `<div class="fig" id="rst-run-read"><b>${fmtBytes(W.result.readBytes)}</b><span>${esc(word("Rst_FigRead"))}</span></div>` : ""}
       </div>
-      <p class="dlg-sub">Written on the service's machine to
-        <span class="mono">${esc(W.result.outputDirectory)}</span>.
-        Receipt: <span class="mono">${esc(W.result.receiptPath ?? "—")}</span></p>
+      <p class="dlg-sub">${wordHtml("Rst_WrittenTo", `<span class="mono">${esc(W.result.outputDirectory)}</span>`,
+        `<span class="mono">${esc(W.result.receiptPath ?? "—")}</span>`)}</p>
       ${W.result.failedSample?.length ? `<pre class="report">${esc(W.result.failedSample.join("\n"))}</pre>` : ""}
-      ${W.result.readAround ? `<p class="dlg-sub">${fmtCount(W.result.readAround)} file(s) were read from another copy,
-        because a copy they were first read from was damaged or would not read. Each was verified like any other,
-        and a notice says where the damage is.</p>
+      ${W.result.readAround ? `<p class="dlg-sub">${esc(counted(W.result.readAround, "Rst_ReadAround", fmtCount(W.result.readAround)))}</p>
         ${W.result.readAroundSample?.length ? `<pre class="report">${esc(W.result.readAroundSample.join("\n"))}</pre>` : ""}` : ""}
       ${rstRunReadFrom(W.result)}
-      ${W.result.notApplied?.length ? `<p class="dlg-sub">The files came back without some of what was captured with them;
-        the receipt names it file by file.</p>
+      ${W.result.notApplied?.length ? `<p class="dlg-sub">${esc(word("Rst_NotApplied"))}</p>
         <pre class="report" id="rst-not-applied">${esc(W.result.notApplied.join("\n"))}</pre>` : ""}
-      ${W.result.foundInPlace ? `<p class="dlg-sub" id="rst-found-in-place">${fmtCount(W.result.foundInPlace)} file(s) were
-        already in place, holding the snapshot's content, and were left as they stood.</p>` : ""}
-      ${W.result.resumedWithin ? `<p class="dlg-sub" id="rst-resumed-within">${fmtCount(W.result.resumedWithin)} file(s) were
-        resumed from what the run had assembled of them, reading again only what was left.</p>` : ""}
-      ${W.result.earlierVersions ? `<div id="rst-earlier-restored"><p class="dlg-sub">${fmtCount(W.result.earlierVersions)} file(s) were
-        restored as the version backed up before, since their backup could not download the one on the device;
-        the receipt names each.</p>
+      ${W.result.foundInPlace ? `<p class="dlg-sub" id="rst-found-in-place">${esc(counted(
+        W.result.foundInPlace, "Rst_FoundInPlace", fmtCount(W.result.foundInPlace)))}</p>` : ""}
+      ${W.result.resumedWithin ? `<p class="dlg-sub" id="rst-resumed-within">${esc(counted(
+        W.result.resumedWithin, "Rst_ResumedWithin", fmtCount(W.result.resumedWithin)))}</p>` : ""}
+      ${W.result.earlierVersions ? `<div id="rst-earlier-restored"><p class="dlg-sub">${esc(counted(
+        W.result.earlierVersions, "Rst_EarlierRestored", fmtCount(W.result.earlierVersions)))}</p>
         ${W.result.earlierVersionsSample?.length ? `<pre class="report">${esc(W.result.earlierVersionsSample.join("\n"))}</pre>` : ""}</div>` : ""}
-      ${resumable ? `<p class="dlg-sub">A resume restores what is left: each file already holding the snapshot's
-        content stays as it stands.</p>` : ""}
+      ${resumable ? `<p class="dlg-sub">${esc(word("Rst_ResumeLead"))}</p>` : ""}
       ${offer ? rstResumeOffer(offer) : ""}
       <div class="dlg-actions">
-        ${resumable && !offer ? `<button type="button" class="btn" id="rst-resume" data-action="rst-resume">Restore what is left</button>` : ""}
+        ${resumable && !offer ? `<button type="button" class="btn" id="rst-resume" data-action="rst-resume">${esc(word("Rst_RestoreLeft"))}</button>` : ""}
         ${offer ? `<button type="button" class="btn" id="rst-resume-confirm" data-action="rst-resume-confirm"${
-          (offer.plan || offer.failed) && !rstShort(offer.plan) && !rstWider(offer.plan) ? "" : " disabled"}>Restore what is left</button>` : ""}
-        <button type="button" class="btn primary" data-action="close-dialog">Close</button>
+          (offer.plan || offer.failed) && !rstShort(offer.plan) && !rstWider(offer.plan) ? "" : " disabled"}>${esc(word("Rst_RestoreLeft"))}</button>` : ""}
+        <button type="button" class="btn primary" data-action="close-dialog">${esc(word("Rst_Close"))}</button>
       </div>`;
   }
 
   // A kept plan runs only as it was approved: planned again, and offered
   // under the typed word only where nothing the plan said has changed.
   if (W.kept) {
-    const planned = W.kept.plannedAt ? `, planned ${esc(fmtWhen(Date.parse(W.kept.plannedAt)))}` : "";
+    const planned = W.kept.plannedAt ? fmtWhen(Date.parse(W.kept.plannedAt)) : null;
+    const named = `<b>${esc(W.kept.name)}</b>`;
     const actions = (go) => `
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn" data-action="rst-back">‹ Back</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Rst_Cancel"))}</button>
+        <button type="button" class="btn" data-action="rst-back">${esc(word("Rst_Back"))}</button>
         ${go}
       </div>`;
     if (!W.held) {
       return `
-        <p class="dlg-sub">${W.heldFailed
-          ? `The plan was not made again, and nothing can be run without it: ${esc(W.heldFailed)}`
-          : "Planning the kept run again, to hold it to the plan…"}</p>
+        <p class="dlg-sub">${esc(W.heldFailed ? word("Rst_KeptNotMade", W.heldFailed) : word("Rst_KeptPlanning"))}</p>
         ${actions("")}`;
     }
     if (W.held.changes.length) {
       return `
         <div id="rst-kept-changes">
-          <p class="dlg-sub">The plan is no longer as kept in <b>${esc(W.kept.name)}</b>${planned}:</p>
+          <p class="dlg-sub">${planned ? wordHtml("Rst_KeptChanged", named, esc(planned)) : wordHtml("Rst_KeptChangedUntimed", named)}</p>
           <ul class="warnings">${W.held.changes.map(change => `<li>${esc(change)}</li>`).join("")}</ul>
-          <p class="dlg-sub">Nothing can be run: the plan has changed since it was approved. Plan the restore again.</p>
+          <p class="dlg-sub">${esc(word("Rst_KeptChangedNothing"))}</p>
         </div>
         ${actions("")}`;
     }
     const now = W.held.plan;
+    const figures = esc(fmtList([
+      counted(now.files, "Rst_KeptFiles", fmtCount(now.files)),
+      word("Rst_KeptMissing", fmtCount(now.missingObjects.length)),
+      word("Rst_KeptArchived", fmtCount(now.archivedObjects?.length ?? 0)),
+      counted(now.conflicts ?? 0, "Rst_KeptConflicts", fmtCount(now.conflicts ?? 0)),
+    ]));
     return `
-      <p class="dlg-sub" id="rst-kept-summary">The plan is as kept in <b>${esc(W.kept.name)}</b>${planned}:
-        ${fmtCount(now.files)} file(s), ${fmtCount(now.missingObjects.length)} missing, ${fmtCount(now.archivedObjects?.length ?? 0)} archived,
-        ${fmtCount(now.conflicts)} conflict(s).</p>
-      <p class="dlg-sub">It restores ${describeKeptRun(W.kept)}.</p>
-      <label class="check"><input type="checkbox" id="rst-ignore-space"> Restore even if the destination looks too
-        small — a volume that compresses what it stores can hold more than the estimate</label>
+      <p class="dlg-sub" id="rst-kept-summary">${planned
+        ? wordHtml("Rst_KeptAsKept", named, esc(planned), figures)
+        : wordHtml("Rst_KeptAsKeptUntimed", named, figures)}</p>
+      <p class="dlg-sub">${wordHtml("Rst_KeptRestores", describeKeptRun(W.kept))}</p>
+      <label class="check"><input type="checkbox" id="rst-ignore-space"> ${esc(word("Rst_IgnoreSpace"))}</label>
       ${rstWiderChoice(now, 'data-arms="confirm-word"')}
-      <label class="field" for="confirm-word">Type <b>restore</b> to confirm</label>
+      <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>restore</b>")}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="restore" data-enables="rst-kept-go"${
                rstWider(now) ? ` data-needs="rst-ack-wider"` : ""}>
-      ${actions(`<button type="button" class="btn primary" id="rst-kept-go" data-action="rst-kept-go" disabled>Restore as planned</button>`)}`;
+      ${actions(`<button type="button" class="btn primary" id="rst-kept-go" data-action="rst-kept-go" disabled>${esc(word("Rst_RunAsPlanned"))}</button>`)}`;
   }
 
   // A resume repeats a run that was confirmed when it began, as it was
@@ -7530,22 +7537,17 @@ function rstStep6() {
     const plan = W.resumePlan;
     const short = rstShort(plan);
     const details = plan ? rstPlanDetails(plan, 'data-action-change="rst-resume-arm"', W.resume.snapshotId)
-      : W.resumePlanFailed
-        ? `<p class="subtle">The resume was not planned; it is still measured before it writes anything.</p>
-          <label class="check"><input type="checkbox" id="rst-ignore-space"> Restore even if the destination looks too
-            small — a volume that compresses what it stores can hold more than the estimate</label>
-          ${RST_ACK_WIDER_UNPLANNED}`
-        : `<p class="subtle">Planning the resume…</p>`;
+      : W.resumePlanFailed ? rstUnplanned()
+        : `<p class="subtle">${esc(word("Rst_ResumePlanning"))}</p>`;
     return `
-      <p class="dlg-sub" id="rst-resume-summary">Restore what is left of ${describeRun(W.resume)}.</p>
-      <p class="dlg-sub">Each file already holding the snapshot's content stays as it stands, and the rest are restored.
-      A resume that will not fit is refused before anything is written.</p>
+      <p class="dlg-sub" id="rst-resume-summary">${wordHtml("Rst_ResumeSummary", describeRun(W.resume))}</p>
+      <p class="dlg-sub">${esc(word("Rst_ResumeAbout"))}</p>
       ${details}
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn" data-action="rst-back">‹ Back</button>
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("Rst_Cancel"))}</button>
+        <button type="button" class="btn" data-action="rst-back">${esc(word("Rst_Back"))}</button>
         <button type="button" class="btn primary" id="rst-resume-go" data-action="rst-resume-go"${
-          (plan || W.resumePlanFailed) && !short && !rstWider(plan) ? "" : " disabled"}>Restore what is left</button>
+          (plan || W.resumePlanFailed) && !short && !rstWider(plan) ? "" : " disabled"}>${esc(word("Rst_RestoreLeft"))}</button>
       </div>`;
   }
 
@@ -7554,31 +7556,35 @@ function rstStep6() {
   // step, which would throw away a word typed while it was on its way.
   const plan = W.plan;
   const figures = plan ? rstPlanDetails(plan, 'data-arms="confirm-word"', W.snapshot?.snapshotId, true)
-    : W.planFailed
-      ? `<p class="subtle">No plan could be made, so there is nothing to confirm. Go back and continue to plan again.</p>`
-      : `<p class="subtle">Planning…</p>`;
+    : `<p class="subtle">${esc(W.planFailed ? word("Rst_NoPlan") : word("Rst_Planning"))}</p>`;
+  // The service names this machine's own archive by a token, and a
+  // destination's replica by the destination's name.
+  const from = W.source.location === "metadata store" || W.source.location === "staging"
+    ? word("Rst_ReviewHere") : W.source.location;
+  const to = W.target === "original" ? esc(word("Rst_ReviewOriginal")) : `<span class="mono">${esc(W.output)}</span>`;
 
   return `
-    <p class="dlg-sub">Restoring the backup of <b>${esc(fmtWhen(W.snapshot.capturedAt))}</b> from
-    <b>${esc(W.source.location)}</b> to
-    <b>${W.target === "original" ? "the original location" : `<span class="mono">${esc(W.output)}</span>`}</b>,
-    ${W.existing === "rename" ? "keeping existing files (restored copies beside them)" : "overwriting existing files"}.</p>
+    <p class="dlg-sub">${wordHtml("Rst_Review", `<b>${esc(fmtWhen(W.snapshot.capturedAt))}</b>`, `<b>${esc(from)}</b>`, `<b>${to}</b>`,
+      esc(W.existing === "rename" ? word("Rst_ReviewRename") : word("Rst_ReviewOverwrite")))}</p>
     ${figures}
-    <label class="field" for="confirm-word">Type <b>restore</b> to confirm</label>
+    <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>restore</b>")}</label>
     <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
            data-action-input="confirm-word" data-word="restore" data-enables="rst-run-go"${rstNeeds(plan)}${plan ? "" : " disabled"}>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-      <button type="button" class="btn" data-action="rst-back">‹ Back</button>
+      <button type="button" class="btn" data-action="close-dialog">${esc(word("Rst_Cancel"))}</button>
+      <button type="button" class="btn" data-action="rst-back">${esc(word("Rst_Back"))}</button>
       ${plan ? `<button type="button" class="btn" id="rst-keep-plan" data-action="rst-keep-plan"
-        title="Save this plan as a file, in the shape restore --export writes">Keep plan</button>` : ""}
-      <button type="button" class="btn danger" id="rst-run-go" data-action="rst-run" disabled>Restore</button>
+        title="${esc(word("Rst_KeepPlanTitle", "restore --export"))}">${esc(word("Rst_KeepPlan"))}</button>` : ""}
+      <button type="button" class="btn danger" id="rst-run-go" data-action="rst-run" disabled>${esc(word("Rst_Run"))}</button>
     </div>`;
 }
 
-/* What a resume whose plan could not be made offers, since its run may still be refused for a folder. */
-const RST_ACK_WIDER_UNPLANNED = `<label class="check"><input type="checkbox" id="rst-ack-wider"> Restore even where a
-  folder would open a file to more accounts than it was — its own permissions name accounts this machine does not know</label>`;
+/* What a resume whose plan could not be made offers, since its run may still be refused for room or for a folder. */
+function rstUnplanned() {
+  return `<p class="subtle">${esc(word("Rst_ResumeNotPlanned"))}</p>
+    <label class="check"><input type="checkbox" id="rst-ignore-space"> ${esc(word("Rst_IgnoreSpace"))}</label>
+    <label class="check"><input type="checkbox" id="rst-ack-wider"> ${esc(word("Rst_AckWiderUnplanned"))}</label>`;
+}
 
 /* The plan of the resume a result offers, as a resume's plan is shown (ADR-0123). */
 function rstResumeOffer(offer) {
@@ -7586,13 +7592,8 @@ function rstResumeOffer(offer) {
     return rstPlanDetails(
       offer.plan, 'data-action-change="rst-resume-arm" data-arms-button="rst-resume-confirm"', W.snapshot?.snapshotId);
   }
-  if (offer.failed) {
-    return `<p class="subtle">The resume was not planned; it is still measured before it writes anything.</p>
-      <label class="check"><input type="checkbox" id="rst-ignore-space"> Restore even if the destination looks too
-        small — a volume that compresses what it stores can hold more than the estimate</label>
-      ${RST_ACK_WIDER_UNPLANNED}`;
-  }
-  return `<p class="subtle">Planning the resume…</p>`;
+  if (offer.failed) return rstUnplanned();
+  return `<p class="subtle">${esc(word("Rst_ResumePlanning"))}</p>`;
 }
 
 /* Whether a volume the run writes to has less free than it needs (FR-RST-003). */
@@ -7611,9 +7612,10 @@ function rstWider(plan) {
 
 /* The files and the folders a plan counts as opened wider, as a person reads them. */
 function rstWiderCount(plan) {
-  const files = (plan?.openedWider ?? 0) > 0 ? `${fmtCount(plan.openedWider)} file(s)` : "";
-  const folders = (plan?.openedWiderFolders ?? 0) > 0 ? `${fmtCount(plan.openedWiderFolders)} folder(s)` : "";
-  return files && folders ? `${files} and ${folders}` : files || folders;
+  const files = (plan?.openedWider ?? 0) > 0 ? counted(plan.openedWider, "Rst_WiderFiles", fmtCount(plan.openedWider)) : "";
+  const folders = (plan?.openedWiderFolders ?? 0) > 0
+    ? counted(plan.openedWiderFolders, "Rst_WiderFolders", fmtCount(plan.openedWiderFolders)) : "";
+  return files && folders ? word("Rst_WiderBoth", files, folders) : files || folders;
 }
 
 /* The choices a plan's run is armed only once a person has made: each its own checkbox. */
@@ -7625,12 +7627,12 @@ function rstNeeds(plan) {
 /* What a folder would open wider, and the acknowledgement that goes past it; `arming` as rstPlanDetails takes it. */
 function rstWiderChoice(plan, arming) {
   if (!rstWider(plan)) return "";
+  // The sentence agrees with all it names, files and folders alike.
+  const all = (plan.openedWider ?? 0) + (plan.openedWiderFolders ?? 0);
   return `<div id="rst-wider">
-      <ul class="warnings"><li>${rstWiderCount(plan)} would be open to more accounts than they were: their
-        own permissions name accounts this machine does not know, so they take the folder's, which give more. Nothing will
-        be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway.</li></ul>
+      <ul class="warnings"><li>${esc(counted(all, "Rst_Wider", rstWiderCount(plan)))}</li></ul>
       <label class="check-row"><input type="checkbox" id="rst-ack-wider" ${arming}>
-        Restore anyway — I accept that these will be open to more accounts than they were</label></div>`;
+        ${esc(word("Rst_WiderAnyway"))}</label></div>`;
 }
 
 /* Whether the person chose to go past the files a folder would open wider. */
@@ -7652,37 +7654,39 @@ function rstPlanDetails(plan, arming, planned, offerProven = false) {
   const space = plan.space ?? [];
   return `
     <div class="plan-figures">
-      <div class="fig"><b>${fmtCount(plan.files)}</b><span>files</span></div>
-      ${plan.landed != null ? `<div class="fig" id="rst-landed"><b>${fmtCount(plan.landed)}</b><span>already landed</span></div>` : ""}
-      <div class="fig"><b>${fmtBytes(plan.writeBytes ?? plan.bytes)}</b><span>to write</span></div>
-      ${plan.readBytes != null ? `<div class="fig" id="rst-read"><b>${fmtBytes(plan.readBytes)}</b><span>to read</span></div>` : ""}
-      <div class="fig"><b>${fmtCount(plan.missingObjects?.length ?? 0)}</b><span>missing objects</span></div>
-      <div class="fig"><b>${fmtCount(plan.conflicts ?? 0)}</b><span>conflicts</span></div>
+      <div class="fig"><b>${fmtCount(plan.files)}</b><span>${esc(word("Rst_FigFiles"))}</span></div>
+      ${plan.landed != null ? `<div class="fig" id="rst-landed"><b>${fmtCount(plan.landed)}</b><span>${esc(word("Rst_FigLanded"))}</span></div>` : ""}
+      <div class="fig"><b>${fmtBytes(plan.writeBytes ?? plan.bytes)}</b><span>${esc(word("Rst_FigWrite"))}</span></div>
+      ${plan.readBytes != null ? `<div class="fig" id="rst-read"><b>${fmtBytes(plan.readBytes)}</b><span>${esc(word("Rst_FigToRead"))}</span></div>` : ""}
+      <div class="fig"><b>${fmtCount(plan.missingObjects?.length ?? 0)}</b><span>${esc(word("Rst_FigMissing"))}</span></div>
+      <div class="fig"><b>${fmtCount(plan.conflicts ?? 0)}</b><span>${esc(word("Rst_FigConflicts"))}</span></div>
     </div>
     ${rstReadFrom(plan)}
-    ${space.length ? `<p class="subtle" id="rst-space">${space.map(need => `Needs <b>${fmtBytes(need.neededBytes)}</b>
-      ${need.working ? "of working space, to assemble files one at a time, in" : "on the disk holding"}
-      <span class="mono">${esc(need.directory)}</span> —
-      ${need.availableBytes == null ? "free space unknown" : `${fmtBytes(need.availableBytes)} free`}.`).join("<br>")}</p>` : ""}
+    ${space.length ? `<p class="subtle" id="rst-space">${space.map(need => `<span class="rst-line">${rstNeeded(need)}</span>`).join("<br>")}</p>` : ""}
     ${rstShort(plan) ? `<div id="rst-space-short">
-      <ul class="warnings"><li>The restore will not fit where it writes, so nothing will be written unless you choose
-        to restore anyway. Free some space or go back and choose another folder.</li></ul>
+      <ul class="warnings"><li>${esc(word("Rst_Short"))}</li></ul>
       <label class="check-row"><input type="checkbox" id="rst-ignore-space" ${arming}>
-        Restore anyway — a disk that compresses what it stores can hold more than this estimate</label></div>` : ""}
+        ${esc(word("Rst_ShortAnyway"))}</label></div>` : ""}
     ${rstWiderChoice(plan, arming)}
-    ${plan.missingObjects?.length ? `<ul class="warnings"><li>${fmtCount(plan.missingObjects.length)} object(s) the plan
-      needs cannot be found — those files will fail.</li></ul>` : ""}
-    ${plan.archivedObjects?.length ? `<div id="rst-archived"><ul class="warnings"><li>${fmtCount(plan.archivedObjects.length)} file(s)
-      are held only in the store's archival tier, which serves nothing until they are rehydrated there — rehydrate them
-      first, or those files will fail.</li></ul>
+    ${plan.missingObjects?.length ? `<ul class="warnings"><li>${esc(counted(
+      plan.missingObjects.length, "Rst_Missing", fmtCount(plan.missingObjects.length)))}</li></ul>` : ""}
+    ${plan.archivedObjects?.length ? `<div id="rst-archived"><ul class="warnings"><li>${esc(counted(
+      plan.archivedObjects.length, "Rst_Archived", fmtCount(plan.archivedObjects.length)))}</li></ul>
       <pre class="report">${esc(plan.archivedObjects.slice(0, 20).join("\n"))}</pre></div>` : ""}
-    ${plan.earlierVersions?.length ? `<div id="rst-earlier"><ul class="warnings"><li>${fmtCount(plan.earlierVersions.length)} file(s)
-      will be restored as the version backed up before: when the backup ran, their cloud provider did not deliver
-      the one on the device. They restore; what they restore is older.</li></ul>
+    ${plan.earlierVersions?.length ? `<div id="rst-earlier"><ul class="warnings"><li>${esc(counted(
+      plan.earlierVersions.length, "Rst_Earlier", fmtCount(plan.earlierVersions.length)))}</li></ul>
       <pre class="report">${esc(plan.earlierVersions.slice(0, 20).map(version => `${version.path} — ${version.detail}`).join("\n"))}</pre></div>` : ""}
     ${plan.notProvenAt ? rstNotProven(plan.notProvenAt, planned, offerProven) : ""}
     ${plan.conflictSample?.length ? `<pre class="report">${esc(plan.conflictSample.join("\n"))}</pre>` : ""}
-    ${plan.degradations?.length ? `<p class="subtle">${plan.degradations.map(esc).join("<br>")}</p>` : ""}`;
+    ${plan.degradations?.length ? `<p class="subtle" id="rst-degradations">${plan.degradations.map(esc).join("<br>")}</p>` : ""}`;
+}
+
+/* The room one volume needs, and what it has free, each in its own sentence. */
+function rstNeeded(need) {
+  const free = esc(need.availableBytes == null ? word("Rst_FreeUnknown") : word("Rst_Free", fmtBytes(need.availableBytes)));
+  const size = `<b>${esc(fmtBytes(need.neededBytes))}</b>`;
+  const where = `<span class="mono">${esc(need.directory)}</span>`;
+  return need.working ? wordHtml("Rst_NeedsWorking", size, where, free) : wordHtml("Rst_NeedsDisk", size, where, free);
 }
 
 /*
@@ -7697,12 +7701,13 @@ function rstReadFrom(plan) {
   const own = plan.blobs - copies.reduce((sum, copy) => sum + copy.blobs, 0);
   // A service before contract 1.103 gives no copy's bytes (Amendment 3).
   const sized = plan.readBytes != null && copies.every(copy => copy.readBytes != null);
-  const ownBytes = sized
-    ? ` (${fmtBytes(plan.readBytes - copies.reduce((sum, copy) => sum + copy.readBytes, 0))} of ${fmtBytes(plan.readBytes)})`
-    : "";
-  return `<p class="subtle" id="rst-read-from">Reads ${fmtCount(own)} of ${fmtCount(plan.blobs)} blobs${ownBytes} from the copy
-    this restore reads, ${copies.map(copy => `${fmtCount(copy.blobs)}${sized ? ` (${fmtBytes(copy.readBytes)})` : ""} from <b>${esc(copy.name)}</b>`).join(", ")}:
-    the set's other copies serve what that one does not hold.</p>`;
+  const each = fmtList(copies.map(copy => sized
+    ? wordHtml("Rst_ReadsCopySized", esc(fmtCount(copy.blobs)), esc(fmtBytes(copy.readBytes)), `<b>${esc(copy.name)}</b>`)
+    : wordHtml("Rst_ReadsCopy", esc(fmtCount(copy.blobs)), `<b>${esc(copy.name)}</b>`)));
+  return `<p class="subtle" id="rst-read-from">${sized
+    ? countedHtml(plan.blobs, "Rst_ReadsFromSized", esc(fmtCount(own)), esc(fmtCount(plan.blobs)),
+      esc(fmtBytes(plan.readBytes - copies.reduce((sum, copy) => sum + copy.readBytes, 0))), esc(fmtBytes(plan.readBytes)), each)
+    : countedHtml(plan.blobs, "Rst_ReadsFrom", esc(fmtCount(own)), esc(fmtCount(plan.blobs)), each)}</p>`;
 }
 
 /*
@@ -7714,31 +7719,31 @@ function rstReadFrom(plan) {
  */
 function rstNotProven(notProven, planned, offerProven) {
   const p = notProven.proof ?? {};
-  const name = (id, at) => at == null ? `backup ${id}` : `the backup of ${fmtWhen(at)}`;
-  const counted = p.blobsProven == null || p.blobsLeft == null
+  const name = (id, at) => at == null ? word("Rst_BackupId", id) : word("Rst_BackupOf", fmtWhen(at));
+  const proven = p.blobsProven == null || p.blobsLeft == null
     ? null
-    : `${fmtCount(p.blobsProven)} of ${fmtCount(p.blobsProven + p.blobsLeft)} blobs`;
+    : counted(p.blobsProven + p.blobsLeft, "Rst_BlobsOf", fmtCount(p.blobsProven), fmtCount(p.blobsProven + p.blobsLeft));
   let check;
   if (p.provingSnapshotId != null && planned != null && p.provingSnapshotId === planned) {
-    check = p.failedBlob != null ? `its check there failed at ${p.failedBlob}`
-      : counted != null ? `its check there has proven ${counted}` : "its check there is under way";
+    check = p.failedBlob != null ? word("Rst_CheckFailed", p.failedBlob)
+      : proven != null ? word("Rst_CheckProven", proven) : word("Rst_CheckUnderWay");
   } else if (planned != null || p.provingSnapshotId == null) {
-    check = "no check of it there has finished";
+    check = word("Rst_CheckNone");
   } else {
-    check = `the check under way there is of ${name(p.provingSnapshotId, p.provingCapturedAt)}${counted ? `, ${counted} proven` : ""}`;
+    const under = name(p.provingSnapshotId, p.provingCapturedAt);
+    check = proven ? word("Rst_CheckOtherCounted", under, proven) : word("Rst_CheckOther", under);
   }
 
   const standing = p.provenSnapshotId == null
-    ? "no backup is proven there yet"
-    : `the newest backup proven there is ${name(p.provenSnapshotId, p.provenCapturedAt)}`;
+    ? word("Rst_NoneProven")
+    : word("Rst_NewestProven", name(p.provenSnapshotId, p.provenCapturedAt));
   // The newest backup proven there, offered where the source holds it: one
   // the source does not hold cannot be chosen from it.
   const offer = offerProven && p.provenSnapshotId != null && p.provenSnapshotId !== planned
     && W.source?.snapshots?.some(row => row.snapshotId === p.provenSnapshotId);
-  return `<div id="rst-not-proven"><ul class="warnings"><li>This backup is not proven at ${esc(notProven.destination)}:
-    ${esc(check)}; ${esc(standing)}. It restores as any backup does, each file checked as it is written.</li></ul>
+  return `<div id="rst-not-proven"><ul class="warnings"><li>${esc(word("Rst_NotProven", notProven.destination, check, standing))}</li></ul>
     ${offer ? `<button type="button" class="btn" data-action="rst-use-proven" data-snapshot="${esc(p.provenSnapshotId)}"
-      data-destination="${esc(notProven.destination)}">Choose ${esc(name(p.provenSnapshotId, p.provenCapturedAt))} instead</button>` : ""}</div>`;
+      data-destination="${esc(notProven.destination)}">${esc(word("Rst_ChooseInstead", name(p.provenSnapshotId, p.provenCapturedAt)))}</button>` : ""}</div>`;
 }
 
 async function rstGateCheck() {
@@ -7860,7 +7865,7 @@ const rstActions = {
         "/api/restore-plan-held", { text: W.kept.text, source: W.source.sourceId }, reason => { why = reason; });
       if (!W || W.step !== 6) return;
       if (held) W.held = held;
-      else W.heldFailed = why || "no reason was given";
+      else W.heldFailed = why;
       rstRender();
       return;
     }
@@ -7879,7 +7884,7 @@ const rstActions = {
       // Planned by the run's name alone, as the service will resume it.
       const plan = await run(
         { command: "plan_resume_restore", run: W.resume.run, source: W.source.sourceId },
-        { errToast: "The resume was not planned" });
+        { errToast: word("Rst_ResumeNotPlannedToast"), words: true });
       if (!W || W.step !== 6 || W.result) return;
       if (plan?.result === "restore_plan") W.resumePlan = plan;
       else W.resumePlanFailed = true;
@@ -8004,7 +8009,7 @@ Object.assign(actions, {
           ignoreFreeSpace: document.getElementById("rst-ignore-space")?.checked ?? false,
           acknowledgeWiderAccess: rstAcknowledged(),
         },
-        "Restore refused");
+        word("Rst_RestoreRefused"));
     });
   },
 
@@ -8024,13 +8029,13 @@ Object.assign(actions, {
           body: JSON.stringify(rstPlanRequest()),
         });
       } catch {
-        toast("warn", "The console process stopped answering.");
+        toast("warn", word("Rst_ConsoleStopped"), { words: true });
         return;
       }
       const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
       if (!response.ok || !named) {
         const body = await safeJson(response);
-        toast("bad", body?.message ?? "The plan was not kept.");
+        toast("bad", body?.message || word("Rst_PlanNotKept"), { words: !body?.message });
         return;
       }
       const url = URL.createObjectURL(await response.blob());
@@ -8041,7 +8046,7 @@ Object.assign(actions, {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast("ok", `Plan kept as ${named[1]}.`);
+      toast("ok", word("Rst_PlanKept", named[1]), { words: true });
     });
   },
 
@@ -8054,7 +8059,7 @@ Object.assign(actions, {
       rstRender();
       const plan = await run(
         { command: "plan_resume_restore", run: name, source: W.source.sourceId },
-        { errToast: "The resume was not planned" });
+        { errToast: word("Rst_ResumeNotPlannedToast"), words: true });
       if (!W || W.resumeOffer?.run !== name) return;
       if (plan?.result === "restore_plan") W.resumeOffer.plan = plan;
       else W.resumeOffer.failed = true;
@@ -8071,8 +8076,8 @@ Object.assign(actions, {
       const acknowledgeWiderAccess = rstAcknowledged();
       W.resumeOffer = null;
       if (W.resume) await rstResumeRun(name, ignoreFreeSpace, acknowledgeWiderAccess);
-      else if (W.kept) await rstRunKept({ resume: name, ignoreFreeSpace, acknowledgeWiderAccess }, "Resume refused");
-      else await rstRunRestore({ resume: name, ignoreFreeSpace, acknowledgeWiderAccess }, "Resume refused");
+      else if (W.kept) await rstRunKept({ resume: name, ignoreFreeSpace, acknowledgeWiderAccess }, word("Rst_ResumeRefused"));
+      else await rstRunRestore({ resume: name, ignoreFreeSpace, acknowledgeWiderAccess }, word("Rst_ResumeRefused"));
     });
   },
 
@@ -8083,7 +8088,7 @@ Object.assign(actions, {
           ignoreFreeSpace: document.getElementById("rst-ignore-space")?.checked ?? false,
           acknowledgeWiderAccess: rstAcknowledged(),
         },
-        "Restore refused");
+        word("Rst_RestoreRefused"));
     });
   },
 
@@ -8109,7 +8114,7 @@ async function rstRunKept(extra, refused) {
     existing: runShape.existing,
     inPlace: runShape.inPlace,
     ...extra,
-  }, { errToast: refused });
+  }, { errToast: refused, words: true });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();
@@ -8122,7 +8127,7 @@ async function rstRunKept(extra, refused) {
 async function rstResumeRun(name, ignoreFreeSpace, acknowledgeWiderAccess) {
   const result = await run(
     { command: "resume_restore", run: name, source: W.source.sourceId, ignoreFreeSpace, acknowledgeWiderAccess },
-    { errToast: "Resume refused" });
+    { errToast: word("Rst_ResumeRefused"), words: true });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();
@@ -8159,7 +8164,7 @@ async function rstRunRestore(extra, refused) {
     existing: W.existing,
     inPlace: true,
     ...extra,
-  }, { errToast: refused });
+  }, { errToast: refused, words: true });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();

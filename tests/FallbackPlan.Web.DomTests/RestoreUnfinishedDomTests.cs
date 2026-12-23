@@ -197,7 +197,7 @@ public sealed class RestoreUnfinishedDomTests
         var page = await context.NewPageAsync();
         await WalkToTheResumeAsync(page, harness);
 
-        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("1 file(s) and 2 folder(s)");
+        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("1 file and 2 folders");
         var go = page.Locator("#rst-resume-go");
         await Expect(go).ToBeDisabledAsync();
         await page.CheckAsync("#rst-ack-wider");

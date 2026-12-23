@@ -103,7 +103,7 @@ public sealed class RestoreKeptPlanDomTests
         await WalkToTheKeptPlanAsync(page, harness, KeptFile());
 
         await Expect(page.Locator("#rst-kept-summary")).ToContainTextAsync("as kept");
-        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("1 file(s)");
+        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("1 file would be open");
         var run = page.Locator("#rst-kept-go");
         await page.FillAsync("#confirm-word", "restore");
         await Expect(run).ToBeDisabledAsync();

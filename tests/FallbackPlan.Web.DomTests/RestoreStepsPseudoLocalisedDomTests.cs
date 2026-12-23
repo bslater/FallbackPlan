@@ -28,9 +28,9 @@ namespace FallbackPlan.Web.DomTests;
 /// English the page wrote. What the service and the console process say is
 /// their own; a set's, a destination's and a file's name, a path, a store's
 /// address, a backup's identity, a date and a time are as they came. The
-/// wizard is marked with the words' language on each of these steps, and on
-/// the review that follows only its heading and its steps are, while the
-/// page is declared English (ADR-0036 Amendment 57); each toast said from
+/// wizard is marked with the words' language on each of these steps, as on
+/// the review that follows (ADR-0237 Amendment 23), while the page is
+/// declared English (ADR-0036 Amendment 57); each toast said from
 /// the words is marked whole. Each heading, line, label, button, title and
 /// toast said from the words is one word whole. A browser naming no
 /// language reads the same parts in English, unmarked. This does not
@@ -75,7 +75,7 @@ public sealed class RestoreStepsPseudoLocalisedDomTests
     private static readonly string[] Supplied =
     [
         Refusal, PlanRefusal, ConsoleSays, Note, "office.example:7443", "my-bucket", "bucket-dest", "blob-dest", "acct", "box",
-        "/backups", "/restore/out", "/src", "vault", "office", "docs", "gone", "photos", "latest", "snap-1", "snap-0", .. Files,
+        "/backups", "/restore/out", "/src", "vault", "office", "docs", "gone", "photos", "latest", "snap-1", "snap-0", "restore", .. Files,
     ];
 
     /// <summary>How the fake service and the console process answer, changed as the test goes.</summary>
@@ -329,8 +329,7 @@ public sealed class RestoreStepsPseudoLocalisedDomTests
         service.PlanRefused = true;
         await next.ClickAsync();
         said.Add(await ToastAsync(page, pseudo));
-        await read("review", "#rst h3");
-        await read("review's steps", "#rst .rst-steps");
+        await read("review", "#rst");
         service.PlanRefused = false;
 
         for (var step = 6; step > 1; step--) await StepAsync(back);
@@ -412,13 +411,8 @@ public sealed class RestoreStepsPseudoLocalisedDomTests
             Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
-            if (selector == "#rst h3") WholeWord((await region.TextContentAsync() ?? "").Trim());
             foreach (var line in await region.Locator(WholeParts).AllTextContentsAsync()) WholeWord(line.Trim());
             foreach (var step in await region.Locator(".rst-step").AllTextContentsAsync()) WholeWord(step.TrimEnd().TrimEnd('✓').Trim());
-            if (part.StartsWith("review", StringComparison.Ordinal))
-            {
-                Assert.IsNull(await page.Locator("#rst").GetAttributeAsync("lang"), "the review is not yet said from the words");
-            }
         }
 
         said.AddRange((await WalkAsync(page, service, pseudo: true, now, ReadAsync)).Select(line => ("toast", line)));
@@ -598,7 +592,10 @@ public sealed class RestoreStepsPseudoLocalisedDomTests
                     await Expect(region.Locator("input[name=rst-target][value=\"original\"]")).ToBeDisabledAsync();
                     break;
                 case "review":
-                    await Expect(region).ToHaveTextAsync("Restore");
+                    await Expect(region.Locator("h3")).ToHaveTextAsync("Restore");
+                    await Expect(region.Locator(".rst-step").Last).ToHaveTextAsync("6. Restore");
+                    await Expect(region.Locator("p.subtle")).ToHaveTextAsync(
+                        "No plan could be made, so there is nothing to confirm. Go back and continue to plan again.");
                     break;
                 default:
                     await Expect(region.Locator(".rst-step").Last).ToHaveTextAsync("6. Restore");
