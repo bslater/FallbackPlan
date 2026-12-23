@@ -4634,4 +4634,103 @@
   <data name="Rst_ResumeNotPlannedToast" xml:space="preserve">
     <value>⟦Ťĥé ŕéšúɱé ŵáš ñóť þĺáññéď⟧</value>
   </data>
+  <data name="Browse_Title" xml:space="preserve">
+    <value>⟦Ɓŕóŵšé šñáþšĥóť⟧</value>
+  </data>
+  <data name="Browse_Captured" xml:space="preserve">
+    <value>⟦{0} · çáþťúŕéď {1} · {2}⟧</value>
+  </data>
+  <data name="Browse_Uncaptured" xml:space="preserve">
+    <value>⟦{0} · {1}⟧</value>
+  </data>
+  <data name="Browse_Against" xml:space="preserve">
+    <value>⟦çĥáñĝéš áŕé ṽš ťĥé þŕéṽíóúš šñáþšĥóť óƒ ťĥíš šéť ({0}…)⟧</value>
+  </data>
+  <data name="Browse_First" xml:space="preserve">
+    <value>⟦ťĥé ƒíŕšť šñáþšĥóť óƒ ťĥíš šéť — ñóťĥíñĝ ťó çóɱþáŕé áĝáíñšť⟧</value>
+  </data>
+  <data name="Browse_Older" xml:space="preserve">
+    <value>⟦‹ óĺďéŕ⟧</value>
+  </data>
+  <data name="Browse_OlderAgo" xml:space="preserve">
+    <value>⟦‹ óĺďéŕ ({0})⟧</value>
+  </data>
+  <data name="Browse_Newer" xml:space="preserve">
+    <value>⟦ñéŵéŕ ›⟧</value>
+  </data>
+  <data name="Browse_NewerAgo" xml:space="preserve">
+    <value>⟦ñéŵéŕ ({0}) ›⟧</value>
+  </data>
+  <data name="Browse_Root" xml:space="preserve">
+    <value>⟦šñáþšĥóť ŕóóť⟧</value>
+  </data>
+  <data name="Browse_Name" xml:space="preserve">
+    <value>⟦Ñáɱé⟧</value>
+  </data>
+  <data name="Browse_Modified" xml:space="preserve">
+    <value>⟦Ṁóďíƒíéď⟧</value>
+  </data>
+  <data name="Browse_Size" xml:space="preserve">
+    <value>⟦Šížé⟧</value>
+  </data>
+  <data name="Browse_Actions" xml:space="preserve">
+    <value>⟦Áçťíóñš⟧</value>
+  </data>
+  <data name="Browse_Folder" xml:space="preserve">
+    <value>⟦ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Browse_File" xml:space="preserve">
+    <value>⟦ƒíĺé⟧</value>
+  </data>
+  <data name="Browse_Link" xml:space="preserve">
+    <value>⟦ĺíñķ⟧</value>
+  </data>
+  <data name="Browse_Special" xml:space="preserve">
+    <value>⟦šþéçíáĺ ƒíĺé⟧</value>
+  </data>
+  <data name="Browse_Symlink" xml:space="preserve">
+    <value>⟦šýɱĺíñķ⟧</value>
+  </data>
+  <data name="Browse_New" xml:space="preserve">
+    <value>⟦ñéŵ⟧</value>
+  </data>
+  <data name="Browse_Changed" xml:space="preserve">
+    <value>⟦çĥáñĝéď⟧</value>
+  </data>
+  <data name="Browse_Restore" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé…⟧</value>
+  </data>
+  <data name="Browse_Gone" xml:space="preserve">
+    <value>⟦þŕéšéñť íñ ťĥé þŕéṽíóúš šñáþšĥóť óñĺý⟧</value>
+  </data>
+  <data name="Browse_Deleted" xml:space="preserve">
+    <value>⟦ďéĺéťéď⟧</value>
+  </data>
+  <data name="Browse_ViewPrevious" xml:space="preserve">
+    <value>⟦Ṽíéŵ íñ þŕéṽíóúš…⟧</value>
+  </data>
+  <data name="Browse_Empty" xml:space="preserve">
+    <value>⟦Ťĥíš ďíŕéçťóŕý íš éɱþťý.⟧</value>
+  </data>
+  <data name="Browse_RestoreFolder" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ťĥíš ƒóĺďéŕ…⟧</value>
+  </data>
+  <data name="Browse_RestoreSnapshot" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé ťĥíš šñáþšĥóť…⟧</value>
+  </data>
+  <data name="Browse_Close" xml:space="preserve">
+    <value>⟦Çĺóšé⟧</value>
+  </data>
+  <data name="Browse_Refused" xml:space="preserve">
+    <value>⟦Ĺíšťíñĝ ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Kept_Foreign" xml:space="preserve">
+    <value>⟦'{0}' þĺáñš šñáþšĥóť {1}, áñď ťĥéŕé íš ñó ƀáçķúþ ĥéŕé ťĥáť ĥóĺďš íť.⟧</value>
+  </data>
+  <data name="Resume_NoRuns" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ñáɱéš ñó ŕéšťóŕé ŕúñš⟧</value>
+  </data>
+  <data name="Resume_Gone" xml:space="preserve">
+    <value>⟦Ťĥáť ŕéšťóŕé íš ñó ĺóñĝéŕ ĺéƒť úñƒíñíšĥéď: íť ƒíñíšĥéď, óŕ ŵáš ĺéť ĝó.⟧</value>
+  </data>
 </root>
