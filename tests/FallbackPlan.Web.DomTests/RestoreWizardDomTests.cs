@@ -260,7 +260,7 @@ public sealed class RestoreWizardDomTests
         var page = await context.NewPageAsync();
         await WalkToThePlanAsync(page, harness);
 
-        await Expect(page.Locator("#rst-archived")).ToContainTextAsync("2 file(s)");
+        await Expect(page.Locator("#rst-archived")).ToContainTextAsync("2 files are held");
         await Expect(page.Locator("#rst-archived")).ToContainTextAsync("archival tier");
         await Expect(page.Locator("#rst-archived")).ToContainTextAsync("docs/a.txt");
     }
@@ -284,7 +284,7 @@ public sealed class RestoreWizardDomTests
         await WalkToThePlanAsync(page, harness);
 
         var earlier = page.Locator("#rst-earlier");
-        await Expect(earlier).ToContainTextAsync("1 file(s) will be restored as the version backed up before");
+        await Expect(earlier).ToContainTextAsync("1 file will be restored as the version backed up before");
         await Expect(earlier).ToContainTextAsync("docs/a.txt — the cloud provider timed out");
 
         // It holds nothing back: the typed word alone arms the restore.
@@ -611,8 +611,8 @@ public sealed class RestoreWizardDomTests
 
         await Expect(page.GetByText("Restore complete")).ToBeVisibleAsync();
         var earlier = page.Locator("#rst-earlier-restored");
-        await Expect(earlier).ToContainTextAsync("1 file(s) were restored as the version backed up before");
-        await Expect(earlier).ToContainTextAsync("the receipt names each");
+        await Expect(earlier).ToContainTextAsync("1 file was restored as the version backed up before");
+        await Expect(earlier).ToContainTextAsync("the receipt names it");
         await Expect(earlier).ToContainTextAsync("docs/a.txt — the cloud provider timed out");
         await Expect(page.Locator("#rst-run-read-from")).ToHaveCountAsync(0);
     }
@@ -642,8 +642,8 @@ public sealed class RestoreWizardDomTests
 
         await Expect(page.GetByText("Restore complete")).ToBeVisibleAsync();
         var line = page.Locator("#rst-run-read-from");
-        await Expect(line).ToContainTextAsync("3 blob(s) (2.0 MiB) from vault");
-        await Expect(line).ToContainTextAsync("1 blob(s) (1.0 MiB) from site-b");
+        await Expect(line).ToContainTextAsync("3 blobs (2.0 MiB) from vault");
+        await Expect(line).ToContainTextAsync("1 blob (1.0 MiB) from site-b");
     }
 
     [TestMethod]
@@ -791,7 +791,7 @@ public sealed class RestoreWizardDomTests
         await harness.ReceivedAsync<PlanRestoreCommand>(plan => plan.Source == "src-1");
 
         await Expect(page.Locator("#rst-wider")).ToBeVisibleAsync();
-        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("2 file(s)");
+        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("2 files would be open");
 
         var run = page.Locator("#rst-run-go");
         await page.FillAsync("#confirm-word", "restore");
@@ -823,8 +823,8 @@ public sealed class RestoreWizardDomTests
         await WalkToThePlanAsync(page, harness);
         await harness.ReceivedAsync<PlanRestoreCommand>(plan => plan.Source == "src-1");
 
-        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("3 folder(s)");
-        await Expect(page.Locator("#rst-wider")).Not.ToContainTextAsync("file(s)");
+        await Expect(page.Locator("#rst-wider")).ToContainTextAsync("3 folders would be open");
+        await Expect(page.Locator("#rst-wider")).Not.ToContainTextAsync("file");
 
         var run = page.Locator("#rst-run-go");
         await page.FillAsync("#confirm-word", "restore");
@@ -983,8 +983,8 @@ public sealed class RestoreWizardDomTests
         CollectionAssert.Contains(resumed.Paths.ToList(), "notes.txt");
 
         await Expect(page.GetByText("Restore complete")).ToBeVisibleAsync();
-        await Expect(page.Locator("#rst-found-in-place")).ToContainTextAsync("1 file(s)");
-        await Expect(page.Locator("#rst-resumed-within")).ToContainTextAsync("1 file(s)");
+        await Expect(page.Locator("#rst-found-in-place")).ToContainTextAsync("1 file was already in place");
+        await Expect(page.Locator("#rst-resumed-within")).ToContainTextAsync("1 file was resumed");
         await Expect(page.Locator("#rst-resume")).ToHaveCountAsync(0);
         await Expect(page.Locator("#rst-earlier-restored")).ToHaveCountAsync(0);
     }

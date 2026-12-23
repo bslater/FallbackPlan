@@ -61,7 +61,7 @@ internal static class SensoryWords
             Sense: "a set's destinations taken together"),
         new("statements filed together", EveryPlace, @"\bstatements to its peers beside them\b",
             Sense: "filed in the same record"),
-        new("what remains", EveryPlace, @"\b(left as they stood|only what was left|left out)\b",
+        new("what remains", EveryPlace, @"\b(left as (they|it) stood|only what was left|left out)\b",
             Sense: "what stays as it was, what is still to do, or what is not taken"),
         new("a step by name", EveryPlace, @"\bunder Sources\b",
             Sense: "the new-set wizard's step named Sources"),

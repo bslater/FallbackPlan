@@ -5757,4 +5757,460 @@
     <value>The plan refused</value>
     <comment>The restore wizard, which restores files from a backup in six steps: the start of the toast that says the service refused to plan the restore.</comment>
   </data>
+  <data name="Rst_Review" xml:space="preserve">
+    <value>Restoring the backup of {0} from {1} to {2}, {3}.</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: what is about to be restored. {0} is when the backup was taken; {1} is the copy it is read from, a destination's name or the phrase below; {2} is where the files land, a folder or the phrase below; {3} is how a file already there is met, one of the phrases below.</comment>
+  </data>
+  <data name="Rst_ReviewHere" xml:space="preserve">
+    <value>this machine's staging archive</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: the copy read from, when it is this machine's own archive rather than a destination's replica.</comment>
+  </data>
+  <data name="Rst_ReviewOriginal" xml:space="preserve">
+    <value>the original location</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: where the files land, when they go back where they came from.</comment>
+  </data>
+  <data name="Rst_ReviewRename" xml:space="preserve">
+    <value>keeping existing files (restored copies beside them)</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: how a file already there is met, when the restored copy is written beside it.</comment>
+  </data>
+  <data name="Rst_ReviewOverwrite" xml:space="preserve">
+    <value>overwriting existing files</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: how a file already there is met, when the restored copy replaces it.</comment>
+  </data>
+  <data name="Rst_Planning" xml:space="preserve">
+    <value>Planning…</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: said while the service plans the restore.</comment>
+  </data>
+  <data name="Rst_NoPlan" xml:space="preserve">
+    <value>No plan could be made, so there is nothing to confirm. Go back and continue to plan again.</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: said when the service made no plan.</comment>
+  </data>
+  <data name="Rst_KeepPlan" xml:space="preserve">
+    <value>Keep plan</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: the button that saves the plan as a file.</comment>
+  </data>
+  <data name="Rst_KeepPlanTitle" xml:space="preserve">
+    <value>Save this plan as a file, in the shape {0} writes</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: the keep-plan button's tooltip. {0} is the command, as the command line spells it.</comment>
+  </data>
+  <data name="Rst_Run" xml:space="preserve">
+    <value>Restore</value>
+    <comment>The restore wizard's last step, where the restore is reviewed before it runs: the button that runs the restore, once the confirming word is typed.</comment>
+  </data>
+  <data name="Rst_FigFiles" xml:space="preserve">
+    <value>files</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under the number of files it restores.</comment>
+  </data>
+  <data name="Rst_FigLanded" xml:space="preserve">
+    <value>already landed</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under the number of files a resume's run already wrote.</comment>
+  </data>
+  <data name="Rst_FigWrite" xml:space="preserve">
+    <value>to write</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under how much it writes.</comment>
+  </data>
+  <data name="Rst_FigToRead" xml:space="preserve">
+    <value>to read</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under how much it reads.</comment>
+  </data>
+  <data name="Rst_FigMissing" xml:space="preserve">
+    <value>missing objects</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under the number of stored objects it needs and cannot find.</comment>
+  </data>
+  <data name="Rst_FigConflicts" xml:space="preserve">
+    <value>conflicts</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the label under the number of files already where a restored file would land.</comment>
+  </data>
+  <data name="Rst_ReadsFrom_one" xml:space="preserve">
+    <value>Reads {0} of {1} blob from the copy this restore reads, {2}: the set's other copies serve what that one does not hold.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: where its blobs come from, when other copies of the set serve some. {0} is how many the copy it reads holds; {1} is how many it reads in all; {2} is the list of the other copies, each as the phrase below. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_ReadsFrom_other" xml:space="preserve">
+    <value>Reads {0} of {1} blobs from the copy this restore reads, {2}: the set's other copies serve what that one does not hold.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: where its blobs come from, when other copies of the set serve some. {0} is how many the copy it reads holds; {1} is how many it reads in all; {2} is the list of the other copies, each as the phrase below. The form for any other count.</comment>
+  </data>
+  <data name="Rst_ReadsFromSized_one" xml:space="preserve">
+    <value>Reads {0} of {1} blob ({2} of {3}) from the copy this restore reads, {4}: the set's other copies serve what that one does not hold.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: where its blobs come from, when other copies of the set serve some and each is sized. {0} is how many the copy it reads holds; {1} is how many it reads in all; {2} and {3} are their sizes; {4} is the list of the other copies, each as the phrase below. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_ReadsFromSized_other" xml:space="preserve">
+    <value>Reads {0} of {1} blobs ({2} of {3}) from the copy this restore reads, {4}: the set's other copies serve what that one does not hold.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: where its blobs come from, when other copies of the set serve some and each is sized. {0} is how many the copy it reads holds; {1} is how many it reads in all; {2} and {3} are their sizes; {4} is the list of the other copies, each as the phrase below. The form for any other count.</comment>
+  </data>
+  <data name="Rst_ReadsCopy" xml:space="preserve">
+    <value>{0} from {1}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: one of the set's other copies and what it serves. {0} is how many blobs; {1} is the copy's name.</comment>
+  </data>
+  <data name="Rst_ReadsCopySized" xml:space="preserve">
+    <value>{0} ({1}) from {2}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: one of the set's other copies and what it serves. {0} is how many blobs; {1} is their size; {2} is the copy's name.</comment>
+  </data>
+  <data name="Rst_NeedsDisk" xml:space="preserve">
+    <value>Needs {0} on the disk holding {1} — {2}.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the room a volume needs. {0} is how much; {1} is a folder on the volume; {2} is how much it has free, as one of the phrases below.</comment>
+  </data>
+  <data name="Rst_NeedsWorking" xml:space="preserve">
+    <value>Needs {0} of working space, to assemble files one at a time, in {1} — {2}.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the room needed to assemble files before they land. {0} is how much; {1} is the folder; {2} is how much it has free, as one of the phrases below.</comment>
+  </data>
+  <data name="Rst_Free" xml:space="preserve">
+    <value>{0} free</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how much a volume has free. {0} is the size.</comment>
+  </data>
+  <data name="Rst_FreeUnknown" xml:space="preserve">
+    <value>free space unknown</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when a volume's free space could not be read.</comment>
+  </data>
+  <data name="Rst_Short" xml:space="preserve">
+    <value>The restore will not fit where it writes, so nothing will be written unless you choose to restore anyway. Free some space or go back and choose another folder.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when a volume has less free than it needs.</comment>
+  </data>
+  <data name="Rst_ShortAnyway" xml:space="preserve">
+    <value>Restore anyway — a disk that compresses what it stores can hold more than this estimate</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the checkbox that lets the run go on although the room looks short.</comment>
+  </data>
+  <data name="Rst_WiderFiles_one" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the files a folder would open to more accounts, said in the sentence below. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_WiderFiles_other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the files a folder would open to more accounts, said in the sentence below. The form for any other count.</comment>
+  </data>
+  <data name="Rst_WiderFolders_one" xml:space="preserve">
+    <value>{0} folder</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the folders the restore would make open to more accounts, said in the sentence below. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_WiderFolders_other" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the folders the restore would make open to more accounts, said in the sentence below. The form for any other count.</comment>
+  </data>
+  <data name="Rst_WiderBoth" xml:space="preserve">
+    <value>{0} and {1}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the files and the folders together, said in the sentence below. {0} is the files; {1} is the folders.</comment>
+  </data>
+  <data name="Rst_Wider_one" xml:space="preserve">
+    <value>{0} would be open to more accounts than it was: its own permissions name accounts this machine does not know, so it takes the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when the target would open files or folders wider than they were. {0} is what would, the files, the folders, or both, as the phrases above; the form follows how many there are in all. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Wider_other" xml:space="preserve">
+    <value>{0} would be open to more accounts than they were: their own permissions name accounts this machine does not know, so they take the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when the target would open files or folders wider than they were. {0} is what would, the files, the folders, or both, as the phrases above; the form follows how many there are in all. The form for any other count.</comment>
+  </data>
+  <data name="Rst_WiderAnyway" xml:space="preserve">
+    <value>Restore anyway — I accept that these will be open to more accounts than they were</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the checkbox that lets the run go on although files would be open wider.</comment>
+  </data>
+  <data name="Rst_Missing_one" xml:space="preserve">
+    <value>{0} object the plan needs cannot be found — the files that need it will fail.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when stored objects the restore needs are gone. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Missing_other" xml:space="preserve">
+    <value>{0} objects the plan needs cannot be found — those files will fail.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when stored objects the restore needs are gone. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_Archived_one" xml:space="preserve">
+    <value>{0} file is held only in the store's archival tier, which serves nothing until it is rehydrated there — rehydrate it first, or that file will fail.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when files can only be read once a cloud store brings them back from its archival tier. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Archived_other" xml:space="preserve">
+    <value>{0} files are held only in the store's archival tier, which serves nothing until they are rehydrated there — rehydrate them first, or those files will fail.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when files can only be read once a cloud store brings them back from its archival tier. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_Earlier_one" xml:space="preserve">
+    <value>{0} file will be restored as the version backed up before: when the backup ran, its cloud provider did not deliver the one on the device. It restores; what it restores is older.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when the backup holds an older version of files a cloud provider did not deliver. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Earlier_other" xml:space="preserve">
+    <value>{0} files will be restored as the version backed up before: when the backup ran, their cloud provider did not deliver the one on the device. They restore; what they restore is older.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when the backup holds an older version of files a cloud provider did not deliver. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_NotProven" xml:space="preserve">
+    <value>This backup is not proven at {0}: {1}; {2}. It restores as any backup does, each file checked as it is written.</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when the backup is not yet proven where it is read. {0} is the destination's name; {1} is how its check there stands, one of the phrases below; {2} is the newest backup proven there, or that none is.</comment>
+  </data>
+  <data name="Rst_CheckFailed" xml:space="preserve">
+    <value>its check there failed at {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the backup's check stands, when it failed. {0} is the blob it failed at.</comment>
+  </data>
+  <data name="Rst_CheckProven" xml:space="preserve">
+    <value>its check there has proven {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the backup's check stands, while it runs. {0} is how much of it is proven, as the phrase below.</comment>
+  </data>
+  <data name="Rst_CheckUnderWay" xml:space="preserve">
+    <value>its check there is under way</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the backup's check stands, while it runs and counts nothing yet.</comment>
+  </data>
+  <data name="Rst_CheckNone" xml:space="preserve">
+    <value>no check of it there has finished</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the backup's check stands, when none has run there.</comment>
+  </data>
+  <data name="Rst_CheckOther" xml:space="preserve">
+    <value>the check under way there is of {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the checks stand, when the one under way is of another backup. {0} is that backup, as one of the phrases below.</comment>
+  </data>
+  <data name="Rst_CheckOtherCounted" xml:space="preserve">
+    <value>the check under way there is of {0}, {1} proven</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how the checks stand, when the one under way is of another backup. {0} is that backup, as one of the phrases below; {1} is how much of it is proven.</comment>
+  </data>
+  <data name="Rst_BlobsOf_one" xml:space="preserve">
+    <value>{0} of {1} blob</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how much of a backup its check has proven. {0} is how many blobs are proven; {1} is how many there are; the form follows {1}. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_BlobsOf_other" xml:space="preserve">
+    <value>{0} of {1} blobs</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: how much of a backup its check has proven. {0} is how many blobs are proven; {1} is how many there are; the form follows {1}. The form for any other count.</comment>
+  </data>
+  <data name="Rst_NoneProven" xml:space="preserve">
+    <value>no backup is proven there yet</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: said when no backup is proven at the destination.</comment>
+  </data>
+  <data name="Rst_NewestProven" xml:space="preserve">
+    <value>the newest backup proven there is {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the newest backup proven at the destination. {0} is that backup, as one of the phrases below.</comment>
+  </data>
+  <data name="Rst_BackupOf" xml:space="preserve">
+    <value>the backup of {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: a backup named by when it was taken. {0} is the date and time.</comment>
+  </data>
+  <data name="Rst_BackupId" xml:space="preserve">
+    <value>backup {0}</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: a backup named by its identity, when no time is known for it. {0} is the identity.</comment>
+  </data>
+  <data name="Rst_ChooseInstead" xml:space="preserve">
+    <value>Choose {0} instead</value>
+    <comment>The restore wizard's last step: what a plan of the restore says: the button that goes back to the files with the newest proven backup chosen in place of this one. {0} is that backup, as one of the phrases above.</comment>
+  </data>
+  <data name="Rst_ResultComplete" xml:space="preserve">
+    <value>Restore complete</value>
+    <comment>The restore wizard's last step: what a run of the restore did: its heading, when every file was written.</comment>
+  </data>
+  <data name="Rst_ResultFailed" xml:space="preserve">
+    <value>Restore failed</value>
+    <comment>The restore wizard's last step: what a run of the restore did: its heading, when the run failed.</comment>
+  </data>
+  <data name="Rst_ResultCancelled" xml:space="preserve">
+    <value>Restore cancelled</value>
+    <comment>The restore wizard's last step: what a run of the restore did: its heading, when the run was stopped.</comment>
+  </data>
+  <data name="Rst_ResultPartial" xml:space="preserve">
+    <value>Restore partial</value>
+    <comment>The restore wizard's last step: what a run of the restore did: its heading, when the run skipped what the target cannot hold.</comment>
+  </data>
+  <data name="Rst_ResultOther" xml:space="preserve">
+    <value>Restore {0}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: its heading, when the service names an outcome this page has no word for. {0} is the outcome as the service names it.</comment>
+  </data>
+  <data name="Rst_FigWritten" xml:space="preserve">
+    <value>files written</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the label under the number of files it wrote.</comment>
+  </data>
+  <data name="Rst_FigFailures" xml:space="preserve">
+    <value>failures</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the label under the number of files it could not write.</comment>
+  </data>
+  <data name="Rst_FigBeside" xml:space="preserve">
+    <value>kept beside</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the label under the number of files written beside one already there.</comment>
+  </data>
+  <data name="Rst_FigAside" xml:space="preserve">
+    <value>moved aside</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the label under the number of files already there that were moved aside.</comment>
+  </data>
+  <data name="Rst_FigRead" xml:space="preserve">
+    <value>read</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the label under how much it read.</comment>
+  </data>
+  <data name="Rst_WrittenTo" xml:space="preserve">
+    <value>Written on the service's machine to {0}. Receipt: {1}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: where it wrote, and its receipt. {0} is the folder; {1} is the receipt's path, or a dash where none was written.</comment>
+  </data>
+  <data name="Rst_ReadAround_one" xml:space="preserve">
+    <value>{0} file was read from another copy, because a copy it was first read from was damaged or would not read. It was verified like any other, and a notice says where the damage is.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when files were read around damage. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_ReadAround_other" xml:space="preserve">
+    <value>{0} files were read from another copy, because a copy they were first read from was damaged or would not read. Each was verified like any other, and a notice says where the damage is.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when files were read around damage. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_RunReadFrom" xml:space="preserve">
+    <value>Read from the set's other copies: {0}.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: what the set's other copies served. {0} is the list of them, each as one of the phrases below.</comment>
+  </data>
+  <data name="Rst_RunCopy_one" xml:space="preserve">
+    <value>{0} blob from {1}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: one of the set's other copies and what it served. {0} is how many blobs; {1} is the copy's name. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_RunCopy_other" xml:space="preserve">
+    <value>{0} blobs from {1}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: one of the set's other copies and what it served. {0} is how many blobs; {1} is the copy's name. The form for any other count.</comment>
+  </data>
+  <data name="Rst_RunCopySized_one" xml:space="preserve">
+    <value>{0} blob ({1}) from {2}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: one of the set's other copies and what it served. {0} is how many blobs; {1} is their size; {2} is the copy's name. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_RunCopySized_other" xml:space="preserve">
+    <value>{0} blobs ({1}) from {2}</value>
+    <comment>The restore wizard's last step: what a run of the restore did: one of the set's other copies and what it served. {0} is how many blobs; {1} is their size; {2} is the copy's name. The form for any other count.</comment>
+  </data>
+  <data name="Rst_NotApplied" xml:space="preserve">
+    <value>The files came back without some of what was captured with them; the receipt names it file by file.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when metadata captured with the files could not be applied.</comment>
+  </data>
+  <data name="Rst_FoundInPlace_one" xml:space="preserve">
+    <value>{0} file was already in place, holding the snapshot's content, and was left as it stood.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when files already held what the backup holds. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_FoundInPlace_other" xml:space="preserve">
+    <value>{0} files were already in place, holding the snapshot's content, and were left as they stood.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when files already held what the backup holds. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_ResumedWithin_one" xml:space="preserve">
+    <value>{0} file was resumed from what the run had assembled of it, reading again only what was left.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when a resumed run finished files it had begun. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_ResumedWithin_other" xml:space="preserve">
+    <value>{0} files were resumed from what the run had assembled of them, reading again only what was left.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when a resumed run finished files it had begun. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_EarlierRestored_one" xml:space="preserve">
+    <value>{0} file was restored as the version backed up before, since its backup could not download the one on the device; the receipt names it.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when the run restored older versions a cloud provider had not delivered. {0} is how many. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_EarlierRestored_other" xml:space="preserve">
+    <value>{0} files were restored as the version backed up before, since their backup could not download the one on the device; the receipt names each.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when the run restored older versions a cloud provider had not delivered. {0} is how many. The form for any other count.</comment>
+  </data>
+  <data name="Rst_ResumeLead" xml:space="preserve">
+    <value>A resume restores what is left: each file already holding the snapshot's content stays as it stands.</value>
+    <comment>The restore wizard's last step: what a run of the restore did: said when the run failed or was stopped, and can be resumed.</comment>
+  </data>
+  <data name="Rst_RestoreLeft" xml:space="preserve">
+    <value>Restore what is left</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the button that resumes a run, restoring what it did not.</comment>
+  </data>
+  <data name="Rst_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>The restore wizard's last step: what a run of the restore did: the button that closes the wizard.</comment>
+  </data>
+  <data name="Rst_ResumePlanning" xml:space="preserve">
+    <value>Planning the resume…</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: said while the service plans the resume.</comment>
+  </data>
+  <data name="Rst_ResumeNotPlanned" xml:space="preserve">
+    <value>The resume was not planned; it is still measured before it writes anything.</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: said when the service made no plan of the resume.</comment>
+  </data>
+  <data name="Rst_IgnoreSpace" xml:space="preserve">
+    <value>Restore even if the destination looks too small — a volume that compresses what it stores can hold more than the estimate</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: the checkbox that lets the run go on although the room may look short, offered where the run is not planned or not measured here.</comment>
+  </data>
+  <data name="Rst_AckWiderUnplanned" xml:space="preserve">
+    <value>Restore even where a folder would open a file to more accounts than it was — its own permissions name accounts this machine does not know</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: the checkbox that lets the run go on although a folder may open files wider, offered where the resume is not planned.</comment>
+  </data>
+  <data name="Rst_ResumeSummary" xml:space="preserve">
+    <value>Restore what is left of {0}.</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: what is resumed. {0} is the run, as the Maintenance view describes it.</comment>
+  </data>
+  <data name="Rst_ResumeAbout" xml:space="preserve">
+    <value>Each file already holding the snapshot's content stays as it stands, and the rest are restored. A resume that will not fit is refused before anything is written.</value>
+    <comment>The restore wizard's last step for a resume of a restore left unfinished: what a resume does.</comment>
+  </data>
+  <data name="Rst_KeptPlanning" xml:space="preserve">
+    <value>Planning the kept run again, to hold it to the plan…</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said while the service plans the kept run again.</comment>
+  </data>
+  <data name="Rst_KeptNotMade" xml:space="preserve">
+    <value>The plan was not made again, and nothing can be run without it: {0}</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said when the run could not be planned again. {0} is why, as the console process or the service says it.</comment>
+  </data>
+  <data name="Rst_KeptChanged" xml:space="preserve">
+    <value>The plan is no longer as kept in {0}, planned {1}:</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said before the changes since it was kept, each as the console process says it. {0} is the plan's file name; {1} is when it was planned.</comment>
+  </data>
+  <data name="Rst_KeptChangedUntimed" xml:space="preserve">
+    <value>The plan is no longer as kept in {0}:</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said before the changes since it was kept, when the file says no time this page reads. {0} is the plan's file name.</comment>
+  </data>
+  <data name="Rst_KeptChangedNothing" xml:space="preserve">
+    <value>Nothing can be run: the plan has changed since it was approved. Plan the restore again.</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said after the changes since it was kept.</comment>
+  </data>
+  <data name="Rst_KeptAsKept" xml:space="preserve">
+    <value>The plan is as kept in {0}, planned {1}: {2}.</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said when nothing has changed since it was kept. {0} is the plan's file name; {1} is when it was planned; {2} is what it restores, as the phrases below.</comment>
+  </data>
+  <data name="Rst_KeptAsKeptUntimed" xml:space="preserve">
+    <value>The plan is as kept in {0}: {1}.</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: said when nothing has changed since it was kept, and the file says no time this page reads. {0} is the plan's file name; {1} is what it restores, as the phrases below.</comment>
+  </data>
+  <data name="Rst_KeptFiles_one" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many files the plan restores. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_KeptFiles_other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many files the plan restores. The form for any other count.</comment>
+  </data>
+  <data name="Rst_KeptMissing" xml:space="preserve">
+    <value>{0} missing</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many stored objects the plan needs and cannot find.</comment>
+  </data>
+  <data name="Rst_KeptArchived" xml:space="preserve">
+    <value>{0} archived</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many files the plan can read only once a cloud store brings them back from its archival tier.</comment>
+  </data>
+  <data name="Rst_KeptConflicts_one" xml:space="preserve">
+    <value>{0} conflict</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many files are already where a restored file would land. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_KeptConflicts_other" xml:space="preserve">
+    <value>{0} conflicts</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: how many files are already where a restored file would land. The form for any other count.</comment>
+  </data>
+  <data name="Rst_KeptRestores" xml:space="preserve">
+    <value>It restores {0}.</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: what the kept run restores. {0} is the run, as the phrases below say it.</comment>
+  </data>
+  <data name="Rst_KeptRun" xml:space="preserve">
+    <value>{0} of the backup {1} {2}</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: the kept run. {0} is what it restores, the paths or the phrase below; {1} is the start of the backup's identity; {2} is where, as the Maintenance view says a run's folder or its files' origin.</comment>
+  </data>
+  <data name="Rst_KeptAll" xml:space="preserve">
+    <value>all of it</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: what the kept run restores, when it names no paths.</comment>
+  </data>
+  <data name="Rst_RunAsPlanned" xml:space="preserve">
+    <value>Restore as planned</value>
+    <comment>The restore wizard's last step for a kept plan, which runs only as the plan was kept: the button that runs the kept plan, once the confirming word is typed.</comment>
+  </data>
+  <data name="Rst_ConsoleStopped" xml:space="preserve">
+    <value>The console process stopped answering.</value>
+    <comment>A kept plan, and the restore wizard's last step: said when the console process this page talks to did not answer.</comment>
+  </data>
+  <data name="Rst_KeptUnread" xml:space="preserve">
+    <value>The kept plan could not be read.</value>
+    <comment>A kept plan, and the restore wizard's last step: said when the console process refused the plan and said nothing of why.</comment>
+  </data>
+  <data name="Rst_PlanNotKept" xml:space="preserve">
+    <value>The plan was not kept.</value>
+    <comment>The restore wizard's last step: a toast: said when the console process refused to keep the plan as a file and said nothing of why.</comment>
+  </data>
+  <data name="Rst_PlanKept" xml:space="preserve">
+    <value>Plan kept as {0}.</value>
+    <comment>The restore wizard's last step: a toast: said when the plan is saved. {0} is the file's name.</comment>
+  </data>
+  <data name="Rst_RestoreRefused" xml:space="preserve">
+    <value>Restore refused</value>
+    <comment>The restore wizard's last step: a toast: what the service refused, before what it said of why.</comment>
+  </data>
+  <data name="Rst_ResumeRefused" xml:space="preserve">
+    <value>Resume refused</value>
+    <comment>The restore wizard's last step: a toast: what the service refused, before what it said of why.</comment>
+  </data>
+  <data name="Rst_ResumeNotPlannedToast" xml:space="preserve">
+    <value>The resume was not planned</value>
+    <comment>The restore wizard's last step: a toast: what the service refused, before what it said of why.</comment>
+  </data>
 </root>
