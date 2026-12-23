@@ -24,8 +24,8 @@ namespace FallbackPlan.Web.DomTests;
 /// reports and each toast it raises are marked with the words' language and
 /// nothing inside them marks itself, while the page is declared English
 /// (ADR-0036 Amendment 57); a toast that is wholly the console process's
-/// words is not. The folder picker takes the dialog's mark; drawn in the
-/// restore wizard, which is not yet moved, it marks itself. A browser naming
+/// words is not. The folder picker takes the mark of the dialog it is drawn
+/// in, the restore wizard's among them. A browser naming
 /// no language reads the same parts in English, unmarked.
 /// </summary>
 [TestClass]
@@ -351,7 +351,7 @@ public sealed class DestinationDialogPseudoLocalisedDomTests
     }
 
     [TestMethod]
-    public async Task TheRestoreWizardsFolderPicker_SaysItsWordsInTheWords_MarkedWhereItIsDrawn()
+    public async Task TheRestoreWizardsFolderPicker_SaysItsWordsInTheWords_UnderTheWizardsMark()
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -375,14 +375,16 @@ public sealed class DestinationDialogPseudoLocalisedDomTests
             await browse.ClickAsync();
             var picker = page.Locator("#rst-browser .picker");
             await Expect(picker.Locator(".picker-row")).ToHaveCountAsync(2);
-            Assert.IsNull(await page.Locator("#rst-browser").GetAttributeAsync("lang"), "the restore wizard is not yet moved");
-            Assert.IsNull(await browse.GetAttributeAsync("lang"), "the restore wizard's Browse is its own");
+            Assert.IsNull(await page.Locator("#rst-browser").GetAttributeAsync("lang"), "the picker takes the wizard's mark");
+            Assert.IsNull(await browse.GetAttributeAsync("lang"), "the wizard's Browse takes its mark");
 
             var said = new List<(string Part, string Line)>();
             async Task ReadAsync(string part)
             {
-                if (pseudo) Assert.AreEqual("qps-ploc", await picker.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
-                else Assert.IsNull(await picker.GetAttributeAsync("lang"), part);
+                var wizard = await page.Locator("#rst").GetAttributeAsync("lang");
+                if (pseudo) Assert.AreEqual("qps-ploc", wizard, ignoreCase: true, CultureInfo.InvariantCulture, part);
+                else Assert.IsNull(wizard, part);
+                Assert.IsNull(await picker.GetAttributeAsync("lang"), part);
                 await Expect(picker.Locator("[lang]")).ToHaveCountAsync(0);
                 said.Add((part, await picker.TextContentAsync() ?? ""));
             }

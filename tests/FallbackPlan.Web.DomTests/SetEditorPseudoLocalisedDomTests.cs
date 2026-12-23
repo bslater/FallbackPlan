@@ -27,8 +27,8 @@ namespace FallbackPlan.Web.DomTests;
 /// formatting. The editor, the confirm step and the report of what changed
 /// are each marked with the words' language and nothing in them marks
 /// itself, while the page is declared English (ADR-0036 Amendment 57). The
-/// restore wizard's toggle for a folder, the tree's own, is marked where it
-/// is drawn. A browser naming no language reads the same parts in English, a
+/// restore wizard's toggle for a folder, the tree's own, takes the wizard's
+/// mark. A browser naming no language reads the same parts in English, a
 /// count of one in the singular, unmarked.
 /// </summary>
 [TestClass]
@@ -250,7 +250,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
     }
 
     [TestMethod]
-    public async Task TheRestoreWizardsFolderToggle_DrawnWhereNothingElseHasMoved_SaysItsOwnLanguage()
+    public async Task TheRestoreWizardsFolderToggle_SaysItsWordsInTheWords_UnderTheWizardsMark()
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -259,7 +259,8 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await using (var pseudo = await BrowserSession.NewContextAsync("qps-ploc"))
         {
             var toggle = await RestoreTreeToggleAsync(pseudo, harness);
-            Assert.AreEqual("qps-ploc", await toggle.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await toggle.Page.Locator("#rst").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.IsNull(await toggle.GetAttributeAsync("lang"), "the toggle takes the wizard's mark");
             var said = new List<(string Part, string Line)> { ("toggle", await toggle.GetAttributeAsync("aria-label") ?? "") };
             Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
             var english = PseudoLocalisedReading.EnglishWords(said, Path.Combine(Path.GetTempPath(), "fbp-restore-toggle-nowhere"), ["pictures"]);

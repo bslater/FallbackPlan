@@ -7159,40 +7159,44 @@ function openRestoreWizard(prefill) {
   document.getElementById("rst-passphrase")?.focus();
 }
 
-const RST_STEPS = ["Unlock", "Source", "Date", "Files", "Target", "Restore"];
+const RST_STEPS = [
+  word("Rst_StepUnlock"), word("Rst_StepSource"), word("Rst_StepDate"),
+  word("Rst_StepFiles"), word("Rst_StepTarget"), word("Rst_StepRestore"),
+];
 
+// The review writes its own English, so on it the wizard is not marked and
+// its heading and steps, said from the words, are marked where they stand.
 function rstHeader() {
-  return `<h3>Restore</h3>
-    <div class="rst-steps">${RST_STEPS.map((name, index) => `
-      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${index + 1}. ${name}${index + 1 < W.step ? ` ${said("✓", "done")}` : ""}</span>`).join("")}
+  const mark = W.step === 6 ? inWords() : "";
+  return `<h3${mark}>${esc(word("Rst_Title"))}</h3>
+    <div class="rst-steps"${mark}>${RST_STEPS.map((name, index) => `
+      <span class="rst-step ${index + 1 === W.step ? "now" : index + 1 < W.step ? "done" : ""}"${index + 1 === W.step ? ` aria-current="step"` : ""}>${esc(word("Rst_Step", index + 1, name))}${index + 1 < W.step ? ` ${said("✓", word("Rst_StepDone"))}` : ""}</span>`).join("")}
     </div>`;
 }
 
-function rstNav(continueLabel = "Next ›", danger = false) {
+function rstNav(continueLabel = word("Rst_Next"), danger = false) {
   return `<div class="dlg-actions">
-    <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-    ${W.step > 1 ? `<button type="button" class="btn" data-action="rst-back">‹ Back</button>` : ""}
+    <button type="button" class="btn" data-action="close-dialog">${esc(word("Rst_Cancel"))}</button>
+    ${W.step > 1 ? `<button type="button" class="btn" data-action="rst-back">${esc(word("Rst_Back"))}</button>` : ""}
     <button type="button" class="btn ${danger ? "danger" : "primary"}" data-action="rst-continue">${esc(continueLabel)}</button>
   </div>`;
 }
 
 function rstRender() {
   const body = [rstStep1, rstStep2, rstStep3, rstStep4, rstStep5, rstStep6][W.step - 1]();
-  openDialog(`<div id="rst">${rstHeader()}${body}</div>`);
+  openDialog(`<div id="rst"${W.step < 6 ? inWords() : ""}>${rstHeader()}${body}</div>`);
   if (W.step === 4) rstPaintTriState();
 }
 
 /* step 1 — unlock */
 function rstStep1() {
   return `
-    <p class="dlg-sub">Enter the repository passphrase. It is checked by <b>this console process</b> against the
-    key the service publishes for each backup set and sent nowhere — the service receives only a grant sealed to it.</p>
-    <label class="field" for="rst-passphrase">Passphrase</label>
+    <p class="dlg-sub">${wordHtml("Rst_UnlockLead", `<b>${wordHtml("Rst_UnlockLeadBold")}</b>`)}</p>
+    <label class="field" for="rst-passphrase">${esc(word("Rst_Passphrase"))}</label>
     <input type="password" id="rst-passphrase" autocomplete="current-password" value="${esc(W.passphrase)}">
-    ${W.gate === "wrong" ? `<ul class="warnings"><li>That passphrase does not open the repository.</li></ul>` : ""}
+    ${W.gate === "wrong" ? `<ul class="warnings"><li>${esc(word("Rst_Wrong"))}</li></ul>` : ""}
     ${W.gate === "unavailable" ? `
-      <ul class="warnings"><li>The passphrase cannot be checked${W.gateDetail ? ` — ${esc(W.gateDetail)}` : ""}.
-      Nothing can be shown or restored without it.</li></ul>` : ""}
+      <ul class="warnings"><li>${esc(W.gateDetail ? word("Rst_CannotCheck", W.gateDetail) : word("Rst_CannotCheckUnsaid"))}</li></ul>` : ""}
     ${rstNav()}`;
 }
 
@@ -7204,21 +7208,21 @@ function rstStep2() {
   // set's records, and the content comes from its destinations as it reads.
   const chosen = W.sets.find(candidate => candidate.name === W.setName);
   const here = chosen?.directShip
-    ? `<b>This machine's records</b> <span class="detail">content read from this set's destinations</span>`
-    : `<b>This machine's staging archive</b> <span class="detail">the service's own copy</span>`;
+    ? `<b>${esc(word("Rst_HereRecords"))}</b> <span class="detail">${esc(word("Rst_HereRecordsDetail"))}</span>`
+    : `<b>${esc(word("Rst_HereStaging"))}</b> <span class="detail">${esc(word("Rst_HereStagingDetail"))}</span>`;
+  const mono = value => `<span class="mono">${esc(value ?? "")}</span>`;
   options.push(`
     <label class="radio-block"><input type="radio" name="rst-src" value="staging" ${W.destinationName === null ? "checked" : ""}>
       ${here}</label>`);
   for (const destination of W.dests) {
     if (destination.kind !== "local-path" && destination.kind !== "peer" && !isObjectStore(destination)) continue;
     const label = destination.kind === "local-path"
-      ? `replica at <span class="mono">${esc(destination.path ?? "")}</span>`
+      ? wordHtml("Rst_ReplicaAt", mono(destination.path))
       : destination.kind === "s3"
-        ? `replica in bucket <span class="mono">${esc(destination.bucket ?? "")}</span>, over the network`
+        ? wordHtml("Rst_ReplicaBucket", mono(destination.bucket))
         : destination.kind === "azure-blob"
-          ? `replica in container <span class="mono">${esc(destination.container ?? "")}</span> of account `
-            + `<span class="mono">${esc(destination.account ?? "")}</span>, over the network`
-          : `replica at peer <span class="mono">${esc(destination.endpoint ?? "")}</span>, over the network`;
+          ? wordHtml("Rst_ReplicaContainer", mono(destination.container), mono(destination.account))
+          : wordHtml("Rst_ReplicaPeer", mono(destination.endpoint));
     options.push(`
       <label class="radio-block"><input type="radio" name="rst-src" value="${esc(destination.name)}"
         ${W.destinationName === destination.name ? "checked" : ""}>
@@ -7226,15 +7230,14 @@ function rstStep2() {
   }
 
   return `
-    <p class="dlg-sub">Where to restore <b>from</b>. A destination's replica serves when this machine's own
-    archive is damaged or gone — a peer's travels the paired connection, a store's its endpoint.</p>
-    <label class="field" for="rst-set">Backup set</label>
+    <p class="dlg-sub">${wordHtml("Rst_SourceLead", `<b>${wordHtml("Rst_SourceLeadBold")}</b>`)}</p>
+    <label class="field" for="rst-set">${esc(word("Rst_Set"))}</label>
     <select id="rst-set" ${W.resume || W.kept ? "disabled" : ""}>${W.sets.map(set =>
       `<option ${set.name === W.setName ? "selected" : ""}>${esc(set.name)}</option>`).join("")}</select>
-    <div class="field" id="rst-src-said">Source</div>
+    <div class="field" id="rst-src-said">${esc(word("Rst_Source"))}</div>
     <div role="radiogroup" aria-labelledby="rst-src-said">${options.join("")}</div>
     ${W.sourceError ? `<ul class="warnings"><li>${esc(W.sourceError)}</li></ul>` : ""}
-    ${rstNav("Open source")}`;
+    ${rstNav(word("Rst_OpenSource"))}`;
 }
 
 /* step 3 — effective date */
@@ -7242,18 +7245,23 @@ function rstStep3() {
   const resolved = rstResolveSnapshot();
   const dates = [...new Set(W.source.snapshots.map(row =>
     new Date(Number(row.capturedAt)).toISOString().slice(0, 10)))];
+  // A source with no backups goes no further than its own step, so there is
+  // always a day to name here.
+  const notes = W.source.warnings?.length
+    ? `\n    <br><span class="rst-line">${wordHtml("Rst_SourceNotes", W.source.warnings.map(esc).join("; "))}</span>` : "";
+  const holes = resolved
+    ? [`<b>${esc(fmtWhen(resolved.capturedAt))}</b>`, `<span class="mono">${esc(resolved.snapshotId.slice(0, 16))}…</span>`, fmtCount(resolved.files)]
+    : [];
   return `
-    <p class="dlg-sub">The restore uses the <b>last backup at or before</b> this date
-    ${W.source.warnings?.length ? `<br>Source notes: ${W.source.warnings.map(esc).join("; ")}` : ""}</p>
-    <label class="field" for="rst-date">Effective date</label>
+    <p class="dlg-sub"><span class="rst-line">${wordHtml("Rst_DateLead", `<b>${wordHtml("Rst_DateLeadBold")}</b>`)}</span>${notes}</p>
+    <label class="field" for="rst-date">${esc(word("Rst_Date"))}</label>
     <input type="date" id="rst-date" value="${esc(W.date)}">
-    <p class="subtle">Backups exist for: ${dates.map(esc).join(" · ") || "(none)"}</p>
+    <p class="subtle">${wordHtml("Rst_BackupsFor", dates.map(esc).join(" · "))}</p>
     ${resolved
-      ? `<p class="dlg-sub">Effective backup: <b>${esc(fmtWhen(resolved.capturedAt))}</b>
-         <span class="mono">${esc(resolved.snapshotId.slice(0, 16))}…</span> · ${fmtCount(resolved.files)} files
-         ${resolved.captureStatus === 1 ? "" : " · partial capture"}</p>`
-      : `<ul class="warnings"><li>No backup exists at or before this date — the earliest here is
-         ${esc(fmtWhen(W.source.snapshots[0]?.capturedAt))}.</li></ul>`}
+      ? `<p class="dlg-sub">${resolved.captureStatus === 1
+          ? countedHtml(resolved.files, "Rst_Effective", ...holes)
+          : countedHtml(resolved.files, "Rst_EffectivePartial", ...holes)}</p>`
+      : `<ul class="warnings"><li>${wordHtml("Rst_NoneBefore", esc(fmtWhen(W.source.snapshots[0]?.capturedAt)))}</li></ul>`}
     ${rstNav()}`;
 }
 
@@ -7268,10 +7276,8 @@ function rstResolveSnapshot() {
 /* step 4 — files */
 function rstStep4() {
   return `
-    <p class="dlg-sub">Tick the files and folders to restore from the backup of
-    <b>${esc(fmtWhen(W.snapshot.capturedAt))}</b>.</p>
-    ${W.provenAt ? `<p class="subtle" id="rst-proven-chosen">This is the newest backup proven at
-      ${esc(W.provenAt)}; what was ticked is ticked here where this backup holds it.</p>` : ""}
+    <p class="dlg-sub">${wordHtml("Rst_FilesLead", `<b>${esc(fmtWhen(W.snapshot.capturedAt))}</b>`)}</p>
+    ${W.provenAt ? `<p class="subtle" id="rst-proven-chosen">${wordHtml("Rst_ProvenChosen", esc(W.provenAt))}</p>` : ""}
     <div id="rst-tree" class="tree">${rstRenderDir("", 0)}</div>
     <div id="rst-summary" class="subtle">${rstSummary()}</div>
     ${rstNav()}`;
@@ -7305,7 +7311,7 @@ function rstEffective(path) {
 
 function rstRenderDir(path, depth) {
   const listing = rstListing(path);
-  if (listing === null) return `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}Loading…</p>`;
+  if (listing === null) return `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}${esc(word("Rst_Loading"))}</p>`;
 
   const rows = [];
   for (const entry of listing.entries) {
@@ -7316,17 +7322,17 @@ function rstRenderDir(path, depth) {
     rows.push(`
       <div class="tree-row ${state === "off" && !chosenWithin ? "off" : ""}">
         ${"<span class='indent'></span>".repeat(depth)}
-        ${isDir ? twistHtml("rst-open", childPath, entry.name, W.open.has(childPath), inWords()) : `<span class="twist"></span>`}
+        ${isDir ? twistHtml("rst-open", childPath, entry.name, W.open.has(childPath)) : `<span class="twist"></span>`}
         <input type="checkbox" class="mark" data-rst-mark="${esc(childPath)}" ${state === "on" ? "checked" : ""}
-               aria-label="Restore ${esc(entry.name)}">
-        <span class="kind-ico">${isDir ? said("📁", "folder") : entry.kind === "symlink" ? said("🔗", "link") : said("📄", "file")}</span>
+               aria-label="${esc(word("Rst_RestoreName", entry.name))}">
+        <span class="kind-ico">${isDir ? said("📁", word("Rst_Folder")) : entry.kind === "symlink" ? said("🔗", word("Rst_Link")) : said("📄", word("Rst_File"))}</span>
         <span class="tree-name">${esc(entry.name)}</span>
         ${entry.kind === "file" ? `<span class="detail">${fmtBytes(entry.length)}</span>` : ""}
       </div>
       ${isDir && W.open.has(childPath) ? rstRenderDir(childPath, depth + 1) : ""}`);
   }
 
-  return rows.join("") || `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}(empty)</p>`;
+  return rows.join("") || `<p class="subtle">${"<span class='indent'></span>".repeat(depth)}${esc(word("Rst_Empty"))}</p>`;
 }
 
 function rstPaintTriState() {
@@ -7375,9 +7381,11 @@ function rstCompile() {
 
 function rstSummary() {
   const prefixes = rstCompile();
-  return prefixes.length === 0
-    ? "Nothing selected yet — tick what to restore."
-    : `<b>${prefixes.length}</b> selection(s): ${prefixes.slice(0, 6).map(esc).join(", ")}${prefixes.length > 6 ? ` … and ${prefixes.length - 6} more` : ""}`;
+  if (prefixes.length === 0) return esc(word("Rst_NothingSelected"));
+  const shown = fmtList(prefixes.slice(0, 6).map(esc));
+  return prefixes.length > 6
+    ? countedHtml(prefixes.length, "Rst_SelectionsMore", `<b>${prefixes.length}</b>`, shown, prefixes.length - 6)
+    : countedHtml(prefixes.length, "Rst_Selections", `<b>${prefixes.length}</b>`, shown);
 }
 
 /* step 5 — target */
@@ -7385,30 +7393,30 @@ function rstStep5() {
   const set = W.sets.find(candidate => candidate.name === W.setName);
   const roots = set ? rootsOf(set) : [];
   return `
-    <p class="dlg-sub"><span id="rst-target-said">Where the files land</span> — a path on the <b>service's</b> machine; content never crosses
-    to this page.</p>
+    <p class="dlg-sub">${wordHtml("Rst_TargetLead",
+      `<span id="rst-target-said">${wordHtml("Rst_TargetSaid")}</span>`, `<b>${wordHtml("Rst_TargetService")}</b>`)}</p>
     <div role="group" aria-labelledby="rst-target-said">
     <label class="radio-block"><input type="radio" name="rst-target" value="folder" ${W.target === "folder" ? "checked" : ""}>
-      <b>A folder I choose</b></label>
-    <label class="field rst-indent" for="rst-output">The folder's path</label>
+      <b>${esc(word("Rst_TargetFolder"))}</b></label>
+    <label class="field rst-indent" for="rst-output">${esc(word("Rst_OutputLabel"))}</label>
     <div class="field-row rst-indent">
       <input type="text" id="rst-output" class="mono" value="${esc(W.output)}" spellcheck="false"
-             placeholder="/home/you/restore-${esc(W.date)}">
+             placeholder="${wordHtml("Rst_OutputHint", esc(W.date))}">
       <button type="button" class="btn" data-action="picker-browse" data-browser="rst-browser" data-input="rst-output"
-              aria-expanded="false" aria-controls="rst-browser">Browse…</button>
+              aria-expanded="false" aria-controls="rst-browser">${esc(word("Rst_Browse"))}</button>
     </div>
     <div id="rst-browser" hidden></div>
     <label class="radio-block"><input type="radio" name="rst-target" value="original" ${W.target === "original" ? "checked" : ""}
       ${roots.length === 0 ? "disabled" : ""}>
-      <b>The original location</b>
-      <span class="detail">${roots.length ? roots.map(esc).join(", ") : "the set is no longer configured"}</span></label>
+      <b>${esc(word("Rst_TargetOriginal"))}</b>
+      <span class="detail">${roots.length ? fmtList(roots.map(esc)) : esc(word("Rst_NoRoots"))}</span></label>
     </div>
-    <div class="field" id="rst-existing-said">If a file already exists there</div>
+    <div class="field" id="rst-existing-said">${esc(word("Rst_ExistingSaid"))}</div>
     <div class="radio-row" role="radiogroup" aria-labelledby="rst-existing-said">
       <label><input type="radio" name="rst-existing" value="rename" ${W.existing === "rename" ? "checked" : ""}>
-        keep both — the restored copy is written beside it as <span class="mono">name (restored ${esc(W.date)}).ext</span></label>
+        ${wordHtml("Rst_KeepBoth", `<span class="mono">${wordHtml("Rst_RenamedAs", esc(W.date))}</span>`)}</label>
       <label><input type="radio" name="rst-existing" value="overwrite" ${W.existing === "overwrite" ? "checked" : ""}>
-        overwrite the existing file</label>
+        ${esc(word("Rst_Overwrite"))}</label>
     </div>
     ${rstNav()}`;
 }
@@ -7735,11 +7743,11 @@ function rstNotProven(notProven, planned, offerProven) {
 
 async function rstGateCheck() {
   W.passphrase = document.getElementById("rst-passphrase")?.value ?? W.passphrase;
-  if (!W.passphrase) { toast("warn", "Enter the passphrase."); return false; }
+  if (!W.passphrase) { toast("warn", word("Rst_EnterPassphrase"), { words: true }); return false; }
   const answer = await gateGrants(W.passphrase);
   W.gate = answer.outcome;
   W.gateDetail = answer.detail
-    ?? (answer.unanswered ? "the console process stopped answering" : answer.unsaid ? "the gate refused" : null);
+    ?? (answer.unanswered ? word("Rst_NotAnswering") : answer.unsaid ? word("Rst_Refused") : null);
   // One sealed grant per set the passphrase opens (ADR-0042): opaque here,
   // opened only by the service; the chosen set's rides the source open at
   // step 2. A passphrase that could not be checked opens nothing.
@@ -7774,7 +7782,7 @@ async function rstOpenSource() {
 
   const grant = W.grants?.[W.sets.find(set => set.name === W.setName)?.id];
   if (!grant) {
-    W.sourceError = `That passphrase does not open set '${W.setName}' — each set answers to its own.`;
+    W.sourceError = word("Rst_SetNotOpened", W.setName);
     return false;
   }
 
@@ -7784,9 +7792,9 @@ async function rstOpenSource() {
     setName: W.setName,
     destinationName: W.destinationName,
     envelope: grant,
-  }, { errToast: "The source would not open", refused: reason => { why = reason; } });
+  }, { errToast: word("Rst_WouldNotOpen"), words: true, refused: reason => { why = reason; } });
   if (result?.result !== "restore_source") {
-    W.sourceError = why ? `The source would not open: ${why}` : "The source would not open.";
+    W.sourceError = why ? word("Rst_WouldNotOpenBecause", why) : word("Rst_WouldNotOpenUnsaid");
     return false;
   }
 
@@ -7809,17 +7817,17 @@ const rstActions = {
     ]);
     W.sets = sets?.result === "backup_sets" ? sets.sets : [];
     W.dests = dests?.result === "destinations" ? dests.destinations : [];
-    if (W.sets.length === 0) { toast("warn", "No backup sets are configured."); return; }
+    if (W.sets.length === 0) { toast("warn", word("Rst_NoSets"), { words: true }); return; }
     if (W.kept) {
       const set = W.sets.find(candidate => candidate.id === W.kept.setId);
       if (!set) {
-        toast("warn", "The set this plan's backup is of is not configured.");
+        toast("warn", word("Rst_KeptSetGone"), { words: true });
         return;
       }
       W.setName = set.name;
     } else if (W.resume) {
       if (!W.sets.some(candidate => candidate.name === W.resume.set)) {
-        toast("warn", `The set this restore was of, '${W.resume.set ?? "unknown"}', is not configured.`);
+        toast("warn", word("Rst_ResumeSetGone", W.resume.set ?? word("Rst_UnknownSet")), { words: true });
         return;
       }
       W.setName = W.resume.set;
@@ -7838,7 +7846,7 @@ const rstActions = {
     if (!await rstOpenSource()) { rstRender(); return; }
     if (W.kept) {
       if (!W.source.snapshots.some(row => row.snapshotId === W.kept.run.snapshotId)) {
-        W.sourceError = "This source does not hold the backup this plan restores; choose another.";
+        W.sourceError = word("Rst_NotHeldPlan");
         rstRender();
         return;
       }
@@ -7858,7 +7866,7 @@ const rstActions = {
     }
     if (W.resume) {
       if (!W.source.snapshots.some(row => row.snapshotId === W.resume.snapshotId)) {
-        W.sourceError = "This source does not hold the backup this run restores; choose another.";
+        W.sourceError = word("Rst_NotHeldRun");
         rstRender();
         return;
       }
@@ -7879,7 +7887,7 @@ const rstActions = {
       return;
     }
     if (W.source.snapshots.length === 0) {
-      W.sourceError = "This source holds no backups of the set.";
+      W.sourceError = word("Rst_NoBackups");
       rstRender();
       return;
     }
@@ -7914,7 +7922,7 @@ const rstActions = {
   },
 
   continue4() {
-    if (rstCompile().length === 0) { toast("warn", "Tick at least one file or folder."); return; }
+    if (rstCompile().length === 0) { toast("warn", word("Rst_TickOne"), { words: true }); return; }
     W.step = 5;
     rstRender();
   },
@@ -7922,7 +7930,7 @@ const rstActions = {
   async continue5() {
     rstKeep();
     if (W.target === "folder" && !W.output) {
-      toast("warn", "Choose an output folder — it is a path on the service's machine.");
+      toast("warn", word("Rst_ChooseOutput"), { words: true });
       return;
     }
     W.step = 6;
@@ -7933,7 +7941,7 @@ const rstActions = {
 
     // Asked with the run's shape, so the plan measures the room where the
     // run will write (FR-RST-003).
-    const plan = await run(rstPlanRequest(), { errToast: "The plan refused" });
+    const plan = await run(rstPlanRequest(), { errToast: word("Rst_PlanRefused"), words: true });
     if (!W || W.step !== 6) return;
     if (plan?.result === "restore_plan") {
       W.plan = plan;

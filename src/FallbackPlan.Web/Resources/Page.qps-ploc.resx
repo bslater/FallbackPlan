@@ -4040,4 +4040,256 @@
   <data name="Setup_Complete" xml:space="preserve">
     <value>⟦Šéťúþ çóɱþĺéťé⟧</value>
   </data>
+  <data name="Rst_Title" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé⟧</value>
+  </data>
+  <data name="Rst_Step" xml:space="preserve">
+    <value>⟦{0}. {1}⟧</value>
+  </data>
+  <data name="Rst_StepUnlock" xml:space="preserve">
+    <value>⟦Úñĺóçķ⟧</value>
+  </data>
+  <data name="Rst_StepSource" xml:space="preserve">
+    <value>⟦Šóúŕçé⟧</value>
+  </data>
+  <data name="Rst_StepDate" xml:space="preserve">
+    <value>⟦Ďáťé⟧</value>
+  </data>
+  <data name="Rst_StepFiles" xml:space="preserve">
+    <value>⟦Ƒíĺéš⟧</value>
+  </data>
+  <data name="Rst_StepTarget" xml:space="preserve">
+    <value>⟦Ťáŕĝéť⟧</value>
+  </data>
+  <data name="Rst_StepRestore" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé⟧</value>
+  </data>
+  <data name="Rst_StepDone" xml:space="preserve">
+    <value>⟦ďóñé⟧</value>
+  </data>
+  <data name="Rst_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="Rst_Back" xml:space="preserve">
+    <value>⟦‹ Ɓáçķ⟧</value>
+  </data>
+  <data name="Rst_Next" xml:space="preserve">
+    <value>⟦Ñéẋť ›⟧</value>
+  </data>
+  <data name="Rst_OpenSource" xml:space="preserve">
+    <value>⟦Óþéñ šóúŕçé⟧</value>
+  </data>
+  <data name="Rst_UnlockLead" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé ŕéþóšíťóŕý þáššþĥŕášé. Íť íš çĥéçķéď ƀý {0} áĝáíñšť ťĥé ķéý ťĥé šéŕṽíçé þúƀĺíšĥéš ƒóŕ éáçĥ ƀáçķúþ šéť áñď šéñť ñóŵĥéŕé — ťĥé šéŕṽíçé ŕéçéíṽéš óñĺý á ĝŕáñť šéáĺéď ťó íť.⟧</value>
+  </data>
+  <data name="Rst_UnlockLeadBold" xml:space="preserve">
+    <value>⟦ťĥíš çóñšóĺé þŕóçéšš⟧</value>
+  </data>
+  <data name="Rst_Passphrase" xml:space="preserve">
+    <value>⟦Þáššþĥŕášé⟧</value>
+  </data>
+  <data name="Rst_Wrong" xml:space="preserve">
+    <value>⟦Ťĥáť þáššþĥŕášé ďóéš ñóť óþéñ ťĥé ŕéþóšíťóŕý.⟧</value>
+  </data>
+  <data name="Rst_CannotCheck" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé çáññóť ƀé çĥéçķéď — {0}. Ñóťĥíñĝ çáñ ƀé šĥóŵñ óŕ ŕéšťóŕéď ŵíťĥóúť íť.⟧</value>
+  </data>
+  <data name="Rst_CannotCheckUnsaid" xml:space="preserve">
+    <value>⟦Ťĥé þáššþĥŕášé çáññóť ƀé çĥéçķéď. Ñóťĥíñĝ çáñ ƀé šĥóŵñ óŕ ŕéšťóŕéď ŵíťĥóúť íť.⟧</value>
+  </data>
+  <data name="Rst_NotAnswering" xml:space="preserve">
+    <value>⟦ťĥé çóñšóĺé þŕóçéšš šťóþþéď áñšŵéŕíñĝ⟧</value>
+  </data>
+  <data name="Rst_Refused" xml:space="preserve">
+    <value>⟦ťĥé ĝáťé ŕéƒúšéď⟧</value>
+  </data>
+  <data name="Rst_EnterPassphrase" xml:space="preserve">
+    <value>⟦Éñťéŕ ťĥé þáššþĥŕášé.⟧</value>
+  </data>
+  <data name="Rst_NoSets" xml:space="preserve">
+    <value>⟦Ñó ƀáçķúþ šéťš áŕé çóñƒíĝúŕéď.⟧</value>
+  </data>
+  <data name="Rst_KeptSetGone" xml:space="preserve">
+    <value>⟦Ťĥé šéť ťĥíš þĺáñ'š ƀáçķúþ íš óƒ íš ñóť çóñƒíĝúŕéď.⟧</value>
+  </data>
+  <data name="Rst_ResumeSetGone" xml:space="preserve">
+    <value>⟦Ťĥé šéť ťĥíš ŕéšťóŕé ŵáš óƒ, '{0}', íš ñóť çóñƒíĝúŕéď.⟧</value>
+  </data>
+  <data name="Rst_UnknownSet" xml:space="preserve">
+    <value>⟦úñķñóŵñ⟧</value>
+  </data>
+  <data name="Rst_SourceLead" xml:space="preserve">
+    <value>⟦Ŵĥéŕé ťó ŕéšťóŕé {0}. Á ďéšťíñáťíóñ'š ŕéþĺíçá šéŕṽéš ŵĥéñ ťĥíš ɱáçĥíñé'š óŵñ áŕçĥíṽé íš ďáɱáĝéď óŕ ĝóñé — á þééŕ'š ťŕáṽéĺš ťĥé þáíŕéď çóññéçťíóñ, á šťóŕé'š íťš éñďþóíñť.⟧</value>
+  </data>
+  <data name="Rst_SourceLeadBold" xml:space="preserve">
+    <value>⟦ƒŕóɱ⟧</value>
+  </data>
+  <data name="Rst_Set" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť⟧</value>
+  </data>
+  <data name="Rst_Source" xml:space="preserve">
+    <value>⟦Šóúŕçé⟧</value>
+  </data>
+  <data name="Rst_HereStaging" xml:space="preserve">
+    <value>⟦Ťĥíš ɱáçĥíñé'š šťáĝíñĝ áŕçĥíṽé⟧</value>
+  </data>
+  <data name="Rst_HereStagingDetail" xml:space="preserve">
+    <value>⟦ťĥé šéŕṽíçé'š óŵñ çóþý⟧</value>
+  </data>
+  <data name="Rst_HereRecords" xml:space="preserve">
+    <value>⟦Ťĥíš ɱáçĥíñé'š ŕéçóŕďš⟧</value>
+  </data>
+  <data name="Rst_HereRecordsDetail" xml:space="preserve">
+    <value>⟦çóñťéñť ŕéáď ƒŕóɱ ťĥíš šéť'š ďéšťíñáťíóñš⟧</value>
+  </data>
+  <data name="Rst_ReplicaAt" xml:space="preserve">
+    <value>⟦ŕéþĺíçá áť {0}⟧</value>
+  </data>
+  <data name="Rst_ReplicaBucket" xml:space="preserve">
+    <value>⟦ŕéþĺíçá íñ ƀúçķéť {0}, óṽéŕ ťĥé ñéťŵóŕķ⟧</value>
+  </data>
+  <data name="Rst_ReplicaContainer" xml:space="preserve">
+    <value>⟦ŕéþĺíçá íñ çóñťáíñéŕ {0} óƒ áççóúñť {1}, óṽéŕ ťĥé ñéťŵóŕķ⟧</value>
+  </data>
+  <data name="Rst_ReplicaPeer" xml:space="preserve">
+    <value>⟦ŕéþĺíçá áť þééŕ {0}, óṽéŕ ťĥé ñéťŵóŕķ⟧</value>
+  </data>
+  <data name="Rst_SetNotOpened" xml:space="preserve">
+    <value>⟦Ťĥáť þáššþĥŕášé ďóéš ñóť óþéñ šéť '{0}' — éáçĥ šéť áñšŵéŕš ťó íťš óŵñ.⟧</value>
+  </data>
+  <data name="Rst_WouldNotOpen" xml:space="preserve">
+    <value>⟦Ťĥé šóúŕçé ŵóúĺď ñóť óþéñ⟧</value>
+  </data>
+  <data name="Rst_WouldNotOpenBecause" xml:space="preserve">
+    <value>⟦Ťĥé šóúŕçé ŵóúĺď ñóť óþéñ: {0}⟧</value>
+  </data>
+  <data name="Rst_WouldNotOpenUnsaid" xml:space="preserve">
+    <value>⟦Ťĥé šóúŕçé ŵóúĺď ñóť óþéñ.⟧</value>
+  </data>
+  <data name="Rst_NoBackups" xml:space="preserve">
+    <value>⟦Ťĥíš šóúŕçé ĥóĺďš ñó ƀáçķúþš óƒ ťĥé šéť.⟧</value>
+  </data>
+  <data name="Rst_NotHeldPlan" xml:space="preserve">
+    <value>⟦Ťĥíš šóúŕçé ďóéš ñóť ĥóĺď ťĥé ƀáçķúþ ťĥíš þĺáñ ŕéšťóŕéš; çĥóóšé áñóťĥéŕ.⟧</value>
+  </data>
+  <data name="Rst_NotHeldRun" xml:space="preserve">
+    <value>⟦Ťĥíš šóúŕçé ďóéš ñóť ĥóĺď ťĥé ƀáçķúþ ťĥíš ŕúñ ŕéšťóŕéš; çĥóóšé áñóťĥéŕ.⟧</value>
+  </data>
+  <data name="Rst_DateLead" xml:space="preserve">
+    <value>⟦Ťĥé ŕéšťóŕé úšéš ťĥé {0} ťĥíš ďáťé⟧</value>
+  </data>
+  <data name="Rst_DateLeadBold" xml:space="preserve">
+    <value>⟦ĺášť ƀáçķúþ áť óŕ ƀéƒóŕé⟧</value>
+  </data>
+  <data name="Rst_SourceNotes" xml:space="preserve">
+    <value>⟦Šóúŕçé ñóťéš: {0}⟧</value>
+  </data>
+  <data name="Rst_Date" xml:space="preserve">
+    <value>⟦Éƒƒéçťíṽé ďáťé⟧</value>
+  </data>
+  <data name="Rst_BackupsFor" xml:space="preserve">
+    <value>⟦Ɓáçķúþš éẋíšť ƒóŕ: {0}⟧</value>
+  </data>
+  <data name="Rst_Effective_one" xml:space="preserve">
+    <value>⟦Éƒƒéçťíṽé ƀáçķúþ: {0} {1} · {2} ƒíĺé⟧</value>
+  </data>
+  <data name="Rst_Effective_other" xml:space="preserve">
+    <value>⟦Éƒƒéçťíṽé ƀáçķúþ: {0} {1} · {2} ƒíĺéš⟧</value>
+  </data>
+  <data name="Rst_EffectivePartial_one" xml:space="preserve">
+    <value>⟦Éƒƒéçťíṽé ƀáçķúþ: {0} {1} · {2} ƒíĺé · þáŕťíáĺ çáþťúŕé⟧</value>
+  </data>
+  <data name="Rst_EffectivePartial_other" xml:space="preserve">
+    <value>⟦Éƒƒéçťíṽé ƀáçķúþ: {0} {1} · {2} ƒíĺéš · þáŕťíáĺ çáþťúŕé⟧</value>
+  </data>
+  <data name="Rst_NoneBefore" xml:space="preserve">
+    <value>⟦Ñó ƀáçķúþ éẋíšťš áť óŕ ƀéƒóŕé ťĥíš ďáťé — ťĥé éáŕĺíéšť ĥéŕé íš {0}.⟧</value>
+  </data>
+  <data name="Rst_FilesLead" xml:space="preserve">
+    <value>⟦Ťíçķ ťĥé ƒíĺéš áñď ƒóĺďéŕš ťó ŕéšťóŕé ƒŕóɱ ťĥé ƀáçķúþ óƒ {0}.⟧</value>
+  </data>
+  <data name="Rst_ProvenChosen" xml:space="preserve">
+    <value>⟦Ťĥíš íš ťĥé ñéŵéšť ƀáçķúþ þŕóṽéñ áť {0}; ŵĥáť ŵáš ťíçķéď íš ťíçķéď ĥéŕé ŵĥéŕé ťĥíš ƀáçķúþ ĥóĺďš íť.⟧</value>
+  </data>
+  <data name="Rst_Loading" xml:space="preserve">
+    <value>⟦Ĺóáďíñĝ…⟧</value>
+  </data>
+  <data name="Rst_Empty" xml:space="preserve">
+    <value>⟦(éɱþťý)⟧</value>
+  </data>
+  <data name="Rst_RestoreName" xml:space="preserve">
+    <value>⟦Ŕéšťóŕé {0}⟧</value>
+  </data>
+  <data name="Rst_Folder" xml:space="preserve">
+    <value>⟦ƒóĺďéŕ⟧</value>
+  </data>
+  <data name="Rst_Link" xml:space="preserve">
+    <value>⟦ĺíñķ⟧</value>
+  </data>
+  <data name="Rst_File" xml:space="preserve">
+    <value>⟦ƒíĺé⟧</value>
+  </data>
+  <data name="Rst_NothingSelected" xml:space="preserve">
+    <value>⟦Ñóťĥíñĝ šéĺéçťéď ýéť — ťíçķ ŵĥáť ťó ŕéšťóŕé.⟧</value>
+  </data>
+  <data name="Rst_Selections_one" xml:space="preserve">
+    <value>⟦{0} šéĺéçťíóñ: {1}⟧</value>
+  </data>
+  <data name="Rst_Selections_other" xml:space="preserve">
+    <value>⟦{0} šéĺéçťíóñš: {1}⟧</value>
+  </data>
+  <data name="Rst_SelectionsMore_one" xml:space="preserve">
+    <value>⟦{0} šéĺéçťíóñ: {1} … áñď {2} ɱóŕé⟧</value>
+  </data>
+  <data name="Rst_SelectionsMore_other" xml:space="preserve">
+    <value>⟦{0} šéĺéçťíóñš: {1} … áñď {2} ɱóŕé⟧</value>
+  </data>
+  <data name="Rst_TickOne" xml:space="preserve">
+    <value>⟦Ťíçķ áť ĺéášť óñé ƒíĺé óŕ ƒóĺďéŕ.⟧</value>
+  </data>
+  <data name="Rst_TargetLead" xml:space="preserve">
+    <value>⟦{0} — á þáťĥ óñ ťĥé {1} ɱáçĥíñé; çóñťéñť ñéṽéŕ çŕóššéš ťó ťĥíš þáĝé.⟧</value>
+  </data>
+  <data name="Rst_TargetSaid" xml:space="preserve">
+    <value>⟦Ŵĥéŕé ťĥé ƒíĺéš ĺáñď⟧</value>
+  </data>
+  <data name="Rst_TargetService" xml:space="preserve">
+    <value>⟦šéŕṽíçé'š⟧</value>
+  </data>
+  <data name="Rst_TargetFolder" xml:space="preserve">
+    <value>⟦Á ƒóĺďéŕ Í çĥóóšé⟧</value>
+  </data>
+  <data name="Rst_OutputLabel" xml:space="preserve">
+    <value>⟦Ťĥé ƒóĺďéŕ'š þáťĥ⟧</value>
+  </data>
+  <data name="Rst_OutputHint" xml:space="preserve">
+    <value>⟦/ĥóɱé/ýóú/ŕéšťóŕé-{0}⟧</value>
+  </data>
+  <data name="Rst_Browse" xml:space="preserve">
+    <value>⟦Ɓŕóŵšé…⟧</value>
+  </data>
+  <data name="Rst_TargetOriginal" xml:space="preserve">
+    <value>⟦Ťĥé óŕíĝíñáĺ ĺóçáťíóñ⟧</value>
+  </data>
+  <data name="Rst_NoRoots" xml:space="preserve">
+    <value>⟦ťĥé šéť íš ñó ĺóñĝéŕ çóñƒíĝúŕéď⟧</value>
+  </data>
+  <data name="Rst_ExistingSaid" xml:space="preserve">
+    <value>⟦Íƒ á ƒíĺé áĺŕéáďý éẋíšťš ťĥéŕé⟧</value>
+  </data>
+  <data name="Rst_KeepBoth" xml:space="preserve">
+    <value>⟦ķééþ ƀóťĥ — ťĥé ŕéšťóŕéď çóþý íš ŵŕíťťéñ ƀéšíďé íť áš {0}⟧</value>
+  </data>
+  <data name="Rst_RenamedAs" xml:space="preserve">
+    <value>⟦ñáɱé (ŕéšťóŕéď {0}).éẋť⟧</value>
+  </data>
+  <data name="Rst_Overwrite" xml:space="preserve">
+    <value>⟦óṽéŕŵŕíťé ťĥé éẋíšťíñĝ ƒíĺé⟧</value>
+  </data>
+  <data name="Rst_ChooseOutput" xml:space="preserve">
+    <value>⟦Çĥóóšé áñ óúťþúť ƒóĺďéŕ — íť íš á þáťĥ óñ ťĥé šéŕṽíçé'š ɱáçĥíñé.⟧</value>
+  </data>
+  <data name="Rst_PlanRefused" xml:space="preserve">
+    <value>⟦Ťĥé þĺáñ ŕéƒúšéď⟧</value>
+  </data>
 </root>

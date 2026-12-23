@@ -5421,4 +5421,340 @@
     <value>Setup complete</value>
     <comment>The setup ceremony, which sets the installation's passphrase and creates its first account: the heading of the report it ends with.</comment>
   </data>
+  <data name="Rst_Title" xml:space="preserve">
+    <value>Restore</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its heading.</comment>
+  </data>
+  <data name="Rst_Step" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: a step in the row of its steps. {0} is the step's number; {1} is its name, one of the six below.</comment>
+  </data>
+  <data name="Rst_StepUnlock" xml:space="preserve">
+    <value>Unlock</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its first step, where the passphrase is checked.</comment>
+  </data>
+  <data name="Rst_StepSource" xml:space="preserve">
+    <value>Source</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its second step, where the copy to restore from is chosen.</comment>
+  </data>
+  <data name="Rst_StepDate" xml:space="preserve">
+    <value>Date</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its third step, where the backup is chosen by its date.</comment>
+  </data>
+  <data name="Rst_StepFiles" xml:space="preserve">
+    <value>Files</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its fourth step, where the files to restore are ticked.</comment>
+  </data>
+  <data name="Rst_StepTarget" xml:space="preserve">
+    <value>Target</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its fifth step, where the files are to land.</comment>
+  </data>
+  <data name="Rst_StepRestore" xml:space="preserve">
+    <value>Restore</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the name of its last step, where the restore is reviewed and run.</comment>
+  </data>
+  <data name="Rst_StepDone" xml:space="preserve">
+    <value>done</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: what the tick beside a finished step says.</comment>
+  </data>
+  <data name="Rst_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the button that closes it, restoring nothing.</comment>
+  </data>
+  <data name="Rst_Back" xml:space="preserve">
+    <value>‹ Back</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the button that goes to the step before.</comment>
+  </data>
+  <data name="Rst_Next" xml:space="preserve">
+    <value>Next ›</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the button that goes to the next step.</comment>
+  </data>
+  <data name="Rst_OpenSource" xml:space="preserve">
+    <value>Open source</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the second step's button, which opens the copy chosen to restore from.</comment>
+  </data>
+  <data name="Rst_UnlockLead" xml:space="preserve">
+    <value>Enter the repository passphrase. It is checked by {0} against the key the service publishes for each backup set and sent nowhere — the service receives only a grant sealed to it.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase. {0} is the words below, shown in bold.</comment>
+  </data>
+  <data name="Rst_UnlockLeadBold" xml:space="preserve">
+    <value>this console process</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: the part of the sentence above shown in bold.</comment>
+  </data>
+  <data name="Rst_Passphrase" xml:space="preserve">
+    <value>Passphrase</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: the label of the field the passphrase is typed in.</comment>
+  </data>
+  <data name="Rst_Wrong" xml:space="preserve">
+    <value>That passphrase does not open the repository.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: what it says when the passphrase is not the one.</comment>
+  </data>
+  <data name="Rst_CannotCheck" xml:space="preserve">
+    <value>The passphrase cannot be checked — {0}. Nothing can be shown or restored without it.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: what it says when the passphrase could not be checked. {0} is why, in the console process's words or one of the two below.</comment>
+  </data>
+  <data name="Rst_CannotCheckUnsaid" xml:space="preserve">
+    <value>The passphrase cannot be checked. Nothing can be shown or restored without it.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: what it says when the passphrase could not be checked and nothing says why.</comment>
+  </data>
+  <data name="Rst_NotAnswering" xml:space="preserve">
+    <value>the console process stopped answering</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: why the passphrase could not be checked, when the console process gave no answer.</comment>
+  </data>
+  <data name="Rst_Refused" xml:space="preserve">
+    <value>the gate refused</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: why the passphrase could not be checked, when the console process refused and gave no reason.</comment>
+  </data>
+  <data name="Rst_EnterPassphrase" xml:space="preserve">
+    <value>Enter the passphrase.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its first step, which checks the passphrase: a toast, when the passphrase was left empty.</comment>
+  </data>
+  <data name="Rst_NoSets" xml:space="preserve">
+    <value>No backup sets are configured.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: a toast, when there is no set to restore.</comment>
+  </data>
+  <data name="Rst_KeptSetGone" xml:space="preserve">
+    <value>The set this plan's backup is of is not configured.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps, opened on a kept plan: a toast, when the plan's backup is of a set not configured here.</comment>
+  </data>
+  <data name="Rst_ResumeSetGone" xml:space="preserve">
+    <value>The set this restore was of, '{0}', is not configured.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps, resuming a restore left unfinished: a toast, when its set is not configured here. {0} is the set's name, or the word below.</comment>
+  </data>
+  <data name="Rst_UnknownSet" xml:space="preserve">
+    <value>unknown</value>
+    <comment>The restore wizard, which restores files from a backup in six steps, resuming a restore left unfinished: what stands for the set's name when the service did not record it.</comment>
+  </data>
+  <data name="Rst_SourceLead" xml:space="preserve">
+    <value>Where to restore {0}. A destination's replica serves when this machine's own archive is damaged or gone — a peer's travels the paired connection, a store's its endpoint.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from. {0} is the word below, shown in bold.</comment>
+  </data>
+  <data name="Rst_SourceLeadBold" xml:space="preserve">
+    <value>from</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: the word of the sentence above shown in bold.</comment>
+  </data>
+  <data name="Rst_Set" xml:space="preserve">
+    <value>Backup set</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: the label of the list of sets.</comment>
+  </data>
+  <data name="Rst_Source" xml:space="preserve">
+    <value>Source</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: the label of the copies to choose among.</comment>
+  </data>
+  <data name="Rst_HereStaging" xml:space="preserve">
+    <value>This machine's staging archive</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: the copy kept on this machine.</comment>
+  </data>
+  <data name="Rst_HereStagingDetail" xml:space="preserve">
+    <value>the service's own copy</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what is said beside this machine's staging archive.</comment>
+  </data>
+  <data name="Rst_HereRecords" xml:space="preserve">
+    <value>This machine's records</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: for a set that ships directly to its destinations, what this machine holds in place of a copy.</comment>
+  </data>
+  <data name="Rst_HereRecordsDetail" xml:space="preserve">
+    <value>content read from this set's destinations</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what is said beside this machine's records.</comment>
+  </data>
+  <data name="Rst_ReplicaAt" xml:space="preserve">
+    <value>replica at {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: a destination on a path. {0} is the path.</comment>
+  </data>
+  <data name="Rst_ReplicaBucket" xml:space="preserve">
+    <value>replica in bucket {0}, over the network</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: a destination in a bucket. {0} is the bucket's name.</comment>
+  </data>
+  <data name="Rst_ReplicaContainer" xml:space="preserve">
+    <value>replica in container {0} of account {1}, over the network</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: a destination in a container. {0} is the container's name; {1} is the storage account's.</comment>
+  </data>
+  <data name="Rst_ReplicaPeer" xml:space="preserve">
+    <value>replica at peer {0}, over the network</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: a destination at a paired peer. {0} is the peer's address.</comment>
+  </data>
+  <data name="Rst_SetNotOpened" xml:space="preserve">
+    <value>That passphrase does not open set '{0}' — each set answers to its own.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what it says when the passphrase opens no grant for the set chosen. {0} is the set's name.</comment>
+  </data>
+  <data name="Rst_WouldNotOpen" xml:space="preserve">
+    <value>The source would not open</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: the start of the toast that says the service refused to open the copy.</comment>
+  </data>
+  <data name="Rst_WouldNotOpenBecause" xml:space="preserve">
+    <value>The source would not open: {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what it says when the service refused to open the copy. {0} is why, in the service's words.</comment>
+  </data>
+  <data name="Rst_WouldNotOpenUnsaid" xml:space="preserve">
+    <value>The source would not open.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what it says when the copy did not open and nothing says why.</comment>
+  </data>
+  <data name="Rst_NoBackups" xml:space="preserve">
+    <value>This source holds no backups of the set.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from: what it says when the copy holds no backup of the set.</comment>
+  </data>
+  <data name="Rst_NotHeldPlan" xml:space="preserve">
+    <value>This source does not hold the backup this plan restores; choose another.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from, opened on a kept plan: what it says when the copy does not hold the plan's backup.</comment>
+  </data>
+  <data name="Rst_NotHeldRun" xml:space="preserve">
+    <value>This source does not hold the backup this run restores; choose another.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its second step, which chooses the copy to restore from, resuming a restore left unfinished: what it says when the copy does not hold the run's backup.</comment>
+  </data>
+  <data name="Rst_DateLead" xml:space="preserve">
+    <value>The restore uses the {0} this date</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date. {0} is the words below, shown in bold.</comment>
+  </data>
+  <data name="Rst_DateLeadBold" xml:space="preserve">
+    <value>last backup at or before</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the part of the sentence above shown in bold.</comment>
+  </data>
+  <data name="Rst_SourceNotes" xml:space="preserve">
+    <value>Source notes: {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: what the service noted of the copy as it opened it. {0} is the notes, in the service's words.</comment>
+  </data>
+  <data name="Rst_Date" xml:space="preserve">
+    <value>Effective date</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the label of the date's field.</comment>
+  </data>
+  <data name="Rst_BackupsFor" xml:space="preserve">
+    <value>Backups exist for: {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the days the copy holds a backup of. {0} is the days, as dates.</comment>
+  </data>
+  <data name="Rst_Effective_one" xml:space="preserve">
+    <value>Effective backup: {0} {1} · {2} file</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the backup the date resolves to. {0} is when it was taken; {1} is the start of its identity; {2} is how many files it holds. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Effective_other" xml:space="preserve">
+    <value>Effective backup: {0} {1} · {2} files</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the backup the date resolves to. {0} is when it was taken; {1} is the start of its identity; {2} is how many files it holds. The form for any other count.</comment>
+  </data>
+  <data name="Rst_EffectivePartial_one" xml:space="preserve">
+    <value>Effective backup: {0} {1} · {2} file · partial capture</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the backup the date resolves to, when it did not capture everything. {0} is when it was taken; {1} is the start of its identity; {2} is how many files it holds. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_EffectivePartial_other" xml:space="preserve">
+    <value>Effective backup: {0} {1} · {2} files · partial capture</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: the backup the date resolves to, when it did not capture everything. {0} is when it was taken; {1} is the start of its identity; {2} is how many files it holds. The form for any other count.</comment>
+  </data>
+  <data name="Rst_NoneBefore" xml:space="preserve">
+    <value>No backup exists at or before this date — the earliest here is {0}.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its third step, which chooses the backup by its date: what it says when no backup was taken by the date chosen. {0} is when the earliest one was taken.</comment>
+  </data>
+  <data name="Rst_FilesLead" xml:space="preserve">
+    <value>Tick the files and folders to restore from the backup of {0}.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore. {0} is when the backup was taken.</comment>
+  </data>
+  <data name="Rst_ProvenChosen" xml:space="preserve">
+    <value>This is the newest backup proven at {0}; what was ticked is ticked here where this backup holds it.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what it says when a backup proven at a destination was chosen in place of the one first chosen. {0} is the destination's name.</comment>
+  </data>
+  <data name="Rst_Loading" xml:space="preserve">
+    <value>Loading…</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: while a folder's listing is asked for.</comment>
+  </data>
+  <data name="Rst_Empty" xml:space="preserve">
+    <value>(empty)</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: a folder with nothing in it.</comment>
+  </data>
+  <data name="Rst_RestoreName" xml:space="preserve">
+    <value>Restore {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: the name of a file's or a folder's tick box. {0} is the file's or the folder's name.</comment>
+  </data>
+  <data name="Rst_Folder" xml:space="preserve">
+    <value>folder</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what a folder's sign means, said to a screen reader.</comment>
+  </data>
+  <data name="Rst_Link" xml:space="preserve">
+    <value>link</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what a link's sign means, said to a screen reader.</comment>
+  </data>
+  <data name="Rst_File" xml:space="preserve">
+    <value>file</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what a file's sign means, said to a screen reader.</comment>
+  </data>
+  <data name="Rst_NothingSelected" xml:space="preserve">
+    <value>Nothing selected yet — tick what to restore.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what it says while nothing is ticked.</comment>
+  </data>
+  <data name="Rst_Selections_one" xml:space="preserve">
+    <value>{0} selection: {1}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what is ticked, as the restore will take it. {0} is how many; {1} is the list of them. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_Selections_other" xml:space="preserve">
+    <value>{0} selections: {1}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what is ticked, as the restore will take it. {0} is how many; {1} is the list of them. The form for any other count.</comment>
+  </data>
+  <data name="Rst_SelectionsMore_one" xml:space="preserve">
+    <value>{0} selection: {1} … and {2} more</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what is ticked, when more is ticked than is listed. {0} is how many in all; {1} is the list of the first six; {2} is how many more. The form for a count of one.</comment>
+  </data>
+  <data name="Rst_SelectionsMore_other" xml:space="preserve">
+    <value>{0} selections: {1} … and {2} more</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: what is ticked, when more is ticked than is listed. {0} is how many in all; {1} is the list of the first six; {2} is how many more. The form for any other count.</comment>
+  </data>
+  <data name="Rst_TickOne" xml:space="preserve">
+    <value>Tick at least one file or folder.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fourth step, which ticks the files to restore: a toast, when nothing is ticked.</comment>
+  </data>
+  <data name="Rst_TargetLead" xml:space="preserve">
+    <value>{0} — a path on the {1} machine; content never crosses to this page.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land. {0} is the phrase below, which also names the choices; {1} is the word below, shown in bold.</comment>
+  </data>
+  <data name="Rst_TargetSaid" xml:space="preserve">
+    <value>Where the files land</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the phrase that opens the sentence above and names its choices.</comment>
+  </data>
+  <data name="Rst_TargetService" xml:space="preserve">
+    <value>service's</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the word of the sentence above shown in bold, whose machine the path is on.</comment>
+  </data>
+  <data name="Rst_TargetFolder" xml:space="preserve">
+    <value>A folder I choose</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the choice of a folder of the person's own.</comment>
+  </data>
+  <data name="Rst_OutputLabel" xml:space="preserve">
+    <value>The folder's path</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the label of the field the folder's path is typed in.</comment>
+  </data>
+  <data name="Rst_OutputHint" xml:space="preserve">
+    <value>/home/you/restore-{0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the hint shown in the folder's field while it is empty, an example of a path. {0} is the date chosen.</comment>
+  </data>
+  <data name="Rst_Browse" xml:space="preserve">
+    <value>Browse…</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the button that opens a picker of the service's folders.</comment>
+  </data>
+  <data name="Rst_TargetOriginal" xml:space="preserve">
+    <value>The original location</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the choice of the set's own folders.</comment>
+  </data>
+  <data name="Rst_NoRoots" xml:space="preserve">
+    <value>the set is no longer configured</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: what is said beside the original location when the set names no folder of its own.</comment>
+  </data>
+  <data name="Rst_ExistingSaid" xml:space="preserve">
+    <value>If a file already exists there</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the label of the choices for a file already where one is restored.</comment>
+  </data>
+  <data name="Rst_KeepBoth" xml:space="preserve">
+    <value>keep both — the restored copy is written beside it as {0}</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the choice that keeps both files. {0} is the name the copy is written under, as the word below says it.</comment>
+  </data>
+  <data name="Rst_RenamedAs" xml:space="preserve">
+    <value>name (restored {0}).ext</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the name a restored copy is written under beside a file already there. {0} is the date chosen; 'name' and 'ext' stand for the file's own name and extension, and 'restored' is the word the service writes into the name.</comment>
+  </data>
+  <data name="Rst_Overwrite" xml:space="preserve">
+    <value>overwrite the existing file</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: the choice that replaces the file already there.</comment>
+  </data>
+  <data name="Rst_ChooseOutput" xml:space="preserve">
+    <value>Choose an output folder — it is a path on the service's machine.</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: its fifth step, which chooses where the files land: a toast, when no folder was given.</comment>
+  </data>
+  <data name="Rst_PlanRefused" xml:space="preserve">
+    <value>The plan refused</value>
+    <comment>The restore wizard, which restores files from a backup in six steps: the start of the toast that says the service refused to plan the restore.</comment>
+  </data>
 </root>
