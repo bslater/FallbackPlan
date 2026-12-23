@@ -4733,4 +4733,25 @@
   <data name="Resume_Gone" xml:space="preserve">
     <value>⟦Ťĥáť ŕéšťóŕé íš ñó ĺóñĝéŕ ĺéƒť úñƒíñíšĥéď: íť ƒíñíšĥéď, óŕ ŵáš ĺéť ĝó.⟧</value>
   </data>
+  <data name="RemoveSet_Title" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé ƀáçķúþ šéť⟧</value>
+  </data>
+  <data name="RemoveSet_Lead" xml:space="preserve">
+    <value>⟦Ťĥíš ŕéɱóṽéš '{0}' ƒŕóɱ ťĥé çóñƒíĝúŕáťíóñ óñĺý. Íťš ŕéçóŕďš óñ ťĥíš ɱáçĥíñé áñď éṽéŕý ďéšťíñáťíóñ'š çóþíéš ŕéɱáíñ óñ ďíšķ — ďéĺéťíñĝ ďáťá íš ŕéťéñťíóñ'š ĵóƀ, ñéṽéŕ á çóñƒíĝ éďíť'š.⟧</value>
+  </data>
+  <data name="RemoveSet_Type" xml:space="preserve">
+    <value>⟦Ťýþé {0} ťó çóñƒíŕɱ⟧</value>
+  </data>
+  <data name="RemoveSet_Cancel" xml:space="preserve">
+    <value>⟦Çáñçéĺ⟧</value>
+  </data>
+  <data name="RemoveSet_Go" xml:space="preserve">
+    <value>⟦Ŕéɱóṽé ƒŕóɱ çóñƒíĝúŕáťíóñ⟧</value>
+  </data>
+  <data name="RemoveSet_Refused" xml:space="preserve">
+    <value>⟦Ťĥé šéŕṽíçé ŕéƒúšéď ťó ŕéɱóṽé ťĥé šéť⟧</value>
+  </data>
+  <data name="RemoveSet_Done" xml:space="preserve">
+    <value>⟦Ɓáçķúþ šéť ŕéɱóṽéď⟧</value>
+  </data>
 </root>

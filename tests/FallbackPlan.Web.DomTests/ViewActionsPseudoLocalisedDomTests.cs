@@ -21,9 +21,10 @@ namespace FallbackPlan.Web.DomTests;
 /// to confirm are as they came. Each confirmation, each report and each toast
 /// said from the words is marked with the words' language and nothing inside
 /// it marks itself, while the page is declared English (ADR-0036 Amendment
-/// 57); a toast wholly the service's words marks only its Dismiss, and each
-/// toast said from the words is one word whole. A browser naming no language
-/// reads the same parts in English, unmarked.
+/// 57); a toast wholly the service's words, said once and twice, marks only
+/// its Dismiss and its count, and each toast said from the words is one word
+/// whole. A browser naming no language reads the same parts in English,
+/// unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -153,6 +154,11 @@ public sealed class ViewActionsPseudoLocalisedDomTests
                 Assert.IsNull(await toast.GetAttributeAsync("lang"), "a toast wholly the service's words is not said from the words");
                 Assert.AreEqual("qps-ploc", await toast.Locator(".toast-dismiss").GetAttributeAsync("lang"),
                     ignoreCase: true, CultureInfo.InvariantCulture);
+                if (await toast.Locator(".toast-times").CountAsync() > 0)
+                {
+                    Assert.AreEqual("qps-ploc", await toast.Locator(".toast-times").GetAttributeAsync("lang"),
+                        ignoreCase: true, CultureInfo.InvariantCulture);
+                }
             }
             else
             {
@@ -206,6 +212,9 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         await page.EvaluateAsync("() => { location.hash = '#diagnostics'; }");
         await Expect(page.Locator("[data-action=\"set-log-level\"]")).ToBeVisibleAsync();
         await RefusedAndDoneAsync("set-log-level");
+        await Expect(page.Locator("#toasts .toast")).ToHaveCountAsync(1);
+        await AskAsync(page, "set-log-level");
+        await Expect(page.Locator("#toasts .toast-times")).ToBeVisibleAsync();
         said.AddRange(await ToastsAsync(page, pseudo, false));
         await RefusedAndDoneAsync("export-diagnostics");
         said.AddRange(await ToastsAsync(page, pseudo, true));
@@ -379,7 +388,7 @@ public sealed class ViewActionsPseudoLocalisedDomTests
                 "Cancellation commanded — the job will record Cancelled.Dismiss",
                 $"Restore drill refused: {Refusal}Dismiss",
                 $"The level was not changed: {Refusal}Dismiss",
-                $"{Levelled}Dismiss",
+                $"{Levelled} (2 times)Dismiss",
                 $"The diagnostic bundle was not built: {Refusal}Dismiss",
                 "Diagnostic bundle saved: 3 log records, paths left out.Dismiss",
                 "Diagnostic bundle saved: 3 log records, 2 older left out, paths included.Dismiss",

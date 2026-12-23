@@ -6345,4 +6345,32 @@
     <value>That restore is no longer left unfinished: it finished, or was let go.</value>
     <comment>A restore left unfinished, resumed: a toast, said when the service no longer names the run.</comment>
   </data>
+  <data name="RemoveSet_Title" xml:space="preserve">
+    <value>Remove backup set</value>
+    <comment>Removing a set from the configuration: the heading of its confirmation.</comment>
+  </data>
+  <data name="RemoveSet_Lead" xml:space="preserve">
+    <value>This removes '{0}' from the configuration only. Its records on this machine and every destination's copies remain on disk — deleting data is retention's job, never a config edit's.</value>
+    <comment>Removing a set from the configuration: the line under the confirmation's heading. {0} is the set's name, in bold.</comment>
+  </data>
+  <data name="RemoveSet_Type" xml:space="preserve">
+    <value>Type {0} to confirm</value>
+    <comment>Removing a set from the configuration: the label of the field a person types the set's name in to confirm. {0} is the set's name, as the page checks it.</comment>
+  </data>
+  <data name="RemoveSet_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Removing a set from the configuration: the button that closes the confirmation, removing nothing.</comment>
+  </data>
+  <data name="RemoveSet_Go" xml:space="preserve">
+    <value>Remove from configuration</value>
+    <comment>Removing a set from the configuration: the button that removes the set, once its name is typed.</comment>
+  </data>
+  <data name="RemoveSet_Refused" xml:space="preserve">
+    <value>The service refused to remove the set</value>
+    <comment>Removing a set from the configuration: a toast, what the service refused, before what it said of why.</comment>
+  </data>
+  <data name="RemoveSet_Done" xml:space="preserve">
+    <value>Backup set removed</value>
+    <comment>Removing a set from the configuration: the heading of the report of what the service did.</comment>
+  </data>
 </root>
