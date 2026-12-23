@@ -505,18 +505,17 @@ class ConsoleError extends Error {
 // A command whose ServiceError should surface as a toast rather than a throw.
 // `refused` hears the reason too, for a place that says it where the person
 // is: a toast is drawn at the window's foot and read last, so no place can
-// point at it (WCAG 1.3.3, ADR-0036 Amendment 50).
-async function run(command, { okToast, errToast, signal, refused, words = false } = {}) {
+// point at it (WCAG 1.3.3, ADR-0036 Amendment 50). `okToast` and `errToast`
+// are the page's words; the service's reason is a hole in the refusal.
+async function run(command, { okToast, errToast, signal, refused } = {}) {
   try {
     const result = await api(command, { signal });
     if (result.result === "error") {
-      toast("bad", words
-        ? word("Toast_Refusal", errToast ?? word("Toast_ServiceRefused"), result.message)
-        : `${errToast ?? "The service refused"}: ${result.message}`, { words });
+      toast("bad", word("Toast_Refusal", errToast ?? word("Toast_ServiceRefused"), result.message), { words: true });
       refused?.(result.message);
       return null;
     }
-    if (okToast) toast("ok", okToast, { words });
+    if (okToast) toast("ok", okToast, { words: true });
     return result;
   } catch (error) {
     if (error.kind === "aborted") return null; // superseded on purpose; nothing to tell anyone
@@ -2505,17 +2504,16 @@ function closeDialog() {
 // source handle — and a backdrop click discards mid-edit state by accident.
 dialog.addEventListener("cancel", event => event.preventDefault());
 
-// A report whose title and lead are said from the words is marked whole; one
-// not yet moved marks only what the page says of every report.
-function reportDialog(title, lines, sub, { words = false } = {}) {
-  const mark = words ? "" : inWords();
+// A report is marked whole: its title and lead are the page's words, and the
+// lines under them the service's, said as they came.
+function reportDialog(title, lines, sub) {
   const text = (lines ?? []).join("\n");
   openDialog(`
-    <div id="report"${words ? inWords() : ""}>
+    <div id="report"${inWords()}>
     <h3>${esc(title)}</h3>
     ${sub ? `<p class="dlg-sub">${esc(sub)}</p>` : ""}
-    ${text ? `<pre class="report">${esc(text)}</pre>` : `<pre class="report"${mark}>${esc(word("Report_Nothing"))}</pre>`}
-    <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog"${mark}>${esc(word("Report_Close"))}</button></div>
+    <pre class="report">${esc(text || word("Report_Nothing"))}</pre>
+    <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button></div>
     </div>`);
 }
 
@@ -2686,7 +2684,7 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
 // through the confirm step's Apply for material ones.
 async function applySetUpsert(payload, { material = false } = {}) {
   const result = await run(
-    { command: "upsert_backup_set", set: payload }, { errToast: word("Toast_RefusedSet"), words: true });
+    { command: "upsert_backup_set", set: payload }, { errToast: word("Toast_RefusedSet") });
   if (result?.result === "configuration_change") {
     // The service says what the save did. A material edit has queued a
     // backup under the new settings, and a rescan whose finding stands under
@@ -2694,7 +2692,7 @@ async function applySetUpsert(payload, { material = false } = {}) {
     const savedName = payload.name;
     closeDialog();
     reportDialog(word("Saved_Title", savedName), result.lines,
-      material ? word("Saved_Queued") : word("Saved_Listed"), { words: true });
+      material ? word("Saved_Queued") : word("Saved_Listed"));
     refreshConfigData(); refreshStatus();
   } else if (result) {
     toast("ok", E.isNew ? word("Toast_Created", payload.name) : word("Toast_Saved", payload.name), { words: true });
@@ -3312,7 +3310,7 @@ const setupActions = {
     S.setupRequired = false;
     renderSetupGate();
     renderSignIn();
-    reportDialog(word("Setup_Complete"), lines, null, { words: true });
+    reportDialog(word("Setup_Complete"), lines);
     refreshAll();
   },
 
@@ -3386,7 +3384,7 @@ const setupActions = {
     renderSetupGate();
     renderSignIn();
     connectEvents();
-    reportDialog(word("Setup_Complete"), lines, null, { words: true });
+    reportDialog(word("Setup_Complete"), lines);
     refreshAll();
     refreshDesc();
   },
@@ -3417,7 +3415,7 @@ const actions = {
       const category = document.getElementById("diag-category").value.trim();
       const result = await run(
         { command: "set_log_level", category: category || null, level: document.getElementById("diag-level").value },
-        { errToast: word("DiagAct_LevelRefused"), words: true });
+        { errToast: word("DiagAct_LevelRefused") });
       if (result?.result === "configuration_change") {
         toast("ok", result.lines[0]);
         refreshDiagnostics();
@@ -3429,7 +3427,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "export_diagnostics", includePaths: S.bundlePaths },
-        { errToast: word("DiagAct_BundleRefused"), words: true });
+        { errToast: word("DiagAct_BundleRefused") });
       if (result?.result !== "diagnostic_bundle") return;
 
       // The service sends the bytes and writes no file (T-16): the browser
@@ -3466,7 +3464,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: false },
-        { errToast: word("Backup_Refused"), words: true });
+        { errToast: word("Backup_Refused") });
       if (result?.result === "job_accepted") {
         toast("ok", word("Backup_Queued", el.dataset.set, result.jobId), { words: true });
         refreshJobs();
@@ -3479,9 +3477,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "sync", backupSetName: el.dataset.set ?? null, destinationName: null },
-        { errToast: word("MaintAct_SyncRefused"), words: true });
+        { errToast: word("MaintAct_SyncRefused") });
       if (result?.result === "sync") {
-        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"));
       }
       refreshStatus();
     });
@@ -3493,9 +3491,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "sync", backupSetName: set, destinationName: dest },
-        { errToast: word("MaintAct_SyncRefused"), words: true });
+        { errToast: word("MaintAct_SyncRefused") });
       if (result?.result === "sync") {
-        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"), { words: true });
+        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"));
       }
       refreshStatus();
     });
@@ -3505,7 +3503,7 @@ const actions = {
     await withBusy(el, async () => {
       trace("cancel-job", { jobId: el.dataset.job });
       const result = await run(
-        { command: "cancel_job", jobId: el.dataset.job }, { errToast: word("JobCancel_Refused"), words: true });
+        { command: "cancel_job", jobId: el.dataset.job }, { errToast: word("JobCancel_Refused") });
       trace("cancel-job", { jobId: el.dataset.job, acknowledged: !!result });
       if (result) {
         // The card carries the state from here: the button disarms and the
@@ -3522,7 +3520,7 @@ const actions = {
   async "verify"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "verify", level }, { errToast: word("MaintAct_VerifyRefused"), words: true });
+      const result = await run({ command: "verify", level }, { errToast: word("MaintAct_VerifyRefused") });
       if (result?.result === "verification") {
         const clean = Number(result.failures) === 0;
         // Sealed records on a write-only set are a stated incapacity, not
@@ -3541,10 +3539,10 @@ const actions = {
   async "check"(el) {
     const level = document.getElementById("verify-level").value;
     await withBusy(el, async () => {
-      const result = await run({ command: "check", level }, { errToast: word("MaintAct_CheckRefused"), words: true });
+      const result = await run({ command: "check", level }, { errToast: word("MaintAct_CheckRefused") });
       if (result?.result === "check") {
         if (result.findings.length === 0) toast("ok", word("MaintAct_CheckClean"), { words: true });
-        else reportDialog(word("MaintAct_Findings"), result.findings, null, { words: true });
+        else reportDialog(word("MaintAct_Findings"), result.findings);
       }
     });
   },
@@ -3556,13 +3554,13 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "verify_destination", backupSetName: set, destinationName: dest, full: depth === "full", probe: depth === "probe" },
-        { errToast: word("MaintAct_DestinationRefused"), words: true });
+        { errToast: word("MaintAct_DestinationRefused") });
       if (result?.result === "verify_destination") {
         reportDialog(
           Number(result.damaged) === 0
             ? word("MaintAct_DestinationClean")
             : counted(result.damaged, "MaintAct_DestinationDamaged", fmtCount(result.damaged)),
-          result.lines, null, { words: true });
+          result.lines);
       }
     });
   },
@@ -3574,13 +3572,12 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_drill", backupSetName: el.dataset.set, destinationName: el.dataset.destination },
-        { errToast: word("DrillRun_Refused"), words: true });
+        { errToast: word("DrillRun_Refused") });
       if (result?.result === "drill") {
         reportDialog(
           Number(result.failed) > 0 ? word("DrillRun_TitleFailed") : word("DrillRun_Title"),
           result.lines,
-          word("DrillRun_Lead"),
-          { words: true });
+          word("DrillRun_Lead"));
       }
       refreshStatus();
     });
@@ -3590,9 +3587,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "retention", apply: false },
-        { errToast: word("MaintAct_RetentionRefused"), words: true });
+        { errToast: word("MaintAct_RetentionRefused") });
       if (result?.result === "retention") {
-        reportDialog(word("MaintAct_DryRun"), result.lines, word("MaintAct_DryRunLead"), { words: true });
+        reportDialog(word("MaintAct_DryRun"), result.lines, word("MaintAct_DryRunLead"));
       }
     });
   },
@@ -3647,7 +3644,7 @@ const actions = {
         return;
       }
       if (body?.outcome === "applied") {
-        reportDialog(word("RetApply_Applied"), body.lines ?? [], null, { words: true });
+        reportDialog(word("RetApply_Applied"), body.lines ?? []);
         refreshStatus(); refreshSnapshots();
         return;
       }
@@ -3762,11 +3759,11 @@ const actions = {
         const outcome = body.snapshots?.[0];
         const awaiting = outcome?.awaiting ?? [];
         if (outcome?.state === "deleted") {
-          reportDialog(word("SnapDelete_Deleted"), body.lines ?? [], word("SnapDelete_DeletedLead"), { words: true });
+          reportDialog(word("SnapDelete_Deleted"), body.lines ?? [], word("SnapDelete_DeletedLead"));
         } else {
           reportDialog(word("SnapDelete_Pending"), body.lines ?? [], awaiting.length
             ? word("SnapDelete_PendingOn", fmtList(awaiting))
-            : word("SnapDelete_PendingAgain"), { words: true });
+            : word("SnapDelete_PendingAgain"));
         }
         refreshStatus(); refreshSnapshots();
         return;
@@ -3789,11 +3786,11 @@ const actions = {
   async "show-config"() {
     const result = await run(
       { command: "export_configuration" },
-      { errToast: word("MaintAct_ExportRefused"), words: true });
+      { errToast: word("MaintAct_ExportRefused") });
     if (result?.result === "configuration") {
       let pretty = result.json;
       try { pretty = JSON.stringify(JSON.parse(result.json), null, 2); } catch { /* shown raw */ }
-      reportDialog(word("MaintAct_Configuration"), [pretty], word("MaintAct_ConfigurationLead"), { words: true });
+      reportDialog(word("MaintAct_Configuration"), [pretty], word("MaintAct_ConfigurationLead"));
     }
   },
 
@@ -3817,7 +3814,7 @@ const actions = {
   // is resolved, and the run may have finished elsewhere meanwhile.
   async "resume-run"(el) {
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_runs" }, { errToast: word("Resume_NoRuns"), words: true });
+      const listed = await run({ command: "list_restore_runs" }, { errToast: word("Resume_NoRuns") });
       if (listed?.result !== "restore_runs") return;
       S.restoreRuns = listed.runs;
       const named = listed.runs.find(candidate => candidate.run === el.dataset.run);
@@ -3863,7 +3860,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "forget_restore_receipt", run: el.dataset.run },
-        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused"), words: true });
+        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused") });
       if (result) {
         closeDialog();
         refreshRestoreReceipts();
@@ -3875,7 +3872,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "forget_restore_run", run: el.dataset.run },
-        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused"), words: true });
+        { okToast: word("LetGo_Done"), errToast: word("LetGo_Refused") });
       if (result) {
         closeDialog();
         refreshSnapshots();
@@ -3907,7 +3904,7 @@ const actions = {
     if (age.refused) { toast("warn", word("LetGo_DaysRefused"), { words: true }); return; }
     const keep = untickedPicks();
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_runs" }, { errToast: word("LetGo_Refused"), words: true });
+      const listed = await run({ command: "list_restore_runs" }, { errToast: word("LetGo_Refused") });
       if (!listed) return;
       const kept = listed.runs.filter(named => keep.has(named.run)).length;
       const asked = listed.runs.filter(named =>
@@ -3946,7 +3943,7 @@ const actions = {
     if (age.refused) { toast("warn", word("LetGo_DaysRefused"), { words: true }); return; }
     const keep = untickedPicks();
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_receipts" }, { errToast: word("LetGo_Refused"), words: true });
+      const listed = await run({ command: "list_restore_receipts" }, { errToast: word("LetGo_Refused") });
       if (!listed) return;
       const chosen = listed.receipts.filter(kept => !keep.has(kept.run));
       const unticked = listed.receipts.length - chosen.length;
@@ -3984,7 +3981,7 @@ const actions = {
       let why = null;
       const opened = await run(
         { command: "open_restore_source", setName: G.set.name, envelope: grant },
-        { errToast: word("Gate_WouldNotOpen"), words: true, refused: reason => { why = reason; } });
+        { errToast: word("Gate_WouldNotOpen"), refused: reason => { why = reason; } });
       if (!G) {
         if (opened?.result === "restore_source") run({ command: "close_restore_source", sourceId: opened.sourceId });
         return;
@@ -4006,12 +4003,12 @@ const actions = {
     try {
       const result = await run(
         { command: "preview_set_changes", setName: name, source },
-        { errToast: word("Toast_CouldNotCompare"), words: true });
+        { errToast: word("Toast_CouldNotCompare") });
       if (result?.result !== "set_change_preview") { closeDialog(); return; }
       const report = comparisonReport(result);
       reportDialog(word("Changed_Title", name),
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        word("Changed_Sub"), { words: true });
+        word("Changed_Sub"));
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4024,7 +4021,7 @@ const actions = {
     try {
       const result = await run(
         { command: "get_restore_receipt", run: name, source, limit: RESTORE_RECEIPT_FILES_SHOWN },
-        { errToast: word("NotRestored_Refused"), words: true });
+        { errToast: word("NotRestored_Refused") });
       if (result?.result !== "restore_receipt") { closeDialog(); return; }
       // An outcome this page has no word for is said as the service sent it.
       const outcome = item => item.outcome === "failed" ? word("NotRestored_Failed")
@@ -4035,7 +4032,7 @@ const actions = {
         : word("NotRestored_Line", outcome(item), item.path));
       if (result.unlisted) lines.push(counted(result.unlisted, "NotRestored_More", fmtCount(result.unlisted)));
       reportDialog(word("NotRestored_Title", name), lines,
-        word("NotRestored_Sub", result.receipt.writtenTo ?? "?"), { words: true });
+        word("NotRestored_Sub", result.receipt.writtenTo ?? "?"));
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4071,12 +4068,12 @@ const actions = {
     try {
       const result = await run(
         { command: "job_changes", jobId: el.dataset.job, source },
-        { errToast: word("JobChanges_Refused"), words: true });
+        { errToast: word("JobChanges_Refused") });
       if (result?.result !== "job_changes") { closeDialog(); return; }
       const report = jobChangesReport(result);
       reportDialog(word("JobChanges_Title", result.setName),
         [report.summary, "", ...(report.detail ? report.detail.split("\n") : [])],
-        word("JobChanges_Lead"), { words: true });
+        word("JobChanges_Lead"));
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4089,7 +4086,7 @@ const actions = {
     try {
       const result = await run(
         { command: "job_failures", jobId: el.dataset.job, source },
-        { errToast: word("JobFailures_Refused"), words: true });
+        { errToast: word("JobFailures_Refused") });
       if (result?.result !== "job_failures") { closeDialog(); return; }
       // A failure's reason is the service's name for it, as the command line prints it.
       const lines = result.failures === 0
@@ -4099,7 +4096,7 @@ const actions = {
       const more = unshown > 0 ? [counted(unshown, "JobFailures_More", fmtCount(unshown))] : [];
       reportDialog(word("JobFailures_Title", result.setName),
         [counted(result.failures, "JobFailures_Count", fmtCount(result.failures)), "", ...lines, ...more],
-        word("JobFailures_Lead"), { words: true });
+        word("JobFailures_Lead"));
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4111,7 +4108,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: false, walkInFull: true },
-        { errToast: word("Backup_Refused"), words: true });
+        { errToast: word("Backup_Refused") });
       if (result?.result === "job_accepted") {
         toast("ok", word("Backup_WalkQueued", el.dataset.set, result.jobId), { words: true });
         refreshJobs();
@@ -4137,7 +4134,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "run_backup", setName: el.dataset.set, full: true },
-        { errToast: word("Backup_Refused"), words: true });
+        { errToast: word("Backup_Refused") });
       if (result?.result === "job_accepted") {
         closeDialog();
         toast("ok", word("Backup_FullQueued", el.dataset.set, result.jobId), { words: true });
@@ -4165,7 +4162,7 @@ const actions = {
 
   async "restart-service-go"(el) {
     await withBusy(el, async () => {
-      const result = await run({ command: "restart_service" }, { errToast: word("Restart_Refused"), words: true });
+      const result = await run({ command: "restart_service" }, { errToast: word("Restart_Refused") });
       if (result?.result === "acknowledged") {
         closeDialog();
         toast("ok", word("Restart_Commanded"), { words: true });
@@ -4207,10 +4204,10 @@ const actions = {
         fingerprint: el.dataset.fingerprint,
         notify,
         endpoint: endpoint || null,
-      }, { errToast: word("Unpair_Refused"), words: true });
+      }, { errToast: word("Unpair_Refused") });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog(word("Unpair_Done"), result.lines, null, { words: true });
+        reportDialog(word("Unpair_Done"), result.lines);
         refreshConfigData(); refreshStatus();
       }
     });
@@ -4252,10 +4249,10 @@ const actions = {
         command: "reattribute_replica",
         repositoryId: el.dataset.repository,
         fingerprint: fingerprint,
-      }, { errToast: word("Repoint_Refused"), words: true });
+      }, { errToast: word("Repoint_Refused") });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog(word("Repoint_Done"), result.lines, null, { words: true });
+        reportDialog(word("Repoint_Done"), result.lines);
         refreshConfigData(); refreshNotices(); refreshStatus();
       }
     });
@@ -4290,10 +4287,10 @@ const actions = {
       const result = await run({
         command: "acknowledge_replica_claim",
         repositoryId: el.dataset.repository,
-      }, { errToast: word("Claim_Refused"), words: true });
+      }, { errToast: word("Claim_Refused") });
       if (result?.result === "configuration_change") {
         closeDialog();
-        reportDialog(word("Claim_Done"), result.lines, null, { words: true });
+        reportDialog(word("Claim_Done"), result.lines);
         refreshConfigData(); refreshNotices(); refreshStatus();
       }
     });
@@ -4308,9 +4305,9 @@ const actions = {
     try {
       const result = await run(
         { command: "notice_names", noticeId: el.dataset.id, source },
-        { errToast: word("NoticeAct_NamesRefused"), words: true });
+        { errToast: word("NoticeAct_NamesRefused") });
       if (result?.result !== "notice_names") { closeDialog(); return; }
-      reportDialog(word("NoticeAct_Names"), result.names, word("NoticeAct_NamesLead"), { words: true });
+      reportDialog(word("NoticeAct_Names"), result.names, word("NoticeAct_NamesLead"));
     } finally {
       run({ command: "close_restore_source", sourceId: source });
     }
@@ -4320,7 +4317,7 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "acknowledge_notice", id: el.dataset.id },
-        { errToast: word("NoticeAct_AckRefused"), words: true });
+        { errToast: word("NoticeAct_AckRefused") });
       if (result) { await refreshNotices(); refreshStatus(); }
     });
   },
@@ -4354,9 +4351,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "retire_staging", setName: el.dataset.set },
-        { errToast: word("Retire_Refused"), words: true });
+        { errToast: word("Retire_Refused") });
       if (result?.result === "configuration_change") {
-        reportDialog(word("Retire_Done"), result.lines, null, { words: true });
+        reportDialog(word("Retire_Done"), result.lines);
         await refreshNotices(); refreshStatus();
       }
     });
@@ -4391,9 +4388,9 @@ const actions = {
     await withBusy(el, async () => {
       const result = await run(
         { command: "upgrade_set_format", setName: el.dataset.set },
-        { errToast: word("Upgrade_Refused"), words: true });
+        { errToast: word("Upgrade_Refused") });
       if (result?.result === "configuration_change") {
-        reportDialog(word("Upgrade_Done"), result.lines, null, { words: true });
+        reportDialog(word("Upgrade_Done"), result.lines);
         await refreshNotices(); refreshStatus();
       }
     });
@@ -4402,7 +4399,7 @@ const actions = {
   async "notice-ack-all"(el) {
     await withBusy(el, async () => {
       for (const notice of (S.notices ?? []).filter(current => !current.acknowledgedAt)) {
-        await run({ command: "acknowledge_notice", id: notice.id }, { errToast: word("NoticeAct_AckRefused"), words: true });
+        await run({ command: "acknowledge_notice", id: notice.id }, { errToast: word("NoticeAct_AckRefused") });
       }
       await refreshNotices(); refreshStatus();
     });
@@ -5433,7 +5430,7 @@ function compileMarks() {
 async function loadTreeDir(fullPath) {
   if (E.tree.has(fullPath)) return E.tree.get(fullPath);
   const listing = await run(
-    { command: "browse_folders", path: fullPath || null, includeFiles: true }, { errToast: word("Toast_ListingRefused"), words: true });
+    { command: "browse_folders", path: fullPath || null, includeFiles: true }, { errToast: word("Toast_ListingRefused") });
   const node = { open: true, listing: listing?.result === "folder_listing" ? listing : null };
   E.tree.set(fullPath, node);
   return node;
@@ -5625,7 +5622,7 @@ function scheduleLivePreview() {
       roots: roots.map(root => ({ path: root.path, label: root.label })),
       includeRules,
       excludeRules: allExcludes,
-    }, { signal: beginSourceScan(), words: true });
+    }, { signal: beginSourceScan() });
     if (!E || !document.getElementById("change-preview")) return;
     if (result?.result !== "set_change_preview") return;
     E.lastPreviewKey = key;
@@ -5726,7 +5723,7 @@ async function validateDraftNow() {
     // What the tick shows, so the answer says what it would give each root
     // (ADR-0072 Amendment 8); unticked, the snapshot helper is not asked.
     captureThroughVolumeSnapshot: volumeSnapshotFromEditor(),
-  }, { words: true });
+  });
   if (result?.result !== "set_draft_validation" || !E) return null;
   if (asked !== draftQuestion) return result;
 
@@ -6007,7 +6004,7 @@ Object.assign(actions, {
         roots: roots.map(root => ({ path: root.path, label: root.label })),
         includeRules: [...E.handIncludes],
         excludeRules: [...excludeRules, ...E.handExcludes],
-      }, { errToast: word("Toast_CouldNotCompare"), signal: beginSourceScan(), words: true });
+      }, { errToast: word("Toast_CouldNotCompare"), signal: beginSourceScan() });
       if (!result || result.result !== "set_change_preview") { say(host, ""); return; }
 
       E.lastPreviewKey = JSON.stringify([roots, [...E.handIncludes], [...excludeRules, ...E.handExcludes]]);
@@ -6181,26 +6178,26 @@ Object.assign(actions, {
 
   "cfg-delete-set"(el) {
     const name = el.dataset.name;
-    openDialog(`
-      <h3>Remove backup set</h3>
-      <p class="dlg-sub">This removes '<b>${esc(name)}</b>' from the configuration only. Its records on this machine and
-      every destination's copies remain on disk — deleting data is retention's job, never a config edit's.</p>
-      <label class="field" for="confirm-word">Type <b>${esc(name)}</b> to confirm</label>
+    openDialog(`<div id="remove-set"${inWords()}>
+      <h3>${esc(word("RemoveSet_Title"))}</h3>
+      <p class="dlg-sub">${wordHtml("RemoveSet_Lead", `<b>${esc(name)}</b>`)}</p>
+      <label class="field" for="confirm-word">${wordHtml("RemoveSet_Type", `<b>${esc(name)}</b>`)}</label>
       <input type="text" id="confirm-word" class="confirm-word" autocomplete="off" spellcheck="false"
              data-action-input="confirm-word" data-word="${esc(name.toLowerCase())}" data-enables="delete-set-go">
       <div class="dlg-actions">
-        <button type="button" class="btn" data-action="close-dialog">Cancel</button>
-        <button type="button" class="btn danger" id="delete-set-go" data-action="cfg-delete-set-go" data-name="${esc(name)}" disabled>Remove from configuration</button>
-      </div>`);
+        <button type="button" class="btn" data-action="close-dialog">${esc(word("RemoveSet_Cancel"))}</button>
+        <button type="button" class="btn danger" id="delete-set-go" data-action="cfg-delete-set-go" data-name="${esc(name)}" disabled>${
+          esc(word("RemoveSet_Go"))}</button>
+      </div></div>`);
     document.getElementById("confirm-word").focus();
   },
 
   async "cfg-delete-set-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "delete_backup_set", name: el.dataset.name }, { errToast: "The service refused to remove the set" });
+        { command: "delete_backup_set", name: el.dataset.name }, { errToast: word("RemoveSet_Refused") });
       if (result?.result === "configuration_change") {
-        reportDialog("Backup set removed", result.lines);
+        reportDialog(word("RemoveSet_Done"), result.lines);
         refreshConfigData(); refreshStatus();
       }
     });
@@ -6250,7 +6247,7 @@ Object.assign(actions, {
       const body = await safeJson(response);
       if (!response.ok) { ceremonyRefused(body?.message); return; }
       if (body?.outcome === "provisioned") {
-        reportDialog(word("WriteOnly_Done"), body.lines ?? [], null, { words: true });
+        reportDialog(word("WriteOnly_Done"), body.lines ?? []);
         refreshConfigData(); refreshStatus();
       } else {
         ceremonyRefused(body?.detail);
@@ -6268,7 +6265,7 @@ Object.assign(actions, {
     const name = el.dataset.name;
     await withBusy(el, async () => {
       const result = await run(
-        { command: "discover_archives", destinationName: name }, { errToast: word("Discover_Refused"), words: true });
+        { command: "discover_archives", destinationName: name }, { errToast: word("Discover_Refused") });
       if (!result || result.result !== "archives_discovered") return;
       const rows = (result.archives ?? []).map(archive => `
         <tr>
@@ -6352,7 +6349,7 @@ Object.assign(actions, {
         const set = body.set ?? {};
         const lines = [...(body.lines ?? [])];
         if ((set.missingRoots ?? []).length) lines.push(word("Adopted_Missing", fmtList(set.missingRoots)));
-        reportDialog(word("Adopted_Title", set.setName ?? ""), lines, null, { words: true });
+        reportDialog(word("Adopted_Title", set.setName ?? ""), lines);
         refreshConfigData(); refreshStatus();
       } else if (body) {
         ceremonyRefused(body.detail);
@@ -6388,7 +6385,7 @@ Object.assign(actions, {
     }
 
     await withBusy(el, async () => {
-      const result = await run(update, { errToast: word("Settings_Refused"), words: true });
+      const result = await run(update, { errToast: word("Settings_Refused") });
       if (result) {
         // What the service says changed is its own; where it says nothing, the page says it saved.
         const lines = (result.lines ?? []).join(" ");
@@ -6466,7 +6463,7 @@ Object.assign(actions, {
 
     await withBusy(el, async () => {
       const result = await run(
-        { command: "upsert_destination", destination: descriptor }, { errToast: word("DestToast_Refused"), words: true });
+        { command: "upsert_destination", destination: descriptor }, { errToast: word("DestToast_Refused") });
       if (!result) return;
       toast("ok", word("DestToast_Saved", descriptor.name), { words: true });
       closeDialog();
@@ -6478,7 +6475,7 @@ Object.assign(actions, {
         const stored = await storeCredential(descriptor.name, credentialKind, keyId, secret);
         if (stored) lines.push(...stored);
       }
-      if (lines.length) reportDialog(word("DestReport_Saved", descriptor.name), lines, null, { words: true });
+      if (lines.length) reportDialog(word("DestReport_Saved", descriptor.name), lines);
       refreshConfigData(); refreshStatus();
     });
   },
@@ -6497,9 +6494,9 @@ Object.assign(actions, {
   async "cfg-delete-dest-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "delete_destination", name: el.dataset.name }, { errToast: word("DestToast_RemoveRefused"), words: true });
+        { command: "delete_destination", name: el.dataset.name }, { errToast: word("DestToast_RemoveRefused") });
       if (result?.result === "configuration_change") {
-        reportDialog(word("DestReport_Removed"), result.lines, null, { words: true });
+        reportDialog(word("DestReport_Removed"), result.lines);
         refreshConfigData(); refreshStatus();
       }
     });
@@ -6541,7 +6538,7 @@ Object.assign(actions, {
         label, role,
         quotaBytes: quotaGib > 0 ? Math.round(quotaGib * 1024 * 1024 * 1024) : null,
         timeToLiveMinutes: Math.max(1, Math.round(ttlHours * 60)),
-      }, { errToast: word("Invite_Refused"), words: true });
+      }, { errToast: word("Invite_Refused") });
       if (result?.result !== "pairing_invite") return;
 
       openDialog(`<div id="invite-issued"${inWords()}>
@@ -6588,7 +6585,7 @@ Object.assign(actions, {
   async "invite-revoke-go"(el) {
     await withBusy(el, async () => {
       const result = await run(
-        { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: word("Invite_RevokeRefused"), words: true });
+        { command: "revoke_pairing_invite", inviteId: el.dataset.id }, { errToast: word("Invite_RevokeRefused") });
       if (result) {
         closeDialog();
         toast("ok", word("Invite_Revoked"), { words: true });
@@ -6627,7 +6624,7 @@ Object.assign(actions, {
 
     await withBusy(el, async () => {
       const result = await run(
-        { command: "pair_with_invite", code, host, port, label }, { errToast: word("Pair_Refused"), words: true });
+        { command: "pair_with_invite", code, host, port, label }, { errToast: word("Pair_Refused") });
       if (result?.result !== "pairing_completed") return;
 
       const pinned = [`<b>${esc(result.label)}</b>`, `<span class="mono">${esc(result.fingerprint)}</span>`, `<b>${esc(result.theirRole)}</b>`];
@@ -6874,7 +6871,7 @@ async function renderFolderPicker(browserId, inputId, path) {
   host.hidden = false;
   document.querySelector(`[data-action="picker-browse"][data-browser="${CSS.escape(browserId)}"]`)
     ?.setAttribute("aria-expanded", "true");
-  const listing = await run({ command: "browse_folders", path }, { errToast: word("Toast_ListingRefused"), words: true });
+  const listing = await run({ command: "browse_folders", path }, { errToast: word("Toast_ListingRefused") });
   if (listing?.result !== "folder_listing") {
     const held = host.contains(document.activeElement) || document.activeElement === document.body;
     const browse = shutFolderPicker(browserId);
@@ -7038,7 +7035,7 @@ function renewSession() {
 async function openBrowser(snapshotId, path) {
   if (!B) return;
   const result = await run(
-    { command: "list_directory", snapshotId, path: path || null, source: B.source }, { errToast: word("Browse_Refused"), words: true });
+    { command: "list_directory", snapshotId, path: path || null, source: B.source }, { errToast: word("Browse_Refused") });
   if (result?.result !== "directory") return;
 
   const parts = path ? path.split("/") : [];
@@ -7806,7 +7803,7 @@ async function rstOpenSource() {
     setName: W.setName,
     destinationName: W.destinationName,
     envelope: grant,
-  }, { errToast: word("Rst_WouldNotOpen"), words: true, refused: reason => { why = reason; } });
+  }, { errToast: word("Rst_WouldNotOpen"), refused: reason => { why = reason; } });
   if (result?.result !== "restore_source") {
     W.sourceError = why ? word("Rst_WouldNotOpenBecause", why) : word("Rst_WouldNotOpenUnsaid");
     return false;
@@ -7893,7 +7890,7 @@ const rstActions = {
       // Planned by the run's name alone, as the service will resume it.
       const plan = await run(
         { command: "plan_resume_restore", run: W.resume.run, source: W.source.sourceId },
-        { errToast: word("Rst_ResumeNotPlannedToast"), words: true });
+        { errToast: word("Rst_ResumeNotPlannedToast") });
       if (!W || W.step !== 6 || W.result) return;
       if (plan?.result === "restore_plan") W.resumePlan = plan;
       else W.resumePlanFailed = true;
@@ -7955,7 +7952,7 @@ const rstActions = {
 
     // Asked with the run's shape, so the plan measures the room where the
     // run will write (FR-RST-003).
-    const plan = await run(rstPlanRequest(), { errToast: word("Rst_PlanRefused"), words: true });
+    const plan = await run(rstPlanRequest(), { errToast: word("Rst_PlanRefused") });
     if (!W || W.step !== 6) return;
     if (plan?.result === "restore_plan") {
       W.plan = plan;
@@ -8068,7 +8065,7 @@ Object.assign(actions, {
       rstRender();
       const plan = await run(
         { command: "plan_resume_restore", run: name, source: W.source.sourceId },
-        { errToast: word("Rst_ResumeNotPlannedToast"), words: true });
+        { errToast: word("Rst_ResumeNotPlannedToast") });
       if (!W || W.resumeOffer?.run !== name) return;
       if (plan?.result === "restore_plan") W.resumeOffer.plan = plan;
       else W.resumeOffer.failed = true;
@@ -8123,7 +8120,7 @@ async function rstRunKept(extra, refused) {
     existing: runShape.existing,
     inPlace: runShape.inPlace,
     ...extra,
-  }, { errToast: refused, words: true });
+  }, { errToast: refused });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();
@@ -8136,7 +8133,7 @@ async function rstRunKept(extra, refused) {
 async function rstResumeRun(name, ignoreFreeSpace, acknowledgeWiderAccess) {
   const result = await run(
     { command: "resume_restore", run: name, source: W.source.sourceId, ignoreFreeSpace, acknowledgeWiderAccess },
-    { errToast: word("Rst_ResumeRefused"), words: true });
+    { errToast: word("Rst_ResumeRefused") });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();
@@ -8173,7 +8170,7 @@ async function rstRunRestore(extra, refused) {
     existing: W.existing,
     inPlace: true,
     ...extra,
-  }, { errToast: refused, words: true });
+  }, { errToast: refused });
   if (result?.result === "restore") {
     W.result = result;
     rstRender();
@@ -8228,8 +8225,8 @@ function leaveRoomForOverlays() {
 const toastHost = document.getElementById("toasts");
 let toastsMade = 0;
 
-// A toast said from the words is marked whole; one not yet moved marks only
-// the parts the page says of every toast, its count and its Dismiss.
+// A toast said from the words is marked whole; one wholly another's words marks
+// only the parts the page says of every toast, its count and its Dismiss.
 function toast(kind, text, { words = false } = {}) {
   let el = [...toastHost.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
   if (el) {

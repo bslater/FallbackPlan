@@ -25,10 +25,9 @@ namespace FallbackPlan.Web.DomTests;
 /// own; a set's and a destination's name, a path and a rule are as they
 /// came. The confirm step, a saved set's report and What changed are marked
 /// with the words' language, and so is each toast the editor raises, while
-/// the page is declared English (ADR-0036 Amendment 57); a toast and a report
-/// not yet moved say their Dismiss, their count and their Close in the words,
-/// each marked where it is drawn. A browser naming no language reads the same
-/// parts in English, a count of one in the singular, unmarked.
+/// the page is declared English (ADR-0036 Amendment 57). A browser naming no
+/// language reads the same parts in English, a count of one in the singular,
+/// unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -51,8 +50,6 @@ public sealed class SetSavePseudoLocalisedDomTests
     private const string NoJudge = "the draft cannot be judged now";
 
     private const string Saved = "Set 'docs' saved; a rescan is queued.";
-
-    private const string NoRemoval = "the set has a job in flight";
 
     private const string Unnamed = "cccccccccccccccccccccccccccccccc";
 
@@ -80,8 +77,6 @@ public sealed class SetSavePseudoLocalisedDomTests
 
         public bool WizardDefect { get; set; }
 
-        public bool RemovalRefused { get; set; }
-
         public ManualResetEventSlim Held { get; } = new(true);
 
         private int draftRefusals;
@@ -106,13 +101,6 @@ public sealed class SetSavePseudoLocalisedDomTests
     ];
 
     private static ChangeBucketDescriptor None => new(0, []);
-
-    /// <summary>Asks for a set's removal, as its confirmation's button does once the set's name is typed.</summary>
-    private const string Removal =
-        """
-        () => { const ask = document.createElement("button"); ask.dataset.action = "cfg-delete-set-go"; ask.dataset.name = "docs";
-          document.body.append(ask); ask.click(); ask.remove(); }
-        """;
 
     private static Func<ServiceCommand, ServiceResult> Answers(ulong now, Service service) => command => command switch
     {
@@ -141,8 +129,6 @@ public sealed class SetSavePseudoLocalisedDomTests
         UpsertBackupSetCommand when service.UpsertSaysNothing => new ConfigurationChangeResult([]),
         UpsertBackupSetCommand => new ConfigurationChangeResult([Saved]),
         OpenRestoreSourceCommand => new RestoreSourceOpenedResult("src-1", "docs", "staging", [Wire.Snapshot(now)], []),
-        DeleteBackupSetCommand when service.RemovalRefused => new ServiceError(ServiceErrorReason.Refused, NoRemoval),
-        DeleteBackupSetCommand => new ConfigurationChangeResult(["docs: removed from the configuration"]),
         _ => new AcknowledgedResult(),
     };
 
@@ -310,72 +296,6 @@ public sealed class SetSavePseudoLocalisedDomTests
         service.UpsertPlain = false;
         await CloseAsync(page);
         return said;
-    }
-
-    [TestMethod]
-    public async Task AToastAndAReportNotYetMoved_SayTheirOwnControlsInTheWords_EachMarkedWhereItIsDrawn()
-    {
-        await using var harness = await DomHarness.StartAsync();
-        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        using var service = new Service { RemovalRefused = true };
-        harness.Clients.Client.Respond = Answers(now, service);
-
-        foreach (var pseudo in new[] { true, false })
-        {
-            await using var context = pseudo ? await BrowserSession.NewContextAsync("qps-ploc") : await BrowserSession.NewContextAsync();
-            var page = await context.NewPageAsync();
-            await page.GotoAsync($"{harness.TokenedUrl}#overview");
-            service.RemovalRefused = true;
-            await page.EvaluateAsync(Removal);
-            await page.EvaluateAsync(Removal);
-            var toast = page.Locator("#toasts .toast");
-            await Expect(toast.Locator(".toast-times")).ToBeVisibleAsync();
-            Assert.IsNull(await toast.GetAttributeAsync("lang"), "the toast's own words are not yet moved");
-            await Expect(toast.Locator(".toast-text")).ToContainTextAsync($"The service refused to remove the set: {NoRemoval}");
-            var dismiss = toast.Locator(".toast-dismiss");
-            var times = toast.Locator(".toast-times");
-            await toast.Locator(".toast-dismiss").ClickAsync();
-            service.RemovalRefused = false;
-            await page.EvaluateAsync(Removal);
-            var close = page.Locator("#report [data-action=\"close-dialog\"]");
-            await Expect(close).ToBeVisibleAsync();
-            Assert.IsNull(await page.Locator("#report").GetAttributeAsync("lang"), "the report's own words are not yet moved");
-            await Expect(page.Locator("#report h3")).ToHaveTextAsync("Backup set removed");
-            if (pseudo)
-            {
-                Assert.AreEqual("qps-ploc", await close.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-                var said = new List<(string Part, string Line)> { ("close", await close.TextContentAsync() ?? "") };
-                Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
-                Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(said, Path.Combine(Path.GetTempPath(), "fbp-report-close-nowhere"), []));
-            }
-            else
-            {
-                Assert.IsNull(await close.GetAttributeAsync("lang"));
-                await Expect(close).ToHaveTextAsync("Close");
-            }
-            await close.ClickAsync();
-
-            service.RemovalRefused = true;
-            await page.EvaluateAsync(Removal);
-            await page.EvaluateAsync(Removal);
-            await Expect(times).ToBeVisibleAsync();
-            if (pseudo)
-            {
-                foreach (var part in new[] { dismiss, times })
-                {
-                    Assert.AreEqual("qps-ploc", await part.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-                }
-                var said = new List<(string Part, string Line)> { ("dismiss", await dismiss.TextContentAsync() ?? ""), ("times", await times.TextContentAsync() ?? "") };
-                Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
-                Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(said, Path.Combine(Path.GetTempPath(), "fbp-toast-nowhere"), []));
-            }
-            else
-            {
-                Assert.IsNull(await dismiss.GetAttributeAsync("lang"));
-                await Expect(dismiss).ToHaveTextAsync("Dismiss");
-                await Expect(times).ToHaveTextAsync("(2 times)");
-            }
-        }
     }
 
     [TestMethod]
