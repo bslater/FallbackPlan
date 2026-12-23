@@ -6213,4 +6213,136 @@
     <value>The resume was not planned</value>
     <comment>The restore wizard's last step: a toast: what the service refused, before what it said of why.</comment>
   </data>
+  <data name="Browse_Title" xml:space="preserve">
+    <value>Browse snapshot</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: its heading.</comment>
+  </data>
+  <data name="Browse_Captured" xml:space="preserve">
+    <value>{0} · captured {1} · {2}</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the backup on show. {0} is the start of its identity; {1} is when it was taken; {2} is what its changes are measured against, one of the phrases below.</comment>
+  </data>
+  <data name="Browse_Uncaptured" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the backup on show, when the page lists no row of it to say when it was taken. {0} is the start of its identity; {1} is what its changes are measured against, one of the phrases below.</comment>
+  </data>
+  <data name="Browse_Against" xml:space="preserve">
+    <value>changes are vs the previous snapshot of this set ({0}…)</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: what the badges below measure against. {0} is the start of the previous backup's identity.</comment>
+  </data>
+  <data name="Browse_First" xml:space="preserve">
+    <value>the first snapshot of this set — nothing to compare against</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: said when no backup came before this one.</comment>
+  </data>
+  <data name="Browse_Older" xml:space="preserve">
+    <value>‹ older</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that steps to the backup before this one, when there is none.</comment>
+  </data>
+  <data name="Browse_OlderAgo" xml:space="preserve">
+    <value>‹ older ({0})</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that steps to the backup before this one. {0} is how long ago that backup was taken.</comment>
+  </data>
+  <data name="Browse_Newer" xml:space="preserve">
+    <value>newer ›</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that steps to the backup after this one, when there is none.</comment>
+  </data>
+  <data name="Browse_NewerAgo" xml:space="preserve">
+    <value>newer ({0}) ›</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that steps to the backup after this one. {0} is how long ago that backup was taken.</comment>
+  </data>
+  <data name="Browse_Root" xml:space="preserve">
+    <value>snapshot root</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the first step of the path to the folder on show, the backup's top folder.</comment>
+  </data>
+  <data name="Browse_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the heading of the column of names.</comment>
+  </data>
+  <data name="Browse_Modified" xml:space="preserve">
+    <value>Modified</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the heading of the column of when each was last changed.</comment>
+  </data>
+  <data name="Browse_Size" xml:space="preserve">
+    <value>Size</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the heading of the column of sizes.</comment>
+  </data>
+  <data name="Browse_Actions" xml:space="preserve">
+    <value>Actions</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the name the column of buttons is heard by.</comment>
+  </data>
+  <data name="Browse_Folder" xml:space="preserve">
+    <value>folder</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: what the sign before a folder's name says.</comment>
+  </data>
+  <data name="Browse_File" xml:space="preserve">
+    <value>file</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: what the sign before a file's name says.</comment>
+  </data>
+  <data name="Browse_Link" xml:space="preserve">
+    <value>link</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: what the sign before a symbolic link's name says.</comment>
+  </data>
+  <data name="Browse_Special" xml:space="preserve">
+    <value>special file</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: what the sign before a device, a pipe or a socket says.</comment>
+  </data>
+  <data name="Browse_Symlink" xml:space="preserve">
+    <value>symlink</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: said after a symbolic link's name.</comment>
+  </data>
+  <data name="Browse_New" xml:space="preserve">
+    <value>new</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the badge of what the backup before this one did not hold.</comment>
+  </data>
+  <data name="Browse_Changed" xml:space="preserve">
+    <value>changed</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the badge of what changed since the backup before this one.</comment>
+  </data>
+  <data name="Browse_Restore" xml:space="preserve">
+    <value>Restore…</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that restores one entry.</comment>
+  </data>
+  <data name="Browse_Gone" xml:space="preserve">
+    <value>present in the previous snapshot only</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the tooltip of an entry the backup before this one held and this one does not.</comment>
+  </data>
+  <data name="Browse_Deleted" xml:space="preserve">
+    <value>deleted</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the badge of an entry the backup before this one held and this one does not.</comment>
+  </data>
+  <data name="Browse_ViewPrevious" xml:space="preserve">
+    <value>View in previous…</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that opens the backup before this one at the same folder.</comment>
+  </data>
+  <data name="Browse_Empty" xml:space="preserve">
+    <value>This directory is empty.</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: said of a folder that holds nothing.</comment>
+  </data>
+  <data name="Browse_RestoreFolder" xml:space="preserve">
+    <value>Restore this folder…</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that restores the folder on show.</comment>
+  </data>
+  <data name="Browse_RestoreSnapshot" xml:space="preserve">
+    <value>Restore this snapshot…</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that restores the whole backup, at its top folder.</comment>
+  </data>
+  <data name="Browse_Close" xml:space="preserve">
+    <value>Close</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: the button that closes it.</comment>
+  </data>
+  <data name="Browse_Refused" xml:space="preserve">
+    <value>Listing refused</value>
+    <comment>The snapshot browser, which lists what a backup holds, folder by folder: a toast, what the service refused, before what it said of why.</comment>
+  </data>
+  <data name="Kept_Foreign" xml:space="preserve">
+    <value>'{0}' plans snapshot {1}, and there is no backup here that holds it.</value>
+    <comment>A kept restore plan, chosen as a file: a toast, said when no set here holds the backup it restores. {0} is the file's name; {1} is the start of the backup's identity.</comment>
+  </data>
+  <data name="Resume_NoRuns" xml:space="preserve">
+    <value>The service names no restore runs</value>
+    <comment>A restore left unfinished, resumed: a toast, what the service refused, before what it said of why.</comment>
+  </data>
+  <data name="Resume_Gone" xml:space="preserve">
+    <value>That restore is no longer left unfinished: it finished, or was let go.</value>
+    <comment>A restore left unfinished, resumed: a toast, said when the service no longer names the run.</comment>
+  </data>
 </root>

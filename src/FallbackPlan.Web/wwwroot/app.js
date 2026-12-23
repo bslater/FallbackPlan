@@ -1838,7 +1838,7 @@ async function keptPlanChosen(input) {
     row = S.snapshots.find(candidate => candidate.snapshotId === read.run.snapshotId);
   }
   if (!row) {
-    toast("warn", `'${file.name}' plans snapshot ${read.run.snapshotId.slice(0, 16)}, and there is no backup here that holds it.`);
+    toast("warn", word("Kept_Foreign", file.name, read.run.snapshotId.slice(0, 16)), { words: true });
     return;
   }
   if (B) { run({ command: "close_restore_source", sourceId: B.source }); B = null; }
@@ -3817,12 +3817,12 @@ const actions = {
   // is resolved, and the run may have finished elsewhere meanwhile.
   async "resume-run"(el) {
     await withBusy(el, async () => {
-      const listed = await run({ command: "list_restore_runs" }, { errToast: "The service names no restore runs" });
+      const listed = await run({ command: "list_restore_runs" }, { errToast: word("Resume_NoRuns"), words: true });
       if (listed?.result !== "restore_runs") return;
       S.restoreRuns = listed.runs;
       const named = listed.runs.find(candidate => candidate.run === el.dataset.run);
       if (!named) {
-        toast("warn", "That restore is no longer left unfinished: it finished, or was let go.");
+        toast("warn", word("Resume_Gone"), { words: true });
         if (S.view === "snapshots") renderSnapshots();
         return;
       }
@@ -7038,11 +7038,11 @@ function renewSession() {
 async function openBrowser(snapshotId, path) {
   if (!B) return;
   const result = await run(
-    { command: "list_directory", snapshotId, path: path || null, source: B.source }, { errToast: "Listing refused" });
+    { command: "list_directory", snapshotId, path: path || null, source: B.source }, { errToast: word("Browse_Refused"), words: true });
   if (result?.result !== "directory") return;
 
   const parts = path ? path.split("/") : [];
-  const crumbs = [`<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="">snapshot root</button>`];
+  const crumbs = [`<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="">${esc(word("Browse_Root"))}</button>`];
   let walked = "";
   for (const part of parts) {
     walked = walked ? walked + "/" + part : part;
@@ -7057,8 +7057,11 @@ async function openBrowser(snapshotId, path) {
   const older = at >= 0 ? rail[at + 1] : null;
   const newer = at > 0 ? rail[at - 1] : null;
 
-  const CHANGE = { new: ["accent", "new"], changed: ["warn", "changed"], same: ["", ""] };
-  const kinds = { directory: ["📁", "folder"], file: ["📄", "file"], symlink: ["🔗", "link"], special: ["⚙️", "special file"] };
+  const CHANGE = { new: ["accent", word("Browse_New")], changed: ["warn", word("Browse_Changed")], same: ["", ""] };
+  const kinds = {
+    directory: ["📁", word("Browse_Folder")], file: ["📄", word("Browse_File")],
+    symlink: ["🔗", word("Browse_Link")], special: ["⚙️", word("Browse_Special")],
+  };
   const rows = result.entries.map(entry => {
     const childPath = path ? path + "/" + entry.name : entry.name;
     const isDir = entry.kind === "directory";
@@ -7066,45 +7069,51 @@ async function openBrowser(snapshotId, path) {
     return `<tr class="${isDir ? "rowlink" : ""}" ${isDir ? `data-action-row="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}"` : ""}>
       <td><span class="kind-ico">${kinds[entry.kind] ? said(...kinds[entry.kind]) : ico("•")}</span> ${isDir
         ? `<button type="button" class="link-button" data-action="browse-to" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}">${esc(entry.name)}</button>`
-        : esc(entry.name)}${entry.kind === "symlink" ? ` <span class="detail">symlink</span>` : ""}
-          ${changeLabel ? ` <span class="badge ${changeCls}">${changeLabel}</span>` : ""}</td>
+        : esc(entry.name)}${entry.kind === "symlink" ? ` <span class="detail">${esc(word("Browse_Symlink"))}</span>` : ""}
+          ${changeLabel ? ` <span class="badge ${changeCls}">${esc(changeLabel)}</span>` : ""}</td>
       <td class="detail">${entry.modifiedAt ? esc(fmtWhen(entry.modifiedAt)) : ""}</td>
       <td class="num">${entry.kind === "file" ? fmtBytes(entry.length) : ""}</td>
-      <td><button type="button" class="btn small" data-action="restore" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}">Restore…</button></td>
+      <td><button type="button" class="btn small" data-action="restore" data-snapshot="${esc(snapshotId)}" data-path="${esc(childPath)}">${esc(word("Browse_Restore"))}</button></td>
     </tr>`;
   }).join("");
 
   // What the previous snapshot held here and this one does not: absence is
   // how a snapshot says "deleted" (FR-SNP-002), shown rather than implied.
   const deleted = (result.deleted ?? []).map(name => `
-    <tr class="gone" title="present in the previous snapshot only">
-      <td><span class="kind-ico">${ico("🕓")}</span> <s>${esc(name)}</s> <span class="badge bad">deleted</span></td>
+    <tr class="gone" title="${esc(word("Browse_Gone"))}">
+      <td><span class="kind-ico">${ico("🕓")}</span> <s>${esc(name)}</s> <span class="badge bad">${esc(word("Browse_Deleted"))}</span></td>
       <td class="detail" colspan="2"></td>
       <td>${result.previousSnapshotId ? `<button type="button" class="btn small" data-action="browse-to"
-        data-snapshot="${esc(result.previousSnapshotId)}" data-path="${esc(path)}">View in previous…</button>` : ""}</td>
+        data-snapshot="${esc(result.previousSnapshotId)}" data-path="${esc(path)}">${esc(word("Browse_ViewPrevious"))}</button>` : ""}</td>
     </tr>`).join("");
 
-  const legend = result.previousSnapshotId
-    ? `changes are vs the previous snapshot of this set (${esc(result.previousSnapshotId.slice(0, 12))}…)`
-    : "the first snapshot of this set — nothing to compare against";
+  const legend = esc(result.previousSnapshotId
+    ? word("Browse_Against", result.previousSnapshotId.slice(0, 12))
+    : word("Browse_First"));
+  const shown = `<span class="mono">${esc(snapshotId.slice(0, 24))}…</span>`;
 
-  openDialog(`
-    <h3>Browse snapshot</h3>
-    <p class="dlg-sub"><span class="mono">${esc(snapshotId.slice(0, 24))}…</span>
-      ${here ? ` · captured ${esc(fmtWhen(here.capturedAt))}` : ""} · ${legend}</p>
+  openDialog(`<div id="browse"${inWords()}>
+    <h3>${esc(word("Browse_Title"))}</h3>
+    <p class="dlg-sub">${here
+      ? wordHtml("Browse_Captured", shown, esc(fmtWhen(here.capturedAt)), legend)
+      : wordHtml("Browse_Uncaptured", shown, legend)}</p>
     <div class="actions-row">
-      <button type="button" class="btn small" data-action="browse-to" ${older ? `data-snapshot="${esc(older.snapshotId)}" data-path="${esc(path)}"` : "disabled"}>‹ older${older ? ` (${esc(rel(older.capturedAt))})` : ""}</button>
-      <button type="button" class="btn small" data-action="browse-to" ${newer ? `data-snapshot="${esc(newer.snapshotId)}" data-path="${esc(path)}"` : "disabled"}>newer${newer ? ` (${esc(rel(newer.capturedAt))})` : ""} ›</button>
+      <button type="button" class="btn small" data-action="browse-to" ${older ? `data-snapshot="${esc(older.snapshotId)}" data-path="${esc(path)}"` : "disabled"}>${
+        esc(older ? word("Browse_OlderAgo", rel(older.capturedAt)) : word("Browse_Older"))}</button>
+      <button type="button" class="btn small" data-action="browse-to" ${newer ? `data-snapshot="${esc(newer.snapshotId)}" data-path="${esc(path)}"` : "disabled"}>${
+        esc(newer ? word("Browse_NewerAgo", rel(newer.capturedAt)) : word("Browse_Newer"))}</button>
     </div>
     <div class="crumbs">${crumbs.join("")}</div>
     <div class="table-wrap"><table class="data">
-      <thead><tr><th>Name</th><th>Modified</th><th class="num">Size</th><th aria-label="Actions"></th></tr></thead>
-      <tbody>${(rows + deleted) || `<tr><td class="detail" colspan="4">This directory is empty.</td></tr>`}</tbody>
+      <thead><tr><th>${esc(word("Browse_Name"))}</th><th>${esc(word("Browse_Modified"))}</th><th class="num">${
+        esc(word("Browse_Size"))}</th><th aria-label="${esc(word("Browse_Actions"))}"></th></tr></thead>
+      <tbody>${(rows + deleted) || `<tr><td class="detail" colspan="4">${esc(word("Browse_Empty"))}</td></tr>`}</tbody>
     </table></div>
     <div class="dlg-actions">
-      <button type="button" class="btn" data-action="restore" data-snapshot="${esc(snapshotId)}" data-path="${esc(path)}">Restore this ${path ? "folder" : "snapshot"}…</button>
-      <button type="button" class="btn primary" data-action="close-dialog">Close</button>
-    </div>`);
+      <button type="button" class="btn" data-action="restore" data-snapshot="${esc(snapshotId)}" data-path="${esc(path)}">${
+        esc(path ? word("Browse_RestoreFolder") : word("Browse_RestoreSnapshot"))}</button>
+      <button type="button" class="btn primary" data-action="close-dialog">${esc(word("Browse_Close"))}</button>
+    </div></div>`);
 }
 
 /* ----- the guided restore wizard (ADR-0041) ----- */

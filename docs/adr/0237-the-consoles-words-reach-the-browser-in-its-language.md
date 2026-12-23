@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)), then what the views' other actions answer ([Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer)), then letting a restore or a receipt go ([Amendment 18](#amendment-18-2026-12--letting-a-restore-or-a-receipt-go-and-what-a-kept-restore-did-not-restore)), then making a set write-only, finding a destination's backups and adopting one ([Amendment 19](#amendment-19-2026-12--making-a-set-write-only-finding-a-destinations-backups-and-adopting-one)), then what the page says when nothing answers, its title, and the service settings' save ([Amendment 20](#amendment-20-2026-12--what-the-page-says-when-nothing-answers-its-title-and-the-service-settings-save)), then the page that asks for its key, the sign-in screen and the setup ceremony ([Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony)), then the restore wizard's first five steps ([Amendment 22](#amendment-22-2026-12--the-restore-wizards-first-five-steps)) and its review ([Amendment 23](#amendment-23-2026-12--the-restore-wizards-review-its-plan-its-run-and-its-result)). What a kept plan and a resume say before the wizard opens, the snapshot browser and what removing a set says still write their own English. §5 is not decided.
+**Built:** §1 to §4, and §6's first parts: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)), then what the views' other actions answer ([Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer)), then letting a restore or a receipt go ([Amendment 18](#amendment-18-2026-12--letting-a-restore-or-a-receipt-go-and-what-a-kept-restore-did-not-restore)), then making a set write-only, finding a destination's backups and adopting one ([Amendment 19](#amendment-19-2026-12--making-a-set-write-only-finding-a-destinations-backups-and-adopting-one)), then what the page says when nothing answers, its title, and the service settings' save ([Amendment 20](#amendment-20-2026-12--what-the-page-says-when-nothing-answers-its-title-and-the-service-settings-save)), then the page that asks for its key, the sign-in screen and the setup ceremony ([Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony)), then the restore wizard's first five steps ([Amendment 22](#amendment-22-2026-12--the-restore-wizards-first-five-steps)) and its review ([Amendment 23](#amendment-23-2026-12--the-restore-wizards-review-its-plan-its-run-and-its-result)), then the snapshot browser and what a kept plan and a resume say before the wizard opens ([Amendment 24](#amendment-24-2026-12--the-snapshot-browser-and-what-a-kept-plan-and-a-resume-say-before-the-wizard-opens)). What removing a set says still writes its own English. §5 is not decided.
 
 ---
 
@@ -1146,6 +1146,67 @@ The toasts are the plan's keeping, the run's and the resume's refusals, and the 
 - The snapshot browser.
 - What removing a set says.
 
+## Amendment 24 (2026-12) — the snapshot browser, and what a kept plan and a resume say before the wizard opens
+
+These move:
+- the snapshot browser, which lists what a backup holds, folder by folder:
+  - its heading, and the line naming the backup on show;
+  - the steps to the backups before and after it, and the path to the folder on show;
+  - the table's headings, each entry's kind, and the badges of what is new, changed and deleted;
+  - what is said of a folder with nothing in it;
+  - the buttons that restore an entry, the folder or the whole backup, view the backup before it, and close it;
+- the toast a listing's refusal raises;
+- the toast raised when a kept plan chosen as a file plans a backup no set here holds;
+- the toasts a resume raises before the wizard opens, when the service names no restore runs and when the run is no longer left unfinished.
+
+**Decision.**
+
+- **The browser is marked with the words' language**, and nothing inside it marks itself.
+- **The line naming the backup on show is one sentence with holes**: its identity, when it was taken, and what its changes are measured against. A language orders them as it says them. When the page lists no row of the backup, as for one viewed from the backup after it, a sentence of its own says it without the time.
+- **A step to the backup before or after says how long ago it was taken** in a hole. When there is none, it is said in a word of its own.
+- **Each entry's kind is said in words**: folder, file, link and special file. An entry of a kind this page has no word for keeps the sign that says nothing.
+- **What the service says is its own.** That covers:
+  - a file's and a folder's name;
+  - the path's steps below the backup's top folder;
+  - a backup's identity;
+  - a time;
+  - why a listing was refused.
+
+  A refusal is said after the words for what was refused, as every refusal the page raises is.
+- **A kept plan's file and the backup it plans are holes** in the toast that says no set here holds it.
+- **Each toast said from the words is marked whole** ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)).
+
+**What moved.** 33 words:
+- thirty of the snapshot browser;
+- one of a kept plan chosen as a file;
+- two of a resume.
+
+`Page.resx` holds 1572.
+
+**What holds it.**
+
+- `Web.DomTests/SnapshotBrowserPseudoLocalisedDomTests` reads, in a browser asking for `qps-ploc`:
+  - a backup whose top folder holds a file changed, a folder new, a link, a special file and an entry of a kind this page has no word for, with a file the backup before it held;
+  - a folder with nothing in it;
+  - the oldest backup, with none before it to compare against, and the newest, with none after it;
+  - a backup the page lists no row of, viewed from the backup after it;
+  - a listing refused;
+  - a kept plan of a backup no set here holds;
+  - a resume asked of a service that names no runs, and of a run no longer left unfinished.
+
+  No word is cut short, and none is English the page wrote. Set aside: a file's and a folder's name, a backup's identity, a date, a time, and what the service says. The browser is marked with the pseudo culture and nothing inside it marks itself. Each heading, line, label, button and badge said from the words is one word whole, and each toast said from them is marked whole. A browser naming no language reads every part in English, unmarked.
+- **The red** was the browser in English and unmarked. Its English twin was recorded from today's page and passes as it stands: the browser's English is unchanged.
+- **Fifty-three mutants put back a fault each**, and every one failed a test. The faults:
+  - the browser not marked, and its heading marking itself;
+  - each toast said from the words unmarked;
+  - a hole dropped or swapped: when the backup on show was taken and what it is measured against, its identity, the previous backup's, how long ago the backups before and after it were taken, and a kept plan's file and backup;
+  - a branch swapped: a step to a backup said as none, new and changed, a folder and a file, and this folder and this snapshot;
+  - a link not said to be one, an entry gone said without its tooltip, and the column of buttons unnamed;
+  - each word put back in English, one at a time.
+
+**What remains.**
+- What removing a set says.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1174,3 +1235,4 @@ The toasts are the plan's keeping, the run's and the resume's refusals, and the 
 | 2026-12 | Accepted (partly built) | [Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony): the page that asks for its key, the sign-in screen and the setup ceremony moved, 55 words: the key's gate, the sign-in screen for the first account and after, and setup's three steps with their toasts and report. Each gate is marked as a region; a sentence naming a command sets it apart as code; a failed command's message says whose words it is wherever it is shown alone. Held by `Web.DomTests/GatesPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests`; 86 of 86 mutants killed, one after tightening |
 | 2026-12 | Accepted (partly built) | [Amendment 22](#amendment-22-2026-12--the-restore-wizards-first-five-steps): the restore wizard's first five steps moved, 80 words in 84 forms: the wizard's frame, the passphrase's check, the source, the date, the files and the target, with the toasts they raise and the checks a kept plan and a resume make of the source. The wizard is marked on these steps, and on the review only its heading and steps are; a count is said in each plural form. Held by `Web.DomTests/RestoreStepsPseudoLocalisedDomTests`; 113 of 113 mutants killed, three after tightening |
 | 2026-12 | Accepted (partly built) | [Amendment 23](#amendment-23-2026-12--the-restore-wizards-review-its-plan-its-run-and-its-result): the restore wizard's review, its plan, its run and its result moved, 97 words in 114 forms: the review of a fresh plan, a kept plan and a resume, what a plan says, a run's result and the resume it offers, and the toasts the review's actions raise. The wizard is marked on every step; a count is said in each plural form, a run's outcome and this machine's archive in words. Held by `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`; 193 of 193 mutants killed, two after tightening |
+| 2026-12 | Accepted (partly built) | [Amendment 24](#amendment-24-2026-12--the-snapshot-browser-and-what-a-kept-plan-and-a-resume-say-before-the-wizard-opens): the snapshot browser moved, with what a kept plan and a resume say before the restore wizard opens, 33 words: the browser's heading, its line naming the backup on show, its steps, table, kinds, badges and buttons, and the toasts a listing's refusal, a kept plan of a backup no set here holds and a resume raise. The browser is marked as one region. Held by `Web.DomTests/SnapshotBrowserPseudoLocalisedDomTests`; 53 of 53 mutants killed |
