@@ -94,7 +94,7 @@ public sealed class SetupWizardScriptTests
         Assert.Contains("id=\"setup-match\"", step, StringComparison.Ordinal,
             "the mismatch hint needs a stable container so typing patches it in place");
         Assert.Contains("data-action=\"setup-finish\"", step, StringComparison.Ordinal);
-        Assert.Contains("Set the passphrase", step, StringComparison.Ordinal);
+        Assert.Contains("wordHtml(\"Setup_Finish\")", step, StringComparison.Ordinal);
 
         var gate = FunctionBody(script, "setupBuildReady");
         Assert.Contains("strength?.acceptable", gate, StringComparison.Ordinal,
@@ -115,7 +115,8 @@ public sealed class SetupWizardScriptTests
         // a second artefact for a person to lose.
         var script = AppJs();
 
-        Assert.Contains("const SETUP_STEPS = [\"What this is\", \"Passphrase\", \"Account\"];", script,
+        Assert.Contains(
+            "const SETUP_STEPS = [word(\"Setup_StepWhat\"), word(\"Setup_StepPassphrase\"), word(\"Setup_StepAccount\")];", script,
             StringComparison.Ordinal);
         Assert.DoesNotContain("setup-kit-", script, StringComparison.Ordinal);
         Assert.DoesNotContain("/api/recovery-kit", script, StringComparison.Ordinal);

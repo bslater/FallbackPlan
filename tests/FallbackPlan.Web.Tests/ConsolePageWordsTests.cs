@@ -11,7 +11,8 @@ namespace FallbackPlan.Web.Tests;
 /// control's name of their own, only the product's name and glyphs a word
 /// names. Each is marked as a part said in the words' language (ADR-0237 §4),
 /// and so is each view moved, named by a word rather than in English
-/// (ADR-0237 Amendment 1).
+/// (ADR-0237 Amendment 1), and each gate, which writes no words of its own
+/// (ADR-0237 Amendment 21).
 /// </summary>
 [TestClass]
 public sealed partial class ConsolePageWordsTests
@@ -116,7 +117,7 @@ public sealed partial class ConsolePageWordsTests
         Assert.Contains(" data-say-aria=", section.Value, StringComparison.Ordinal);
     }
 
-    [GeneratedRegex(@"\bdata-say(?:-label|-aria)?=""([^""]+)""")]
+    [GeneratedRegex(@"\bdata-say(?:-label|-aria|-html)?=""([^""]+)""")]
     private static partial Regex MarkupKey();
 
     [GeneratedRegex(@"\b(?:word|wordHtml)\(""([^""]+)""")]
@@ -124,6 +125,20 @@ public sealed partial class ConsolePageWordsTests
 
     [GeneratedRegex(@"\b(?:counted|countedHtml)\([^,]+,\s*""([^""]+)""")]
     private static partial Regex CountedKey();
+
+    [TestMethod]
+    [DataRow("gate")]
+    [DataRow("setup")]
+    [DataRow("signin")]
+    public void AGate_IsMarkedAsAPart_AndWritesNoWordsOfItsOwn(string gate)
+    {
+        var html = Web("wwwroot", "index.html");
+        var part = Element(html, new Regex($@"<div class=""gate"" id=""{gate}""[^>]*>"), "div");
+        Assert.Contains(" data-words", part[..part.IndexOf('>', StringComparison.Ordinal)], StringComparison.Ordinal);
+
+        var text = Entity().Replace(Tag().Replace(part, " "), " ");
+        Assert.DoesNotMatchRegex(Letters(), text, $"the gate writes words of its own: {text.Trim()}");
+    }
 
     [GeneratedRegex(@"<a class=""skip-link""[^>]*>")]
     private static partial Regex SkipLink();
