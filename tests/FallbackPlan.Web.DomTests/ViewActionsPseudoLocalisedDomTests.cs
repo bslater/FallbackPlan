@@ -21,9 +21,10 @@ namespace FallbackPlan.Web.DomTests;
 /// to confirm are as they came. Each confirmation, each report and each toast
 /// said from the words is marked with the words' language and nothing inside
 /// it marks itself, while the page is declared English (ADR-0036 Amendment
-/// 57); a toast wholly the service's words, said once and twice, marks only
-/// its Dismiss and its count, and each toast said from the words is one word
-/// whole. A browser naming no language reads the same parts in English,
+/// 57); a toast wholly the service's words, said once and twice, is marked
+/// whole too, as a service at 1.117 answers in the words' language (ADR-0238
+/// §4), while one from an older service marks only its Dismiss and its count.
+/// Each toast said from the words is one word whole. A browser naming no language reads the same parts in English,
 /// unmarked.
 /// </summary>
 [TestClass]
@@ -66,11 +67,13 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         public bool DrillFails { get; set; }
 
         public int LeftOut { get; set; }
+
+        public string Contract { get; set; } = Wire.Contract;
     }
 
     private static Func<ServiceCommand, ServiceResult> Answers(ulong now, Service service) => command => command switch
     {
-        DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+        DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner") with { ContractVersion = service.Contract },
         ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
         ListDestinationsCommand => new DestinationsResult([]),
         GetDiagnosticsCommand => new DiagnosticsResult(
@@ -134,7 +137,7 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         }
     }
 
-    /// <summary>Each toast on show, its words and its Dismiss, each let go once read; a toast not said from the words marks only its Dismiss.</summary>
+    /// <summary>Each toast on show, its words and its Dismiss, each let go once read; one wholly an answer is marked whole too, from a service at 1.117.</summary>
     private static async Task<List<string>> ToastsAsync(IPage page, bool pseudo, params bool[] fromTheWords)
     {
         var shown = page.Locator("#toasts .toast");
@@ -151,14 +154,9 @@ public sealed class ViewActionsPseudoLocalisedDomTests
             }
             else if (pseudo)
             {
-                Assert.IsNull(await toast.GetAttributeAsync("lang"), "a toast wholly the service's words is not said from the words");
-                Assert.AreEqual("qps-ploc", await toast.Locator(".toast-dismiss").GetAttributeAsync("lang"),
-                    ignoreCase: true, CultureInfo.InvariantCulture);
-                if (await toast.Locator(".toast-times").CountAsync() > 0)
-                {
-                    Assert.AreEqual("qps-ploc", await toast.Locator(".toast-times").GetAttributeAsync("lang"),
-                        ignoreCase: true, CultureInfo.InvariantCulture);
-                }
+                Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+                    "a toast wholly the service's answer is in the words' language");
+                await Expect(toast.Locator("[lang]")).ToHaveCountAsync(0);
             }
             else
             {
@@ -299,6 +297,32 @@ public sealed class ViewActionsPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-view-actions-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
         Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+    }
+
+    [TestMethod]
+    public async Task AnOlderServicesAnswer_MarksOnlyItsToastsDismissAndCount()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var service = new Service { Contract = "1.116" };
+        harness.Clients.Client.Respond = Answers(now, service);
+        await using var context = await BrowserSession.NewContextAsync("qps-ploc");
+        var page = await OpenAsync(context, harness);
+        await page.EvaluateAsync("() => { location.hash = '#maintenance'; }");
+        await Expect(page.Locator("#view-maintenance")).ToContainTextAsync("1.116");
+        await page.EvaluateAsync("() => { location.hash = '#diagnostics'; }");
+        await Expect(page.Locator("[data-action=\"set-log-level\"]")).ToBeVisibleAsync();
+
+        var toast = page.Locator("#toasts .toast");
+        await AskAsync(page, "set-log-level");
+        await Expect(toast).ToHaveCountAsync(1);
+        await Expect(toast.Locator(".toast-text")).ToHaveTextAsync(Levelled);
+        Assert.IsNull(await toast.GetAttributeAsync("lang"), "a service before 1.117 answers in its own culture");
+        Assert.AreEqual("qps-ploc", await toast.Locator(".toast-dismiss").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        await AskAsync(page, "set-log-level");
+        await Expect(toast.Locator(".toast-times")).ToBeVisibleAsync();
+        Assert.AreEqual("qps-ploc", await toast.Locator(".toast-times").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        await Expect(toast.Locator("[lang]")).ToHaveCountAsync(2);
     }
 
     [TestMethod]

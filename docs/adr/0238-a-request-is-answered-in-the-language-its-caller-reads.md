@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4 and §5 are not built.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5 is not built.
 
 ---
 
@@ -43,6 +43,8 @@ Each request the browser makes is answered under the culture `/words.js` chooses
 
 Not built. What the service and its host answer a browser is in the page's language, from a service at 1.117. The page will mark a part wholly made of such an answer as the words' language. From an older service it is in that service's own culture.
 
+> **Done 2026-12** ([Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language)): a toast wholly made of what the service or its host answered is marked as the words' language where the service is at 1.117, and one from an older service marks only its count and its Dismiss.
+
 ### 5. What was said before is marked with the language it was said in
 
 Not built. A notice, a job's lines and a receipt were said when they were made, in the service's culture. The service will say which language that is, and the page will mark those parts with it.
@@ -53,6 +55,9 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 - A browser asking for a language the build has words for reads the host's and the service's answers in it, inside parts already marked as that language.
 - A part wholly made of the service's or the host's answer, such as a toast it fills, is not yet marked (§4). It reads in the page's language while unmarked.
+
+  > **Amended 2026-12** ([Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language)): such a toast is marked, from a service at 1.117.
+
 - Today the only language other than English with words is the pseudo-localised culture, so no person's console changes.
 - The command line, which sends its culture, is answered in the culture of the person who typed the command.
 - A log line written while answering a request, quoting a message said for that answer, quotes it in the request's language.
@@ -76,6 +81,9 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
    - a service started in English refuses in the pseudo culture to a caller who reads it, and in English to one naming none;
    - the console's host asks the service in the language it gives the page, and says its own words in it.
 2. **§4**, the page marking what was said to it.
+
+   > **2026-12:** done ([Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language)).
+
 3. **§5**, the service naming its own language and the page marking what was said before. Then ADR-0237 §4's last step.
 
 > **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
@@ -87,11 +95,44 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 ## What remains
 
-- §4: the page marking what the service and its host answered it as its words' language.
 - §5: what was said before, marked with the language it was said in.
+
+## Amendment 1 (2026-12) — an answer marked as the words' language
+
+§4 is built. A toast wholly made of what the service or the console's host answered is marked as the words' language, where the service answers in it.
+
+**Decision.**
+
+- **A service at 1.117 answers in the words' language.** The page reads the contract the service last described itself at. A service at 1.117 answers each request in the language the console's host names, which is the language of the page's words (§3). An older service answers in its own culture.
+- **A toast wholly an answer is marked whole from such a service**, as one said from the words is, and nothing inside it marks itself. From an older service it marks only what the page says of every toast, its count and its Dismiss, as before ([ADR-0237 Amendment 12](0237-the-consoles-words-reach-the-browser-in-its-language.md#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)).
+- **So is an error the page makes from the host's answer**, where the page shows the answer's message alone: the host unable to reach the service or failing, and a restore plan it would not keep or hold. An error the page says from the words is marked as before, and one the page raises itself, a request it gave up for a newer one, is never shown.
+- **The host's own words take the service's rule.** The host passes the service's refusal on as its own message, and the page cannot tell one from the other. The host speaks the page's language whatever the service's contract, so beside an older service the host's own words go unmarked though they are in the words' language.
+
+**Consequences.**
+
+- A part said from the words with an answer in a hole, such as a view, a dialog or a report, is marked as before, and the answer takes its mark. From an older service that answer is in the service's culture under a mark that is not its own, until the service names its language (§5).
+- The mark holds only where a language's words cover every message the service says. A message a translation lacks is said in English, under the words' mark. The pseudo-localised build gives every message a form.
+
+**What holds it.**
+
+- `Web.DomTests/ViewActionsPseudoLocalisedDomTests` describes a service at this build's contract, sets a log level twice, and reads the toast marked whole, with nothing inside it marked. `AnOlderServicesAnswer_MarksOnlyItsToastsDismissAndCount` describes one at 1.116 and reads the same toast unmarked, its Dismiss and its count marked.
+- Four more walks describe a service at this build's contract and read each toast wholly the service's or the host's words marked whole, with nothing inside it marked:
+  - `Web.DomTests/ConnectionPseudoLocalisedDomTests`: a verification the host fails in its words, and the service settings said back by the service;
+  - `Web.DomTests/GatesPseudoLocalisedDomTests`: the first account refused by the service, and the host saying the service is not listening and failing, each in its words;
+  - `Web.DomTests/CeremoniesPseudoLocalisedDomTests`: an adoption the host answers in its words;
+  - `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`: a restore plan the host would not keep, or hold to one made now, saying why in its words.
+- **The red** was those five toasts unmarked.
+- **Thirteen mutants put back a fault each**, and every one failed a test:
+  - an answer's toast left unmarked;
+  - a service at 1.116 taken to answer in the words, only one past 1.117, or every service;
+  - an error made from the host's answer left unmarked, whether for any answer, for the service unreachable, or for an answer the host could not give;
+  - a kept plan the host would not keep, or hold, left unmarked where the host said why;
+  - an answer's count or Dismiss marked again inside its mark;
+  - an older service's toast's count or Dismiss left unmarked.
 
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`; 15 of 15 mutants killed. |
+| 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): §4 built. The page marks a toast wholly made of the service's or the console's host's answer as its words' language, from a service at 1.117; one from an older service marks only its count and its Dismiss. The host's own words take the service's rule. Held by `Web.DomTests/ViewActionsPseudoLocalisedDomTests`, `Web.DomTests/ConnectionPseudoLocalisedDomTests`, `Web.DomTests/GatesPseudoLocalisedDomTests`, `Web.DomTests/CeremoniesPseudoLocalisedDomTests` and `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`; 13 of 13 mutants killed |

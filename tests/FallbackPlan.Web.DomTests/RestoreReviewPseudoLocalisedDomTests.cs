@@ -38,8 +38,9 @@ namespace FallbackPlan.Web.DomTests;
 /// identity, the word typed to confirm, a date and a time are as they came.
 /// The wizard is marked with the words' language on every step, and nothing
 /// inside it marks itself, while the page is declared English (ADR-0036
-/// Amendment 57); each toast said from the words is marked whole, and one
-/// wholly another's words is not. Each heading, line, label, figure, button
+/// Amendment 57); each toast said from the words is marked whole, and so is
+/// one wholly the console process's words, as a console beside a service at
+/// 1.117 answers in the words' language (ADR-0238 §4). Each heading, line, label, figure, button
 /// and toast said from the words is one word whole. A browser naming no
 /// language reads the same parts in English, unmarked. This does not
 /// establish FR-RST-003, which <see cref="RestoreWizardDomTests"/> holds.
@@ -148,7 +149,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         if (command is PlanResumeRestoreCommand) service.HeldResumePlan?.Task.Wait(TimeSpan.FromSeconds(30));
         return command switch
         {
-            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner"),
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner") with { ContractVersion = Wire.Contract },
             ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
             ListDestinationsCommand => new DestinationsResult([new DestinationDescriptor("d1", "vault", "local-path", "/backups", null, null)]),
             ListSnapshotsCommand => new SnapshotsResult([Earlier(now), Whole(now)]),
@@ -214,7 +215,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         }
     }
 
-    /// <summary>The one toast on show, its words and its Dismiss, let go once read; one wholly another's words is not marked, save its Dismiss.</summary>
+    /// <summary>The one toast on show, its words and its Dismiss, let go once read; one wholly the console process's words is marked whole too, from a service at 1.117.</summary>
     private static async Task<string> ToastAsync(IPage page, bool pseudo, bool fromTheWords = true)
     {
         var shown = page.Locator("#toasts .toast");
@@ -227,7 +228,9 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         }
         else if (pseudo)
         {
-            Assert.IsNull(await shown.GetAttributeAsync("lang"));
+            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+                "a toast wholly the console process's answer is in the words' language");
+            await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             Assert.AreEqual(ConsoleSays, await shown.Locator(".toast-text").TextContentAsync());
         }
         else
