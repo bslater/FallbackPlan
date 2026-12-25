@@ -78,7 +78,12 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 2. **§4**, the page marking what was said to it.
 3. **§5**, the service naming its own language and the page marking what was said before. Then ADR-0237 §4's last step.
 
-> **2026-12:** step 1 done.
+> **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
+> - either client naming no language, or the local one naming its formats' culture;
+> - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
+> - the service taking any culture the runtime makes, a name only in its own case, no pseudo culture, or the invariant culture, and the invariant culture named;
+> - the language left off the wire;
+> - the console's host answering in its own culture, in English, or in the first language named.
 
 ## What remains
 
@@ -89,4 +94,4 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 | Date | Status | Note |
 |------|--------|------|
-| 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`. |
+| 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`; 15 of 15 mutants killed. |
