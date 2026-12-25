@@ -1112,8 +1112,18 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// how the limit opens, and a pre-1.116 service sends none, so a client
     /// reads that.
     /// </para>
+    /// <para>
+    /// 1.117 names the language a request is answered in (NFR-UX-002,
+    /// ADR-0238). A `request` frame gains `language`: the caller's UI
+    /// culture, by name, and null where the caller reads the invariant
+    /// culture. The service says the words of its answer, a refusal's message
+    /// and a result's lines, in that culture where it is one the machine
+    /// knows or the pseudo-localised culture, and in its own otherwise.
+    /// Additive: a pre-1.117 service skips the field and answers in its own
+    /// culture, and a pre-1.117 client sends none, so it is answered as before.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 116);
+    public static ContractVersion Current { get; } = new(1, 117);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

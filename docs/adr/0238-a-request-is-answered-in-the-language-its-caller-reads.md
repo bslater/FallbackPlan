@@ -1,0 +1,97 @@
+# ADR-0238 — A request is answered in the language its caller reads
+
+**Status:** Accepted (partly built)
+**Date:** 2026-12
+**Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
+**Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
+
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4 and §5 are not built.
+
+---
+
+## Context
+
+- Every message the service and the console's host say is a resource. Each project's build carries the words of the pseudo-localised culture beside its own ([ADR-0031 Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)).
+- A process says its messages in its own culture. The command line runs in the culture of the person who typed the command. The service and the console's host run in the machine's.
+- The person reading the console is at the browser. [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) gives the page its words in the first language the browser names that has words. What the service answers, and what the console's host says for itself, still come in the machine's culture. ADR-0237 §5 left this undecided.
+- The command contract carried no language. A request was answered in the culture the service ran in, for every caller alike, so a person at a command line in one culture was answered by a service in another in its own.
+- Some of what the page shows was said before anyone asked for it: a notice, a job's lines, a receipt, the log. It was said in the service's culture when it was made.
+
+## Decision
+
+### 1. A request names the language of the one who asked
+
+A request frame carries `language`: the caller's UI culture, by name (contract 1.117). A client sends the culture of the code that asks, as it stands when the request is sent. The invariant culture names none.
+
+### 2. The service answers in that language, where it takes it
+
+The service says the words of its answer, a refusal's message and a result's lines, under the culture the request names. It takes:
+- a culture the machine knows, by name whatever its case;
+- the pseudo-localised culture, which every project's build carries.
+
+It answers a request that names none, or one it does not take, in its own culture.
+
+A culture is found in a table the service builds once from the cultures the machine knows. It is never made from the name on the wire. The runtime makes, and keeps, a culture for any well-formed tag, so a client naming a new one with each request would grow the service without bound.
+
+The culture holds for its answer alone, and the connection's next request starts from the service's own. The service's jobs run on lanes started with the service, so what a job says is said in the service's culture. A word the culture has no translation for is said in English, as a resource lookup falls back.
+
+### 3. The console's host answers a browser in the language its page is given
+
+Each request the browser makes is answered under the culture `/words.js` chooses from its `Accept-Language` (ADR-0237 §2): the first language named that has words, English otherwise. So the host's own words, and every command it asks of the service for that browser, are said in the page's language.
+
+### 4. The page marks what was said to it in its words' language
+
+Not built. What the service and its host answer a browser is in the page's language, from a service at 1.117. The page will mark a part wholly made of such an answer as the words' language. From an older service it is in that service's own culture.
+
+### 5. What was said before is marked with the language it was said in
+
+Not built. A notice, a job's lines and a receipt were said when they were made, in the service's culture. The service will say which language that is, and the page will mark those parts with it.
+
+ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
+
+## Consequences
+
+- A browser asking for a language the build has words for reads the host's and the service's answers in it, inside parts already marked as that language.
+- A part wholly made of the service's or the host's answer, such as a toast it fills, is not yet marked (§4). It reads in the page's language while unmarked.
+- Today the only language other than English with words is the pseudo-localised culture, so no person's console changes.
+- The command line, which sends its culture, is answered in the culture of the person who typed the command.
+- A log line written while answering a request, quoting a message said for that answer, quotes it in the request's language.
+- Work a request starts and leaves running carries its culture with the rest of its execution context.
+- The service builds its table of cultures once, at the first request that names a language.
+
+## Alternatives considered
+
+- **The service says which language it speaks, and the page marks its words with it.** That marks the service's words correctly, but in a language the reader did not ask for. §5 still does this, for what was said before anyone asked.
+- **The connection names its language once, in its hello.** The console's host speaks for many browsers over connections it opens one exchange at a time, and the culture of the code that asks can change between requests. A request is where the one who asks is known.
+- **The console's host translates what the service says.** The service fills its words' holes before it answers, and the host has only the result.
+- **The service takes any culture the runtime can make.** The runtime makes one for any well-formed tag, and keeps it.
+
+## Building it
+
+1. **§1 to §3.** The tests:
+   - a caller's culture is named, and the invariant culture names none;
+   - the service takes a culture the machine knows, or the pseudo culture, whatever the case, and no made-up tag, private use or other name;
+   - a frame from a client before 1.117 names none;
+   - a command is answered under the culture its caller reads, one naming none under the service's own, and the next request from the service's own again;
+   - a service started in English refuses in the pseudo culture to a caller who reads it, and in English to one naming none;
+   - the console's host asks the service in the language it gives the page, and says its own words in it.
+2. **§4**, the page marking what was said to it.
+3. **§5**, the service naming its own language and the page marking what was said before. Then ADR-0237 §4's last step.
+
+> **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
+> - either client naming no language, or the local one naming its formats' culture;
+> - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
+> - the service taking any culture the runtime makes, a name only in its own case, no pseudo culture, or the invariant culture, and the invariant culture named;
+> - the language left off the wire;
+> - the console's host answering in its own culture, in English, or in the first language named.
+
+## What remains
+
+- §4: the page marking what the service and its host answered it as its words' language.
+- §5: what was said before, marked with the language it was said in.
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`; 15 of 15 mutants killed. |

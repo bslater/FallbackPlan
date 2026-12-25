@@ -1,5 +1,6 @@
 using Bodu;
 using System.Diagnostics;
+using System.Globalization;
 using FallbackPlan.Domain.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -23,6 +24,21 @@ namespace FallbackPlan.Api.Transport;
 /// </remarks>
 public static class ServiceConnectionPump
 {
+    /// <summary>Answers one request in the language it names, where the service takes it, and otherwise in its own.</summary>
+    private static async Task<ServiceResult> AnswerAsync(
+        IFallbackPlanService service, RequestFrame request, CancellationToken cancellationToken)
+    {
+        // A culture set in an async method is not its caller's once it
+        // returns, so the connection's next request starts from the
+        // service's own.
+        if (RequestLanguage.Accept(request.Language) is { } asked)
+        {
+            CultureInfo.CurrentUICulture = asked;
+        }
+
+        return await service.ExecuteAsync(request.Command, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Runs the command contract over one connected stream until it closes.</summary>
     /// <param name="stream">The connected duplex stream. Not disposed here — the caller owns it.</param>
     /// <param name="service">The service to dispatch commands to.</param>
@@ -135,8 +151,7 @@ public static class ServiceConnectionPump
                         ServiceResult? result;
                         try
                         {
-                            result = await service.ExecuteAsync(request.Command, connection.Token)
-                                .ConfigureAwait(false);
+                            result = await AnswerAsync(service, request, connection.Token).ConfigureAwait(false);
                         }
                         catch (OperationCanceledException) when (
                             connection.IsCancellationRequested && !cancellationToken.IsCancellationRequested)

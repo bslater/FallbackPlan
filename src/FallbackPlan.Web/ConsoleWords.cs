@@ -32,7 +32,7 @@ internal static class ConsoleWords
     /// <returns>A task completing once the words are written.</returns>
     public static async Task ServeAsync(HttpContext context)
     {
-        var culture = Choose(context.Request.GetTypedHeaders().AcceptLanguage);
+        var culture = ChooseFor(context.Request);
         context.Response.StatusCode = StatusCodes.Status200OK;
         context.Response.ContentType = "text/javascript; charset=utf-8";
         context.Response.Headers.CacheControl = "no-cache";
@@ -41,9 +41,14 @@ internal static class ConsoleWords
     }
 
     /// <summary>
-    /// The first language of the browser's preference the build has words
-    /// for, a regional tag taking its language's; English when there is none.
+    /// The language a browser's request is answered in: the first of the
+    /// browser's preference the build has words for, a regional tag taking its
+    /// language's; English when there is none.
     /// </summary>
+    /// <param name="request">The request, whose Accept-Language is the browser's preference.</param>
+    /// <returns>The culture chosen.</returns>
+    public static CultureInfo ChooseFor(HttpRequest request) => Choose(request.GetTypedHeaders().AcceptLanguage);
+
     private static CultureInfo Choose(IList<StringWithQualityHeaderValue> acceptLanguage)
     {
         // A stable sort: languages of one weight keep the order written.
