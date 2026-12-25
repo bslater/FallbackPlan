@@ -1,4 +1,5 @@
 using Bodu;
+using System.Globalization;
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
@@ -122,7 +123,9 @@ public sealed class LocalServiceClient : IFallbackPlanClient
         await _exchange.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await FrameCodec.WriteAsync(_stream, new RequestFrame(id, command), cancellationToken).ConfigureAwait(false);
+            await FrameCodec.WriteAsync(
+                _stream, new RequestFrame(id, command, RequestLanguage.Of(CultureInfo.CurrentUICulture)), cancellationToken)
+                .ConfigureAwait(false);
 
             var frame = await FrameCodec.ReadAsync(_stream, cancellationToken).ConfigureAwait(false);
             var result = frame switch

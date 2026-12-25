@@ -36,7 +36,14 @@ public sealed record HelloAcknowledgementFrame(string ContractVersion, bool Acce
 /// <summary>One command, tagged so its response can be matched.</summary>
 /// <param name="Id">The correlation identifier.</param>
 /// <param name="Command">The command.</param>
-public sealed record RequestFrame(long Id, ServiceCommand Command) : WireFrame;
+/// <param name="Language">
+/// The language the answer's words are said in: the caller's UI culture, by
+/// name (contract 1.117, ADR-0238). Null where the caller reads the invariant
+/// culture, and from a client before 1.117. A service before 1.117 ignores
+/// it; one at 1.117 answers in its own culture where it does not take the
+/// language named (<see cref="RequestLanguage.Accept"/>).
+/// </param>
+public sealed record RequestFrame(long Id, ServiceCommand Command, string? Language = null) : WireFrame;
 
 /// <summary>One command's outcome.</summary>
 /// <param name="Id">The correlation identifier of the request.</param>

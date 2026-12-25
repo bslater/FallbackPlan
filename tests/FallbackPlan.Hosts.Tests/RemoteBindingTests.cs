@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
@@ -15,8 +16,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// The remote binding end to end against a real service (ADR-0028 §5;
 /// ADR-0030): a paired console authenticates and opens a session over a real
 /// TCP+TLS socket, an unpaired one is refused, and neither touches the local
-/// binding — which is always present and answers regardless.
-/// Establishes FR-SVC-004.
+/// binding — which is always present and answers regardless. A paired
+/// console is answered in the language its caller reads (NFR-UX-002,
+/// ADR-0238), as a local caller is. Establishes FR-SVC-004.
 /// </summary>
 [TestClass]
 public sealed class RemoteBindingTests : IDisposable
@@ -111,6 +113,49 @@ public sealed class RemoteBindingTests : IDisposable
         // The console reached an open session with the service it dialled.
         Assert.AreEqual(serviceKeypair.Identity, session.Peer.Identity);
         Assert.AreEqual(PeerSessionNegotiation.CurrentVersion, session.Version);
+    }
+
+    [TestMethod]
+    public async Task APairedConsole_IsAnsweredInTheLanguageItsCallerReads()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+        try
+        {
+            await _harness.CreateRepositoryAsync();
+            _harness.WriteConfiguration("every 1h");
+
+            await using var runtime = await StartAsync();
+            using var serviceKeypair = PeerKeypairStore.Open(_harness.StateDirectory);
+            var serviceGrants = PeerGrantStore.Open(_harness.StateDirectory);
+            serviceGrants.Pin(new PeerGrant(
+                _console.Identity, "console", PeerRole.StoresForUs, PeerTerms.None, 1_722_600_000_000));
+            var consoleGrants = PeerGrantStore.Open(Path.Combine(_harness.WorkPath, "console"));
+            consoleGrants.Pin(new PeerGrant(
+                serviceKeypair.Identity, "service", PeerRole.StoresForUs, PeerTerms.None, 1_722_600_000_000));
+
+            await using var remote = RemoteServiceListener.Start(
+                serviceKeypair, serviceGrants, new IPEndPoint(IPAddress.Loopback, 0), "fallbackplan-agent/test");
+            remote.Bind(new ServiceCommandHandler(runtime, RemoteBindingState.On(remote.Endpoint.ToString())));
+            await using var console = await Cli.RemoteServiceClient.ConnectAsync(
+                remote.Endpoint.Address.ToString(), remote.Endpoint.Port,
+                _console, consoleGrants, serviceKeypair.Identity, "console", _timeout.Token);
+
+            async Task<string> RefusalAsync(CultureInfo culture)
+            {
+                CultureInfo.CurrentUICulture = culture;
+                Assert.IsInstanceOfType<ServiceError>(
+                    await console.ExecuteAsync(new DeleteBackupSetCommand("nowhere"), _timeout.Token), out var refused);
+                return refused.Message;
+            }
+
+            Assert.AreEqual("⟦Ñó ƀáçķúþ šéť ñáɱéď 'nowhere' íš çóñƒíĝúŕéď.⟧", await RefusalAsync(PseudoLocalisedReading.Culture));
+            Assert.AreEqual("No backup set named 'nowhere' is configured.", await RefusalAsync(CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [TestMethod]

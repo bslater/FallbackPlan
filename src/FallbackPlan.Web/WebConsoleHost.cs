@@ -174,6 +174,11 @@ public static class WebConsoleHost
 
         app.Use(async (context, next) =>
         {
+            // The browser is answered in the language its page is given, the
+            // host's own words and the service's alike (ADR-0238 §3): the
+            // culture flows into each command the request asks of the service.
+            CultureInfo.CurrentUICulture = ConsoleWords.ChooseFor(context.Request);
+
             // The host check runs on every request, static page included: a
             // rebound hostname gets nothing at all (ADR-0036 §3).
             if (!ConsoleAuth.IsLoopbackHost(context.Request.Host))

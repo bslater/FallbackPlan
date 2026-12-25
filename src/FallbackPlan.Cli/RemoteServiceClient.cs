@@ -4,6 +4,7 @@ using FallbackPlan.Api.Transport;
 using FallbackPlan.Cli.Resources;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Protocol;
+using System.Globalization;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using ProtocolIdentity = FallbackPlan.Protocol.PeerIdentity;
@@ -113,7 +114,8 @@ public sealed class RemoteServiceClient : IFallbackPlanClient
         await _exchange.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await FrameCodec.WriteAsync(_session.Stream, new RequestFrame(id, command), cancellationToken)
+            await FrameCodec.WriteAsync(
+                _session.Stream, new RequestFrame(id, command, RequestLanguage.Of(CultureInfo.CurrentUICulture)), cancellationToken)
                 .ConfigureAwait(false);
 
             var frame = await FrameCodec.ReadAsync(_session.Stream, cancellationToken).ConfigureAwait(false);
