@@ -1,5 +1,6 @@
 using System.Globalization;
 using FallbackPlan.Api;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Domain.Status;
 using FallbackPlan.TestSupport;
@@ -29,7 +30,10 @@ namespace FallbackPlan.Web.DomTests;
 /// one in the singular, unmarked. What a destination's ledger kept of its
 /// last sync and its last drill is marked with the language it was said in
 /// where that is not the page's words', and as of a language not known from a
-/// service before 1.123 (ADR-0238 Amendment 7).
+/// service before 1.123 (ADR-0238 Amendment 7). A set's warning quoting
+/// those words marks them apart from its own, each part with the language it
+/// is said in, and one from a service before 1.124 is marked whole as of a
+/// language not known (ADR-0238 Amendment 8).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -427,9 +431,105 @@ public sealed class DestinationRowPseudoLocalisedDomTests
         }
     }
 
+    [TestMethod]
+    public async Task AWarningQuotingWhatTheLedgerKept_MarksTheQuoteWithItsLanguage_AndAnOlderServicesWholeAsOfALanguageNotKnown()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: Owner),
+            GetStatusCommand => QuotedWords(at),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set("docs", Id('1')), Wire.Set("older", Id('2'))]),
+            ListJobsCommand => new JobsResult([]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using (var context = await BrowserSession.NewContextAsync())
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{harness.TokenedUrl}#overview");
+            var warnings = page.Locator("#view-overview details.set[data-set=\"docs\"] ul.warnings > li");
+            await Expect(warnings).ToHaveCountAsync(3);
+
+            // The quote alone is marked with the language it was kept in.
+            await Expect(warnings.Nth(0)).ToHaveTextAsync($"'alpha' is failing: {Refused}.");
+            await Expect(warnings.Nth(0).Locator("[lang]")).ToHaveTextAsync(Refused);
+            await Expect(warnings.Nth(0).Locator("[lang]")).ToHaveAttributeAsync("lang", "qps-ploc");
+
+            // Quoted in the page's words' language, or quoting nothing: unmarked.
+            await Expect(warnings.Nth(1)).ToHaveTextAsync("'bravo' is failing: The peer refused.");
+            await Expect(warnings.Nth(2)).ToHaveTextAsync("'charlie' is unreachable.");
+            await Expect(warnings.Nth(1).Locator("[lang]")).ToHaveCountAsync(0);
+            await Expect(warnings.Nth(2).Locator("[lang]")).ToHaveCountAsync(0);
+            Assert.IsNull(await warnings.Nth(1).GetAttributeAsync("lang"));
+
+            // From a service before 1.124: the whole warning, as of a language not known.
+            var older = page.Locator("#view-overview details.set[data-set=\"older\"] ul.warnings > li");
+            await Expect(older).ToHaveCountAsync(1);
+            await Expect(older.Locator("[lang]")).ToHaveTextAsync("'delta' is failing: The peer is busy.");
+            await Expect(older.Locator("[lang]")).ToHaveAttributeAsync("lang", "");
+        }
+
+        await using (var context = await BrowserSession.NewContextAsync("qps-ploc"))
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{harness.TokenedUrl}#overview");
+            var warnings = page.Locator("#view-overview details.set[data-set=\"docs\"] ul.warnings > li");
+            await Expect(warnings).ToHaveCountAsync(3);
+
+            // Said in English where the page's words are not: each part so.
+            var english = warnings.Nth(1).Locator("[lang]");
+            await Expect(english).ToHaveCountAsync(2);
+            await Expect(english.Nth(0)).ToHaveTextAsync("'bravo' is failing: ");
+            await Expect(english.Nth(1)).ToHaveTextAsync("The peer refused.");
+            await Expect(english.Nth(1)).ToHaveAttributeAsync("lang", "en");
+
+            // Quoted in the page's words' language, the quote is not marked; the words around it are.
+            await Expect(warnings.Nth(0).Locator("[lang=\"en\"]")).ToHaveCountAsync(2);
+            await Expect(warnings.Nth(0).Locator("[lang]", new() { HasText = Refused })).ToHaveCountAsync(0);
+        }
+    }
+
     private const string Refused = "⟦Ţĥé þééŕ ŕéƒûšéð.⟧";
 
     private const string WouldNotOpen = "⟦Ţĥé ŕéþļîçà ŵöûļð ñöţ öþéñ.⟧";
+
+    /// <summary>
+    /// A set whose warnings quote words its destinations' ledgers kept in two
+    /// languages, and one more, quoting nothing; and a set whose service said
+    /// its warnings whole.
+    /// </summary>
+    private static StatusResult QuotedWords(Moments at)
+    {
+        var warnings = new[]
+        {
+            new[] { new SaidPart("'alpha' is failing: ", "en"), new SaidPart(Refused, "qps-ploc"), new SaidPart(".", "en") },
+            [new SaidPart("'bravo' is failing: ", "en"), new SaidPart("The peer refused.", "en")],
+            [new SaidPart("'charlie' is unreachable.", "en")],
+        };
+        return new(
+            "vm",
+            [
+                new BackupSetStatusDescriptor(
+                    "docs",
+                    new BackupSetStatus(
+                        ProtectionState.Degraded,
+                        null,
+                        [.. warnings.Select(parts => string.Concat(parts.Select(part => part.Text)))],
+                        warnings),
+                    NextRun: null,
+                    [Row("alpha", "local-path", "failed", "independent", "proven", at.Hour)]),
+                new BackupSetStatusDescriptor(
+                    "older",
+                    new BackupSetStatus(ProtectionState.Degraded, null, ["'delta' is failing: The peer is busy."]),
+                    NextRun: null,
+                    [Row("delta", "local-path", "failed", "independent", "proven", at.Hour)]),
+            ],
+            at.Now - 120_000,
+            []);
+    }
 
     /// <summary>
     /// Destinations whose ledgers said their words in each of two languages,

@@ -505,11 +505,11 @@ public static class StatusDeriver
     {
         ThrowHelper.ThrowIfNull(inputs);
 
-        var warnings = new List<string>();
+        var warnings = new WarningsSaid();
 
         if (inputs.LatestSnapshotAt is null)
         {
-            return new BackupSetStatus(ProtectionState.NeverBackedUp, null, [Strings.StatusDeriver_NeverBackedUp]);
+            return WarningsSaid.Alone(ProtectionState.NeverBackedUp, null, Strings.StatusDeriver_NeverBackedUp);
         }
 
         // The most recent proof of bytes at any destination, whatever state
@@ -525,10 +525,7 @@ public static class StatusDeriver
         // everything and is never softened into "a problem" (10 §1.1).
         if (inputs.RequiredObjectsMissing)
         {
-            return new BackupSetStatus(
-                ProtectionState.Unrecoverable,
-                latestClaim,
-                [Strings.StatusDeriver_Unrecoverable]);
+            return WarningsSaid.Alone(ProtectionState.Unrecoverable, latestClaim, Strings.StatusDeriver_Unrecoverable);
         }
 
         if (inputs.LatestCaptureStatus == 2 && !inputs.LatestBehind)
@@ -539,7 +536,7 @@ public static class StatusDeriver
         if (inputs.DamageFindings > 0)
         {
             warnings.Add(Strings.FormatStatusDeriver_DamageOpen(inputs.DamageFindings));
-            return new BackupSetStatus(ProtectionState.Degraded, latestClaim, warnings);
+            return warnings.Status(ProtectionState.Degraded, latestClaim);
         }
 
         // The matrix, one row per destination — the truth every roll-up is
@@ -631,8 +628,9 @@ public static class StatusDeriver
                     // A stated incapacity, never a failure (FR-DEST-005) —
                     // but no protection comes from it either.
                     warnings.Add(destination.Detail is { } unserved
-                        ? Strings.FormatStatusDeriver_NotServed(destination.Name, unserved)
-                        : Strings.FormatStatusDeriver_KindNotServed(destination.Name));
+                        ? SaidPart.Quoting(
+                            said => Strings.FormatStatusDeriver_NotServed(destination.Name, said), unserved, destination.DetailLanguage)
+                        : SaidPart.Whole(Strings.FormatStatusDeriver_KindNotServed(destination.Name)));
                     break;
 
                 // The catch-up window keeps the badge (ADR-0050 amendment):
@@ -691,15 +689,15 @@ public static class StatusDeriver
             // proof covers what the sync delivered — bytes read back off the
             // destination's own disk, never its word (FR-VER-001).
             return verifiedBy is not null
-                ? new BackupSetStatus(ProtectionState.Verified, DetailOf(verifiedBy), warnings)
-                : new BackupSetStatus(ProtectionState.Protected, null, warnings);
+                ? warnings.Status(ProtectionState.Verified, DetailOf(verifiedBy))
+                : warnings.Status(ProtectionState.Protected, null);
         }
 
         if (supportedButNotInSync)
         {
             // A destination that should hold the data does not — recoverable
             // today, and the reason each is not is already in the warnings.
-            return new BackupSetStatus(ProtectionState.Degraded, latestClaim, warnings);
+            return warnings.Status(ProtectionState.Degraded, latestClaim);
         }
 
         // What remains: in sync only within the source's failure domain, or
@@ -710,7 +708,7 @@ public static class StatusDeriver
             warnings.Add(Strings.StatusDeriver_NothingHeld);
         }
 
-        return new BackupSetStatus(ProtectionState.Captured, latestClaim, warnings);
+        return warnings.Status(ProtectionState.Captured, latestClaim);
     }
 
     /// <summary>The stamp as the vocabulary carries it: coverage and age, never a tick (10 §1.2).</summary>
@@ -727,15 +725,44 @@ public static class StatusDeriver
     /// know reads as failing, the word that asks for attention rather than
     /// patience.
     /// </remarks>
-    private static string NotInSync(DestinationStatusInput destination) => (destination.Sync, destination.Detail) switch
+    private static IReadOnlyList<SaidPart> NotInSync(DestinationStatusInput destination) => (destination.Sync, destination.Detail) switch
     {
-        (DestinationSyncState.Behind, null) => Strings.FormatStatusDeriver_Behind(destination.Name),
-        (DestinationSyncState.Behind, { } why) => Strings.FormatStatusDeriver_BehindBecause(destination.Name, why),
-        (DestinationSyncState.Unavailable, null) => Strings.FormatStatusDeriver_Unreachable(destination.Name),
-        (DestinationSyncState.Unavailable, { } why) => Strings.FormatStatusDeriver_UnreachableBecause(destination.Name, why),
-        (_, null) => Strings.FormatStatusDeriver_Failing(destination.Name),
-        (_, { } why) => Strings.FormatStatusDeriver_FailingBecause(destination.Name, why),
+        (DestinationSyncState.Behind, null) => SaidPart.Whole(Strings.FormatStatusDeriver_Behind(destination.Name)),
+        (DestinationSyncState.Behind, { } why) => Quoting(destination, why, Strings.FormatStatusDeriver_BehindBecause),
+        (DestinationSyncState.Unavailable, null) => SaidPart.Whole(Strings.FormatStatusDeriver_Unreachable(destination.Name)),
+        (DestinationSyncState.Unavailable, { } why) => Quoting(destination, why, Strings.FormatStatusDeriver_UnreachableBecause),
+        (_, null) => SaidPart.Whole(Strings.FormatStatusDeriver_Failing(destination.Name)),
+        (_, { } why) => Quoting(destination, why, Strings.FormatStatusDeriver_FailingBecause),
     };
+
+    /// <summary>A sentence naming a destination and quoting its detail, the detail in the language it was said in.</summary>
+    private static IReadOnlyList<SaidPart> Quoting(
+        DestinationStatusInput destination, string why, Func<object?, object?, string> sentence) =>
+        SaidPart.Quoting(said => sentence(destination.Name, said), why, destination.DetailLanguage);
+
+    /// <summary>
+    /// A set's warnings as they are said, each in its parts, so a reader in
+    /// another language is told which words of a warning are the service's
+    /// and which a destination's (ADR-0238 Amendment 8).
+    /// </summary>
+    private sealed class WarningsSaid
+    {
+        private readonly List<IReadOnlyList<SaidPart>> _said = [];
+
+        public static BackupSetStatus Alone(ProtectionState state, VerificationDetail? verification, string warning)
+        {
+            var said = new WarningsSaid();
+            said.Add(warning);
+            return said.Status(state, verification);
+        }
+
+        public void Add(string warning) => _said.Add(SaidPart.Whole(warning));
+
+        public void Add(IReadOnlyList<SaidPart> warning) => _said.Add(warning);
+
+        public BackupSetStatus Status(ProtectionState state, VerificationDetail? verification) =>
+            new(state, verification, [.. _said.Select(SaidPart.Joined)], [.. _said]);
+    }
 
     /// <summary>
     /// A proof past its kind's bound, one sentence for each kind: the kind is

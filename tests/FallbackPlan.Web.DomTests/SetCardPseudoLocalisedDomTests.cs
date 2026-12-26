@@ -1,5 +1,6 @@
 using System.Globalization;
 using FallbackPlan.Api;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Domain.Status;
 using FallbackPlan.TestSupport;
@@ -17,7 +18,8 @@ namespace FallbackPlan.Web.DomTests;
 /// read live, a run starting, scanning, backing up, finishing and counted,
 /// and the card's actions, with no word cut short and none the page wrote in
 /// English. Why a backup walks in full, missed a file or read live, and a
-/// set's warning, are the service's; a date is the browser's own formatting;
+/// set's warning, are the service's, the warning said whole in the request's
+/// language (ADR-0238 Amendment 8); a date is the browser's own formatting;
 /// a set's, a destination's and a folder's name are names, and a
 /// destination's kind the configuration's spelling. With all of the view
 /// moved (Amendment 8) it is marked with the words' language, and no part of
@@ -89,10 +91,15 @@ public sealed class SetCardPseudoLocalisedDomTests
         public ulong Missed => Now - 3 * 3_600_000UL;
     }
 
-    private static BackupSetStatus State(ProtectionState state, VerificationDetail? verification = null, string[]? warnings = null) =>
-        new(state, verification, warnings ?? []);
+    // A warning is said whole in the language the request was answered in, as
+    // a service at 1.124 says one that quotes nothing (ADR-0238 Amendment 8).
+    private static BackupSetStatus State(
+        ProtectionState state, VerificationDetail? verification = null, string[]? warnings = null, string? language = null) =>
+        new(state, verification, warnings ?? [], [.. (warnings ?? []).Select(warning => SaidAs(warning, language))]);
 
-    private static StatusResult Status(Moments at) => new(
+    private static IReadOnlyList<SaidPart> SaidAs(string warning, string? language) => [new SaidPart(warning, language)];
+
+    private static StatusResult Status(Moments at, string language) => new(
         "vm",
         [
             new BackupSetStatusDescriptor("attic", State(ProtectionState.NeverBackedUp), NextRun: null, Destinations: []),
@@ -102,7 +109,7 @@ public sealed class SetCardPseudoLocalisedDomTests
                 PendingChanges: new PendingChangesDescriptor(null, WalksInFullBecause, at.Counted),
                 NotFetched: new NotFetchedDescriptor(1, 1, at.Missed, Paths[4], DownloadRefused)),
             new BackupSetStatusDescriptor(
-                "cards", State(ProtectionState.Protected, new VerificationDetail(0.4, at.Walked), [Warning]), NextRun: null,
+                "cards", State(ProtectionState.Protected, new VerificationDetail(0.4, at.Walked), [Warning], language), NextRun: null,
                 [new DestinationStatusDescriptor("vault", "local-path", "in-sync", at.Walked, null, "independent", "proven",
                     FilesHeld: 10, FilesTotal: 10, HoldsNewest: true)],
                 LastFullWalkAt: at.Walked, NextFullWalkAt: at.NextWalk,
@@ -182,7 +189,7 @@ public sealed class SetCardPseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        harness.Clients.Client.Respond = Answers(Status(at), at.Now);
+        harness.Clients.Client.Respond = Answers(Status(at, "qps-ploc"), at.Now);
 
         await using var context = await BrowserSession.NewContextAsync("qps-ploc");
         var page = await OpenAsync(harness, context);
@@ -215,7 +222,7 @@ public sealed class SetCardPseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        harness.Clients.Client.Respond = Answers(Status(at), at.Now);
+        harness.Clients.Client.Respond = Answers(Status(at, "en"), at.Now);
 
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenAsync(harness, context);

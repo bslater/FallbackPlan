@@ -660,6 +660,56 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Status_SaysTheWordsAWarningQuotes_ApartFromItsOwn_InTheLanguageTheyWereKeptIn()
+    {
+        // ADR-0238 Amendment 8: a set's warning is said as the status is read,
+        // in the request's language, and quotes why its pair failed in the
+        // language the ledger kept. The warning's parts say the two apart.
+        const string Refused = "⟦Ţĥé þééŕ ŕéƒûšéð.⟧";
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true, schedule: null);
+        _harness.WriteSourceFile("docs/content.txt", "something to capture");
+
+        await using var runtime = await StartAsync();
+        var set = runtime.Configuration.BackupSets[0];
+        await runtime.ArchiveForAsync(set, Timeout);
+        var backup = await Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: true);
+        Assert.AreEqual("ran", backup.Outcome, backup.Detail);
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            runtime.DestinationSync.RecordFailure(
+                _harness.DocsSetId, "vault", DestinationSyncState.Failed, Refused,
+                (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var english = (await SetInAsync(handler, "en-NZ")).Status;
+        var pseudo = (await SetInAsync(handler, "qps-ploc")).Status;
+
+        Assert.HasCount(english.Warnings.Count, english.WarningParts!);
+        var at = english.WarningParts!.ToList().FindIndex(parts => parts.Any(part => part.Text == Refused));
+        Assert.IsGreaterThanOrEqualTo(0, at, string.Join(" | ", english.Warnings));
+        var quoting = english.WarningParts![at];
+        Assert.AreEqual(english.Warnings[at], string.Concat(quoting.Select(part => part.Text)));
+        foreach (var part in quoting)
+        {
+            Assert.AreEqual(part.Text == Refused ? "qps-ploc" : "en", part.Language, ignoreCase: true, CultureInfo.InvariantCulture, part.Text);
+        }
+
+        var said = pseudo.WarningParts!.Single(parts => parts.Any(part => part.Text == Refused));
+        Assert.IsTrue(
+            said.All(part => string.Equals(part.Language, "qps-ploc", StringComparison.OrdinalIgnoreCase)),
+            "read in the language it was kept in, the warning is all one language");
+        Assert.AreNotEqual(english.Warnings[at], string.Concat(said.Select(part => part.Text)));
+    }
+
+    [TestMethod]
     public async Task Status_ASetWithNoSnapshotYet_IsAwaitingItsFirstBackup_EvenWhereACopyOfItWasRecorded()
     {
         // FR-DEST-004: the row an older service wrote after copying an archive
@@ -938,6 +988,14 @@ public sealed class RecoveryDrillTests : IDisposable
         Assert.IsInstanceOfType<StatusResult>(
             await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
         return Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations);
+    }
+
+    private async Task<BackupSetStatusDescriptor> SetInAsync(ServiceCommandHandler handler, string culture)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        Assert.IsInstanceOfType<StatusResult>(
+            await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
+        return Assert.ContainsSingle(status.Sets);
     }
 
     private async Task<ServiceRuntime> StartAsync()

@@ -1183,8 +1183,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// pre-1.123 service sends none, so a client marks those words as of a
     /// language not known.
     /// </para>
+    /// <para>
+    /// 1.124 says a set's warnings in their parts (NFR-UX-002, ADR-0238
+    /// Amendment 8). A set's status gains `warning_parts`: each warning, in
+    /// the order of `warnings`, as its pieces, each a `text` with the
+    /// `language` it is said in. A warning is said in the request's language,
+    /// and one that quotes a destination's detail quotes it in the language
+    /// the detail was said in. Joined, each warning's parts are the warning.
+    /// Additive: a pre-1.124 client skips the field, and a pre-1.124 service
+    /// sends none, so a client marks each warning whole as of a language not
+    /// known.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 123);
+    public static ContractVersion Current { get; } = new(1, 124);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>
