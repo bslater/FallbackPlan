@@ -58,7 +58,7 @@ Unless a requirement says otherwise, targets are measured on:
 | NFR-REL-004 | Corruption shall be localised to the smallest practical unit, and unaffected snapshots shall remain available. | One corrupt record affects only the file versions referencing it. |
 | NFR-REL-005 | Maintenance operations shall be resumable, cancellable, idempotent where practical, and safe to repeat. | Each operation interrupted at every step converges on re-run. |
 | NFR-REL-006 | Enough redundant structural metadata shall be retained to recover when global index objects are lost, without duplicating user payload for metadata recovery. | Blob footers suffice; payload is stored once. |
-| NFR-REL-008 **[new]** | Recovery-tool artifacts for every supported major format version shall remain downloadable and buildable from published source. | Reproducible build verified per release. |
+| NFR-REL-008 **[amended]** | Recovery-tool artifacts for every supported major format version shall remain downloadable and buildable from published source. | Reproducible build verified per release. **[amended]** Until a release is built, a rebuild of the recovery tool from its source archive, unpacked at another path, is held to the same bytes on every commit ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)). |
 
 ## Security and privacy
 
@@ -126,7 +126,7 @@ Unless a requirement says otherwise, targets are measured on:
 |----|-------------|-----------|
 | NFR-SUP-001 **[new]** | Every release shall publish an SBOM. | Generated and signed per release. |
 | NFR-SUP-002 **[new]** | Dependencies shall be pinned by version and integrity hash, with automated vulnerability scanning in CI. | CI fails on an unpinned or known-vulnerable dependency. |
-| NFR-SUP-003 **[new]** | Release artifacts shall be signed, and builds shall be reproducible. | An independent rebuild produces identical artifacts. |
+| NFR-SUP-003 **[amended]** | Release artifacts shall be signed, and builds shall be reproducible. | An independent rebuild produces identical artifacts. **[amended]** A rebuild from the source archive matches wherever the archive is unpacked; the recovery tool's is held on every commit ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)). |
 | NFR-SUP-004 **[new]** | Auto-update shall verify signatures and prevent rollback to a superseded version. | Downgrade attempt refused. |
 
 ---

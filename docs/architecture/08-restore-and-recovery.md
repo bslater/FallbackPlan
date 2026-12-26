@@ -303,6 +303,8 @@ A standalone recovery executable, independent of the Agent and UI, that can:
 
 Source and reproducible release artifacts are published for every major format version, and remain downloadable and buildable for as long as that format version is supported. A recovery tool that cannot be obtained when needed is not a recovery tool.
 
+> **2026-12 ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)).** The recovery tool built from its source archive is the same bytes wherever the archive is unpacked, on the same platform and SDK, and a test holds it on every commit. No release pipeline publishes the artifacts yet.
+
 ## 6. What must survive a clean machine
 
 The release gate is recovery using **only** repository access and the passphrase. That constrains what may live in local state, and it is why local state is separated into three stores rather than one ([H3](../review/2026-08-architecture-review.md#h3--disposable-conflates-three-stores-with-incompatible-durability-requirements)):
