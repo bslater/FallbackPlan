@@ -29,7 +29,8 @@ namespace FallbackPlan.Web.DomTests;
 /// toast said from the words is marked with the words' language and nothing
 /// inside it marks itself, while the page is declared English (ADR-0036
 /// Amendment 57); a toast wholly the service's or the console process's words
-/// marks only its Dismiss. Each heading, line, label, button, title and toast
+/// is marked whole too, as a service at 1.117 and its console answer in the
+/// words' language (ADR-0238 §4). Each heading, line, label, button, title and toast
 /// said from the words is one word whole. A browser naming no language reads
 /// the same parts in English, unmarked. This does not establish FR-USR-001,
 /// which <see cref="SetupCeremonyDomTests"/> holds.
@@ -116,11 +117,11 @@ public sealed class GatesPseudoLocalisedDomTests
         return command switch
         {
             DescribeServiceCommand when service.Mode == "signin" => Wire.Describe("ready") with { ContractVersion = "1.115" },
-            DescribeServiceCommand when service.Mode == "first" => Wire.Describe("users_required"),
+            DescribeServiceCommand when service.Mode == "first" => Wire.Describe("users_required") with { ContractVersion = Wire.Contract },
             DescribeServiceCommand => Wire.Describe(
                 !service.Provisioned ? "setup_required"
                 : service.StraightToReady || service.Owner is not null ? "ready" : "users_required",
-                signedInUser: service.Owner),
+                signedInUser: service.Owner) with { ContractVersion = Wire.Contract },
             _ when service.Mode == "signin" => new ServiceError(ServiceErrorReason.Refused, "This connection has not signed in.")
             {
                 SessionRefusal = SessionRefusal.NotSignedIn,
@@ -259,7 +260,7 @@ public sealed class GatesPseudoLocalisedDomTests
         }
     }
 
-    /// <summary>The one toast on show, its words and its Dismiss, let go once read; a toast not said from the words marks only its Dismiss.</summary>
+    /// <summary>The one toast on show, its words and its Dismiss, let go once read; one wholly an answer is marked whole too, from a service at 1.117.</summary>
     private static async Task<string> ToastAsync(IPage page, bool pseudo, bool fromTheWords = true)
     {
         var shown = page.Locator("#toasts .toast");
@@ -272,9 +273,9 @@ public sealed class GatesPseudoLocalisedDomTests
         }
         else if (pseudo)
         {
-            Assert.IsNull(await shown.GetAttributeAsync("lang"), "a toast wholly another's words is not said from the words");
-            Assert.AreEqual("qps-ploc", await shown.Locator(".toast-dismiss").GetAttributeAsync("lang"),
-                ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+                "a toast wholly the service's or the console process's answer is in the words' language");
+            await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
         }
         else
         {

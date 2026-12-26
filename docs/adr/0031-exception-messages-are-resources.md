@@ -3653,6 +3653,7 @@ A finding's detail was already a resource, as [Amendment 54](#amendment-54-2026-
 **Decision.**
 
 - **The reading is shared.** It moves into `TestSupport/PseudoLocalisedReading`, so both runs read alike. It reads one more thing as a value, not as English: an identity cut short, such as a snapshot's first twelve hexadecimal digits or a notice's key. The run supplies those, and they differ each run.
+  > **2026-12:** an identity cut short is a value whatever its letters. A notice's id is eight hexadecimal digits, and about one in 2,560 holds no digit at all. The reading took such an id for English, so a run failed by chance. An identity of eight or more is now set aside. A word of those letters shorter than any identity is still read as English. `Cli.Tests/PseudoLocalisedReadingTests` holds both.
 - **A run against the service.** `Hosts.Tests/ServicePseudoLocalisedRunTests` starts a service in the test's process, inside the pseudo culture. The culture flows into every task the service starts, so its answers are said in the culture too. The script is the verbs a person runs against their own service:
   - the status matrix, before and after a backup;
   - a backup of the configured set;

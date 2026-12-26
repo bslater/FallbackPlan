@@ -429,7 +429,7 @@ async function api(command, { signal } = {}) {
     // and it does real work: the console drops its service connection for
     // the aborted request, which the service takes as a hang-up and cancels
     // the command's work.
-    if (error.name === "AbortError") throw new ConsoleError("aborted", "This request was superseded.");
+    if (error.name === "AbortError") throw new ConsoleError("aborted", "This request was superseded.", false);
     setConnected(false);
     throw new ConsoleError("unreachable", word("Api_NotAnswering"), true);
   }
@@ -496,10 +496,11 @@ function sessionExpired() {
 
 async function safeJson(response) { try { return await response.json(); } catch { return null; } }
 
-// `words` says a message is the page's own sentence, said from the words, and
-// not the console process's, for a place that shows it alone.
+// `words` says a message is in the words' language, for a place that shows it
+// alone: the page's own sentence, said from them, or the console process's,
+// beside a service that answers in them.
 class ConsoleError extends Error {
-  constructor(kind, message, words = false) { super(message); this.kind = kind; this.words = words; }
+  constructor(kind, message, words = answersInWords()) { super(message); this.kind = kind; this.words = words; }
 }
 
 // A command whose ServiceError should surface as a toast rather than a throw.
@@ -613,6 +614,13 @@ function contractAtLeast(version, major, minor) {
   if (!parts) return false;
   const [have, haveMinor] = [Number(parts[1]), Number(parts[2])];
   return have > major || (have === major && haveMinor >= minor);
+}
+
+// A service at 1.117 answers each request in the language it names, and the
+// console process asks it, and answers for itself, in the language the page's
+// words are in (ADR-0238). An older service answers in its own culture.
+function answersInWords() {
+  return contractAtLeast(S.desc?.contractVersion, 1, 117);
 }
 
 async function refreshDesc() {
@@ -1814,7 +1822,7 @@ async function keptPlanPost(endpoint, body, refused) {
   const answer = await safeJson(response);
   if (!response.ok || answer?.result === "error") {
     const why = answer?.message || word("Rst_KeptUnread");
-    toast("bad", why, { words: !answer?.message });
+    toast("bad", why, { words: !answer?.message || answersInWords() });
     refused?.(why);
     return null;
   }
@@ -8041,7 +8049,7 @@ Object.assign(actions, {
       const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
       if (!response.ok || !named) {
         const body = await safeJson(response);
-        toast("bad", body?.message || word("Rst_PlanNotKept"), { words: !body?.message });
+        toast("bad", body?.message || word("Rst_PlanNotKept"), { words: !body?.message || answersInWords() });
         return;
       }
       const url = URL.createObjectURL(await response.blob());
@@ -8225,9 +8233,11 @@ function leaveRoomForOverlays() {
 const toastHost = document.getElementById("toasts");
 let toastsMade = 0;
 
-// A toast said from the words is marked whole; one wholly another's words marks
-// only the parts the page says of every toast, its count and its Dismiss.
-function toast(kind, text, { words = false } = {}) {
+// A toast is marked whole where all of it is in the words' language: one said
+// from them, and one wholly an answer from a service that answers in them. One
+// wholly an older service's words marks only the parts the page says of every
+// toast, its count and its Dismiss (ADR-0238 §4).
+function toast(kind, text, { words = answersInWords() } = {}) {
   let el = [...toastHost.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
   if (el) {
     const times = Number(el.dataset.times) + 1;

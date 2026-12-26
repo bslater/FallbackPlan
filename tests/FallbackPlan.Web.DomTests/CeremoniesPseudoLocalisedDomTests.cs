@@ -29,8 +29,9 @@ namespace FallbackPlan.Web.DomTests;
 /// they came. Each dialog, each report and each toast said from the words is
 /// marked with the words' language and nothing inside it marks itself, while
 /// the page is declared English (ADR-0036 Amendment 57); a toast wholly the
-/// console process's words marks only its Dismiss. Each toast said from the
-/// words is one word whole. A browser naming no language reads the same
+/// console process's words is marked whole too, as a console beside a service
+/// at 1.117 answers in the words' language (ADR-0238 §4). Each toast said
+/// from the words is one word whole. A browser naming no language reads the same
 /// parts in English, unmarked. This does not establish FR-DR-009, which
 /// <see cref="ConfigEditingDomTests"/> holds.
 /// </summary>
@@ -109,7 +110,7 @@ public sealed class CeremoniesPseudoLocalisedDomTests
 
         return command => command switch
         {
-            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner", archivesRoot: archives) with { SignedInRole = "Owner" },
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: "owner", archivesRoot: archives) with { SignedInRole = "Owner", ContractVersion = Wire.Contract },
             ListDestinationsCommand => new DestinationsResult([new DestinationDescriptor("dest-1", "vault", "local-path", "/backups", null, null)]),
             ListBackupSetsCommand => new BackupSetsResult([Wire.Set()]),
             DiscoverArchivesCommand when service.Refuses => new ServiceError(ServiceErrorReason.Refused, Refusal),
@@ -197,7 +198,7 @@ public sealed class CeremoniesPseudoLocalisedDomTests
         }
     }
 
-    /// <summary>The one toast on show, its words and its Dismiss, let go once read; a toast not said from the words marks only its Dismiss.</summary>
+    /// <summary>The one toast on show, its words and its Dismiss, let go once read; one wholly an answer is marked whole too, from a service at 1.117.</summary>
     private static async Task<string> ToastAsync(IPage page, bool pseudo, bool fromTheWords = true)
     {
         var shown = page.Locator("#toasts .toast");
@@ -210,9 +211,9 @@ public sealed class CeremoniesPseudoLocalisedDomTests
         }
         else if (pseudo)
         {
-            Assert.IsNull(await shown.GetAttributeAsync("lang"), "a toast wholly the console process's words is not said from the words");
-            Assert.AreEqual("qps-ploc", await shown.Locator(".toast-dismiss").GetAttributeAsync("lang"),
-                ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+                "a toast wholly the console process's answer is in the words' language");
+            await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
         }
         else
         {

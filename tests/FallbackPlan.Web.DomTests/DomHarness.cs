@@ -258,6 +258,9 @@ internal static class Wire
             System.Convert.ToHexStringLower(authority.Credential.SealingPublicKey));
     }
 
+    /// <summary>The contract this build's service answers at, from which it answers a browser in the language its page is given (ADR-0238).</summary>
+    public static readonly string Contract = ContractVersion.Current.ToString();
+
     public static ServiceDescriptionResult Describe(
         string setupState, string? signedInUser = null, string? archivesRoot = "/archives") =>
         new(
