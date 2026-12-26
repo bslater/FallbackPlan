@@ -1271,6 +1271,12 @@ public sealed record RestoreRunsResult(IReadOnlyList<RestoreRunDescriptor> Runs)
 /// <paramref name="ReadBytes"/>. Null where the run read from no other copy,
 /// where the receipt kept none, and from a service before 1.107.
 /// </param>
+/// <param name="Language">
+/// The language its run said why each file was not restored in, as its
+/// receipt keeps it (contract 1.120, ADR-0238 Amendment 4), such as
+/// <c>en</c> or <c>qps-ploc</c>. Null for a receipt kept before receipt
+/// schema 14, and from a service before 1.120.
+/// </param>
 public sealed record RestoreReceiptDescriptor(
     string Run,
     string? Outcome,
@@ -1288,7 +1294,8 @@ public sealed record RestoreReceiptDescriptor(
     long ResumedWithin = 0,
     long EarlierVersions = 0,
     long? ReadBytes = null,
-    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null);
+    IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null,
+    string? Language = null);
 
 /// <summary>
 /// One file a restore did not restore, as its kept receipt says (contract

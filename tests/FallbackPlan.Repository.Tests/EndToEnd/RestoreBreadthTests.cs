@@ -690,7 +690,7 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
 
     private const string GoldenReceipt = """
         {
-          "schema_version": 13,
+          "schema_version": 14,
           "snapshot_id": "e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4",
           "started_at": 1722700000000,
           "completed_at": 1722700000000,
@@ -710,7 +710,8 @@ public sealed class RestoreBreadthTests : ArchiveTestHarness
           ],
           "displaced": [],
           "written_to": "REDACTED",
-          "outcome": "Complete"
+          "outcome": "Complete",
+          "language": "en"
         }
         """;
 

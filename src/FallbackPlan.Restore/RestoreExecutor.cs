@@ -248,8 +248,12 @@ public sealed record RestoreReceipt
     /// (ADR-0075 Amendment 6): what the run read, in all and from each of the
     /// set's other copies, which its result said once and a receipt read back
     /// long after did not.
+    /// Version 14 added the optional <c>language</c> (ADR-0238 Amendment 4):
+    /// the language its run said its items in, which a reader in another
+    /// language needs to mark what each item says and which nothing else in a
+    /// receipt read back long after tells.
     /// </remarks>
-    public const int CurrentSchemaVersion = 13;
+    public const int CurrentSchemaVersion = 14;
 
     private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
 
@@ -337,6 +341,17 @@ public sealed record RestoreReceipt
     [JsonPropertyName("copies_read")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<ReceiptCopyRead>? CopiesRead { get; init; }
+
+    /// <summary>
+    /// The language its run said each item's detail and what it read around
+    /// in (ADR-0238 Amendment 4): the language of the words it said them in,
+    /// as <see cref="SaidLanguage"/> names it, not the culture it was asked
+    /// in. An item's earlier version says what its backup said, which this
+    /// does not name. Null in a receipt kept before schema 14.
+    /// </summary>
+    [JsonPropertyName("language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; init; }
 
     /// <summary>The receipt as indented JSON.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, SerializerOptions);
@@ -1879,6 +1894,7 @@ public sealed class RestoreExecutor(
             Displaced = displaced,
             WrittenTo = root,
             Outcome = Aggregate(items, plan.Items.Count),
+            Language = SaidLanguage.Now(),
         };
 
         // Per item, from the receipt rather than from twenty scattered call
@@ -2584,6 +2600,7 @@ public sealed class RestoreExecutor(
             Displaced = [],
             WrittenTo = root,
             Outcome = Aggregate(items, plan.Items.Count),
+            Language = SaidLanguage.Now(),
         };
     }
 

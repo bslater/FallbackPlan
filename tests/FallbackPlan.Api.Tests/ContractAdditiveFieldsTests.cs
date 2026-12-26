@@ -63,7 +63,8 @@ namespace FallbackPlan.Api.Tests;
 /// of FR-DRL-002's amendment by ADR-0054 Amendment 13; and 1.118's language a
 /// notice was said in, the wire half of NFR-UX-002's amendment by ADR-0238
 /// Amendment 2; and 1.119's language a job's detail was said in, by its
-/// Amendment 3.
+/// Amendment 3; and 1.120's language a restore receipt's files were said in,
+/// by its Amendment 4.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -2057,6 +2058,23 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var old = modern.Replace(",\"detail_language\":\"en\"", "", StringComparison.Ordinal);
         Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<JobDescriptor>(old, FrameCodec.SerializerOptions)!.DetailLanguage);
+    }
+
+    [TestMethod]
+    public void ARestoreReceiptsLanguage_WireNameAndPre120Default()
+    {
+        // Contract 1.120 (NFR-UX-002, ADR-0238 Amendment 4): a kept receipt
+        // says the language its run said its files in, so a client can mark
+        // why each was not restored.
+        var modern = JsonSerializer.Serialize(
+            new RestoreReceiptDescriptor("0123456789abcdef", "partial", 2, new string('e', 32), "/srv", 1, 0, 0, 1, 0, Language: "en"),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"language\":\"en\"", modern, StringComparison.Ordinal);
+
+        // A pre-1.120 frame, and a receipt kept before receipt schema 14, names none.
+        var old = modern.Replace(",\"language\":\"en\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<RestoreReceiptDescriptor>(old, FrameCodec.SerializerOptions)!.Language);
     }
 
     [TestMethod]

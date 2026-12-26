@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5 is not built for a receipt.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5, for a receipt, by [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): a kept restore receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it. The words a backup keeps in its snapshot say no language yet.
 
 ---
 
@@ -53,6 +53,8 @@ Not built. A notice, a job's lines and a receipt were said when they were made, 
 
 > **2026-12** ([Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in)): built for a job's detail, the only line a job keeps. A receipt remains.
 
+> **2026-12** ([Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in)): built for a kept restore receipt, the one receipt that keeps words of its own. A peer's receipt keeps facts, and what is wrong with one is said when it is listed. What a backup kept in its snapshot, a failure's detail among it, says no language yet.
+
 ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
 
 ## Consequences
@@ -96,6 +98,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
    > **2026-12:** done for a job's detail ([Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in)). A receipt remains.
 
+   > **2026-12:** done for a kept restore receipt ([Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in)). What a snapshot keeps remains.
+
 > **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
 > - either client naming no language, or the local one naming its formats' culture;
 > - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
@@ -105,7 +109,7 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 ## What remains
 
-- §5 for a receipt: kept with the language it was said in, and marked with it. Then ADR-0237 §4's last step.
+- §5 for what a backup keeps in its snapshot: a failure's detail, which a job's failures and a restore plan's earlier versions show. It was said when the backup ran, and the snapshot keeps no language for it. Then ADR-0237 §4's last step.
 
 ## Amendment 1 (2026-12) — an answer marked as the words' language
 
@@ -223,6 +227,43 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   - the report leaving the detail unmarked, or dropping its language.
   The call that says a resumed run first survived, held only by a test of the word. The test now holds a real run as it resumes.
 
+## Amendment 4 (2026-12) — a kept restore receipt keeps the language its run said its items in
+
+§5 is built for a receipt. A restore keeps a receipt of what became of each file, and the console shows what a kept one did not restore. The receipt now names the language its run said its items in, and the page marks why each file was not restored with it. A peer's receipt keeps no words of its own: it keeps facts, and what is wrong with one is said when it is listed, in the language of the request that lists it.
+
+**Decision.**
+
+- **A restore's receipt names the language its run said its items in** (receipt schema 14, contract 1.120). A run says each item's detail, and what it read around, as it works. So the receipt names that language once, as `Domain/SaidLanguage` names it. Every receipt a run keeps names it: one for each root, the merged receipt that answers for them all, and one for a run that wrote nothing. The command line, listing a state folder for itself, describes each receipt as the service does, its language included.
+- **An item's earlier version is the backup's.** It says what the backup said of the file when it was taken, in the language that backup was said in. The receipt's language does not name it, and the page does not show it.
+- **An answer the service works out on a lane is said in its caller's language.** The service works out on its lanes a restore, a verification, a check, a rescan, a job's changes and failures, retention and a snapshot's deletion. A lane started with the service, so these answers were said in the service's culture, against §2. A lane now takes the language of the request whose answer it works out. A job the service runs for itself, a backup among them, is still said in the service's culture.
+- **The page marks why each file was not restored** with the receipt's language, where that is not its words' language. The rest of the line is the page's words. A receipt that names no language, kept before schema 14 or listed by a service before 1.120, is marked as of a language not known.
+
+**Consequences.**
+
+- A receipt kept before names no language, so what it says of its files is marked as of a language not known.
+- A platform's message in a detail is said in the platform's own language, and it is marked with the rest of the detail. It was the platform's to say before ([ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md)), and the receipt cannot tell it apart.
+- The command line shows a kept receipt as before, because a terminal has no mark for a language.
+- A direct restore names the language of the command line's culture, the one it said its items in.
+
+**What holds it.**
+
+- `Repository.Tests/EndToEnd/RestoreReceiptLanguageTests` checks what a run keeps:
+  - a receipt names the language its items are said in: the pseudo culture, and English for a regional English and for a culture the build has no words for;
+  - a run that wrote nothing names it too;
+  - a receipt keeps it on disk and reads it back, and one kept before schema 14 names none and writes none.
+- `Repository.Tests/EndToEnd/RestoreOriginalLocationTests`: each root's receipt, and the merged one, name the language their run said them in.
+- `Hosts.Tests/RestoreReceiptFilesServiceTests`: a restore asked of the service in the pseudo culture keeps a receipt naming it, whatever language the receipt is then listed in.
+- `Hosts.Tests/RestoreReceiptsServiceTests`: the command line's listing of a state folder is the service's answer, field for field, the language among them.
+- `Hosts.Tests/RequestLanguageServiceTests`: a refusal worked out on either lane reaches a caller in the pseudo culture in it, and one naming none in the service's own.
+- `Api.Tests/ContractAdditiveFieldsTests`: the field's wire name, with no language read from a pre-1.120 frame.
+- `Web.DomTests/LettingGoPseudoLocalisedDomTests` checks what a kept restore did not restore, in a pseudo-localised browser and an English one. Each reason is marked with its receipt's language, or as of a language not known where the receipt names none. A reason in the page's words' language is not marked, whatever the case of its name.
+- **The red** was the build, against a receipt with no language. Then the service's test failed: its restore was said in English to a caller reading the pseudo culture, because the lane that worked it out had started with the service. Then the page drew no marked reason.
+- Sixteen mutants each put back a fault, and every one failed a test:
+  - either receipt keeping no language, the culture's own name kept, none written as null, and the schema left at 13;
+  - the merged roots dropping it, the service's or the command line's description dropping it, and the contract not bumped;
+  - either lane keeping the service's culture;
+  - the page leaving a reason unmarked, marking the whole line, marking with its words' language always, comparing a language's case, and taking a marked line as text.
+
 ## Status history
 
 | Date | Status | Note |
@@ -231,3 +272,4 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): §4 built. The page marks a toast wholly made of the service's or the console's host's answer as its words' language, from a service at 1.117; one from an older service marks only its count and its Dismiss. The host's own words take the service's rule. Held by `Web.DomTests/ViewActionsPseudoLocalisedDomTests`, `Web.DomTests/ConnectionPseudoLocalisedDomTests`, `Web.DomTests/GatesPseudoLocalisedDomTests`, `Web.DomTests/CeremoniesPseudoLocalisedDomTests` and `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`; 13 of 13 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): §5 decided, and built for a notice. Each word the service keeps keeps the language it was said in, and the service names none of its own. A notice keeps the language of its message's words (contract 1.118), and the page marks the message with it, or as of a language not known where it says none. Held by `Domain.Tests/SaidLanguageTests`, `Application.Tests/NoticeStoreTests`, `Hosts.Tests/NoticeCommandTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/NoticesPseudoLocalisedDomTests`; 16 of 17 mutants killed, the survivor not told apart until a regional translation |
 | 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): §5 built for a job's detail. A job keeps the language of its detail's words (contract 1.119), a transition that says nothing keeping both, and the page marks the detail in the history, on a paused card and in a run's report, or as of a language not known where it says none. A resumed run's row says so in a word. Held by `Application.Tests/JobDetailLanguageTests`, `Hosts.Tests/JobsVerbServiceTests`, `Hosts.Tests/PreemptionTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/JobsPseudoLocalisedDomTests` and `Web.DomTests/JobDialogPseudoLocalisedDomTests`; 16 of 16 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): §5 built for a kept restore receipt. A receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it, or as of a language not known where it names none. An answer the service works out on a lane is said in its caller's language. Held by `Repository.Tests/EndToEnd/RestoreReceiptLanguageTests`, `Repository.Tests/EndToEnd/RestoreOriginalLocationTests`, `Hosts.Tests/RestoreReceiptFilesServiceTests`, `Hosts.Tests/RestoreReceiptsServiceTests`, `Hosts.Tests/RequestLanguageServiceTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/LettingGoPseudoLocalisedDomTests`; 16 of 16 mutants killed |

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Domain.Jobs;
@@ -13,7 +14,10 @@ namespace FallbackPlan.Hosts.Tests;
 /// Each file that failed, was skipped or was degraded comes back with what
 /// became of it and why, under a limit with a count of the rest. A receipt
 /// that records no set is refused, as is a source of another set, a run that
-/// kept no receipt, and a name that is not a run's, each naming no file.
+/// kept no receipt, and a name that is not a run's, each naming no file. A
+/// receipt is answered with the language its run said its files in, the
+/// language of the request that ran it, whatever language it is asked for in
+/// later (NFR-UX-002, ADR-0238 Amendment 4).
 /// </summary>
 [TestClass]
 public sealed class RestoreReceiptFilesServiceTests : IDisposable
@@ -44,6 +48,7 @@ public sealed class RestoreReceiptFilesServiceTests : IDisposable
         Assert.IsInstanceOfType<RestoreReceiptResult>(answer, out var read, (answer as ServiceError)?.Message);
         Assert.AreEqual(Run, read.Receipt.Run);
         Assert.AreEqual("partial", read.Receipt.Outcome);
+        Assert.AreEqual("qps-ploc", read.Receipt.Language, "the language its run said its files in");
         CollectionAssert.AreEqual(
             new[] { "kept.txt skipped: a newer file was in the way", "lost.txt failed: no copy would read", "streams.txt degraded: streams not written back" },
             read.Items.Select(item => $"{item.Path} {item.Outcome}: {item.Detail}").ToArray(),
@@ -154,6 +159,43 @@ public sealed class RestoreReceiptFilesServiceTests : IDisposable
         Assert.AreEqual(_harness.DocsSetId, Assert.ContainsSingle(listed.Receipts).SetId, "the listing says which set it is");
     }
 
+    [TestMethod]
+    public async Task ARestoreAskedInALanguage_KeepsAReceiptNamingIt_WhateverLanguageItIsListedIn()
+    {
+        var (runtime, handler) = await StartAsync();
+        await using var _ = runtime;
+        var source = await _harness.OpenGrantedSourceAsync(handler.ExecuteAsync, "docs", null, _timeout.Token);
+        var snapshotId = Assert.ContainsSingle(source.Snapshots).SnapshotId;
+
+        var answer = await InCultureAsync("qps-ploc", () => handler.ExecuteAsync(
+            new RunRestoreCommand(snapshotId, null, Path.Combine(_harness.WorkPath, "restored"), Source: source.SourceId),
+            _timeout.Token).AsTask());
+
+        Assert.IsInstanceOfType<RestoreResult>(answer, out var restored, (answer as ServiceError)?.Message);
+        var kept = RestoreReceipt.ReadKept(Receipts, restored.Run!)?.Receipt;
+        Assert.AreEqual("qps-ploc", kept?.Language, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.IsInstanceOfType<RestoreReceiptsResult>(
+            await InCultureAsync("en", () => handler.ExecuteAsync(new ListRestoreReceiptsCommand(), _timeout.Token).AsTask()),
+            out var listed);
+        Assert.AreEqual(
+            "qps-ploc", Assert.ContainsSingle(listed.Receipts).Language, ignoreCase: true, CultureInfo.InvariantCulture,
+            "the listing says the language the run spoke, not the one it is listed in");
+    }
+
+    private static async Task<T> InCultureAsync<T>(string name, Func<Task<T>> asked)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+        try
+        {
+            return await asked();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     private static void AssertNamesNoFile(string message)
     {
         foreach (var name in new[] { "kept.txt", "lost.txt", "streams.txt", "written.txt" })
@@ -180,6 +222,7 @@ public sealed class RestoreReceiptFilesServiceTests : IDisposable
         Outcome = RestoreOutcome.Partial,
         Set = setId is null ? null : "docs",
         SetId = setId,
+        Language = "qps-ploc",
     }.Keep(Receipts, Run);
 
     private async Task<(ServiceRuntime Runtime, ServiceCommandHandler Handler)> StartAsync()

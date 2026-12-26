@@ -538,7 +538,8 @@ internal static class RestoreReceiptReport
             ResumedWithin: receipt.Items.Count(item => item.ResumedAt > 0),
             EarlierVersions: RestoreEarlierVersions.RestoredIn(receipt.Items).Count,
             ReadBytes: receipt.ReadBytes,
-            ReadFrom: CopiesOf(receipt));
+            ReadFrom: CopiesOf(receipt),
+            Language: receipt.Language);
 
     /// <summary>The other copies a receipt's run read from, as the service describes them (ADR-0075 Amendment 9).</summary>
     private static List<RestoreCopyDescriptor>? CopiesOf(RestoreReceipt receipt) =>
