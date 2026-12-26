@@ -32,6 +32,17 @@
     <DebugType>portable</DebugType>
   </PropertyGroup>
 
+  <!-- ContinuousIntegrationBuild maps the paths a build embeds to /_/ only
+       from SourceRoot items, and only source control supplies one. A tree
+       built from its source archive has no .git, so without this item every
+       assembly would carry the absolute path it was unpacked at, and no two
+       rebuilds of published source would match (NFR-REL-008, ADR-0239). Where
+       a .git is present, git supplies the root, and a second item for it would
+       be merged with git's only where the two are spelled alike. -->
+  <ItemGroup Condition="'$(ContinuousIntegrationBuild)' == 'true' and !Exists('$(MSBuildThisFileDirectory).git')">
+    <SourceRoot Include="$(MSBuildThisFileDirectory)" />
+  </ItemGroup>
+
   <!-- Supply chain (NFR-SUP-002, NFR-SUP-003).
 
        NuGetAudit is set explicitly rather than inherited: the "warnings-as-
