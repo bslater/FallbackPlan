@@ -40,29 +40,43 @@ public sealed record SaidPart(string Text, string? Language)
     /// </returns>
     public static IReadOnlyList<SaidPart> Quoting(Func<string, string> say, string quoted, string? quotedLanguage)
     {
-        ThrowHelper.ThrowIfNull(say);
         ThrowHelper.ThrowIfNull(quoted);
+        return Within(say, [new SaidPart(quoted, quotedLanguage)]);
+    }
+
+    /// <summary>
+    /// A sentence said now that says another, already in its pieces, within
+    /// it (ADR-0238 Amendment 9), in its pieces: its words before, the other's
+    /// pieces with the languages they were said in, and its words after, none
+    /// of them empty.
+    /// </summary>
+    /// <param name="say">Says the sentence with what it is given in the other's place.</param>
+    /// <param name="said">The other sentence's pieces, in order.</param>
+    /// <returns>
+    /// The pieces. A sentence that says the other's place other than once is
+    /// one piece of no language, as <see cref="Quoting"/> is.
+    /// </returns>
+    public static IReadOnlyList<SaidPart> Within(Func<string, string> say, IReadOnlyList<SaidPart> said)
+    {
+        ThrowHelper.ThrowIfNull(say);
+        ThrowHelper.ThrowIfNull(said);
 
         var framed = say(Hole);
         var at = framed.IndexOf(Hole, StringComparison.Ordinal);
         if (at < 0 || framed.IndexOf(Hole, at + Hole.Length, StringComparison.Ordinal) >= 0)
         {
-            return [new SaidPart(say(quoted), null)];
+            return [new SaidPart(say(Joined(said)), null)];
         }
 
         var language = SaidLanguage.Now();
         var after = framed[(at + Hole.Length)..];
-        var parts = new List<SaidPart>(3);
+        var parts = new List<SaidPart>(said.Count + 2);
         if (at > 0)
         {
             parts.Add(new SaidPart(framed[..at], language));
         }
 
-        if (quoted.Length > 0)
-        {
-            parts.Add(new SaidPart(quoted, quotedLanguage));
-        }
-
+        parts.AddRange(said.Where(part => part.Text.Length > 0));
         if (after.Length > 0)
         {
             parts.Add(new SaidPart(after, language));

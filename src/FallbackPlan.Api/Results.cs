@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Jobs;
 using FallbackPlan.Domain.Status;
 using FallbackPlan.Api.Resources;
@@ -1386,18 +1387,34 @@ public sealed record CheckResult(IReadOnlyList<string> Findings) : ServiceResult
 
 /// <summary>A retention pass's report, per set in configuration order (FR-GC-005).</summary>
 /// <param name="Lines">The report — what is protected and why, what is held for a laggard, what went.</param>
-public sealed record RetentionResult(IReadOnlyList<string> Lines) : ServiceResult;
+/// <param name="LineParts">
+/// Each line in its parts, in the order of <paramref name="Lines"/>: the
+/// service's words in the language they are said in, and the words of a
+/// destination's ledger they quote in the language those were kept with
+/// (contract 1.125, ADR-0238 Amendment 9). Joined, each line's parts are the
+/// line. Null from an older service.
+/// </param>
+public sealed record RetentionResult(
+    IReadOnlyList<string> Lines, IReadOnlyList<IReadOnlyList<SaidPart>>? LineParts = null) : ServiceResult;
 
 /// <summary>What a deletion did, or would do, snapshot by snapshot (FR-GC-013, contract 1.51).</summary>
 /// <param name="SetId">The set.</param>
 /// <param name="Applied">Whether this was an apply; false for a dry run.</param>
 /// <param name="Snapshots">Each snapshot named, in the order named.</param>
 /// <param name="Lines">The pass's report, the convergence of each copy included.</param>
+/// <param name="LineParts">
+/// Each line in its parts, in the order of <paramref name="Lines"/>: the
+/// service's words in the language they are said in, and the words of a
+/// destination's ledger they quote in the language those were kept with
+/// (contract 1.125, ADR-0238 Amendment 9). Joined, each line's parts are the
+/// line. Null from an older service.
+/// </param>
 public sealed record DeleteSnapshotsResult(
     string SetId,
     bool Applied,
     IReadOnlyList<SnapshotDeletionOutcome> Snapshots,
-    IReadOnlyList<string> Lines) : ServiceResult;
+    IReadOnlyList<string> Lines,
+    IReadOnlyList<IReadOnlyList<SaidPart>>? LineParts = null) : ServiceResult;
 
 /// <summary>Where one snapshot's deletion stands.</summary>
 /// <param name="SnapshotId">The snapshot.</param>
@@ -1436,7 +1453,15 @@ public sealed record SnapshotDeletionOutcome(string SnapshotId, string State, IR
 
 /// <summary>An on-demand sync's report, one line per (set, destination) pair (FR-DEST-002/004).</summary>
 /// <param name="Lines">Where each pair stands after its sync ran — read from the refreshed ledger.</param>
-public sealed record SyncResult(IReadOnlyList<string> Lines) : ServiceResult;
+/// <param name="LineParts">
+/// Each line in its parts, in the order of <paramref name="Lines"/>: the
+/// service's words in the language they are said in, and the words of a
+/// destination's ledger they quote in the language those were kept with
+/// (contract 1.125, ADR-0238 Amendment 9). Joined, each line's parts are the
+/// line. Null from an older service.
+/// </param>
+public sealed record SyncResult(
+    IReadOnlyList<string> Lines, IReadOnlyList<IReadOnlyList<SaidPart>>? LineParts = null) : ServiceResult;
 
 /// <summary>
 /// What a deep verification found, one line per (set, destination) pair.

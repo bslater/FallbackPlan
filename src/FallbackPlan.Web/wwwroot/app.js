@@ -2114,22 +2114,33 @@ function partsHtml(parts) {
   }).join("");
 }
 
+// What the service said in its parts, or, from a service that sent the words
+// alone, all of them as of a language not known.
+function saidHtml(text, parts) {
+  return parts == null ? `<span${saidIn(null)}>${esc(text)}</span>` : partsHtml(parts);
+}
+
 // A set's warning is said in the request's language and may quote what a
 // destination's ledger kept, in the language that was said in (ADR-0238
-// Amendment 8). A service before 1.124 sends the two as one line, so all of
-// it is marked as of a language not known.
+// Amendment 8). A service before 1.124 sends the two as one line.
 function warningHtml(status, warning, i) {
-  const parts = status.warningParts?.[i];
-  return parts == null ? `<span${saidIn(null)}>${esc(warning)}</span>` : partsHtml(parts);
+  return saidHtml(warning, status.warningParts?.[i]);
+}
+
+// Each line of a sync's, a retention pass's or a deletion's answer, as a
+// report draws it. A line is said in the request's language and may quote
+// what a destination's ledger kept, in the language that was said in
+// (ADR-0238 Amendment 9). A service before 1.125 sends each line alone.
+function linesSaid(answer) {
+  return (answer?.lines ?? []).map((line, i) => ({ html: saidHtml(line, answer.lineParts?.[i]) }));
 }
 
 // A record's template is the log's own, in English, and what fills its holes
 // names no language, as an exception's message names none (ADR-0238
 // Amendment 6). A service before 1.122 sends the two as one line, its
-// exception with them, so all of it is marked as of a language not known.
+// exception with them.
 function logMessageHtml(record) {
-  if (record.parts == null) return `<span${saidIn(null)}>${esc(record.message)}</span>`;
-  return partsHtml(record.parts);
+  return saidHtml(record.message, record.parts);
 }
 
 function drawDiagnostics() {
@@ -3533,7 +3544,7 @@ const actions = {
         { command: "sync", backupSetName: el.dataset.set ?? null, destinationName: null },
         { errToast: word("MaintAct_SyncRefused") });
       if (result?.result === "sync") {
-        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"));
+        reportDialog(word("MaintAct_Sync"), linesSaid(result), word("MaintAct_SyncLead"));
       }
       refreshStatus();
     });
@@ -3547,7 +3558,7 @@ const actions = {
         { command: "sync", backupSetName: set, destinationName: dest },
         { errToast: word("MaintAct_SyncRefused") });
       if (result?.result === "sync") {
-        reportDialog(word("MaintAct_Sync"), result.lines, word("MaintAct_SyncLead"));
+        reportDialog(word("MaintAct_Sync"), linesSaid(result), word("MaintAct_SyncLead"));
       }
       refreshStatus();
     });
@@ -3643,7 +3654,7 @@ const actions = {
         { command: "retention", apply: false },
         { errToast: word("MaintAct_RetentionRefused") });
       if (result?.result === "retention") {
-        reportDialog(word("MaintAct_DryRun"), result.lines, word("MaintAct_DryRunLead"));
+        reportDialog(word("MaintAct_DryRun"), linesSaid(result), word("MaintAct_DryRunLead"));
       }
     });
   },
@@ -3698,7 +3709,7 @@ const actions = {
         return;
       }
       if (body?.outcome === "applied") {
-        reportDialog(word("RetApply_Applied"), body.lines ?? []);
+        reportDialog(word("RetApply_Applied"), linesSaid(body));
         refreshStatus(); refreshSnapshots();
         return;
       }
@@ -3767,7 +3778,7 @@ const actions = {
       <div id="snapshot-delete"${inWords()}>
       <h3>${esc(word("SnapDelete_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("SnapDelete_Lead", which)}</p>
-      <pre class="report">${esc((preview.lines ?? []).join("\n") || word("Report_Nothing"))}</pre>
+      <pre class="report">${linesSaid(preview).map(line => line.html).join("\n") || esc(word("Report_Nothing"))}</pre>
       <p class="dlg-sub">${esc(word("SnapDelete_Authority"))}</p>
       <label class="field" for="delete-passphrase">${esc(word("Confirming_Passphrase"))}</label>
       <input type="password" id="delete-passphrase" autocomplete="current-password" data-arms="confirm-word"
@@ -3813,9 +3824,9 @@ const actions = {
         const outcome = body.snapshots?.[0];
         const awaiting = outcome?.awaiting ?? [];
         if (outcome?.state === "deleted") {
-          reportDialog(word("SnapDelete_Deleted"), body.lines ?? [], word("SnapDelete_DeletedLead"));
+          reportDialog(word("SnapDelete_Deleted"), linesSaid(body), word("SnapDelete_DeletedLead"));
         } else {
-          reportDialog(word("SnapDelete_Pending"), body.lines ?? [], awaiting.length
+          reportDialog(word("SnapDelete_Pending"), linesSaid(body), awaiting.length
             ? word("SnapDelete_PendingOn", fmtList(awaiting))
             : word("SnapDelete_PendingAgain"));
         }

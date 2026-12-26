@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Repository.Crypto;
 
@@ -16,7 +17,9 @@ namespace FallbackPlan.Web.Tests;
 /// sealed envelope (NFR-SEC-009 as amended). One grant per set, keyed by its
 /// id, derived once per distinct salt, because a set adopted from a
 /// destination keeps the salt it was born under. A passphrase that opens no
-/// set is refused here and the service is sent nothing.
+/// set is refused here and the service is sent nothing. The pass's report
+/// reaches the page in its lines' parts, each with its language, as the
+/// service said them (NFR-UX-002, ADR-0238 Amendment 9).
 /// </summary>
 [TestClass]
 public sealed class RetentionApplyCeremonyTests
@@ -47,6 +50,9 @@ public sealed class RetentionApplyCeremonyTests
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.AreEqual("applied", body.RootElement.GetProperty("outcome").GetString());
             Assert.AreEqual("docs: applied (fake)", body.RootElement.GetProperty("lines")[0].GetString());
+            var quoted = body.RootElement.GetProperty("lineParts")[0][1];
+            Assert.AreEqual("(fake)", quoted.GetProperty("text").GetString());
+            Assert.AreEqual("qps-ploc", quoted.GetProperty("language").GetString());
         }
 
         var received = harness.Clients.Client.Received;
@@ -154,7 +160,8 @@ public sealed class RetentionApplyCeremonyTests
                     SealingPublicKey: photosSealing),
             ]),
             ResumeSessionCommand => new AcknowledgedResult(),
-            RetentionCommand => new RetentionResult(["docs: applied (fake)"]),
+            RetentionCommand => new RetentionResult(
+                ["docs: applied (fake)"], [[new SaidPart("docs: applied ", "en"), new SaidPart("(fake)", "qps-ploc")]]),
             _ => new AcknowledgedResult(),
         };
     }

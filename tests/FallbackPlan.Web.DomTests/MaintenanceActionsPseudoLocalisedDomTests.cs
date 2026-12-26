@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FallbackPlan.Api;
+using FallbackPlan.Domain;
 using FallbackPlan.TestSupport;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -32,6 +33,10 @@ namespace FallbackPlan.Web.DomTests;
 /// marks only its Dismiss. Each toast said from the words, and each line the
 /// page says beside a passphrase, is one word whole, whatever its holes hold.
 /// A browser naming no language reads the same parts in English, unmarked.
+/// Each line of a sync's, a retention pass's and a deletion's answer is drawn
+/// from its parts (ADR-0238 Amendment 9): a line quoting what a destination's
+/// ledger kept marks the quote with the language it was kept in, and a line
+/// from a service before 1.125 is marked whole as of a language not known.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -121,13 +126,13 @@ public sealed class MaintenanceActionsPseudoLocalisedDomTests
             : new VerificationResult(3, 0, verify.Level),
         CheckCommand => new CheckResult(service.Findings ? [Finding] : []),
         VerifyDestinationCommand => new VerifyDestinationResult([Damage], service.Damaged ? 2 : 0),
-        SyncCommand => new SyncResult([Synced]),
-        RetentionCommand { Apply: false } => new RetentionResult([DryRun]),
-        RetentionCommand => new RetentionResult([Applied]),
+        SyncCommand => new SyncResult([Synced], Said(Synced)),
+        RetentionCommand { Apply: false } => new RetentionResult([DryRun], Said(DryRun)),
+        RetentionCommand => new RetentionResult([Applied], Said(Applied)),
         DeleteSnapshotsCommand apply => new DeleteSnapshotsResult(apply.SetId, Applied: true,
             [.. apply.SnapshotIds.Select(id => new SnapshotDeletionOutcome(id, service.Deletion,
                 service.Deletion == "deleted" ? [] : service.Deletion == "pending" ? ["usb", "offsite"] : []))],
-            [Deleted]),
+            [Deleted], Said(Deleted)),
         ExportConfigurationCommand => new ConfigurationResult(Configuration),
         RestartServiceCommand => new AcknowledgedResult(),
         _ => new AcknowledgedResult(),
@@ -141,8 +146,12 @@ public sealed class MaintenanceActionsPseudoLocalisedDomTests
             ? new ServiceError(ServiceErrorReason.Refused, Refusal)
             : new DeleteSnapshotsResult(preview.SetId, Applied: false,
                 [.. preview.SnapshotIds.Select(id => new SnapshotDeletionOutcome(id, "would-delete", ["vault"]))],
-                service.NothingToReport ? [] : [Preview]);
+                service.NothingToReport ? [] : [Preview], service.NothingToReport ? [] : Said(Preview));
     }
+
+    // Each line is said whole in the language the request was answered in, as
+    // a service at 1.125 says a line that quotes nothing.
+    private static IReadOnlyList<IReadOnlyList<SaidPart>> Said(params string[] lines) => [.. lines.Select(SaidPart.Whole)];
 
     /// <summary>The console process's answer to a ceremony, as the test has set it to give it, or its own.</summary>
     private static async Task CeremonyAsync(IRoute route, Service service)
@@ -663,5 +672,88 @@ public sealed class MaintenanceActionsPseudoLocalisedDomTests
                 "Restart commanded — the service is recycling; sign in again when it returns.Dismiss",
             },
             await WalkAsync(page, service, pseudo: false, ReadAsync));
+    }
+
+    [TestMethod]
+    public async Task AReportsLineQuotingWhatALedgerKept_MarksTheQuoteWithItsLanguage_AndAnOlderServicesLinesWholeAsOfALanguageNotKnown()
+    {
+        const string Kept = "⟦Ţĥé ðîšķ ŵàš ƒûļļ.⟧";
+        const string Quoting = "docs: destination 'vault' did not converge: ";
+        await using var harness = await DomHarness.StartAsync();
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var service = new Service();
+        var answers = Answers(now, service);
+        var older = false;
+        var pending = false;
+        string[] lines = [Quoting + Kept, Applied];
+        IReadOnlyList<IReadOnlyList<SaidPart>> parts = [[new(Quoting, "en"), new(Kept, "qps-ploc")], [new(Applied, "en")]];
+        harness.Clients.Client.Respond = command => command switch
+        {
+            SyncCommand => new SyncResult(lines, older ? null : parts),
+            RetentionCommand => new RetentionResult(lines, older ? null : parts),
+            DeleteSnapshotsCommand delete => new DeleteSnapshotsResult(
+                delete.SetId, delete.Apply,
+                [.. delete.SnapshotIds.Select(id => !delete.Apply ? new SnapshotDeletionOutcome(id, "would-delete", [])
+                    : pending ? new SnapshotDeletionOutcome(id, "pending", ["vault"])
+                    : new SnapshotDeletionOutcome(id, "deleted", []))],
+                lines, older ? null : parts),
+            _ => answers(command),
+        };
+        await using var context = await BrowserSession.NewContextAsync();
+        var page = await OpenAsync(context, harness, service);
+
+        async Task ReadAsync(string part, string selector)
+        {
+            var report = page.Locator($"{selector} pre.report");
+            await Expect(report).ToHaveTextAsync(string.Join("\n", lines));
+            var marked = report.Locator("[lang]");
+            if (older)
+            {
+                // Each line whole, as of a language not known.
+                await Expect(marked).ToHaveTextAsync(lines);
+                foreach (var line in await marked.AllAsync())
+                {
+                    Assert.AreEqual(string.Empty, await line.GetAttributeAsync("lang"), part);
+                }
+            }
+            else
+            {
+                // The quote alone, with the language it was kept in.
+                await Expect(marked).ToHaveTextAsync(Kept);
+                await Expect(marked).ToHaveAttributeAsync("lang", "qps-ploc");
+            }
+        }
+
+        foreach (var from in new[] { "1.125", "older" })
+        {
+            older = from == "older";
+            await page.ClickAsync("a[data-view=\"maintenance\"]");
+            await page.ClickAsync("[data-action=\"sync-explicit\"]");
+            await ReadAsync($"sync, {from}", "#report");
+            await CloseAsync(page);
+            await AskAsync(page, "sync", "set", "docs");
+            await ReadAsync($"sync, a set's, {from}", "#report");
+            await CloseAsync(page);
+            await page.ClickAsync("[data-action=\"retention-dry\"]");
+            await ReadAsync($"dry run, {from}", "#report");
+            await CloseAsync(page);
+            await page.ClickAsync("[data-action=\"retention-apply\"]");
+            await ApplyAsync(page, Wire.Passphrase);
+            await ReadAsync($"applied, {from}", "#report");
+            await CloseAsync(page);
+
+            await page.ClickAsync("a[data-view=\"snapshots\"]");
+            await OpenDeletionAsync(page);
+            await ReadAsync($"delete, {from}", "#snapshot-delete");
+            await DeleteAsync(page, Wire.Passphrase);
+            await ReadAsync($"deleted, {from}", "#report");
+            await CloseAsync(page);
+            pending = true;
+            await OpenDeletionAsync(page);
+            await DeleteAsync(page, Wire.Passphrase);
+            await ReadAsync($"pending, {from}", "#report");
+            await CloseAsync(page);
+            pending = false;
+        }
     }
 }

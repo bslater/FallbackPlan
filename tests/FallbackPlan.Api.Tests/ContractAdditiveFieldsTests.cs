@@ -2193,6 +2193,58 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
     }
 
     [TestMethod]
+    public void AnAnswersLineParts_WireNamesAndPre125Defaults()
+    {
+        // Contract 1.125 (NFR-UX-002, ADR-0238 Amendment 9): a sync's, a
+        // retention pass's and a deletion's lines say their parts, each with
+        // the language it is said in, so a client can mark a ledger's words
+        // quoted among the service's own.
+        IReadOnlyList<IReadOnlyList<SaidPart>> parts =
+            [[new SaidPart("docs to vault failed: ", "qps-ploc"), new SaidPart("The disk was full.", "en")]];
+        const string Wire =
+            "\"line_parts\":[[{\"text\":\"docs to vault failed: \",\"language\":\"qps-ploc\"},"
+            + "{\"text\":\"The disk was full.\",\"language\":\"en\"}]]";
+        string[] lines = ["docs to vault failed: The disk was full."];
+        ServiceResult[] answers =
+        [
+            new SyncResult(lines, parts),
+            new RetentionResult(lines, parts),
+            new DeleteSnapshotsResult(new string('a', 32), Applied: true, [], lines, parts),
+        ];
+
+        foreach (var answer in answers)
+        {
+            var modern = JsonSerializer.Serialize(answer, FrameCodec.SerializerOptions);
+            Assert.Contains(Wire, modern, StringComparison.Ordinal);
+
+            // A pre-1.125 frame says none.
+            var at = modern.IndexOf(",\"line_parts\"", StringComparison.Ordinal);
+            Assert.IsGreaterThan(0, at, modern);
+            var old = string.Concat(modern.AsSpan(0, at), modern.AsSpan(at + Wire.Length + 1));
+            var read = JsonSerializer.Deserialize<ServiceResult>(old, FrameCodec.SerializerOptions)!;
+            var (readLines, readParts) = read switch
+            {
+                SyncResult sync => (sync.Lines, sync.LineParts),
+                RetentionResult retention => (retention.Lines, retention.LineParts),
+                DeleteSnapshotsResult deletion => (deletion.Lines, deletion.LineParts),
+                _ => throw new AssertFailedException(read.GetType().Name),
+            };
+            Assert.IsNull(readParts, old);
+            Assert.AreEqual(lines[0], Assert.ContainsSingle(readLines));
+
+            var again = JsonSerializer.Deserialize<ServiceResult>(modern, FrameCodec.SerializerOptions)!;
+            var said = again switch
+            {
+                SyncResult sync => sync.LineParts,
+                RetentionResult retention => retention.LineParts,
+                DeleteSnapshotsResult deletion => deletion.LineParts,
+                _ => null,
+            };
+            Assert.AreEqual(new SaidPart("The disk was full.", "en"), Assert.ContainsSingle(said!)[1]);
+        }
+    }
+
+    [TestMethod]
     public void TheRestoreDrillAnswer_WireNamesAndPre125Defaults()
     {
         // Contract 1.25 (ADR-0054): the status matrix carries when a drill

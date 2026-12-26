@@ -8,7 +8,8 @@ namespace FallbackPlan.Domain.Tests;
 /// words said now are in, and the quoted words in the language they were kept
 /// with. Joined, the parts are the sentence. A sentence that cannot be parted
 /// from what it quotes is one part, of no language, since no one language is
-/// true of it.
+/// true of it. A sentence that says other parts within it is parted the
+/// same way, around them, their languages kept (ADR-0238 Amendment 9).
 /// </summary>
 [TestClass]
 public sealed class SaidPartTests
@@ -70,6 +71,47 @@ public sealed class SaidPartTests
         CollectionAssert.AreEqual(new[] { new SaidPart("No destination holds this set's data yet.", "en") }, english.ToArray());
         Assert.AreEqual("qps-ploc", Assert.ContainsSingle(pseudo).Language, ignoreCase: true, CultureInfo.InvariantCulture);
         Assert.AreEqual("⟦Ñö ðéšţîñàţîöñ⟧", SaidPart.Joined(pseudo));
+    }
+
+    [TestMethod]
+    public void ASentenceSayingPartsWithinIt_IsItsOwnWordsAroundThem_TheirLanguagesKept()
+    {
+        var line = new[] { new SaidPart("destination 'vault' did not converge: ", "en"), new SaidPart(Quoted, "qps-ploc") };
+
+        var before = InCulture("en-NZ", () => SaidPart.Within(said => $"docs: {said}", line));
+        CollectionAssert.AreEqual(new[] { new SaidPart("docs: ", "en"), line[0], line[1] }, before.ToArray());
+        Assert.AreEqual($"docs: destination 'vault' did not converge: {Quoted}", SaidPart.Joined(before));
+
+        var pseudo = InCulture("qps-ploc", () => SaidPart.Within(said => $"⟦{said}⟧", line));
+        Assert.HasCount(4, pseudo);
+        Assert.AreEqual("qps-ploc", pseudo[0].Language, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual(line[0], pseudo[1]);
+        Assert.AreEqual(line[1], pseudo[2]);
+        Assert.AreEqual(new SaidPart("⟧", pseudo[0].Language), pseudo[3]);
+    }
+
+    [TestMethod]
+    public void ASentenceSayingPartsWithinIt_LeavesNoEmptyPart()
+    {
+        var bare = InCulture("en", () => SaidPart.Within(said => said, [new SaidPart(Quoted, "qps-ploc")]));
+        CollectionAssert.AreEqual(new[] { new SaidPart(Quoted, "qps-ploc") }, bare.ToArray());
+
+        var emptied = InCulture(
+            "en", () => SaidPart.Within(said => $"{said} (docs)", [new SaidPart(string.Empty, "en"), new SaidPart(Quoted, null)]));
+        CollectionAssert.AreEqual(new[] { new SaidPart(Quoted, null), new SaidPart(" (docs)", "en") }, emptied.ToArray());
+    }
+
+    [TestMethod]
+    public void ASentenceThatCannotBePartedFromThePartsItSays_IsOnePartOfNoLanguage()
+    {
+        var line = new[] { new SaidPart("It is failing: ", "en"), new SaidPart(Quoted, "qps-ploc") };
+
+        var dropped = InCulture("en", () => SaidPart.Within(_ => "docs failed.", line));
+        var twice = InCulture("en", () => SaidPart.Within(said => $"{said} / {said}", line));
+
+        CollectionAssert.AreEqual(new[] { new SaidPart("docs failed.", null) }, dropped.ToArray());
+        CollectionAssert.AreEqual(
+            new[] { new SaidPart($"It is failing: {Quoted} / It is failing: {Quoted}", null) }, twice.ToArray());
     }
 
     private static T InCulture<T>(string name, Func<T> said)

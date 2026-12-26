@@ -1194,8 +1194,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// sends none, so a client marks each warning whole as of a language not
     /// known.
     /// </para>
+    /// <para>
+    /// 1.125 says the lines of a sync's, a retention pass's and a deletion's
+    /// answer in their parts (NFR-UX-002, ADR-0238 Amendment 9). Each of the
+    /// three results gains `line_parts`: each line, in the order of `lines`,
+    /// as its pieces, each a `text` with the `language` it is said in. A line
+    /// is said in the request's language, and one that quotes why a
+    /// destination did not sync or converge quotes it in the language its
+    /// ledger kept it with. Joined, each line's parts are the line. Additive:
+    /// a pre-1.125 client skips the field, and a pre-1.125 service sends none,
+    /// so a client marks each line whole as of a language not known.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 124);
+    public static ContractVersion Current { get; } = new(1, 125);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

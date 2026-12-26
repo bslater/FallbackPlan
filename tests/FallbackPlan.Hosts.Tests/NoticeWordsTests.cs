@@ -1,6 +1,7 @@
 using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Repository;
 using FallbackPlan.Retention;
 
@@ -209,14 +210,14 @@ public sealed class NoticeWordsTests
         static DestinationSyncRecord Row(DestinationSyncState state, string? error) =>
             new() { SetId = "s", Destination = "vault", State = state, LastAttemptAt = 1, LastError = error };
 
-        Assert.AreEqual("destination 'vault' converged", FanOut.LocalConvergence("vault", Row(DestinationSyncState.InSync, null)));
+        Assert.AreEqual("destination 'vault' converged", SaidPart.Joined(FanOut.LocalConvergence("vault", Row(DestinationSyncState.InSync, null))));
         Assert.AreEqual(
             "destination 'vault' did not converge: the disk was full",
-            FanOut.LocalConvergence("vault", Row(DestinationSyncState.Failed, "the disk was full")));
+            SaidPart.Joined(FanOut.LocalConvergence("vault", Row(DestinationSyncState.Failed, "the disk was full"))));
         Assert.AreEqual(
             "destination 'vault' did not converge: Unavailable",
-            FanOut.LocalConvergence("vault", Row(DestinationSyncState.Unavailable, null)));
-        Assert.AreEqual("destination 'vault' did not converge: no ledger row", FanOut.LocalConvergence("vault", null));
+            SaidPart.Joined(FanOut.LocalConvergence("vault", Row(DestinationSyncState.Unavailable, null))));
+        Assert.AreEqual("destination 'vault' did not converge: no ledger row", SaidPart.Joined(FanOut.LocalConvergence("vault", null)));
     }
 
     [TestMethod]
