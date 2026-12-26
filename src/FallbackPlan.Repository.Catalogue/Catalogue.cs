@@ -2969,6 +2969,49 @@ public sealed class Catalogue : IDisposable
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// The version <see cref="RecordIdentityPackWitness"/> last kept for the
+    /// source-identity pack at <paramref name="storeKey"/>, or null when it
+    /// has kept none (FR-GC-016).
+    /// </summary>
+    /// <param name="storeKey">The pack's store key.</param>
+    /// <returns>The witness, or null.</returns>
+    public ObjectId? IdentityPackWitness(string storeKey)
+    {
+        using var command = CreateCommand();
+        command.CommandText = "SELECT object_id FROM identity_pack_witnesses WHERE store_key = $key;";
+        command.Parameters.AddWithValue("$key", storeKey);
+        return command.ExecuteScalar() is byte[] { Length: ObjectId.Size } witness
+            ? ObjectId.FromBytes(witness)
+            : null;
+    }
+
+    /// <summary>
+    /// Keeps <paramref name="witness"/>, a version the pack at
+    /// <paramref name="storeKey"/> names that is still held, in place of any
+    /// witness kept for it before.
+    /// </summary>
+    /// <param name="storeKey">The pack's store key.</param>
+    /// <param name="witness">The held version.</param>
+    public void RecordIdentityPackWitness(string storeKey, ObjectId witness)
+    {
+        using var command = CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO identity_pack_witnesses (store_key, object_id) VALUES ($key, $witness);";
+        command.Parameters.AddWithValue("$key", storeKey);
+        command.Parameters.AddWithValue("$witness", witness.ToArray());
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Forgets the witness of the pack at <paramref name="storeKey"/>, once the pack has been collected.</summary>
+    /// <param name="storeKey">The pack's store key.</param>
+    public void ForgetIdentityPackWitness(string storeKey)
+    {
+        using var command = CreateCommand();
+        command.CommandText = "DELETE FROM identity_pack_witnesses WHERE store_key = $key;";
+        command.Parameters.AddWithValue("$key", storeKey);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>The number of applied deltas — the idempotence ledger's size.</summary>
     public long AppliedDeltaCount()
     {

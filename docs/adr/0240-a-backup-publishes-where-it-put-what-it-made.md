@@ -149,6 +149,8 @@ The tests failed against three changes to the pass: listing the parts after the 
 
 **What remains.** Identity hints and packs (06 §11) are still not collected.
 
+> **Packs done (2026-12, [ADR-0090 Amendment 1](0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** A pack goes once its snapshot is gone and no version it names is held. Per-file identity hints remain.
+
 ## Status history
 
 | Date | Status | Note |

@@ -423,7 +423,9 @@ public sealed partial class ServiceCommandHandler(
                     // metadata blob kept here found here (ADR-0232 §3).
                     locationSource: catalogue.ResolveLocation,
                     readFrom: archive.ShipSink.ForReading(),
-                    // Each placement hint part is read once (FR-GC-015).
+                    // Each placement hint part is read once (FR-GC-015), and a
+                    // kept identity pack again only once its witness goes
+                    // (FR-GC-016).
                     catalogue: catalogue).ConfigureAwait(false);
 
                 // A set's peers converge here and nowhere else (ADR-0055 §6):

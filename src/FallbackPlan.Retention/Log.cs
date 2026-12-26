@@ -47,6 +47,11 @@ internal static partial class Log
         Message = "Collected {Collected} of {Listed} placement hint part(s) of {Set}: no blob they name is stored")]
     internal static partial void PlacementPartsCollected(ILogger logger, LogLabel set, int collected, int listed);
 
+    [LoggerMessage(
+        EventId = 2906, Level = LogLevel.Information,
+        Message = "Collected {Collected} of {Listed} source-identity pack(s) of {Set}: their snapshot is gone and no version they name is held")]
+    internal static partial void IdentityPacksCollected(ILogger logger, LogLabel set, int collected, int listed);
+
     // The generation beside the margin, because the margin binds only once an
     // intent's generation has passed: together they are what decided which
     // intents were live.
