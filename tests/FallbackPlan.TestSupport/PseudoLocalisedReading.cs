@@ -99,7 +99,9 @@ public static partial class PseudoLocalisedReading
     [GeneratedRegex(@"^\d+\s+\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}Z\s+(trace|debug|information|warning|error|critical)\s")]
     private static partial Regex LogLine();
 
-    [GeneratedRegex(@"\b(?=[0-9a-f]*\d)[0-9a-f]+\b|\b[0-9a-f]{16,}\b|\b[a-z2-7]{26}\b|\d+")]
+    // An identity cut short to eight or more hexadecimal digits can hold no
+    // digit at all; no English word is spelled from a to f alone at that length.
+    [GeneratedRegex(@"\b(?=[0-9a-f]*\d)[0-9a-f]+\b|\b[0-9a-f]{8,}\b|\b[a-z2-7]{26}\b|\d+")]
     private static partial Regex Value();
 
     [GeneratedRegex("[A-Za-z]{2,}")]
