@@ -126,7 +126,7 @@ Unless a requirement says otherwise, targets are measured on:
 |----|-------------|-----------|
 | NFR-SUP-001 **[new]** | Every release shall publish an SBOM. | Generated and signed per release. |
 | NFR-SUP-002 **[new]** | Dependencies shall be pinned by version and integrity hash, with automated vulnerability scanning in CI. | CI fails on an unpinned or known-vulnerable dependency. |
-| NFR-SUP-003 **[amended]** | Release artifacts shall be signed, and builds shall be reproducible. | An independent rebuild produces identical artifacts. **[amended]** A rebuild from the source archive matches wherever the archive is unpacked; the recovery tool's is held on every commit ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)). |
+| NFR-SUP-003 **[amended]** | Release artifacts shall be signed, and builds shall be reproducible. | An independent rebuild produces identical artifacts. **[amended]** A rebuild from the source archive matches wherever the archive is unpacked; the recovery tool's is held on every commit ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)), and every project's in the source-archive job ([Amendment 1](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md#amendment-1-2026-12--every-program-under-src-is-rebuilt-in-the-source-archive-job)). |
 | NFR-SUP-004 **[new]** | Auto-update shall verify signatures and prevent rollback to a superseded version. | Downgrade attempt refused. |
 
 ---
