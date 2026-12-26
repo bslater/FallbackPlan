@@ -652,6 +652,34 @@ Without an answer, (d) holds.
 
 ---
 
+## Q36 — What lets a retired journal record go?
+
+**Owner:** maintainer · **Blocks:** nothing; every pass stays correct, and what grows is what each one reads · **Related:** [ADR-0009](adr/0009-garbage-collection-safety.md), [ADR-0022](adr/0022-standalone-metadata-records-and-index-identifiers.md) Decision 7, [ADR-0097](adr/0097-format-5-a-checkpoint-carries-its-deltas.md), [specification 08](../specifications/repository-format/08-journal.md)
+
+Nothing deletes a journal record. A backup writes its write intent before its first blob and retires it once its snapshot is published. In between it writes an extension for each further 64 blobs it names ([ADR-0092](adr/0092-a-backup-names-its-blobs-a-batch-at-a-time.md)). A compaction does the same, and a deletion writes an audit record. A scratch test ran six backups, each followed by a retention pass, and the journal held 12 records at the end: two for each backup, and none for a pass that deleted nothing.
+
+Every retention pass reads every one of them. So do a person's deletion of a snapshot, a check and a catalogue rebuild. The reader lists `journal/`, then fetches, opens and verifies each record in turn. A scratch measurement read 2 002 records from a local path in 280 to 350 ms. Through a store, each record is a request of its own, made after the one before. At 30 ms a request, the same journal costs a minute. A set backed up every hour writes 17 520 records a year, which is about nine minutes a pass at that latency. The pass holds all of them in memory while it plans. A small backup's record is 240 to 340 bytes, and an intent grows by 17 bytes for each blob it names. After a key rotation, each record is tried at every generation above its own before its own. Three generations on, the same read took 916 ms.
+
+A record cannot simply be deleted once its intent is retired, for three reasons:
+
+- **It accounts for its own number.** A writer's records and its index deltas share one gapless sequence. The index loader reports a number nothing accounts for as damage once it is eight generations old ([specification 07 §4](../specifications/repository-format/07-index.md#4-sequence-gaps-and-void-deltas)). A journal record accounts for its own number, and a checkpoint for its own and those of the deltas it carries, nothing else.
+- **It accounts for the numbers it named.** A blob number an intent or extension named stays accounted for after a collector removes the blob, because the intent is the only record of it left (ADR-0022 Decision 7, amended again).
+- **The newest one is a witness.** Each writer's highest journal key is half of the head the repository attests for that writer, read from keys alone. A writer whose own sequence file is behind its history is told so by it (NFR-SEC-005).
+
+Audit records are another matter. They make destructive actions attributable (08 §6), and a deletion reads them to see which snapshots it has already audited. Each option below keeps them readable.
+
+**(a) A checkpoint carries the records it covers, verbatim.** From a new format, a checkpoint carries each retired intent, with its extensions and its retirement, and each audit record, as it carries the deltas it subsumes ([ADR-0097](adr/0097-format-5-a-checkpoint-carries-its-deltas.md)). A pass that deletes may then delete a journal key that a durable checkpoint carries, except each writer's newest. A reader takes a carried record from the checkpoint, as it takes a carried delta. A pass reads one object for each checkpoint and one for each record since, and every record stays readable, so nothing a rebuild, a check or an audit reads is lost. The bytes stay; they move into the checkpoint.
+
+**(b) A checkpoint states the numbers they accounted for.** From a new format, a checkpoint states, for each writer, the ranges of numbers that retired records and the blob numbers they named account for, and carries audit records verbatim. A pass that deletes may then delete every retired intent, extension and retirement a durable checkpoint covers, except each writer's newest. It keeps the least, and a pass reads almost nothing. What goes is which blobs a retired backup named, and when it ran. Nothing reads either once the intent is retired, but a person reading the journal to see what happened would no longer find it.
+
+**(c) As built.** The journal is kept whole, and every pass reads all of it. The cost is stated in [architecture 07 §3.8](architecture/07-retention-and-gc.md#38-the-journal).
+
+(a) and (b) are format changes ([ADR-0014](adr/0014-format-versioning-and-stability.md)). Either also fixes the order in which a reader lists the journal and reads the checkpoints, so a record that a pass deletes between the two is found in one of them.
+
+Without an answer, (c) holds.
+
+---
+
 ## Closed
 
 | Question | Resolution |
