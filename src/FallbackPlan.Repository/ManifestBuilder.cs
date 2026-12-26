@@ -492,6 +492,101 @@ public sealed class ManifestBuilder : IAsyncDisposable
     }
 
     /// <summary>
+    /// Writes the publication's placement hint (specification 06 §10,
+    /// ADR-0240): for each data object it created, which of the data blobs it
+    /// wrote holds it. The blobs' tables are read in the order given and cut
+    /// into parts of at most <see cref="PlacementHint.MaxPlacements"/> as they
+    /// are, so the most held in memory is one part: a tree snapshot's tables
+    /// wait in its spool (ADR-0201).
+    /// </summary>
+    /// <param name="snapshotId">The snapshot the publication writes, 16 bytes.</param>
+    /// <param name="dataBlobs">The data blobs the publication wrote, and only those.</param>
+    /// <param name="intentSequence">The publication's write-intent sequence number, which every part carries (ADR-0022 §Decision 7).</param>
+    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <remarks>
+    /// Advisory, as the source-identity pack is: a store that refuses or
+    /// faults a put costs a later forensic rebuild the blobs that part would
+    /// have had it read first, never the publication. Cancellation is not
+    /// caught. Written before the snapshot object, so a snapshot that can be
+    /// found has its hint already there.
+    /// </remarks>
+    internal async ValueTask WritePlacementHintsAsync(
+        ReadOnlyMemory<byte> snapshotId,
+        IEnumerable<ArchivedBlob> dataBlobs,
+        ulong intentSequence,
+        CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(dataBlobs);
+        var part = 0u;
+
+        // An object a session writes it claims once, so one is placed once.
+        // Should one come again, the first placement stands: a part that
+        // placed an object twice would be refused, and the hint must never
+        // cost the publication.
+        var placements = new Dictionary<ObjectId, PlacedBlob>();
+        foreach (var blob in dataBlobs)
+        {
+            var placed = new PlacedBlob(blob.BlobId, blob.Length);
+            foreach (var record in blob.RecordTable)
+            {
+                if (placements.TryAdd(record.ObjectId, placed) && placements.Count == PlacementHint.MaxPlacements)
+                {
+                    await WritePartAsync().ConfigureAwait(false);
+                }
+            }
+        }
+
+        if (placements.Count > 0)
+        {
+            await WritePartAsync().ConfigureAwait(false);
+        }
+
+        async ValueTask WritePartAsync()
+        {
+            var hint = new PlacementHint
+            {
+                SnapshotId = snapshotId,
+                Part = part++,
+                Placements = [.. placements.Select(placement => new Placement(placement.Key, placement.Value))],
+            };
+            placements.Clear();
+            await WritePlacementHintAsync(hint, intentSequence, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async ValueTask WritePlacementHintAsync(
+        PlacementHint hint, ulong intentSequence, CancellationToken cancellationToken)
+    {
+        var encoded = PlacementHintCodec.Encode(hint);
+        var contentId = ContentHasher.Hash(encoded);
+        var objectId = _objectIdDeriver.Derive(ObjectType.PlacementHint, contentId);
+
+        var sealedObject = StandaloneRecordCipher.Seal(
+            _repositoryId,
+            _metadataClassKey,
+            _generation,
+            _writerId,
+            intentSequence,
+            ObjectType.PlacementHint,
+            objectId,
+            encoded);
+
+        try
+        {
+            await _store.PutAsync(
+                MetadataStoreKeys.PlacementHint(hint.SnapshotId.Span, hint.Part),
+                _ => ValueTask.FromResult<Stream>(new MemoryStream(sealedObject, writable: false)),
+                PutConditions.IfNotExists,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+            // A part the store would not take costs a later rebuild the blobs
+            // it would have read first, never the publication (06 §10.1).
+        }
+    }
+
+    /// <summary>
     /// Whether <paramref name="exception"/> is what a metadata blob's seal
     /// or upload failed with. It surfaces through the capture whose manifest
     /// filled the blob, and is the store's failure, never that file's

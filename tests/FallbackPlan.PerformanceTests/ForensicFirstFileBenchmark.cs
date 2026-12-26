@@ -24,19 +24,23 @@ using Catalogue = FallbackPlan.Repository.Catalogue.Catalogue;
 /// data blobs is published and its index plane deleted, and a scan targeted
 /// at one record is timed through <see cref="LatentObjectStore"/>, one
 /// footer at a time and eight at a time, for a record in the middle data
-/// blob the store lists and one in the last.
+/// blob the store lists and one in the last: first with the backup's
+/// placement hint, then with the hint deleted.
 /// </summary>
 /// <remarks>
 /// <para>
-/// A targeted scan opens every metadata footer and then data footers in
-/// listing order until its target is located, three ranged reads each
-/// (<c>Repository.Tests/ForensicScanWaitTests</c>). So its time grows with
-/// the number of blobs listed before the target, and the time at scale M is
-/// this run's time scaled by scale M's data blobs over this run's. That
-/// holds while a round trip dominates a footer's cost. A footer at scale M
-/// holds more records than these, about 128 to a 128 MiB blob, so its bytes
-/// take longer to arrive than the round trip alone. The scaling leaves that
-/// out, and says so.
+/// A targeted scan opens every metadata footer, three ranged reads each
+/// (<c>Repository.Tests/ForensicScanWaitTests</c>). With the placement hint
+/// it then reads each of the hint's parts whole and opens the data footers
+/// the hint names for its target, wherever the store lists them (ADR-0240).
+/// Without it, it opens data footers in listing order until its target is
+/// located, so its time grows with the number of blobs listed before the
+/// target, and the time at scale M is this run's time scaled by scale M's
+/// data blobs over this run's. That holds while a round trip dominates a
+/// footer's cost. A footer at scale M holds more records than these, about
+/// 128 to a 128 MiB blob, so its bytes take longer to arrive than the round
+/// trip alone. The scaling leaves that out, and says so. A hinted scan's time
+/// does not grow with the data blobs, and is not scaled.
 /// </para>
 /// <para>
 /// Run with <c>dotnet run -c Release -- forensic-first-file [data-blobs]
@@ -117,21 +121,32 @@ public static class ForensicFirstFileBenchmark
 
             var latent = new LatentObjectStore(store, TimeSpan.FromMilliseconds(roundTripMs));
             var scale = DataBlobsAtScaleM / (double)firstRecords.Count;
-            foreach (var (name, target) in new[] { ("middle", firstRecords[firstRecords.Count / 2]), ("last", firstRecords[^1]) })
+            foreach (var hinted in new[] { true, false })
             {
-                foreach (var width in new[] { 1, 8 })
+                if (!hinted)
                 {
-                    using var catalogue = Catalogue.Open(Path.Combine(spool, $"{name}-{width}.db"), Repo);
-                    using var rebuilder = new ForensicRebuilder(latent, Repo, authority.Credential) { FootersInFlight = width };
-                    var started = Stopwatch.GetTimestamp();
-                    var report = await rebuilder.RebuildAsync(
-                        catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { target }), CancellationToken.None);
-                    var elapsed = Stopwatch.GetElapsedTime(started);
-                    Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                        $"target in the {name,-6} data blob, {width} at a time: {report.DataBlobsScanned,6:N0} data footers in {elapsed.TotalSeconds,7:F2} s; at scale M's {DataBlobsAtScaleM:N0} data blobs about {elapsed.TotalSeconds * scale / 60,6:F1} min{(report.TargetSatisfied ? string.Empty : ", NOT SATISFIED")}"));
-                    if (!report.TargetSatisfied)
+                    Directory.Delete(Path.Combine(storePath, "hints", "placement"), recursive: true);
+                }
+
+                foreach (var (name, target) in new[] { ("middle", firstRecords[firstRecords.Count / 2]), ("last", firstRecords[^1]) })
+                {
+                    foreach (var width in new[] { 1, 8 })
                     {
-                        return 1;
+                        using var catalogue = Catalogue.Open(Path.Combine(spool, $"{name}-{width}-{hinted}.db"), Repo);
+                        using var rebuilder = new ForensicRebuilder(latent, Repo, authority.Credential) { FootersInFlight = width };
+                        var started = Stopwatch.GetTimestamp();
+                        var report = await rebuilder.RebuildAsync(
+                            catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { target }), CancellationToken.None);
+                        var elapsed = Stopwatch.GetElapsedTime(started);
+                        var atScaleM = hinted
+                            ? string.Empty
+                            : string.Create(CultureInfo.InvariantCulture, $"; at scale M's {DataBlobsAtScaleM:N0} data blobs about {elapsed.TotalSeconds * scale / 60,6:F1} min");
+                        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                            $"{(hinted ? "hinted" : "listed")}, target in the {name,-6} data blob, {width} at a time: {report.DataBlobsScanned,6:N0} data footers in {elapsed.TotalSeconds,7:F2} s{atScaleM}{(report.TargetSatisfied ? string.Empty : ", NOT SATISFIED")}"));
+                        if (!report.TargetSatisfied)
+                        {
+                            return 1;
+                        }
                     }
                 }
             }

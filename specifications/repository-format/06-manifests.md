@@ -492,7 +492,11 @@ Chain rules:
 
 ## 10 Placement hint
 
-**Optional, advisory, and authoritative for nothing.** A writer MAY publish one placement hint per snapshot at `/hints/placement/<snapshot-id>`, recording which blob each object it newly created was written into.
+**Optional, advisory, and authoritative for nothing.** A writer MAY publish, for each publication, a placement hint recording which data blob each data object it newly created was written into, and how long that blob is ([ADR-0240](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md)):
+
+```text
+/hints/placement/<snapshot-id>/<part>
+```
 
 It exists for one scenario: single-file recovery when the index is gone. Without it, finding one segment means fetching blob footers until the object identifier turns up — hours at scale **M** for one document, and that is the emergency path, so it is the worst place to be slow ([PT-10](../../docs/review/2026-08-fix-pressure-test.md#pt-10--emergency-single-file-restore-regressed-from-one-fetch-to-a-full-scan)).
 
@@ -500,17 +504,26 @@ It exists for one scenario: single-file recovery when the index is gone. Without
 placement_hint = {
     1: u16       schema version, 1
     2: bytes[16] snapshot_id
-    3: array     placements
+    3: u32       part          from 0
+    4: [+ [bytes[16] blob_id, u64 length]]          the blobs, each once
+    5: [+ [bytes[32] object_id, u32 blob]]          each object, and its blob's position in key 4
 }
-
-placement = [ object_id[32], blob_id[16] ]
 ```
 
-Placements MUST be sorted by `object_id` ascending. The object is a standalone metadata record of type `0x0B` ([02 §3.1](02-identifiers.md#31-object-types)) like any other, and is sealed and encrypted the same way — it names object and blob identifiers, which [01 §2.1](01-object-layout.md#21-what-keys-must-not-reveal) keeps out of store keys and this keeps out of plaintext.
+The object is a standalone metadata record of type `0x0B` ([02 §3.1](02-identifiers.md#31-object-types)) like any other, sealed and encrypted the same way, and it carries the sequence number of the write intent it was published under ([08 §2](08-journal.md#2-record-framing)). It names object and blob identifiers, which [01 §2.1](01-object-layout.md#21-what-keys-must-not-reveal) keeps out of store keys and this keeps out of plaintext. `<snapshot-id>` renders as 26 lowercase base32 characters and `<part>` as a zero-padded 16-digit decimal ([01 §2](01-object-layout.md#2-namespace)). Keys 2 and 3 repeat the store key, and a reader MUST pass over a part whose body disagrees with the key it was fetched under: the key is not covered by the AEAD.
+
+- **Order.** The blobs ascend strictly by `blob_id` compared as bytes, each once, and each is named by at least one placement. The placements ascend strictly by `object_id` compared as bytes, each object at most once.
+- **What it names.** Every data object the publication created, each in the first blob the publication put it in. `length` is that blob's length in bytes, so a reader can read its footer from the end without asking the store how long it is. Metadata objects are not named: every targeted scan reads every metadata footer.
+- **Size.** A part holds at most **131 072** placements, and a publication that created more writes further parts, numbered from 0. A full part is at most about 9 MB, inside the 16 MiB a standalone metadata object may be.
+- **When.** A publication that created no data object writes none. Parts are written after the publication's index deltas and before the snapshot object, and a part that cannot be written costs the publication nothing.
+
+> **Amended (2026-12, [ADR-0240](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md)).** Until it was built, the hint was sketched as one object per snapshot at `/hints/placement/<snapshot-id>`, whose placements each named a blob identifier. No writer wrote that shape. One object per snapshot is unbounded where a standalone object is not: a first backup at scale **M** creates about three million data objects. A blob identifier alone leaves a reader one request short of a footer, since it reads a footer from the end of the blob. And a blob named once beside the placements that point at it costs about 38 bytes a placement, where a blob named in each costs about 51.
 
 ### 10.1 What a reader may do with it
 
 A reader MAY consult the hint to choose which blob to fetch first. It MUST then verify that the record it finds carries the object identifier it wanted, exactly as it would have without the hint, and MUST fall back to the index or to a footer scan when the hint is absent, unreadable, or wrong.
+
+> **Built (2026-12, [ADR-0240](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md)).** A forensic rebuild with a target that still needs data objects once it has walked lists `/hints/placement/` and reads every part. A part names only what its own publication created, so what one snapshot holds can be named by any part, and a rebuild with no index knows no order to read them in. For each placement whose object the target still needs, it notes the blob. It then opens those blobs' footers in store-key order and applies each as its footer scan would, striking from what it needs only what that footer's authenticated record table holds, and stops when nothing is needed. What remains is the footer scan's to find, which skips every footer the hints led to. A part that is larger than a standalone object may be, is not of type `0x0B`, fails to authenticate or parse, or disagrees with its key is passed over, as is a blob a part names that is gone or will not read. None of these is a damage finding. A rebuild of everything reads every footer, and reads no hint.
 
 **A hint is never evidence.** It is not consulted to decide whether an object exists, is not repaired when it goes stale, and is not part of any reachability or liveness calculation. Compaction moves records and does not update it — that is expected, and is why "detectably stale" is the design rather than a defect. → [ADR-0007](../../docs/adr/0007-logical-object-identifiers-in-manifests.md)
 

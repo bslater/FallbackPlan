@@ -737,10 +737,13 @@ public sealed partial class PublicationOrchestrator
             RecordStep(PublicationStep.PublishIndexDeltas, snapshotForLog);
 
             // Step 7: the snapshot's discoverable standalone copy — preceded
-            // by the advisory source-identity hints, as one pack rather than
-            // a request per version created (06 §11.5, ADR-0090), so a hint
-            // the next publication wants is never published after the
-            // snapshot that makes it findable.
+            // by the advisory hints: where the data objects it created were
+            // put (06 §10, ADR-0240), and the source-identity hints, as one
+            // pack rather than a request per version created (06 §11.5,
+            // ADR-0090), so a hint the next publication wants is never
+            // published after the snapshot that makes it findable.
+            await builder.WritePlacementHintsAsync(
+                job.SnapshotId, session.Blobs, intentSequence, cancellationToken).ConfigureAwait(false);
             reporter.HintsOwed(walker.SourceIdentityCount);
             await builder.WriteOrderedSourceIdentityPacksAsync(
                 job.DeviceId, job.SnapshotId, job.NowUnixMilliseconds, walker.SourceIdentities, intentSequence,

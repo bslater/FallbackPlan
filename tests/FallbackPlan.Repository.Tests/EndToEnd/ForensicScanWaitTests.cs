@@ -20,17 +20,50 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// <c>PerformanceTests/ForensicFirstFileBenchmark</c> scales to scale M.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The scan's time at scale M is the number of footers it opens, times the
 /// reads each costs, times a round trip, divided by how many it reads at
 /// once. Each is counted here exactly: the reads by a counting store, and how
 /// many are read at once by the most reads a store with a round trip holds
 /// together. A count is the same on a loaded machine, which a timed wait is
 /// not.
+/// </para>
+/// <para>
+/// A backup's placement hint names the blob each data object it made is in
+/// (ADR-0240), and with it the scan opens the one data footer that holds its
+/// target, after one read of each part of the hint. Without it, as in a
+/// repository written before the hint or one whose hints are gone, the scan
+/// opens data footers in listing order until the target is located, and the
+/// target here is in the last.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class ForensicScanWaitTests : ArchiveTestHarness
 {
     private const int ReadsPerFooter = 3;
+
+    [TestMethod]
+    public async Task WithItsHint_ATargetInTheLastBlobListed_OpensThatFooterAlone_AfterOneReadOfTheHint()
+    {
+        var (store, credential) = await PublishWithoutTheIndexAsync(keepTheHints: true);
+        using var _credential = credential;
+        var target = await LastDataRecordInListingOrderAsync(store);
+        var counting = new TestSupport.CountingObjectStore(store);
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "hinted.db"), Repo);
+
+        using var rebuilder = new ForensicRebuilder(counting, Repo, credential) { FootersInFlight = 1 };
+        var report = await rebuilder.RebuildAsync(
+            catalogue, new ForensicTarget.Objects(new HashSet<ObjectId> { target }), CancellationToken.None);
+
+        Assert.IsTrue(report.TargetSatisfied);
+        Assert.AreEqual(1, report.DataBlobsScanned);
+        var hint = Assert.ContainsSingle(counting.ReadKeys.Where(key => key.StartsWith("hints/", StringComparison.Ordinal)));
+        Assert.StartsWith("hints/placement/", hint, StringComparison.Ordinal);
+        Assert.AreEqual(
+            ReadsPerFooter * (report.MetadataBlobsScanned + report.DataBlobsScanned) + 1,
+            counting.Reads,
+            "three reads for each footer and one for the hint's one part");
+    }
 
     [TestMethod]
     public async Task OpeningAFooter_IsThreeRangedReads_AndATargetedScanOpensNoneItDoesNotApply()
@@ -83,9 +116,11 @@ public sealed class ForensicScanWaitTests : ArchiveTestHarness
 
     /// <summary>
     /// A 3 MiB file of incompressible bytes, which small blobs cut into about
-    /// a dozen data blobs, with every index object deleted.
+    /// a dozen data blobs, with every index object deleted, and the placement
+    /// hint too unless <paramref name="keepTheHints"/>.
     /// </summary>
-    private async Task<(LocalFileSystemObjectStore Store, RepositoryWriteCredential Credential)> PublishWithoutTheIndexAsync()
+    private async Task<(LocalFileSystemObjectStore Store, RepositoryWriteCredential Credential)> PublishWithoutTheIndexAsync(
+        bool keepTheHints = false)
     {
         var bytes = new byte[3 * 1024 * 1024];
         new Random(20261202).NextBytes(bytes);
@@ -119,6 +154,11 @@ public sealed class ForensicScanWaitTests : ArchiveTestHarness
         foreach (var file in Directory.EnumerateFiles(Path.Combine(StoreRoot, "index"), "*", SearchOption.AllDirectories).ToList())
         {
             File.Delete(file);
+        }
+
+        if (!keepTheHints)
+        {
+            Directory.Delete(Path.Combine(StoreRoot, "hints", "placement"), recursive: true);
         }
 
         return (store, credential);

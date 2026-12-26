@@ -50,7 +50,7 @@ public sealed class ForensicNeededTests : IDisposable
 
         var read = scan.PagesRead() - before;
         Assert.IsLessThan(100L, read, $"noting 20 000 needed objects read {read} pages of the scan back");
-        Assert.AreEqual(20_000L, scan.BeginDataFooters(targetFound: true, default));
+        Assert.AreEqual(20_000L, scan.EndWalk(targetFound: true, default));
     }
 
     [TestMethod]
@@ -65,7 +65,7 @@ public sealed class ForensicNeededTests : IDisposable
         }
 
         var before = scan.PagesRead();
-        Assert.AreEqual(20_000L, scan.BeginDataFooters(targetFound: true, default));
+        Assert.AreEqual(20_000L, scan.EndWalk(targetFound: true, default));
 
         var read = scan.PagesRead() - before;
         Assert.IsLessThan(2_000L, read, $"putting 20 000 notes in order read {read} pages of the scan back");
@@ -84,7 +84,7 @@ public sealed class ForensicNeededTests : IDisposable
         // footer, and needed by nothing that found it.
         scan.NoteNeeded([Object(1), Object(2), Object(3), Object(4), Object(2)]);
         scan.NoteNeeded([Object(3), Object(5)]);
-        Assert.AreEqual(4L, scan.BeginDataFooters(targetFound: true, default), "what the walk needed, less what the metadata footers found, each once");
+        Assert.AreEqual(4L, scan.EndWalk(targetFound: true, default), "what the walk needed, less what the metadata footers found, each once");
 
         var data = BlobId.FromBytes(SHA256.HashData([0xd1]).AsSpan(0, BlobId.Size));
         scan.StageLocations(

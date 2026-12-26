@@ -3,6 +3,7 @@ using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Catalogue.Resources;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Packing;
+using FallbackPlan.Storage.Abstractions;
 using Microsoft.Data.Sqlite;
 
 namespace FallbackPlan.Repository.Catalogue.Forensic;
@@ -45,10 +46,12 @@ internal sealed class ForensicScan : IDisposable
     /// each into the catalogue as it read it (ADR-0216), keeps what its
     /// walk needs by identifier as the walk notes it (ADR-0217), keeps none
     /// of the file versions its walk read, having recorded each in the
-    /// catalogue as it read it (ADR-0218), or keeps what its metadata
-    /// footers found by identifier as each is read (ADR-0219).
+    /// catalogue as it read it (ADR-0218), keeps what its metadata
+    /// footers found by identifier as each is read (ADR-0219), or keeps no
+    /// blobs its placement hints named and no stage for reading them
+    /// (ADR-0240).
     /// </summary>
-    internal const int Layout = 6;
+    internal const int Layout = 7;
 
     private readonly SqliteConnection _connection;
     private readonly Catalogue _catalogue;
@@ -73,11 +76,20 @@ internal sealed class ForensicScan : IDisposable
         /// <summary>Walking the snapshots through the records those footers name.</summary>
         Walk = 1,
 
-        /// <summary>Reading the data blobs' footers.</summary>
-        DataFooters = 2,
+        /// <summary>
+        /// Reading the placement hints for the blobs that hold what the walk
+        /// needs (ADR-0240). A stage cut short is read again whole.
+        /// </summary>
+        Hints = 2,
+
+        /// <summary>Reading the footers of the blobs the hints named, in key order.</summary>
+        HintedFooters = 3,
+
+        /// <summary>Reading the data blobs' footers, in the order the store lists them.</summary>
+        DataFooters = 4,
 
         /// <summary>Writing what every footer read located into the catalogue, in key order.</summary>
-        Locations = 3,
+        Locations = 5,
     }
 
     /// <summary>What a rebuild has counted so far.</summary>
@@ -203,6 +215,11 @@ internal sealed class ForensicScan : IDisposable
                     PRIMARY KEY (blob, physical_offset)
                 ) WITHOUT ROWID;
                 CREATE TABLE scan_needed (object_id BLOB PRIMARY KEY) WITHOUT ROWID;
+                CREATE TABLE scan_hinted (
+                    store_key TEXT PRIMARY KEY,
+                    length    INTEGER NOT NULL,
+                    read      INTEGER NOT NULL
+                ) WITHOUT ROWID;
                 CREATE TABLE scan_wanted (object_id BLOB NOT NULL);
                 CREATE TABLE scan_deltas (
                     number     INTEGER PRIMARY KEY,
@@ -364,19 +381,124 @@ internal sealed class ForensicScan : IDisposable
     /// <summary>
     /// Ends the walk: puts what it noted it needs in identifier order, each
     /// once, strikes from it everything the scan found, and answers how many
-    /// are still needed (ADR-0217).
+    /// are still needed (ADR-0217). The placement hints are read next.
     /// </summary>
-    public long BeginDataFooters(bool targetFound, Counts counted)
+    public long EndWalk(bool targetFound, Counts counted)
     {
         Execute("INSERT OR IGNORE INTO scan_needed (object_id) SELECT object_id FROM scan_wanted ORDER BY object_id;");
         Execute("DELETE FROM scan_wanted;");
         Execute("DELETE FROM scan_needed WHERE object_id IN (SELECT object_id FROM scan_found);");
-        At = Stage.DataFooters;
+        At = Stage.Hints;
         ResumeAfter = null;
         TargetFound = targetFound;
         Counted = counted;
         Checkpoint();
         return Needed();
+    }
+
+    /// <summary>Whether the rebuild still needs <paramref name="objectId"/>.</summary>
+    public bool IsNeeded(ObjectId objectId)
+    {
+        var command = Held("SELECT EXISTS (SELECT 1 FROM scan_needed WHERE object_id = $object);", "$object");
+        command.Parameters["$object"].Value = objectId.ToArray();
+        return (long)command.ExecuteScalar()! != 0;
+    }
+
+    /// <summary>
+    /// Notes that a placement hint names the data blob under
+    /// <paramref name="key"/>, of <paramref name="length"/> bytes, as holding
+    /// something the rebuild needs (ADR-0240). A blob is noted once however
+    /// many name it.
+    /// </summary>
+    public void NoteHinted(ObjectKey key, long length)
+    {
+        var command = Held(
+            "INSERT OR IGNORE INTO scan_hinted (store_key, length, read) VALUES ($key, $length, 0);", "$key", "$length");
+        command.Parameters["$key"].Value = key.Value;
+        command.Parameters["$length"].Value = length;
+        command.ExecuteNonQuery();
+        _writesSinceCommit++;
+        CommitIfLarge();
+    }
+
+    /// <summary>Ends reading the hints: the footers of the blobs they named are read next.</summary>
+    public void BeginHintedFooters(Counts counted)
+    {
+        At = Stage.HintedFooters;
+        ResumeAfter = null;
+        Counted = counted;
+        Checkpoint();
+    }
+
+    /// <summary>
+    /// The blobs the hints named, in key order, after
+    /// <paramref name="resumeAfter"/> where one is given, read a page at a
+    /// time so that a caller may apply each as it goes.
+    /// </summary>
+    public IEnumerable<ObjectEntry> EachHinted(string? resumeAfter)
+    {
+        const int Page = 1_024;
+        var after = resumeAfter ?? string.Empty;
+        while (true)
+        {
+            List<ObjectEntry> page = new(Page);
+            using (var command = Command("SELECT store_key, length FROM scan_hinted WHERE store_key > $after ORDER BY store_key LIMIT $page;"))
+            {
+                command.Parameters.AddWithValue("$after", after);
+                command.Parameters.AddWithValue("$page", Page);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    var key = reader.GetString(0);
+                    page.Add(new ObjectEntry(ObjectKey.Parse(key), reader.GetInt64(1), key));
+                }
+            }
+
+            foreach (var entry in page)
+            {
+                yield return entry;
+            }
+
+            if (page.Count < Page)
+            {
+                yield break;
+            }
+
+            after = page[^1].ResumeToken;
+        }
+    }
+
+    /// <summary>Notes that the footer of the hinted blob under <paramref name="key"/> is read and applied.</summary>
+    public void HintedRead(ObjectKey key)
+    {
+        var command = Held("UPDATE scan_hinted SET read = 1 WHERE store_key = $key;", "$key");
+        command.Parameters["$key"].Value = key.Value;
+        command.ExecuteNonQuery();
+        _writesSinceCommit++;
+        CommitIfLarge();
+    }
+
+    /// <summary>
+    /// Whether the footer of the blob under <paramref name="key"/> was read
+    /// because a hint named it, so that the listing need not read it again.
+    /// </summary>
+    public bool WasHintedRead(ObjectKey key)
+    {
+        var command = Held("SELECT EXISTS (SELECT 1 FROM scan_hinted WHERE store_key = $key AND read = 1);", "$key");
+        command.Parameters["$key"].Value = key.Value;
+        return (long)command.ExecuteScalar()! != 0;
+    }
+
+    /// <summary>
+    /// Ends reading the hinted blobs: the data blobs' footers are read next,
+    /// in the order the store lists them.
+    /// </summary>
+    public void BeginDataFooters(Counts counted)
+    {
+        At = Stage.DataFooters;
+        ResumeAfter = null;
+        Counted = counted;
+        Checkpoint();
     }
 
     /// <summary>How many objects the walk needed that the scan has not found.</summary>

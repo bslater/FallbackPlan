@@ -192,17 +192,23 @@ public sealed class StoreFaultTests : InterruptionHarness
         SequenceAssert.AreEqual(baseline, await RestoreSnapshotAsync(store, keys, 0xA1));
 
         // The forensic rebuilder is the path built for damaged stores: it
-        // must scope the torn blob as a finding and still satisfy a rebuild
-        // targeted at the committed snapshot.
+        // must satisfy a rebuild targeted at the committed snapshot, which
+        // reads the blobs that snapshot's placement hint names and not the
+        // torn one (ADR-0240), and a rebuild that reads every footer must
+        // scope the torn blob as a finding and still be satisfied.
         using var rebuilder = new ForensicRebuilder(store, Repo, credential);
-        using var catalogue = Catalogue.Open(Path.Combine(SpoolDirectory, "torn-forensic.db"), Repo);
+        using (var targeted = Catalogue.Open(Path.Combine(SpoolDirectory, "torn-forensic.db"), Repo))
+        {
+            var report = await rebuilder.RebuildAsync(
+                targeted,
+                new ForensicTarget.Snapshot(Enumerable.Repeat((byte)0xA1, 16).ToArray()),
+                CancellationToken.None);
+            Assert.IsTrue(report.TargetSatisfied, string.Join("; ", report.Findings.Select(finding => finding.Detail)));
+        }
 
-        var report = await rebuilder.RebuildAsync(
-            catalogue,
-            new ForensicTarget.Snapshot(Enumerable.Repeat((byte)0xA1, 16).ToArray()),
-            CancellationToken.None);
-
-        Assert.IsTrue(report.TargetSatisfied, string.Join("; ", report.Findings.Select(finding => finding.Detail)));
-        Assert.IsNotEmpty(report.Findings);
+        using var whole = Catalogue.Open(Path.Combine(SpoolDirectory, "torn-forensic-whole.db"), Repo);
+        var everything = await rebuilder.RebuildAsync(whole, new ForensicTarget.Everything(), CancellationToken.None);
+        Assert.IsTrue(everything.TargetSatisfied, string.Join("; ", everything.Findings.Select(finding => finding.Detail)));
+        Assert.IsNotEmpty(everything.Findings);
     }
 }

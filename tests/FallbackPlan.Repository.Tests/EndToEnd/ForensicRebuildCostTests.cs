@@ -48,12 +48,13 @@ public sealed class ForensicRebuildCostTests : ArchiveTestHarness
         var (counting, _, _) = await RebuildAsync(fileCount: 20);
 
         // Three listings, each opened once: the bounded metadata class, the
-        // snapshot prefix the target is resolved from, and the data class
-        // that phase 2 stops scanning the moment the target is satisfied.
-        // A fourth, or a repeat, would mean a pass that re-enumerates.
+        // snapshot prefix the target is resolved from, and the placement
+        // hints, whose blobs hold everything the target needs, so the data
+        // class is never listed (ADR-0240). A fourth, or a repeat, would
+        // mean a pass that re-enumerates.
         Assert.HasCount(3, counting.Listings);
         SequenceAssert.AreEqual(
-            new[] { "blobs/meta/", "snapshots/", "blobs/data/" },
+            new[] { "blobs/meta/", "snapshots/", "hints/placement/" },
             counting.Listings);
     }
 

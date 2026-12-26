@@ -704,9 +704,16 @@ public sealed class DestinationConvergenceTests : IDisposable
         // Files no longer add an object each — a backup's source-identity
         // hints are one pack (ADR-0090) — and a blob no longer brings a
         // journal extension of its own (ADR-0092), so it is backups that grow
-        // it, seven objects each here. A pass takes the fifteen keys after the
-        // cursor beside the newest snapshot, so the first, second and fourth
-        // syncs close the circuit and the fifth leaves it part-way round.
+        // it, eight objects each here with the placement hint (ADR-0240). A
+        // pass takes the fifteen keys after the cursor beside the newest
+        // snapshot, and by the fifth sync the archive is large enough that it
+        // leaves the circuit part-way round.
+        //
+        // Where the sixth stops depends on where its own new keys sort, which
+        // is random: it moves past the fifth's cursor, or closes the circuit
+        // if enough of them sort below it. Either is the cursor read back. A
+        // sampler handed null would start from the first key and stop at the
+        // fifteenth, which is never past where the fifth stopped.
         SeedWideArchive(files: 24, bytesEach: 512 * 1024);
         var day1 = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
         for (var day = 0; day < 5; day++)
@@ -723,11 +730,9 @@ public sealed class DestinationConvergenceTests : IDisposable
         await BackUpAsync(day1.AddDays(5));
 
         var second = DestinationSyncStore.Open(StateDirectory).Find(SetId, "wide")!;
-        Assert.IsNotNull(second.SampleCursor);
-        Assert.IsGreaterThan(
-            0,
-            string.CompareOrdinal(second.SampleCursor, first.SampleCursor),
-            $"the second pass resumed at '{second.SampleCursor}' rather than moving past '{first.SampleCursor}'");
+        Assert.IsTrue(
+            second.SampleCursor is null || string.CompareOrdinal(second.SampleCursor, first.SampleCursor) > 0,
+            $"the second pass stopped at '{second.SampleCursor}' rather than moving past '{first.SampleCursor}'");
     }
 
     [TestMethod]
