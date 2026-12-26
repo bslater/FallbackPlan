@@ -48,7 +48,15 @@ public sealed record VerificationDetail(double Coverage, ulong VerifiedAtUnixMil
 /// <param name="State">The derived vocabulary term.</param>
 /// <param name="Verification">The verification claim, when one exists.</param>
 /// <param name="Warnings">What the user should know, in the order it matters.</param>
+/// <param name="WarningParts">
+/// Each warning in its parts, in the order of <paramref name="Warnings"/>:
+/// the service's words in the language they are said in, and the words of a
+/// destination's they quote in the language those were kept with (contract
+/// 1.124, ADR-0238 Amendment 8). Joined, each warning's parts are the warning.
+/// Null from an older service.
+/// </param>
 public sealed record BackupSetStatus(
     ProtectionState State,
     VerificationDetail? Verification,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<IReadOnlyList<SaidPart>>? WarningParts = null);

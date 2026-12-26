@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Status;
 
 namespace FallbackPlan.Api.Tests;
@@ -2160,6 +2161,35 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var read = JsonSerializer.Deserialize<DestinationStatusDescriptor>(old, FrameCodec.SerializerOptions)!;
         Assert.IsNull(read.DetailLanguage);
         Assert.IsNull(read.DrillLanguage);
+    }
+
+    [TestMethod]
+    public void ASetsWarningParts_WireNamesAndPre124Defaults()
+    {
+        // Contract 1.124 (NFR-UX-002, ADR-0238 Amendment 8): a set's warnings
+        // say their parts, each with the language it is said in, so a client
+        // can mark a destination's words quoted among the service's own.
+        var modern = JsonSerializer.Serialize(
+            new BackupSetStatus(
+                ProtectionState.Degraded,
+                null,
+                ["vault is failing: The peer refused."],
+                [[new SaidPart("vault is failing: ", "qps-ploc"), new SaidPart("The peer refused.", "en")]]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains(
+            "\"warning_parts\":[[{\"text\":\"vault is failing: \",\"language\":\"qps-ploc\"},{\"text\":\"The peer refused.\",\"language\":\"en\"}]]",
+            modern,
+            StringComparison.Ordinal);
+
+        // A pre-1.124 frame says none.
+        var at = modern.IndexOf(",\"warning_parts\"", StringComparison.Ordinal);
+        Assert.IsGreaterThan(0, at, modern);
+        var old = string.Concat(modern.AsSpan(0, at), "}");
+        var read = JsonSerializer.Deserialize<BackupSetStatus>(old, FrameCodec.SerializerOptions)!;
+        Assert.IsNull(read.WarningParts);
+        Assert.AreEqual("vault is failing: The peer refused.", Assert.ContainsSingle(read.Warnings));
+        var parts = Assert.ContainsSingle(JsonSerializer.Deserialize<BackupSetStatus>(modern, FrameCodec.SerializerOptions)!.WarningParts!);
+        Assert.AreEqual(new SaidPart("The peer refused.", "en"), parts[1]);
     }
 
     [TestMethod]

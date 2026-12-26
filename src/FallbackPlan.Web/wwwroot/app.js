@@ -1567,7 +1567,7 @@ function renderSetCard(set) {
       ${leavesOnlineOnlyLine(set)}
       ${readLiveLines(set)}
       ${destinations}
-      ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+      ${set.status.warnings?.length ? `<ul class="warnings">${set.status.warnings.map((w, i) => `<li>${warningHtml(set.status, w, i)}</li>`).join("")}</ul>` : ""}
       ${liveRow}
       <div class="actions-row">
         <button type="button" class="btn primary small" data-action="backup" data-set="${esc(set.setName)}"
@@ -2105,16 +2105,31 @@ async function refreshDiagnostics() {
   if (S.view === "diagnostics") renderDiagnostics();
 }
 
+// Words said in parts, each part marked with the language it is said in where
+// that is not the page's words'.
+function partsHtml(parts) {
+  return parts.map(part => {
+    const mark = saidIn(part.language);
+    return mark ? `<span${mark}>${esc(part.text)}</span>` : esc(part.text);
+  }).join("");
+}
+
+// A set's warning is said in the request's language and may quote what a
+// destination's ledger kept, in the language that was said in (ADR-0238
+// Amendment 8). A service before 1.124 sends the two as one line, so all of
+// it is marked as of a language not known.
+function warningHtml(status, warning, i) {
+  const parts = status.warningParts?.[i];
+  return parts == null ? `<span${saidIn(null)}>${esc(warning)}</span>` : partsHtml(parts);
+}
+
 // A record's template is the log's own, in English, and what fills its holes
 // names no language, as an exception's message names none (ADR-0238
 // Amendment 6). A service before 1.122 sends the two as one line, its
 // exception with them, so all of it is marked as of a language not known.
 function logMessageHtml(record) {
   if (record.parts == null) return `<span${saidIn(null)}>${esc(record.message)}</span>`;
-  return record.parts.map(part => {
-    const mark = saidIn(part.language);
-    return mark ? `<span${mark}>${esc(part.text)}</span>` : esc(part.text);
-  }).join("");
+  return partsHtml(record.parts);
 }
 
 function drawDiagnostics() {
