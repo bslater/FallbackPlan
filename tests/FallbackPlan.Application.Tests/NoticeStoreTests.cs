@@ -1,3 +1,4 @@
+using System.Globalization;
 using FallbackPlan.Application;
 
 namespace FallbackPlan.Application.Tests;
@@ -7,7 +8,9 @@ namespace FallbackPlan.Application.Tests;
 /// they must not accumulate: one that outlives its cause, or one that shows a
 /// figure from last week, teaches an operator to stop reading them. A notice
 /// that found something about a backup's files says it in counts and keeps the
-/// names beside it, for a caller who unlocks the set (FR-WOR-007).
+/// names beside it, for a caller who unlocks the set (FR-WOR-007). Each
+/// notice keeps the language its message was said in, for a reader in another
+/// (NFR-UX-002, ADR-0238 Amendment 2).
 /// </summary>
 [TestClass]
 public sealed class NoticeStoreTests
@@ -187,5 +190,66 @@ public sealed class NoticeStoreTests
         Assert.AreEqual(first.Id, second.Id, "one condition is one notice, not a pile");
         Assert.AreEqual(1_000UL, second.RaisedAt);
         Assert.AreEqual("snapshots 5a5a and 6b6b are out of step", Assert.ContainsSingle(store.Unacknowledged).Message);
+    }
+
+    [TestMethod]
+    public void Raise_KeepsTheLanguageTheMessageIsSaidIn()
+    {
+        var store = NoticeStore.Open(_state);
+
+        var pseudo = InCulture("qps-ploc", () => store.Raise("drill-failed:a", "⟦Ŝàmþļé⟧", 1_000));
+        var english = InCulture("en-AU", () => store.Raise("drill-failed:b", "a sampled file would not restore", 1_000));
+        var none = InCulture("de-DE", () => store.Raise("drill-failed:c", "a sampled file would not restore", 1_000));
+
+        Assert.AreEqual("qps-ploc", pseudo.Language, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("en", english.Language);
+        Assert.AreEqual("en", none.Language);
+    }
+
+    [TestMethod]
+    public void Raise_AgainInAnotherLanguage_KeepsTheLanguageOfItsNewWords()
+    {
+        var store = NoticeStore.Open(_state);
+        InCulture("en", () => store.Raise("peer-behind:p", "'vault' is behind.", 1_000));
+
+        var said = InCulture("qps-ploc", () => store.Raise("peer-behind:p", "⟦'vault' ïš ƀéĥîñð.⟧", 2_000));
+        Assert.AreEqual("qps-ploc", said.Language, ignoreCase: true, CultureInfo.InvariantCulture);
+
+        // Words that read the same in both still say which language said them last.
+        var same = InCulture("en", () => store.Raise("peer-behind:p", "⟦'vault' ïš ƀéĥîñð.⟧", 3_000));
+        Assert.AreEqual("en", same.Language);
+        Assert.AreEqual("en", Assert.ContainsSingle(NoticeStore.Open(_state).Notices).Language);
+    }
+
+    [TestMethod]
+    public void ANoticeKeptBeforeLanguagesWere_SaysNone_AndALanguageSurvivesARestart()
+    {
+        File.WriteAllText(
+            Path.Combine(_state, "notices.json"),
+            """[{"id":"ab12cd34","key":"peer-behind:p","message":"'vault' is behind.","raised_at":1000,"acknowledged_at":null}]""");
+        var store = NoticeStore.Open(_state);
+        Assert.IsNull(Assert.ContainsSingle(store.Notices).Language);
+
+        InCulture("qps-ploc", () => store.Raise("peer-behind:q", "⟦'office' ïš ƀéĥîñð.⟧", 2_000));
+        var reopened = NoticeStore.Open(_state).Notices;
+        Assert.IsNull(reopened.Single(notice => notice.Key == "peer-behind:p").Language);
+        Assert.AreEqual("qps-ploc", reopened.Single(notice => notice.Key == "peer-behind:q").Language, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.DoesNotContain(
+            "\"language\":null", File.ReadAllText(Path.Combine(_state, "notices.json")).Replace(" ", "", StringComparison.Ordinal),
+            StringComparison.Ordinal);
+    }
+
+    private static T InCulture<T>(string name, Func<T> said)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+        try
+        {
+            return said();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 }

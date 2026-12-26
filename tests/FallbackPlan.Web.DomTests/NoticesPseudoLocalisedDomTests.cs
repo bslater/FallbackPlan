@@ -14,7 +14,10 @@ namespace FallbackPlan.Web.DomTests;
 /// message is the service's, quoted as it came, and a moment's date is the
 /// browser's own formatting. The view is marked with the words' language
 /// while the page is declared English (ADR-0036 Amendment 57). A browser
-/// naming no language reads it in English, unmarked.
+/// naming no language reads it in English, unmarked. A notice's message is
+/// marked with the language the service said it in, where that is not the
+/// words', and one kept before notices said a language is marked as of a
+/// language not known (ADR-0238 Amendment 2).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -121,5 +124,40 @@ public sealed class NoticesPseudoLocalisedDomTests
         await Expect(view.Locator("[data-action=retire-staging]")).ToHaveTextAsync("Retire staging…");
         await Expect(page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex("^Notices — FallbackPlan"));
         Assert.IsNull(await view.GetAttributeAsync("lang"));
+    }
+
+    [TestMethod]
+    public async Task ANoticesMessage_IsMarkedWithTheLanguageItWasSaidIn()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var now = (ulong)NowMs;
+        NoticeDescriptor[] notices =
+        [
+            new("n-1", "replica-behind:a", "Replica 'vault' is behind.", now, null, Language: "en"),
+            // A language tag is alike whatever its case, and a service and its
+            // console may not spell one alike.
+            new("n-2", "replica-behind:b", "⟦Ŕéþļîçà 'office' ïš ƀéĥîñð.⟧", now, null, Language: "QPS-PLOC"),
+            new("n-3", "replica-behind:c", "Replica 'home' is behind.", now, null),
+        ];
+        harness.Clients.Client.Respond = Listing(_ => notices);
+
+        await using var pseudo = await BrowserSession.NewContextAsync("qps-ploc");
+        var page = await pseudo.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#notices");
+        var messages = page.Locator("#view-notices .notice .message");
+        await Expect(messages).ToHaveCountAsync(notices.Length);
+        await Expect(messages.Nth(0)).ToHaveTextAsync(notices[0].Message);
+        Assert.AreEqual("en", await messages.Nth(0).GetAttributeAsync("lang"));
+        Assert.IsNull(await messages.Nth(1).GetAttributeAsync("lang"));
+        Assert.AreEqual("", await messages.Nth(2).GetAttributeAsync("lang"));
+
+        await using var english = await BrowserSession.NewContextAsync();
+        page = await english.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#notices");
+        messages = page.Locator("#view-notices .notice .message");
+        await Expect(messages).ToHaveCountAsync(notices.Length);
+        Assert.IsNull(await messages.Nth(0).GetAttributeAsync("lang"));
+        Assert.AreEqual("qps-ploc", await messages.Nth(1).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("", await messages.Nth(2).GetAttributeAsync("lang"));
     }
 }

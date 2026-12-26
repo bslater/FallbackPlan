@@ -3446,7 +3446,7 @@ public sealed partial class ServiceCommandHandler(
                 : runtime.Notices.Unacknowledged.OrderBy(notice => notice.RaisedAt))
             .Select(notice => new NoticeDescriptor(
                 notice.Id, notice.Key, notice.Message, notice.RaisedAt, notice.AcknowledgedAt,
-                notice.Names is { Count: > 0 } ? notice.SetId : null, notice.Names?.Count ?? 0))]);
+                notice.Names is { Count: > 0 } ? notice.SetId : null, notice.Names?.Count ?? 0, notice.Language))]);
 
     /// <summary>
     /// Names the backup's files a notice left out (FR-WOR-007, ADR-0089

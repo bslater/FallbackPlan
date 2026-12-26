@@ -1,3 +1,4 @@
+using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Repository.Crypto;
@@ -8,7 +9,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// The notices verbs (FR-DEST-008, ADR-0039): the ledger listed structured —
 /// identity, key, age — and acknowledgement as a command, so a console can
 /// retire a notice without shelling out to the agent. Acknowledged notices
-/// stay on record; they merely stop demanding attention.
+/// stay on record; they merely stop demanding attention. Each listed notice
+/// says the language its message was said in (NFR-UX-002, ADR-0238
+/// Amendment 2), so a console reading another can mark it.
 /// </summary>
 [TestClass]
 public sealed class NoticeCommandTests : IDisposable
@@ -68,6 +71,34 @@ public sealed class NoticeCommandTests : IDisposable
         Assert.IsInstanceOfType<ServiceError>(
             await handler.ExecuteAsync(new AcknowledgeNoticeCommand(id), _timeout.Token), out var refused);
         Assert.AreEqual(ServiceErrorReason.NotFound, refused.Reason);
+    }
+
+    [TestMethod]
+    public async Task ListedNotices_SayTheLanguageEachWasSaidIn()
+    {
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            runtime.Notices.Raise("first:thing", "⟦ţĥé öļðéŕ ƒîñðîñĝ⟧", 1_000);
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-NZ");
+            runtime.Notices.Raise("second:thing", "the newer finding", 2_000);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        Assert.IsInstanceOfType<NoticesResult>(
+            await handler.ExecuteAsync(new ListNoticesCommand(), _timeout.Token), out var listed);
+        Assert.HasCount(2, listed.Notices);
+        Assert.AreEqual("qps-ploc", listed.Notices[0].Language, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("en", listed.Notices[1].Language);
     }
 
     [TestMethod]

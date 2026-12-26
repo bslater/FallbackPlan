@@ -78,6 +78,14 @@ function inWords() {
   return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
 }
 
+// What the service kept to be read later, drawn inside a part said from the
+// words, says the language it was said in where that is another; one kept
+// before the service said a language is marked as of a language not known
+// (ADR-0238 Amendment 2). Language tags are alike whatever their case.
+function saidIn(language) {
+  return language?.toLowerCase() === WORDS_LANG.toLowerCase() ? "" : ` lang="${esc(language ?? "")}"`;
+}
+
 // The same mark, put on an element already made.
 function markInWords(el) {
   if (WORDS_LANG !== document.documentElement.lang) el.lang = WORDS_LANG;
@@ -2017,8 +2025,8 @@ function drawNotices() {
   const el = document.getElementById("view-notices");
   const notices = S.notices ?? [];
   const pending = notices.filter(notice => !notice.acknowledgedAt);
-  // A notice's message is the service's, shown as it came (ADR-0237 §5); a
-  // moment's date is the browser's own formatting.
+  // A notice's message is the service's, shown as it came and marked with the
+  // language it was said in; a moment's date is the browser's own formatting.
   el.innerHTML = `
     <h2 tabindex="-1">${esc(word("View_Notices"))}</h2>
     <p class="view-sub">${esc(word("Notices_Lead"))}</p>
@@ -2030,7 +2038,7 @@ function drawNotices() {
       ? `<div class="card empty"><span class="big" aria-hidden="true">✅</span>${esc(S.noticesHistory ? word("Notices_NoneEver") : word("Notices_NoneWaiting"))}</div>`
       : `<div class="card notice-list">${notices.map(notice => `
           <div class="notice${notice.acknowledgedAt ? " done" : ""}">
-            <span class="text">${esc(notice.message)}
+            <span class="text"><span class="message"${saidIn(notice.language)}>${esc(notice.message)}</span>
               <span class="subtle" title="${esc(fmtWhen(notice.raisedAt))}">· ${esc(word("Notices_Raised", rel(notice.raisedAt)))}
               ${notice.acknowledgedAt ? `· ${esc(word("Notices_AcknowledgedAgo", rel(notice.acknowledgedAt)))}` : ""}</span></span>
             ${!notice.acknowledgedAt && notice.key?.startsWith("staging-retirable:")

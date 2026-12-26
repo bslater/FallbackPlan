@@ -60,7 +60,9 @@ namespace FallbackPlan.Api.Tests;
 /// Amendment 8; and 1.115's mark on a refusal for want of a session, the
 /// wire half of FR-USR-001's amendment by ADR-0045's 2026-12 amendment; and
 /// 1.116's mark on a drill whose limit is the sealed content, the wire half
-/// of FR-DRL-002's amendment by ADR-0054 Amendment 13.
+/// of FR-DRL-002's amendment by ADR-0054 Amendment 13; and 1.118's language a
+/// notice was said in, the wire half of NFR-UX-002's amendment by ADR-0238
+/// Amendment 2.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -2022,6 +2024,22 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
             new NoticeNamesResult(["docs/report.txt"]), FrameCodec.SerializerOptions);
         Assert.Contains("\"result\":\"notice_names\"", answered, StringComparison.Ordinal);
         Assert.Contains("\"names\":[\"docs/report.txt\"]", answered, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public void ANoticesLanguage_WireNameAndPre118Default()
+    {
+        // Contract 1.118 (NFR-UX-002, ADR-0238 Amendment 2): a notice says the
+        // language its message was said in, so a client can mark it.
+        var modern = JsonSerializer.Serialize(
+            new NoticeDescriptor("n1", "peer-behind:p", "'vault' is behind.", 1_000, null, Language: "en"),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"language\":\"en\"", modern, StringComparison.Ordinal);
+
+        // A pre-1.118 frame, and a notice kept before notices said one, names none.
+        var old = modern.Replace(",\"language\":\"en\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<NoticeDescriptor>(old, FrameCodec.SerializerOptions)!.Language);
     }
 
     [TestMethod]
