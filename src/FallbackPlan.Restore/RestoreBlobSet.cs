@@ -126,7 +126,20 @@ public sealed record RestoreCopyServing(string Copy, int Blobs, ulong ReadBytes)
 /// </summary>
 /// <param name="Path">The file, as the snapshot names it.</param>
 /// <param name="Detail">What the backup said of it: why it was not fetched, and when the version restored was last modified.</param>
-public sealed record RestoreEarlierVersion(string Path, string Detail);
+public sealed record RestoreEarlierVersion(string Path, string Detail)
+{
+    /// <summary>
+    /// What the backup said, as its snapshot keeps it, in no language the
+    /// snapshot names (ADR-0238 Amendment 5): the whole of
+    /// <see cref="Detail"/> for the file itself, and the folder's own words,
+    /// which <see cref="Detail"/> names in the restore's, for a file below a
+    /// folder kept from before.
+    /// </summary>
+    public string Said { get; init; } = Detail;
+
+    /// <summary>The folder kept from before whose words <see cref="Said"/> are, or null where they are the file's own.</summary>
+    public string? Folder { get; init; }
+}
 
 /// <summary>
 /// The files a run restores as a version backed up before, read for its
@@ -149,6 +162,11 @@ public sealed record RestoreEarlierVersions(IReadOnlyList<RestoreEarlierVersion>
         ArgumentNullException.ThrowIfNull(items);
         return [.. items.Where(static item => item.EarlierVersion is not null && item.Outcome is "restored" or "degraded")];
     }
+
+    /// <summary>The file these name at a path, as the snapshot names it, or null where they name none there.</summary>
+    /// <param name="path">The file's path within the snapshot.</param>
+    public RestoreEarlierVersion? At(string path) =>
+        Files.FirstOrDefault(file => string.Equals(file.Path, path, StringComparison.Ordinal));
 
     /// <summary>
     /// The receipt with each item these name carrying what the backup said
@@ -714,7 +732,7 @@ public static class RestoreBlobSet
             var said = Strings.FormatRestoreBlobSet_EarlierFolder(path, failure.Detail);
             foreach (var file in files.Where(file => file.StartsWith(below, StringComparison.Ordinal)))
             {
-                earlier.TryAdd(file, new RestoreEarlierVersion(file, said));
+                earlier.TryAdd(file, new RestoreEarlierVersion(file, said) { Said = failure.Detail, Folder = path });
             }
         }
 

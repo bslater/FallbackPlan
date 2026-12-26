@@ -64,7 +64,8 @@ namespace FallbackPlan.Api.Tests;
 /// notice was said in, the wire half of NFR-UX-002's amendment by ADR-0238
 /// Amendment 2; and 1.119's language a job's detail was said in, by its
 /// Amendment 3; and 1.120's language a restore receipt's files were said in,
-/// by its Amendment 4.
+/// by its Amendment 4; and 1.121's backup's words of a file restored as an
+/// earlier version, apart from the restore's, by its Amendment 5.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -1191,7 +1192,8 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
             new RestorePlanResult(2, 9_000, [], EarlierVersions: [new EarlierVersionDescriptor("docs/a.docx", "timed out")]),
             FrameCodec.SerializerOptions);
 
-        const string Field = ",\"earlier_versions\":[{\"path\":\"docs/a.docx\",\"detail\":\"timed out\"}]";
+        // Each with what 1.121 adds of it, which this plan does not say.
+        const string Field = ",\"earlier_versions\":[{\"path\":\"docs/a.docx\",\"detail\":\"timed out\",\"said\":null,\"folder\":null}]";
         Assert.Contains(Field, modern, StringComparison.Ordinal);
 
         // A pre-1.85 service's plan carries none, and reads as naming none.
@@ -2075,6 +2077,41 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var old = modern.Replace(",\"language\":\"en\"", "", StringComparison.Ordinal);
         Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<RestoreReceiptDescriptor>(old, FrameCodec.SerializerOptions)!.Language);
+    }
+
+    [TestMethod]
+    public void AnEarlierVersionsWords_WireNamesAndPre121Defaults()
+    {
+        // Contract 1.121 (NFR-UX-002, ADR-0238 Amendment 5): an earlier
+        // version says what the backup said of it apart from what the
+        // restore says around it, and the folder whose words they are, so a
+        // client can mark the backup's words alone as of a language not known.
+        var plan = JsonSerializer.Serialize(
+            new EarlierVersionDescriptor("cloud/a.bin", "its folder cloud: timed out", Said: "timed out", Folder: "cloud"),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"said\":\"timed out\"", plan, StringComparison.Ordinal);
+        Assert.Contains("\"folder\":\"cloud\"", plan, StringComparison.Ordinal);
+
+        var result = JsonSerializer.Serialize<ServiceResult>(
+            new RestoreResult(1, 0, "/srv", "complete", EarlierVersions: 1, EarlierVersionsSample: ["a.bin — timed out"],
+                EarlierVersionsListed: [new EarlierVersionDescriptor("a.bin", "timed out", Said: "timed out")]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"earlier_versions_listed\":[{\"path\":\"a.bin\"", result, StringComparison.Ordinal);
+
+        // A pre-1.121 frame names none of them.
+        var oldPlan = plan.Replace(",\"said\":\"timed out\",\"folder\":\"cloud\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(plan, oldPlan, "the strip must have removed the fields, or the old frame proves nothing");
+        var read = JsonSerializer.Deserialize<EarlierVersionDescriptor>(oldPlan, FrameCodec.SerializerOptions)!;
+        Assert.IsNull(read.Said);
+        Assert.IsNull(read.Folder);
+
+        var at = result.IndexOf(",\"earlier_versions_listed\"", StringComparison.Ordinal);
+        var end = result.IndexOf(']', at) + 1;
+        var oldResult = result.Remove(at, end - at);
+        Assert.AreNotEqual(result, oldResult);
+        Assert.IsInstanceOfType<RestoreResult>(
+            JsonSerializer.Deserialize<ServiceResult>(oldResult, FrameCodec.SerializerOptions), out var restored);
+        Assert.IsNull(restored.EarlierVersionsListed);
     }
 
     [TestMethod]

@@ -1148,8 +1148,21 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// Additive: a pre-1.120 client skips the field, and a pre-1.120 service
     /// sends none, so a client knows no language for a receipt's reasons.
     /// </para>
+    /// <para>
+    /// 1.121 says what a backup said of a file restored as an earlier version
+    /// apart from what the restore says around it (NFR-UX-002, ADR-0238
+    /// Amendment 5). An earlier version in a plan gains `said`, the backup's
+    /// words as its snapshot keeps them, in no language the snapshot names,
+    /// and `folder`, the folder kept from before whose words they are, null
+    /// where they are the file's own. A restore's result gains
+    /// `earlier_versions_listed`: the files its sample names, each so. A
+    /// client marks the backup's words as of a language not known, and the
+    /// restore's as its own. Additive: a pre-1.121 client skips the fields,
+    /// and a pre-1.121 service sends none, so a client knows no part of an
+    /// earlier version's detail from another.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 120);
+    public static ContractVersion Current { get; } = new(1, 121);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

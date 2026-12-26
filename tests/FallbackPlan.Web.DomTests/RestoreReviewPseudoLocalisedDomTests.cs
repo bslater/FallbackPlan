@@ -37,8 +37,12 @@ namespace FallbackPlan.Web.DomTests;
 /// set's, a destination's and a file's name, a path, a backup's and a run's
 /// identity, the word typed to confirm, a date and a time are as they came.
 /// The wizard is marked with the words' language on every step, and nothing
-/// inside it marks itself, while the page is declared English (ADR-0036
-/// Amendment 57); each toast said from the words is marked whole, and so is
+/// inside it marks itself but what a backup said of a file restored as an
+/// earlier version, kept in its snapshot in no language it names, marked as
+/// of a language not known apart from the words the page says around it of
+/// a folder, and the whole of a line a service before 1.121 sent, which
+/// tells the two apart nowhere (ADR-0238 Amendment 5), while the page is
+/// declared English (ADR-0036 Amendment 57); each toast said from the words is marked whole, and so is
 /// one wholly the console process's words, as a console beside a service at
 /// 1.117 answers in the words' language (ADR-0238 §4). Each heading, line, label, figure, button
 /// and toast said from the words is one word whole. A browser naming no
@@ -91,6 +95,9 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
 
     private const string EarlierDetail = "the provider served an older copy";
 
+    /// <summary>A line of the run's sample from a service before 1.121, the backup's words and the restore's in one.</summary>
+    private const string OlderSample = "photos/d/e.jpg — its folder photos/d: " + EarlierDetail;
+
     private const string KeptName = "approved.json";
 
     private const string KeptFileName = "plan-snap-1.json";
@@ -98,7 +105,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
     private static readonly string[] Samples =
     [
         "/restore/out/notes.txt", "notes.txt: read failed", "photos/a.jpg", "photos/b.jpg", "notes.txt: owner not applied",
-        "notes.txt — " + EarlierDetail, "missing now: notes.txt", "files: 2 kept, 1 now",
+        "notes.txt — " + EarlierDetail, OlderSample, "missing now: notes.txt", "files: 2 kept, 1 now",
     ];
 
     /// <summary>The names and words the parts print as they came, a longer one before a shorter it begins with.</summary>
@@ -106,7 +113,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
     [
         Refusal, PlanRefusal, ConsoleSays, Degradation, EarlierDetail, .. Samples, KeptName, KeptFileName,
         "/restore/out/receipt.json", "/restore/.work", "obj-k", "/restore/out", "/restore", "obj-missing-1", "blob-7", "site-b", "vault",
-        "docs", "notes.txt", "photos", "snap-0", "snap-1", "snap-9", "snap-x", "run-1", "run-2", "run-3", "restore --export", "restore", "stopped",
+        "photos/d/e.jpg", "photos/c.jpg", "photos/d", "docs", "notes.txt", "photos", "snap-0", "snap-1", "snap-9", "snap-x", "run-1", "run-2", "run-3", "restore --export", "restore", "stopped",
     ];
 
     private static readonly RestorePlanResult Plain = new(1, 42, []);
@@ -212,6 +219,28 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         {
             depth += said[at] == '\u27e6' ? 1 : said[at] == '\u27e7' ? -1 : 0;
             if (depth == 0) Assert.AreEqual(said.Length - 1, at, $"the word that opens '{said}' closes before its end");
+        }
+    }
+
+    /// <summary>
+    /// What a backup said that a part draws, as its snapshot keeps it: the
+    /// only words inside the wizard that mark themselves, each as of a
+    /// language not known.
+    /// </summary>
+    private static async Task MarkedWithinAsync(ILocator region, string part)
+    {
+        var marked = region.Locator("[lang]");
+        string[] unknown = part switch
+        {
+            "review" or "result" => [EarlierDetail, EarlierDetail],
+            "result, partial" => [OlderSample],
+            _ => [],
+        };
+        await Expect(marked).ToHaveCountAsync(unknown.Length);
+        for (var at = 0; at < unknown.Length; at++)
+        {
+            await Expect(marked.Nth(at)).ToHaveTextAsync(unknown[at]);
+            Assert.AreEqual("", await marked.Nth(at).GetAttributeAsync("lang"), part);
         }
     }
 
@@ -330,7 +359,11 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
                 3, 3072, ["obj-missing-1"], Conflicts: 2, ConflictSample: ["/restore/out/notes.txt"], Degradations: [Degradation],
                 WriteBytes: 2048, Space: [new("/restore", 4096, 1024), new("/restore/.work", 2048, null, Working: true)],
                 ReadBytes: 4L << 20, ArchivedObjects: ["photos/a.jpg", "photos/b.jpg"], OpenedWider: 2, OpenedWiderFolders: 3,
-                EarlierVersions: [new("notes.txt", EarlierDetail)],
+                EarlierVersions:
+                [
+                    new("notes.txt", EarlierDetail, EarlierDetail),
+                    new("photos/c.jpg", "its folder photos: " + EarlierDetail, EarlierDetail, "photos"),
+                ],
                 NotProvenAt: new("vault", new NewBackupProofDescriptor("snap-0", earlier, "snap-1", now, BlobsProven: 4, BlobsLeft: 6)),
                 Blobs: 10, ReadFrom: [new("vault", 3, 2L << 20), new("site-b", 1, 1L << 20)]),
             "review");
@@ -380,7 +413,13 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
             3, 1, "/restore/out", "complete", Displaced: 1, WrittenBeside: 2, ReceiptPath: "/restore/out/receipt.json",
             FailedSample: ["notes.txt: read failed"], ReadAround: 1, ReadAroundSample: ["photos/a.jpg"],
             NotApplied: ["notes.txt: owner not applied"], FoundInPlace: 1, ResumedWithin: 2, EarlierVersions: 3,
-            EarlierVersionsSample: ["photos/b.jpg"], ReadFrom: [new("vault", 3, 2L << 20), new("site-b", 1)], ReadBytes: 3L << 20);
+            EarlierVersionsSample: ["photos/b.jpg — " + EarlierDetail, OlderSample], ReadFrom: [new("vault", 3, 2L << 20), new("site-b", 1)],
+            ReadBytes: 3L << 20,
+            EarlierVersionsListed:
+            [
+                new("photos/b.jpg", EarlierDetail, EarlierDetail),
+                new("photos/d/e.jpg", "its folder photos/d: " + EarlierDetail, EarlierDetail, "photos/d"),
+            ]);
         await page.ClickAsync("#rst-run-go");
         await Expect(page.Locator("#rst-run-read")).ToBeVisibleAsync();
         await read("result");
@@ -408,7 +447,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         await read("result, resume not planned");
         service.ResumePlanRefused = false;
         await RunAsync(new ApiRestoreResult(0, 0, "/restore/out", "cancelled", Run: "run-3"), "result, cancelled");
-        await RunAsync(new ApiRestoreResult(1, 0, "/restore/out", "partial"), "result, partial");
+        await RunAsync(new ApiRestoreResult(1, 0, "/restore/out", "partial", EarlierVersions: 1, EarlierVersionsSample: [OlderSample]), "result, partial");
         await RunAsync(new ApiRestoreResult(1, 0, "/restore/out", "stopped"), "result, unknown");
         await CloseAsync(page);
 
@@ -547,7 +586,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
             var region = page.Locator("#rst");
             await Expect(region).ToBeVisibleAsync();
             Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
-            await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
+            await MarkedWithinAsync(region, part);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, "#rst")).Select(line => (part, line)));
             foreach (var line in await page.EvaluateAsync<string[]>(LinesScript, $"#rst {WholeParts}")) WholeWord(line);
         }
@@ -579,7 +618,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
             if (part.Length == 0) return;
             var region = page.Locator("#rst");
             Assert.IsNull(await region.GetAttributeAsync("lang"), part);
-            await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
+            await MarkedWithinAsync(region, part);
             var text = (await page.EvaluateAsync<string>(ShownScript)).Replace(when, "{when}", StringComparison.Ordinal)
                 .Replace(earlier, "{earlier}", StringComparison.Ordinal);
             Assert.AreEqual(Expected(part), text, part);
@@ -616,20 +655,20 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
     private static string Expected(string part) => part switch
     {
         "review, planning" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). Planning… Type restore to confirm Cancel ‹ Back Restore",
-        "review" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 3files 2.0 KiBto write 4.0 MiBto read 1missing objects 2conflicts Reads 6 of 10 blobs (1.0 MiB of 4.0 MiB) from the copy this restore reads, 3 (2.0 MiB) from vault, 1 (1.0 MiB) from site-b: the set's other copies serve what that one does not hold. Needs 4.0 KiB on the disk holding /restore — 1.0 KiB free. Needs 2.0 KiB of working space, to assemble files one at a time, in /restore/.work — free space unknown. The restore will not fit where it writes, so nothing will be written unless you choose to restore anyway. Free some space or go back and choose another folder. Restore anyway — a disk that compresses what it stores can hold more than this estimate 2 files and 3 folders would be open to more accounts than they were: their own permissions name accounts this machine does not know, so they take the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway. Restore anyway — I accept that these will be open to more accounts than they were 1 object the plan needs cannot be found — the files that need it will fail. 2 files are held only in the store's archival tier, which serves nothing until they are rehydrated there — rehydrate them first, or those files will fail. photos/a.jpg photos/b.jpg 1 file will be restored as the version backed up before: when the backup ran, its cloud provider did not deliver the one on the device. It restores; what it restores is older. notes.txt — the provider served an older copy This backup is not proven at vault: its check there has proven 4 of 10 blobs; the newest backup proven there is the backup of {earlier}. It restores as any backup does, each file checked as it is written. Choose the backup of {earlier} instead /restore/out/notes.txt Security descriptors captured on notes.txt will not be applied Type restore to confirm Cancel ‹ Back Keep plan Restore",
+        "review" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 3files 2.0 KiBto write 4.0 MiBto read 1missing objects 2conflicts Reads 6 of 10 blobs (1.0 MiB of 4.0 MiB) from the copy this restore reads, 3 (2.0 MiB) from vault, 1 (1.0 MiB) from site-b: the set's other copies serve what that one does not hold. Needs 4.0 KiB on the disk holding /restore — 1.0 KiB free. Needs 2.0 KiB of working space, to assemble files one at a time, in /restore/.work — free space unknown. The restore will not fit where it writes, so nothing will be written unless you choose to restore anyway. Free some space or go back and choose another folder. Restore anyway — a disk that compresses what it stores can hold more than this estimate 2 files and 3 folders would be open to more accounts than they were: their own permissions name accounts this machine does not know, so they take the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway. Restore anyway — I accept that these will be open to more accounts than they were 1 object the plan needs cannot be found — the files that need it will fail. 2 files are held only in the store's archival tier, which serves nothing until they are rehydrated there — rehydrate them first, or those files will fail. photos/a.jpg photos/b.jpg 2 files will be restored as the version backed up before: when the backup ran, their cloud provider did not deliver the one on the device. They restore; what they restore is older. notes.txt — the provider served an older copy photos/c.jpg — its folder photos: the provider served an older copy This backup is not proven at vault: its check there has proven 4 of 10 blobs; the newest backup proven there is the backup of {earlier}. It restores as any backup does, each file checked as it is written. Choose the backup of {earlier} instead /restore/out/notes.txt Security descriptors captured on notes.txt will not be applied Type restore to confirm Cancel ‹ Back Keep plan Restore",
         "review, where they came from" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to the original location, overwriting existing files. 1files 42 Bto write 0missing objects 0conflicts 1 file would be open to more accounts than it was: its own permissions name accounts this machine does not know, so it takes the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway. Restore anyway — I accept that these will be open to more accounts than they were This backup is not proven at vault: its check there failed at blob-7; no backup is proven there yet. It restores as any backup does, each file checked as it is written. Type restore to confirm Cancel ‹ Back Keep plan Restore",
         "review, under way" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 1files 42 Bto write 0missing objects 0conflicts Reads 3 of 5 blobs from the copy this restore reads, 2 from vault: the set's other copies serve what that one does not hold. 1 folder would be open to more accounts than it was: its own permissions name accounts this machine does not know, so it takes the folder's, which give more. Nothing will be written unless you choose to restore anyway. Go back and choose another folder, or restore anyway. Restore anyway — I accept that these will be open to more accounts than they were This backup is not proven at vault: its check there is under way; the newest backup proven there is backup snap-0. It restores as any backup does, each file checked as it is written. Choose backup snap-0 instead Type restore to confirm Cancel ‹ Back Keep plan Restore",
         "review, another's check" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 1files 42 Bto write 0missing objects 0conflicts This backup is not proven at vault: no check of it there has finished; the newest backup proven there is the backup of {when}. It restores as any backup does, each file checked as it is written. Type restore to confirm Cancel ‹ Back Keep plan Restore",
         "review, unknown" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 1files 42 Bto write 0missing objects 0conflicts This backup is not proven at vault: no check of it there has finished; no backup is proven there yet. It restores as any backup does, each file checked as it is written. Type restore to confirm Cancel ‹ Back Keep plan Restore",
         "review, no plan" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). No plan could be made, so there is nothing to confirm. Go back and continue to plan again. Type restore to confirm Cancel ‹ Back Restore",
         "review, plain" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Restoring the backup of {when} from this machine's staging archive to /restore/out, keeping existing files (restored copies beside them). 1files 42 Bto write 0missing objects 0conflicts Type restore to confirm Cancel ‹ Back Keep plan Restore",
-        "result" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ✔ Restore complete 3files written 1failures 2kept beside 1moved aside 3.0 MiBread Written on the service's machine to /restore/out. Receipt: /restore/out/receipt.json notes.txt: read failed 1 file was read from another copy, because a copy it was first read from was damaged or would not read. It was verified like any other, and a notice says where the damage is. photos/a.jpg Read from the set's other copies: 3 blobs (2.0 MiB) from vault, 1 blob from site-b. The files came back without some of what was captured with them; the receipt names it file by file. notes.txt: owner not applied 1 file was already in place, holding the snapshot's content, and was left as it stood. 2 files were resumed from what the run had assembled of them, reading again only what was left. 3 files were restored as the version backed up before, since their backup could not download the one on the device; the receipt names each. photos/b.jpg Close",
+        "result" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ✔ Restore complete 3files written 1failures 2kept beside 1moved aside 3.0 MiBread Written on the service's machine to /restore/out. Receipt: /restore/out/receipt.json notes.txt: read failed 1 file was read from another copy, because a copy it was first read from was damaged or would not read. It was verified like any other, and a notice says where the damage is. photos/a.jpg Read from the set's other copies: 3 blobs (2.0 MiB) from vault, 1 blob from site-b. The files came back without some of what was captured with them; the receipt names it file by file. notes.txt: owner not applied 1 file was already in place, holding the snapshot's content, and was left as it stood. 2 files were resumed from what the run had assembled of them, reading again only what was left. 3 files were restored as the version backed up before, since their backup could not download the one on the device; the receipt names each. photos/b.jpg — the provider served an older copy photos/d/e.jpg — its folder photos/d: the provider served an older copy Close",
         "result, failed" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore failed 1files written 1failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — A resume restores what is left: each file already holding the snapshot's content stays as it stands. Restore what is left Close",
         "result, resume planning" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore failed 1files written 1failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — A resume restores what is left: each file already holding the snapshot's content stays as it stands. Planning the resume… Restore what is left Close",
         "result, resume planned" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore failed 1files written 1failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — A resume restores what is left: each file already holding the snapshot's content stays as it stands. 1files 1already landed 42 Bto write 0missing objects 0conflicts Restore what is left Close",
         "result, resume not planned" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore failed 1files written 1failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — A resume restores what is left: each file already holding the snapshot's content stays as it stands. The resume was not planned; it is still measured before it writes anything. Restore even if the destination looks too small — a volume that compresses what it stores can hold more than the estimate Restore even where a folder would open a file to more accounts than it was — its own permissions name accounts this machine does not know Restore what is left Close",
         "result, cancelled" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore cancelled 0files written 0failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — A resume restores what is left: each file already holding the snapshot's content stays as it stands. Restore what is left Close",
-        "result, partial" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore partial 1files written 0failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — Close",
+        "result, partial" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore partial 1files written 0failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — 1 file was restored as the version backed up before, since its backup could not download the one on the device; the receipt names it. photos/d/e.jpg — its folder photos/d: the provider served an older copy Close",
         "result, unknown" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore ◐ Restore stopped 1files written 0failures 0kept beside 0moved aside Written on the service's machine to /restore/out. Receipt: — Close",
         "kept, planning" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore Planning the kept run again, to hold it to the plan… Cancel ‹ Back",
         "kept, dropped" => "Restore 1. Unlock ✓ 2. Source ✓ 3. Date ✓ 4. Files ✓ 5. Target ✓ 6. Restore The plan was not made again, and nothing can be run without it: The console process stopped answering. Cancel ‹ Back",

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 
@@ -14,7 +15,11 @@ namespace FallbackPlan.Hosts.Tests;
 /// service's listing of the receipts it keeps counts them (ADR-0194
 /// Amendment 2). The plan names each file below a folder whose listing did
 /// not come, kept as the backup before held it, with what the backup said of
-/// the folder (ADR-0194 Amendment 3).
+/// the folder (ADR-0194 Amendment 3). Each says what the backup said apart
+/// from what the restore says around it, in the plan and the run alike: the
+/// backup's words as the snapshot keeps them, in no language it names, and
+/// the folder whose words they are, while the restore's own words are said
+/// in the language the request asked (NFR-UX-002, ADR-0238 Amendment 5).
 /// </summary>
 /// <remarks>
 /// No runner has a cloud provider, so a stand-in source marks the files
@@ -57,6 +62,10 @@ public sealed class EarlierVersionPlanTests : IDisposable
         Assert.AreEqual("docs/a.cloud", earlier.Path);
         Assert.Contains(CloudStandIn.TimedOut, earlier.Detail, StringComparison.Ordinal);
         Assert.Contains("stands in its place", earlier.Detail, StringComparison.Ordinal);
+
+        // A file's words are the backup's alone, and no folder's.
+        Assert.AreEqual(earlier.Detail, earlier.Said);
+        Assert.IsNull(earlier.Folder);
     }
 
     [TestMethod]
@@ -81,8 +90,50 @@ public sealed class EarlierVersionPlanTests : IDisposable
             Assert.AreEqual(
                 $"its folder drive.cloud: online-only, and listing it failed: {CloudStandIn.TimedOut}; the folder as backed up earlier stands in its place",
                 version.Detail);
+            Assert.AreEqual(Said, version.Said);
+            Assert.AreEqual("drive.cloud", version.Folder);
+        }
+
+        // Asked in another language, the restore says its own words in it,
+        // and the backup's as the snapshot keeps them.
+        var asked = await PlanInAsync(handler, "qps-ploc");
+        foreach (var version in asked.EarlierVersions!)
+        {
+            Assert.AreEqual($"⟦íťš ƒóĺďéŕ drive.cloud: {Said}⟧", version.Detail);
+            Assert.AreEqual(Said, version.Said);
+            Assert.AreEqual("drive.cloud", version.Folder);
         }
     }
+
+    [TestMethod]
+    public async Task TheRun_ListsEachFileBelowAFolderKeptFromBefore_WithTheFolderAndWhatTheBackupSaidOfIt()
+    {
+        _harness.WriteConfiguration("every 1h");
+        _harness.WriteSourceFile("drive.cloud/a.txt", "alpha");
+        _harness.WriteSourceFile("here.txt", "here");
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var start = DateTimeOffset.Now;
+        await BackUpAsync(runtime, start);
+        var clean = await RestoreAsync(handler, "clean");
+        Assert.IsNull(clean.Result.EarlierVersionsListed, "a backup that fetched every one");
+
+        _delivers = false;
+        await BackUpAsync(runtime, start.AddHours(1));
+
+        var (result, _) = await RestoreAsync(handler, "earlier");
+        var listed = Assert.ContainsSingle(result.EarlierVersionsListed!);
+        Assert.AreEqual("drive.cloud/a.txt", listed.Path);
+        Assert.AreEqual(Said, listed.Said);
+        Assert.AreEqual("drive.cloud", listed.Folder);
+
+        // The same file the sample names, said as the sample says it.
+        Assert.AreEqual(Assert.ContainsSingle(result.EarlierVersionsSample!), $"{listed.Path} — {listed.Detail}");
+    }
+
+    /// <summary>What the backup said of a folder whose listing did not come, as its snapshot keeps it.</summary>
+    private static string Said =>
+        $"online-only, and listing it failed: {CloudStandIn.TimedOut}; the folder as backed up earlier stands in its place";
 
     [TestMethod]
     public async Task TheRun_SaysHowManyItRestoredAsTheVersionBefore_AndItsReceiptNamesEachAndWhy()
@@ -109,6 +160,13 @@ public sealed class EarlierVersionPlanTests : IDisposable
         var line = Assert.ContainsSingle(result.EarlierVersionsSample!);
         Assert.StartsWith("docs/a.cloud — ", line, StringComparison.Ordinal);
         Assert.Contains(CloudStandIn.TimedOut, line, StringComparison.Ordinal);
+
+        // The same file, its words the backup's alone.
+        var listed = Assert.ContainsSingle(result.EarlierVersionsListed!);
+        Assert.AreEqual("docs/a.cloud", listed.Path);
+        Assert.AreEqual(line, $"{listed.Path} — {listed.Detail}");
+        Assert.AreEqual(listed.Detail, listed.Said);
+        Assert.IsNull(listed.Folder);
 
         var restored = receipt.Items.Single(item => item.Path == "docs/a.cloud");
         Assert.Contains("stands in its place", restored.EarlierVersion!, StringComparison.Ordinal);
@@ -161,6 +219,20 @@ public sealed class EarlierVersionPlanTests : IDisposable
     }
 
     private static ulong Ms(DateTimeOffset at) => (ulong)at.ToUnixTimeMilliseconds();
+
+    private async Task<RestorePlanResult> PlanInAsync(ServiceCommandHandler handler, string language)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+        try
+        {
+            return await PlanAsync(handler);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
 
     private async Task<RestorePlanResult> PlanAsync(ServiceCommandHandler handler)
     {

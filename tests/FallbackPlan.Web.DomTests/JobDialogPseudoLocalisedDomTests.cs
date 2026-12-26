@@ -29,7 +29,9 @@ namespace FallbackPlan.Web.DomTests;
 /// came. The dialog, the gate and each report and toast said from the words
 /// are marked with the words' language and nothing inside them marks itself
 /// but an older record's detail, the service's, marked as of a language not
-/// known (ADR-0238 Amendment 3), while the page is declared English (ADR-0036
+/// known (ADR-0238 Amendment 3), and what the backup said of each file it
+/// could not capture, kept in its snapshot in no language it names
+/// (ADR-0238 Amendment 5), while the page is declared English (ADR-0036
 /// Amendment 57); each toast said
 /// from the words, each line the gate says, each run's heading and each reason
 /// a failure is given is one word whole. A browser naming no language reads the same parts in
@@ -167,19 +169,26 @@ public sealed class JobDialogPseudoLocalisedDomTests
         return page;
     }
 
-    /// <summary>Only an older record's detail marks itself inside a part, as of a language not known.</summary>
+    /// <summary>
+    /// Only what was said before anything said its language marks itself
+    /// inside a part, as of a language not known: an older record's detail,
+    /// and what the backup said of each file it could not capture.
+    /// </summary>
     private static async Task MarkedWithinAsync(IPage page, string part, string selector)
     {
         var marked = page.Locator($"{selector} [lang]");
-        if (part != "run, an older record with its detail")
+        string[] unknown = part switch
         {
-            await Expect(marked).ToHaveCountAsync(0);
-            return;
+            "run, an older record with its detail" => [Lost],
+            "failures" => [Denied, Denied],
+            _ => [],
+        };
+        await Expect(marked).ToHaveCountAsync(unknown.Length);
+        for (var at = 0; at < unknown.Length; at++)
+        {
+            await Expect(marked.Nth(at)).ToHaveTextAsync(unknown[at]);
+            Assert.AreEqual("", await marked.Nth(at).GetAttributeAsync("lang"), part);
         }
-
-        await Expect(marked).ToHaveCountAsync(1);
-        await Expect(marked).ToHaveTextAsync(Lost);
-        Assert.AreEqual("", await marked.GetAttributeAsync("lang"), part);
     }
 
     private static async Task CloseAsync(IPage page)

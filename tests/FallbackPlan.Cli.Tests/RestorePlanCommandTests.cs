@@ -19,7 +19,9 @@ namespace FallbackPlan.Cli.Tests;
 /// backed up before, standing in for one its backup could not fetch, and why,
 /// and may still run (ADR-0194). On Linux and macOS it names each file whose
 /// whole path where it lands would pass the longest path the platform opens
-/// (ADR-0170 Amendment 10).
+/// (ADR-0170 Amendment 10). A plan kept as a file says what the backup said
+/// of each such file apart from the restore's words (ADR-0238 Amendment 5,
+/// NFR-UX-002).
 /// </summary>
 /// <remarks>
 /// In direct mode the CLI makes the plan itself, as it runs the restore
@@ -117,6 +119,16 @@ public sealed class RestorePlanCommandTests : IDisposable
         Assert.Contains("earlier: 1 file(s)", plan.All, StringComparison.Ordinal);
         Assert.Contains("a.cloud — ", plan.All, StringComparison.Ordinal);
         Assert.Contains("stands in its place", plan.All, StringComparison.Ordinal);
+
+        // Kept as a file, it says what the backup said apart from the
+        // restore's words, as a plan the service made says it (ADR-0238
+        // Amendment 5).
+        var file = Path.Combine(_cli.WorkPath, "plan.json");
+        await _cli.RunAsync("restore", snapshot, "--output", destination, "--plan", "--export", file);
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(file));
+        var earlier = Assert.ContainsSingle(document.RootElement.GetProperty("plan").GetProperty("earlier_versions").EnumerateArray());
+        Assert.AreEqual(earlier.GetProperty("detail").GetString(), earlier.GetProperty("said").GetString());
+        Assert.AreEqual(JsonValueKind.Null, earlier.GetProperty("folder").ValueKind);
     }
 
     [TestMethod]

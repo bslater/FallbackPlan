@@ -964,7 +964,7 @@ public sealed partial class ServiceCommandHandler(
                 wider is { OpenedFolders: > 0 } ? wider.OpenedFolders : null,
                 probed.EarlierVersions.Count == 0
                     ? null
-                    : [.. probed.EarlierVersions.Select(earlier => new EarlierVersionDescriptor(earlier.Path, earlier.Detail))],
+                    : [.. probed.EarlierVersions.Select(earlier => new EarlierVersionDescriptor(earlier.Path, earlier.Detail, earlier.Said, earlier.Folder))],
                 NotProvenAt(context, catalogue, snapshotId),
                 probed.Blobs.Count,
                 probed.ReadFrom.Count == 0
@@ -1446,7 +1446,14 @@ public sealed partial class ServiceCommandHandler(
                         ? null
                         : [.. earlierVersions.Take(20).Select(item => $"{item.Path} — {item.EarlierVersion}")],
                     ReadFrom: readFrom,
-                    ReadBytes: readBytes);
+                    ReadBytes: readBytes,
+                    EarlierVersionsListed: earlierVersions.Count == 0
+                        ? null
+                        : [.. earlierVersions.Take(20).Select(item =>
+                        {
+                            var file = earlier.At(item.Path);
+                            return new EarlierVersionDescriptor(item.Path, item.EarlierVersion!, file?.Said, file?.Folder);
+                        })]);
                 return answered;
             }
             finally
