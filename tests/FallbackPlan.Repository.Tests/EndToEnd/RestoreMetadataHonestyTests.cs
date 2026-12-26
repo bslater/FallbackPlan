@@ -142,8 +142,8 @@ public sealed class RestoreMetadataHonestyTests : ArchiveTestHarness
             item.NotApplied.ToArray());
 
         Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
-        Assert.AreEqual(13, receipt.SchemaVersion);
-        Assert.AreEqual(13, RestoreReceipt.CurrentSchemaVersion);
+        Assert.AreEqual(14, receipt.SchemaVersion);
+        Assert.AreEqual(14, RestoreReceipt.CurrentSchemaVersion);
         Assert.Contains("\"not_applied\"", receipt.ToJson(), StringComparison.Ordinal);
 
         // What it did apply, it applied. Nothing has read the file since, so

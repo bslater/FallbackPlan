@@ -1139,8 +1139,17 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// skips the field, and a pre-1.119 service sends none, so a client knows
     /// no language for a job's detail.
     /// </para>
+    /// <para>
+    /// 1.120 names the language a restore receipt's files were said in
+    /// (NFR-UX-002, ADR-0238 Amendment 4). A kept restore receipt gains
+    /// `language`: the language of the words its run said why each file was
+    /// not restored in, by name, as the receipt keeps it from schema 14, and
+    /// null for one kept before. A client marks each file's reason with it.
+    /// Additive: a pre-1.120 client skips the field, and a pre-1.120 service
+    /// sends none, so a client knows no language for a receipt's reasons.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 119);
+    public static ContractVersion Current { get; } = new(1, 120);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

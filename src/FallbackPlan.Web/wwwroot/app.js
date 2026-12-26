@@ -2523,13 +2523,14 @@ dialog.addEventListener("cancel", event => event.preventDefault());
 
 // A report is marked whole: its title and lead are the page's words, and the
 // lines under them the service's, said as they came.
+// A line is text, or markup its caller made where part of it is marked.
 function reportDialog(title, lines, sub) {
-  const text = (lines ?? []).join("\n");
+  const shown = (lines ?? []).map(line => line?.html ?? esc(line)).join("\n");
   openDialog(`
     <div id="report"${inWords()}>
     <h3>${esc(title)}</h3>
     ${sub ? `<p class="dlg-sub">${esc(sub)}</p>` : ""}
-    <pre class="report">${esc(text || word("Report_Nothing"))}</pre>
+    <pre class="report">${shown || esc(word("Report_Nothing"))}</pre>
     <div class="dlg-actions"><button type="button" class="btn primary" data-action="close-dialog">${esc(word("Report_Close"))}</button></div>
     </div>`);
 }
@@ -4046,8 +4047,10 @@ const actions = {
       const outcome = item => item.outcome === "failed" ? word("NotRestored_Failed")
         : item.outcome === "skipped" ? word("NotRestored_Skipped")
         : item.outcome === "degraded" ? word("NotRestored_Degraded") : item.outcome;
+      // Why is in the language the run said it in (ADR-0238 Amendment 4).
+      const why = item => `<span${saidIn(result.receipt.language)}>${esc(item.detail)}</span>`;
       const lines = result.items.map(item => item.detail
-        ? word("NotRestored_LineWhy", outcome(item), item.path, item.detail)
+        ? { html: wordHtml("NotRestored_LineWhy", esc(outcome(item)), esc(item.path), why(item)) }
         : word("NotRestored_Line", outcome(item), item.path));
       if (result.unlisted) lines.push(counted(result.unlisted, "NotRestored_More", fmtCount(result.unlisted)));
       reportDialog(word("NotRestored_Title", name), lines,

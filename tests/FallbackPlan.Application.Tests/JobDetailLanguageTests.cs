@@ -5,10 +5,12 @@ namespace FallbackPlan.Application.Tests;
 
 /// <summary>
 /// A job's detail keeps the language it was said in (NFR-UX-002, ADR-0238
-/// Amendment 3). A run is said under whatever culture its run was asked in,
-/// and a service that settles a run left unfinished says why in its own; a
-/// page reading the row in another language marks the detail with the
-/// language it is in, so the journal keeps that beside the words.
+/// Amendment 3). A run says its detail in the service's culture, its lane
+/// having started with the service; a request that cancels or settles a run
+/// says why in the request's language; and a service that settles a run left
+/// unfinished says why in its own. A page reading the row in another language
+/// marks the detail with the language it is in, so the journal keeps that
+/// beside the words.
 /// </summary>
 [TestClass]
 public sealed class JobDetailLanguageTests

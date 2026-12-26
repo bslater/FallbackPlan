@@ -95,6 +95,7 @@ public static class RestoreOriginalLocation
                 entry.Receipt.Displaced.Select(path => Prefixed(entry.LabelPrefix, path)))],
             WrittenTo = string.Join("; ", receipts.Select(entry => entry.Receipt.WrittenTo)),
             Outcome = receipts.Max(entry => entry.Receipt.Outcome),
+            Language = receipts[0].Receipt.Language,
         };
     }
 }

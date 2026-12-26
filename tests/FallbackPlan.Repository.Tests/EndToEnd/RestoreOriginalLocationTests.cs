@@ -11,7 +11,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// of several has its plan's paths under the roots' labels (ADR-0040), so
 /// each label's files go back into its own root without the label, and a
 /// label no root carries any more is named and nothing is sliced. The run's
-/// receipts are one receipt, its paths under the labels they were asked by.
+/// receipts are one receipt, its paths under the labels they were asked by,
+/// naming the language its run said them in (NFR-UX-002, ADR-0238
+/// Amendment 4).
 /// </summary>
 [TestClass]
 public sealed class RestoreOriginalLocationTests
@@ -102,6 +104,15 @@ public sealed class RestoreOriginalLocationTests
         Assert.AreEqual(40ul, merged.CompletedAt);
         Assert.AreEqual(docs.SnapshotId, merged.SnapshotId);
         Assert.AreEqual(RestoreReceipt.CurrentSchemaVersion, merged.SchemaVersion);
+    }
+
+    [TestMethod]
+    public void SeveralRootsReceipts_NameTheLanguageTheirRunSaidThemIn()
+    {
+        var docs = ReceiptOf("/srv/docs", RestoreOutcome.Complete, 10, 30, "notes.txt") with { Language = "qps-ploc" };
+        var media = ReceiptOf("/srv/media", RestoreOutcome.Complete, 20, 40, "clip.mp4") with { Language = "qps-ploc" };
+
+        Assert.AreEqual("qps-ploc", RestoreOriginalLocation.Merge([(docs, "docs/"), (media, "media/")]).Language);
     }
 
     private static RestorePlan PlanOf(params string[] paths) => new()

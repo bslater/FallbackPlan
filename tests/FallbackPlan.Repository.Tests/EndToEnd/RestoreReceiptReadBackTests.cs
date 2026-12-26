@@ -148,7 +148,7 @@ public sealed class RestoreReceiptReadBackTests : IDisposable
         var kept = Assert.ContainsSingle(RestoreReceipt.ReadKept(_receipts)).Receipt!;
         Assert.IsNull(kept.ReadBytes);
         Assert.IsNull(kept.CopiesRead);
-        Assert.AreEqual(13, RestoreReceipt.CurrentSchemaVersion);
+        Assert.AreEqual(14, RestoreReceipt.CurrentSchemaVersion);
     }
 
     private static RestoreReceipt ReceiptOf(string path, ulong completedAt) => new()

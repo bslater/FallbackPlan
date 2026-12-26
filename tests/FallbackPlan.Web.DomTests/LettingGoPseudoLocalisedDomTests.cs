@@ -27,7 +27,10 @@ namespace FallbackPlan.Web.DomTests;
 /// declared English (ADR-0036 Amendment 57). Each toast said from the words,
 /// and each heading, line, name listed and line of a report the dialogs and
 /// the report say, is one word whole, whatever its holes hold. A browser naming no language reads the same
-/// parts in English, unmarked.
+/// parts in English, unmarked. Why a kept restore did not restore a file is
+/// marked with the language its run said it in, where that is not the words'
+/// language, and as of a language not known where its receipt names none; the
+/// rest of its line is the words' (NFR-UX-002, ADR-0238 Amendment 4).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -76,6 +79,9 @@ public sealed class LettingGoPseudoLocalisedDomTests
         public int ListsEmpty { get; set; }
 
         public int Total { get; set; } = 4;
+
+        /// <summary>The language the receipt whose files are read says its run said them in.</summary>
+        public string? Language { get; set; }
     }
 
     private static Func<ServiceCommand, ServiceResult> Answers(ulong now, Service service) => command => command switch
@@ -100,7 +106,7 @@ public sealed class LettingGoPseudoLocalisedDomTests
         ForgetRestoreRunCommand { Run: NoSet } or ForgetRestoreReceiptCommand { Run: Recent } when service.RefusesOne
             => new ServiceError(ServiceErrorReason.NotFound, Busy),
         OpenRestoreSourceCommand => new RestoreSourceOpenedResult("src-1", "docs", "staging", [Wire.Snapshot(now)], []),
-        GetRestoreReceiptCommand => new RestoreReceiptResult(Receipts(now)[0],
+        GetRestoreReceiptCommand => new RestoreReceiptResult(Receipts(now)[0] with { Language = service.Language },
         [
             new("docs/a.txt", "failed", Damaged),
             new("docs/b.txt", "skipped", null),
@@ -289,7 +295,7 @@ public sealed class LettingGoPseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var service = new Service();
+        var service = new Service { Language = "qps-ploc" };
         harness.Clients.Client.Respond = Answers(now, service);
         await using var context = await BrowserSession.NewContextAsync("qps-ploc");
         var page = await OpenAsync(context, harness);
@@ -319,11 +325,51 @@ public sealed class LettingGoPseudoLocalisedDomTests
     }
 
     [TestMethod]
+    [DataRow("qps-ploc", "en", "en", DisplayName = "said in English, read pseudo-localised")]
+    [DataRow("qps-ploc", null, "", DisplayName = "kept before a receipt named one, read pseudo-localised")]
+    [DataRow("qps-ploc", "qps-Ploc", null, DisplayName = "said in the words' language, whatever its case")]
+    [DataRow(null, "qps-ploc", "qps-ploc", DisplayName = "said pseudo-localised, read in English")]
+    [DataRow(null, "en", null, DisplayName = "said in English, read in English")]
+    public async Task WhatAKeptRestoreDidNotRestore_MarksEachReason_WithTheLanguageItsRunSaidItIn(
+        string? browser, string? said, string? marked)
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        harness.Clients.Client.Respond = Answers(now, new Service { Language = said });
+        await using var context = browser is null
+            ? await BrowserSession.NewContextAsync()
+            : await BrowserSession.NewContextAsync(browser);
+        var page = await OpenAsync(context, harness);
+        await page.EvaluateAsync("() => { location.hash = '#maintenance'; }");
+        var files = page.Locator($"#restore-receipts-card [data-action=\"restore-receipt-files\"][data-run=\"{Kept}\"]");
+        await Expect(files).ToBeVisibleAsync();
+        await files.ClickAsync();
+        await page.FillAsync("#gate-passphrase", Wire.Passphrase);
+        await page.ClickAsync("[data-action=\"gate-unlock\"]");
+        var report = page.Locator("#report pre.report");
+        await Expect(report).ToContainTextAsync(Damaged);
+
+        // One file of the four says why, and only its reason is marked: its
+        // outcome and its path are said in the words.
+        var reasons = report.Locator("[lang]");
+        if (marked is null)
+        {
+            await Expect(reasons).ToHaveCountAsync(0);
+        }
+        else
+        {
+            await Expect(reasons).ToHaveCountAsync(1);
+            Assert.AreEqual(marked, await reasons.GetAttributeAsync("lang"));
+            await Expect(reasons).ToHaveTextAsync(Damaged);
+        }
+    }
+
+    [TestMethod]
     public async Task LettingGo_AndWhatAKeptRestoreDidNotRestore_ForABrowserNamingNoLanguage_AreSaidInEnglish_AndCarryNoMark()
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var service = new Service();
+        var service = new Service { Language = "en" };
         harness.Clients.Client.Respond = Answers(now, service);
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenAsync(context, harness);

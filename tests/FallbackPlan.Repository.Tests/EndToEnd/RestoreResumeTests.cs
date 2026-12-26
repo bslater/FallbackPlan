@@ -458,8 +458,8 @@ public sealed class RestoreResumeTests : ArchiveTestHarness
 
         // Since schema 8, a file this run did not write says so, and one it did
         // carries nothing new.
-        Assert.AreEqual(13, RestoreReceipt.CurrentSchemaVersion);
-        Assert.AreEqual(13, receipt.SchemaVersion);
+        Assert.AreEqual(14, RestoreReceipt.CurrentSchemaVersion);
+        Assert.AreEqual(14, receipt.SchemaVersion);
         var json = receipt.ToJson();
         Assert.AreEqual(1, json.Split("\"found_in_place\"").Length - 1, json);
         Assert.Contains("\"found_in_place\": true", json, StringComparison.Ordinal);
