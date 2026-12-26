@@ -64,20 +64,12 @@ public static class StagingMark
         var requests = await SnapshotDeletion.ReadRequestsAsync(store, repository, cancellationToken)
             .ConfigureAwait(false);
 
-        await foreach (var entry in store.ListAsync(
-            ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken).ConfigureAwait(false))
+        await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+            store, ObjectPrefix.Parse("snapshots/"), ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
         {
-            byte[] bytes;
-            using (var read = await store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false))
+            if (content is not { } bytes)
             {
-                if (read.Outcome != OpenReadOutcome.Found)
-                {
-                    continue;
-                }
-
-                using var memory = new MemoryStream();
-                await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
-                bytes = memory.ToArray();
+                continue;
             }
 
             try

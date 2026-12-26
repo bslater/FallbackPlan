@@ -1,0 +1,268 @@
+using FallbackPlan.Storage.Abstractions;
+using FallbackPlan.Storage.Local;
+using FallbackPlan.TestSupport;
+
+namespace FallbackPlan.Storage.ContractTests;
+
+/// <summary>
+/// What a reader lists and reads whole, it fetches several objects at a time
+/// and takes back in the order the store listed them (ADR-0241 Amendment 1;
+/// NFR-PERF-001). Through an object store each fetch is a round trip, so a
+/// reader that waited for each in turn waited on every round trip.
+/// </summary>
+/// <remarks>
+/// How many are fetched at once is counted by the most reads a store with a
+/// round trip holds together, which is the same on a loaded machine. A reader
+/// that stops early, or whose fetch fails, is held to leaving no fetch
+/// running behind it: a fetch outliving its read would hold the store's
+/// stream open after the caller believes it is done.
+/// </remarks>
+[TestClass]
+public sealed class ListingReadAheadTests : IDisposable
+{
+    private const int Objects = 20;
+
+    private static readonly ObjectPrefix Prefix = ObjectPrefix.Parse("listed/");
+
+    private readonly string _root =
+        Path.Combine(Path.GetTempPath(), "fbp-listing-read-ahead", Guid.NewGuid().ToString("n"));
+
+    [TestMethod]
+    public async Task EachListedObject_IsTakenBackInListingOrder_ThoughALaterFetchComesBackFirst()
+    {
+        var store = Fill();
+        var holding = new FirstReadHeldStore(store, Key(0), Key(7));
+
+        var read = new List<(string Key, string Content)>();
+        await foreach (var listed in ListingReadAhead.ReadAsync(holding, Prefix, ListingReadAhead.DefaultInFlight, CancellationToken.None))
+        {
+            read.Add((listed.Entry.Key.Value, System.Text.Encoding.UTF8.GetString(listed.Content!)));
+        }
+
+        Assert.IsTrue(holding.LaterAskedWhileHeld, "the eighth object was asked for while the first was held");
+        CollectionAssert.AreEqual(
+            Enumerable.Range(0, Objects).Select(index => (Key(index), Body(index))).ToArray(),
+            read.ToArray());
+    }
+
+    [TestMethod]
+    public async Task AsManyFetchesAsItIsGiven_AreHeldAtOnce_AndEightUnlessToldOtherwise()
+    {
+        var store = Fill();
+
+        // A fetch starts as its key is listed, so those it starts are all held
+        // long before the first is let go.
+        var three = new LatentObjectStore(store, TimeSpan.FromMilliseconds(100));
+        Assert.AreEqual(Objects, await CountAsync(three, inFlight: 3));
+        var eight = new LatentObjectStore(store, TimeSpan.FromMilliseconds(100));
+        Assert.AreEqual(Objects, await CountAsync(eight, ListingReadAhead.DefaultInFlight));
+
+        Assert.AreEqual(3, three.PeakReadsHeld);
+        Assert.AreEqual(8, eight.PeakReadsHeld);
+        Assert.AreEqual(8, ListingReadAhead.DefaultInFlight);
+    }
+
+    [TestMethod]
+    public async Task AnObjectGoneBeforeItsFetch_ComesBackListed_WithNoContent()
+    {
+        var store = new GoneStore(Fill(), Key(4));
+
+        var read = new List<ListedObject>();
+        await foreach (var listed in ListingReadAhead.ReadAsync(store, Prefix, ListingReadAhead.DefaultInFlight, CancellationToken.None))
+        {
+            read.Add(listed);
+        }
+
+        Assert.HasCount(Objects, read);
+        Assert.IsNull(read[4].Content);
+        Assert.AreEqual(Key(4), read[4].Entry.Key.Value);
+        Assert.AreEqual(Objects - 1, read.Count(listed => listed.Content is not null));
+    }
+
+    [TestMethod]
+    public async Task AReaderThatStopsEarly_CancelsTheFetchesItDidNotTake_AndLeavesNoneRunning()
+    {
+        // The first read comes back at once; every other is held until it is
+        // cancelled, so only a read that cancels them returns in time.
+        var store = new InFlightStore(Fill(), key => key == Key(0) ? TimeSpan.Zero : TimeSpan.FromSeconds(30), failing: null);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        await foreach (var _ in ListingReadAhead.ReadAsync(store, Prefix, ListingReadAhead.DefaultInFlight, CancellationToken.None))
+        {
+            break;
+        }
+
+        Assert.IsLessThan(TimeSpan.FromSeconds(20), clock.Elapsed, "the fetches the reader did not take were waited for, not cancelled");
+        Assert.AreEqual(8, store.Started, "the read had eight fetches started when it was stopped");
+        Assert.AreEqual(1, store.Finished, "a fetch the reader did not take ran to its end");
+        Assert.AreEqual(0, store.Running, "a fetch outlived the read");
+    }
+
+    [TestMethod]
+    public async Task AFetchThatFails_FailsTheRead_AndLeavesNoFetchRunning()
+    {
+        var store = new InFlightStore(Fill(), _ => TimeSpan.FromMilliseconds(50), failing: Key(2));
+
+        await Assert.ThrowsExactlyAsync<IOException>(async () =>
+        {
+            await foreach (var _ in ListingReadAhead.ReadAsync(store, Prefix, ListingReadAhead.DefaultInFlight, CancellationToken.None))
+            {
+            }
+        });
+
+        Assert.AreEqual(0, store.Running, "a fetch outlived the read");
+    }
+
+    [TestMethod]
+    public void AWidthBelowOne_IsRefused_AsTheReadIsAskedFor() =>
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => ListingReadAhead.ReadAsync(Fill(), Prefix, inFlight: 0, CancellationToken.None));
+
+    public void Dispose()
+    {
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A test directory that will not delete is not a test failure.
+        }
+    }
+
+    private static string Key(int index) => $"listed/{index:D3}";
+
+    private static string Body(int index) => $"object {index}";
+
+    private static async Task<int> CountAsync(IObjectStore store, int inFlight)
+    {
+        var count = 0;
+        await foreach (var listed in ListingReadAhead.ReadAsync(store, Prefix, inFlight, CancellationToken.None))
+        {
+            Assert.IsNotNull(listed.Content);
+            count++;
+        }
+
+        return count;
+    }
+
+    private LocalFileSystemObjectStore Fill()
+    {
+        var folder = Path.Combine(_root, "store", "listed");
+        if (!Directory.Exists(folder))
+        {
+            Directory.CreateDirectory(folder);
+            for (var index = 0; index < Objects; index++)
+            {
+                File.WriteAllText(Path.Combine(_root, "store", Key(index)), Body(index));
+            }
+        }
+
+        return new LocalFileSystemObjectStore(Path.Combine(_root, "store"));
+    }
+
+    /// <summary>Passes everything on but reads, which a subclass answers.</summary>
+    private abstract class ReadingStore(IObjectStore inner) : IObjectStore
+    {
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        protected IObjectStore Inner => inner;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public abstract ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key,
+            Func<CancellationToken, ValueTask<Stream>> openContent,
+            PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken);
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+
+    /// <summary>
+    /// Holds the read of one key until a later key's read is asked for, or
+    /// two seconds have passed, so a later object's fetch comes back first
+    /// wherever several are in flight.
+    /// </summary>
+    private sealed class FirstReadHeldStore(IObjectStore inner, string held, string later) : ReadingStore(inner)
+    {
+        private readonly TaskCompletionSource _laterAsked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile bool _holding;
+
+        public bool LaterAskedWhileHeld { get; private set; }
+
+        public override async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            if (key.Value == later)
+            {
+                LaterAskedWhileHeld = _holding;
+                _laterAsked.TrySetResult();
+            }
+
+            if (key.Value == held)
+            {
+                _holding = true;
+                await Task.WhenAny(_laterAsked.Task, Task.Delay(TimeSpan.FromSeconds(2), cancellationToken));
+                await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+                _holding = false;
+            }
+
+            return await Inner.OpenReadAsync(key, range, cancellationToken);
+        }
+    }
+
+    /// <summary>Answers one key as no longer held, as a store does for an object deleted since it was listed.</summary>
+    private sealed class GoneStore(IObjectStore inner, string gone) : ReadingStore(inner)
+    {
+        public override ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            key.Value == gone ? ValueTask.FromResult(OpenReadResult.NotFound) : Inner.OpenReadAsync(key, range, cancellationToken);
+    }
+
+    /// <summary>
+    /// Holds each read as long as <c>delay</c> says, or until it is
+    /// cancelled, and counts the reads started, finished and still running;
+    /// the read of <c>failing</c>, if named, fails once it has been held.
+    /// </summary>
+    private sealed class InFlightStore(IObjectStore inner, Func<string, TimeSpan> delay, string? failing) : ReadingStore(inner)
+    {
+        private int _started;
+        private int _finished;
+        private int _running;
+
+        public int Started => Volatile.Read(ref _started);
+
+        public int Finished => Volatile.Read(ref _finished);
+
+        public int Running => Volatile.Read(ref _running);
+
+        public override async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _started);
+            Interlocked.Increment(ref _running);
+            try
+            {
+                await Task.Delay(delay(key.Value), cancellationToken);
+                if (key.Value == failing)
+                {
+                    throw new IOException("the store failed the read");
+                }
+
+                var read = await Inner.OpenReadAsync(key, range, cancellationToken);
+                Interlocked.Increment(ref _finished);
+                return read;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _running);
+            }
+        }
+    }
+}
