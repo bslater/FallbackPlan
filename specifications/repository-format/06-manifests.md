@@ -607,6 +607,8 @@ A collector treats a hint as it treats the placement hint: unreferenced by anyth
 
 > **Amended (2026-12, [ADR-0240 Amendment 2](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** The placement hint is no longer collected that way. It goes once no blob it names is stored (§10), because later snapshots reuse what an earlier one created and do not place it again. No collector yet collects the hints this section describes.
 
+> **Amended (2026-12, [ADR-0090 Amendment 1](../../docs/adr/0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** §11.5's pack is collected, and not on its snapshot alone. A pack is collectable once its snapshot is gone and none of the versions it names is reachable from a protected snapshot. A collector lists `/hints/identity-pack/` before it reads the journal, and judges no pack beside a publication in flight. The per-file hint is still not collected.
+
 ### 11.5 The pack
 
 **One publication's hints in one object** ([ADR-0090](../../docs/adr/0090-a-backups-hints-are-one-pack.md)):
@@ -642,6 +644,8 @@ For a source key no pack names, the reader looks for a per-file hint as §11.3 d
 - a pack that fails to authenticate, fails to parse or disagrees with its key is passed over, and is never a damage finding.
 
 **Cost.** One object per publication for each 131 072 versions created, at about 52 bytes an entry. The bytes still follow what changed, and the requests no longer do. A collector treats a pack as it treats a per-file hint (§11.4).
+
+> **Amended (2026-12, [ADR-0090 Amendment 1](../../docs/adr/0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** It no longer does: a pack goes once its snapshot is gone and no version it names is held (§11.4).
 
 ---
 

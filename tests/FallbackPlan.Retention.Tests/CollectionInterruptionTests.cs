@@ -11,7 +11,7 @@ namespace FallbackPlan.Retention.Tests;
 /// A collection pass over a set's archive, cut in front of each write it
 /// makes, leaves every snapshot still listed restoring whole, and the pass
 /// run again leaves exactly the store an uncut pass leaves (FR-GC-006,
-/// FR-GC-015, ADR-0009).
+/// FR-GC-015, FR-GC-016, ADR-0009).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,10 +19,11 @@ namespace FallbackPlan.Retention.Tests;
 /// a newly expired snapshot and the blobs only it reaches, deletes a snapshot
 /// an earlier pass condemned and the blobs only that snapshot reached,
 /// clears the tombstones of objects deleted a generation ago, and collects
-/// the placement hint part that named only blobs it deleted. Five daily
-/// backups with a pass after the third and the fourth lay that world down,
-/// and each day's backup carries a file of its own content, so each snapshot
-/// reaches a data blob no other snapshot does.
+/// the placement hint part that named only blobs it deleted and the
+/// source-identity pack that named only versions of the snapshot it deleted.
+/// Five daily backups with a pass after the third and the fourth lay that
+/// world down, and each day's backup carries a file of its own content, so
+/// each snapshot reaches a data blob no other snapshot does.
 /// </para>
 /// <para>
 /// A cut is a death, not a refusal (<see cref="DiesBeforeWriteStore"/>). The
@@ -130,12 +131,14 @@ public sealed class CollectionInterruptionTests : IDisposable
         Assert.IsGreaterThanOrEqualTo(2, uncut.Swept.Deleted, "the pass deleted no blob beside the snapshot");
         Assert.IsGreaterThanOrEqualTo(2, uncut.Swept.TombstonesCleared, "the pass cleared no tombstone");
         Assert.IsGreaterThanOrEqualTo(1, uncut.PlacementPartsCollected, "the pass collected no placement hint part");
+        Assert.IsGreaterThanOrEqualTo(1, uncut.IdentityPacksCollected, "the pass collected no source-identity pack");
         Assert.IsTrue(
             asked.All(write => write.StartsWith("put tombstones/", StringComparison.Ordinal)
                 || write.StartsWith("delete snapshots/", StringComparison.Ordinal)
                 || write.StartsWith("delete blobs/", StringComparison.Ordinal)
                 || write.StartsWith("delete tombstones/", StringComparison.Ordinal)
-                || write.StartsWith("delete hints/placement/", StringComparison.Ordinal)),
+                || write.StartsWith("delete hints/placement/", StringComparison.Ordinal)
+                || write.StartsWith("delete hints/identity-pack/", StringComparison.Ordinal)),
             "the pass made a write this test does not account for: " + string.Join(" | ", asked));
 
         // Where the store settles: the uncut pass and one more after it. A

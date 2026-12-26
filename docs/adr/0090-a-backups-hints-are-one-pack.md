@@ -60,6 +60,8 @@ Q21 compared two shapes and there is a third. A **pack of what the backup create
 - **The finishing count lands at once.** Contract 1.54's `hints_total` and `hints_written` count the pack's entries, and they land together when the pack does.
 - **Not collected, as hints never were.** A pack names versions that later snapshots go on holding unchanged, so the pack, not the snapshot that wrote it, is what answers for them. 06 §11.4 permits collecting a hint once its snapshot is gone; nothing does.
 
+  > **Packs collected (2026-12, [Amendment 1](#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** A retention pass that deletes collects a pack once its snapshot is gone and no version it names is held, which is this bullet's reason made a rule. Per-file hints are still not collected.
+
 ## Alternatives considered
 
 - **Keep the per-file hint and exempt hints from the budget.** On a store that charges by the request, a request per file is most of what a first backup costs. An exemption would make the budget describe something other than the bill.
@@ -68,9 +70,55 @@ Q21 compared two shapes and there is a third. A **pack of what the backup create
 - **Load the packs into the catalogue when it is rebuilt.** The cold window would close: the rebuilt catalogue would have identities again. It needs a catalogue schema change and a projection step, for a window one publication long. Deferred.
 - **Migrate per-file hints into packs.** The owner chose to keep reading them. A migration would rewrite advisory objects to save a listing in a window that rarely opens.
 
+## Amendment 1 (2026-12) — a pack goes once its snapshot is gone and no version it names is held
+
+A pack was never deleted. One accrued for every publication that created a version, about 52 bytes an entry, and the reader after a catalogue rebuild reads every pack its device wrote up to its bound. A repository's packs therefore grew with every file version it had ever made, long after retention had let those versions go.
+
+**The rule.** A retention pass that deletes collects a pack when both hold:
+- **Its snapshot is gone.** The snapshot its key names is not listed, or was swept by this pass.
+- **No version it names is held.** None of the versions it names is reachable from a snapshot the pass protects, by the mark the pass already makes.
+
+The snapshot alone is not enough, for the reason the Consequences gave: a file left unchanged keeps the version the first backup made, and the first backup's pack is the only one naming it.
+
+**Why that changes no answer a reader gets.** A reader asks for the version a listed snapshot held. That version is held. It is also the newest entry for its source key at that snapshot's capture time, since a later version of the same file would be what the snapshot held. So a pack none of whose versions is held answers no such question. What its deletion can change is the answer for a source key the bounding snapshot no longer holds at all. That is a version no snapshot holds, which a reader could only match by size and modification time anyway.
+
+**The order of reads.**
+- A pack is written before its snapshot, under a write intent retired after it.
+- The pass lists `hints/identity-pack/` **before** it reads the journal.
+- So a listed pack's publication either retired its intent before the journal was read, and its snapshot is in the survey read after it, or held an intent the journal shows live.
+- The pass collects no pack beside a backup in flight, as it collects no blob ([ADR-0009 Amendment 8](0009-garbage-collection-safety.md#amendment-8-2026-10--a-backup-builds-on-more-than-its-intent-names)).
+- A pack written after the listing is not judged.
+
+A backup that outruns its intent's declared duration, outside the service, is the one case the hold misses. Its pack can then go before its snapshot is published. That costs a later rebuild the renames that pack would have answered, never a backup. The same case already leaves its blobs to the hold's other half.
+
+**Which passes.** Only a pass that applies, carries out more than deletion requests, has a plan that may delete, and is not beside a backup. A plan that may delete has walked every protected snapshot whole, so the mark is the whole held set.
+
+**No tombstone, grace or reclaim grant**, for the reason ADR-0240 Amendment 2 gives for a placement part: nothing reaches a pack, and a reader that finds one absent matches by path.
+
+**Read rarely.** A pack under a listed snapshot is never read: the key says whose it is. Of the rest, a pack that names a held version is kept. The service's catalogue keeps that version as its **witness** (`identity_pack_witnesses`, catalogue schema 24), so the pack is kept unread while the witness is held, and read again only once it goes. One version a pack, not the pack's whole list, because the first backup's packs can name millions. A pack that will not read, authenticate or parse, or disagrees with its key, is left alone.
+
+**What it costs.** One listing of `hints/identity-pack/` a deleting pass, a read for each pack of a gone snapshot whose witness is not held, and a delete for each pack collected. A dry run makes none of them. The pass reports the count (`RetentionReport.IdentityPacksCollected`) and logs it as event 2906.
+
+**The tests.**
+- `Retention.Tests/IdentityPackCollectionTests` has three:
+  - The pass that sweeps the first two days' snapshots collects the second day's pack, which named the churned file alone. It keeps the first day's, which names the unchanged file every later snapshot holds, and the third day's, whose snapshot is listed.
+  - A pack of no listed snapshot, naming no held version, survives a dry run and a pass beside a backup, and goes at the next applying pass. A pack under a listed snapshot stays, whatever it names. So does a pack written the moment the pass reads the journal.
+  - With a catalogue, the first pass reads only the swept snapshots' packs, and the second reads none.
+- `Repository.Tests/IdentityPackWitnessTests` holds the catalogue's side: a witness kept is read back across a reopen, a later one replaces it, and one forgotten is gone.
+- `Retention.Tests/CollectionInterruptionTests` counts a pack's delete among the writes a pass is cut in front of. Its measured pass collects the swept snapshot's pack, and after every cut the next pass leaves the store the uncut pass leaves.
+
+Five changes to the pass each failed a test:
+- Listing the packs after the journal, and judging them beside a backup, each failed the second test.
+- Ignoring whether a version is held failed the first.
+- Ignoring the witness failed the third.
+- Not counting the pass's own swept snapshots as gone failed the first and the third.
+
+**What remains.** Per-file hints (06 §11) are still not collected. Their keys name their snapshot as a pack's do, but there is one for every version an older backup created, and listing them each pass is what ADR-0090 was written to stop paying for.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-10 | Accepted | The owner's choice of a pack per backup over per-file hints, and of reading old hints over migrating them; built with it: the pack and its codec (`Repository.Format/Manifests/SourceIdentityPack`), its key and type (`Repository.Packing/MetadataStoreKeys`, `Domain/ObjectType`), the writer (`Repository/ManifestBuilder`, `Repository/SnapshotPublication`) and the readers (`Repository/SourceIdentityPackIndex`, `Repository/SourceIdentityLookup`), measured by `Repository.Tests/UploadBudgetTests` |
 | 2026-10 | Amended | The blob covers decision 5 left owed are paid by [ADR-0092](0092-a-backup-names-its-blobs-a-batch-at-a-time.md): a backup names its blobs a batch at a time, and NFR-PERF-008 is met in total |
+| 2026-12 | Amendment 1 | A retention pass that deletes, beside no backup, collects each source-identity pack whose snapshot is gone and none of whose versions the mark holds, listing the packs before the journal; the service keeps one held version of each kept pack in its catalogue (schema 24), so a pack is read again only once that version goes; per-file hints stay uncollected (FR-GC-016) |
