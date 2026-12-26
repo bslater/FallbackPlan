@@ -11,7 +11,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// Contract 1.15's diagnostics verbs (ADR-0043 §6, FR-SVC-010): the ring the
 /// engine has been filling becomes readable, and a level becomes changeable
 /// without a restart. A paired reader gets nothing no type declares safe
-/// (NFR-PRIV-003, ADR-0081).
+/// (NFR-PRIV-003, ADR-0081). A record says its template's words apart from
+/// what fills its holes, so a reader can mark each with its language
+/// (NFR-UX-002, ADR-0238 Amendment 6).
 /// </summary>
 /// <remarks>
 /// The local/remote split is what most of this suite is about, and it is two
@@ -294,6 +296,53 @@ public sealed class DiagnosticsCommandTests : IDisposable
 
         Assert.Contains(denied, local.Records[0].Message, StringComparison.Ordinal);
         Assert.AreEqual(denied, local.Records[0].ExceptionMessage);
+    }
+
+    [TestMethod]
+    public async Task ReadLog_SaysARecordsWordsApartFromWhatFillsThem_EachAsTheMessageIsRendered()
+    {
+        // Contract 1.122 (NFR-UX-002, ADR-0238 Amendment 6): the template is
+        // the log's own, in English, and a value names no language — here the
+        // platform's words for an unreadable folder, quoted as the reason.
+        await _harness.CreateRepositoryAsync();
+        await using var runtime = await StartAsync();
+
+        var secret = Path.Combine(_harness.StateDirectory, "a-telling-folder-name");
+        var denied = $"Access to the path '{secret}' is denied.";
+#pragma warning disable CA1848, CA2254
+        _logging!.Factory.CreateLogger("FallbackPlan.Test").Log(
+            LogLevel.Warning, new EventId(4242), new UnauthorizedAccessException(denied),
+            "could not list {Directory} ({Reason})", new LogPath(secret), denied);
+#pragma warning restore CA1848, CA2254
+
+        Assert.IsInstanceOfType<LogRecordsResult>(
+            await Handler(runtime, CallerScope.Local)
+                .ExecuteAsync(new ReadLogCommand(0, 50), _timeout.Token),
+            out var local);
+
+        // Reading the log is itself logged, so the record is found by its event.
+        var whole = Assert.ContainsSingle(local.Records.Where(record => record.EventId == 4242));
+        CollectionAssert.AreEqual(
+            new LogMessagePart[]
+            {
+                new("could not list ", "en"),
+                new(secret, null),
+                new(" (", "en"),
+                new(denied, null),
+                new(")", "en"),
+            },
+            whole.Parts!.ToArray());
+
+        Assert.IsInstanceOfType<LogRecordsResult>(
+            await Handler(runtime, CallerScope.Remote)
+                .ExecuteAsync(new ReadLogCommand(0, 50), _timeout.Token),
+            out var remote);
+
+        var redacted = Assert.ContainsSingle(remote.Records.Where(record => record.EventId == 4242));
+        Assert.HasCount(5, redacted.Parts!);
+        Assert.IsFalse(redacted.Parts!.Any(part => part.Text.Contains("a-telling-folder-name", StringComparison.Ordinal)));
+        Assert.AreEqual(new LogMessagePart(RedactedRendering.Withheld, null), redacted.Parts![3]);
+        Assert.StartsWith(string.Concat(redacted.Parts!.Select(part => part.Text)), redacted.Message, StringComparison.Ordinal);
     }
 
     [TestMethod]

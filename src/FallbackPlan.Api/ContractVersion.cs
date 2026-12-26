@@ -1161,8 +1161,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// and a pre-1.121 service sends none, so a client knows no part of an
     /// earlier version's detail from another.
     /// </para>
+    /// <para>
+    /// 1.122 says a log record's words apart from what fills them (NFR-UX-002,
+    /// ADR-0238 Amendment 6). A record read from the log gains `parts`: its
+    /// message as its template's words and what fills each of its holes, each
+    /// rendered as the message is, with the `language` it is said in. The
+    /// template's words are the log's own and name English; what fills a hole
+    /// names none. Joined, the parts are the message without its exception,
+    /// which the record carries apart. Additive: a pre-1.122 client skips the
+    /// field, and a pre-1.122 service sends none, so a client knows no word of
+    /// a record's message from a value.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 121);
+    public static ContractVersion Current { get; } = new(1, 122);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

@@ -99,7 +99,8 @@ public sealed class DiagnosticsRelayTests
                     Category: "FallbackPlan.Repository",
                     Message: "a blob was skipped",
                     ExceptionType: "System.IO.IOException",
-                    ExceptionMessage: "the device is full"),
+                    ExceptionMessage: "the device is full",
+                    Parts: [new LogMessagePart("a blob was ", "en"), new LogMessagePart("skipped", null)]),
             ],
             NextSequence: 42,
             Dropped: true);
@@ -133,6 +134,15 @@ public sealed class DiagnosticsRelayTests
         Assert.AreEqual("a blob was skipped", record.GetProperty("message").GetString());
         Assert.AreEqual("System.IO.IOException", record.GetProperty("exceptionType").GetString());
         Assert.AreEqual("the device is full", record.GetProperty("exceptionMessage").GetString());
+
+        // Contract 1.122 (ADR-0238 Amendment 6): the parts the page marks
+        // each with its language.
+        var parts = record.GetProperty("parts").EnumerateArray().ToArray();
+        Assert.HasCount(2, parts);
+        Assert.AreEqual("a blob was ", parts[0].GetProperty("text").GetString());
+        Assert.AreEqual("en", parts[0].GetProperty("language").GetString());
+        Assert.AreEqual("skipped", parts[1].GetProperty("text").GetString());
+        Assert.AreEqual(JsonValueKind.Null, parts[1].GetProperty("language").ValueKind);
     }
 
     [TestMethod]

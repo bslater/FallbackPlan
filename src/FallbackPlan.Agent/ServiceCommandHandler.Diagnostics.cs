@@ -154,7 +154,8 @@ public sealed partial class ServiceCommandHandler
                 record.Category,
                 LogRecordRenderer.Render(record, mode),
                 record.ExceptionType,
-                LogRecordRenderer.RenderExceptionMessage(record, mode)));
+                LogRecordRenderer.RenderExceptionMessage(record, mode),
+                [.. LogRecordRenderer.RenderParts(record, mode).Select(part => new LogMessagePart(part.Text, part.Language))]));
         }
 
         return new LogRecordsResult(records, page.NextSequence, page.Dropped);
