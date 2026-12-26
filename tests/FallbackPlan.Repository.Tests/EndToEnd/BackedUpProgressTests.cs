@@ -285,8 +285,10 @@ public sealed class BackedUpProgressTests : ArchiveTestHarness
         await CreateOrchestrator(store, keys, credential, progress: null)
             .PublishAsync(Job(source, 0x31), CancellationToken.None);
 
+        // The placement hint beside it is no identity hint (ADR-0240).
         var puts = store.PutKeys.ToList();
-        var pack = Assert.ContainsSingle(puts.Where(key => key.StartsWith("hints/", StringComparison.Ordinal)));
+        var pack = Assert.ContainsSingle(puts.Where(key =>
+            key.StartsWith("hints/", StringComparison.Ordinal) && !key.StartsWith("hints/placement/", StringComparison.Ordinal)));
         Assert.IsTrue(pack.StartsWith("hints/identity-pack/", StringComparison.Ordinal), pack);
         Assert.IsLessThan(
             puts.FindIndex(key => key.StartsWith("snapshots/", StringComparison.Ordinal)),

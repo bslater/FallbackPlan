@@ -238,6 +238,54 @@
   <data name="FooterAad_FooterAADExactlyBytesGot" xml:space="preserve">
     <value>The footer AAD is exactly {0} bytes; got {1}.</value>
   </data>
+  <data name="PlacementHintCodec_BlobCountOutOfRange" xml:space="preserve">
+    <value>A placement hint names between 1 and {0} blobs; this one names {1}.</value>
+  </data>
+  <data name="PlacementHintCodec_BlobGivenTwoLengths" xml:space="preserve">
+    <value>A placement hint gives each blob one length; this one gives a blob two (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_BlobIsIdentifierAndLength" xml:space="preserve">
+    <value>A placement hint's blob is a blob identifier and a length, and nothing else.</value>
+  </data>
+  <data name="PlacementHintCodec_BlobLengthMustBePositive" xml:space="preserve">
+    <value>A blob a placement hint names is at least one byte long.</value>
+  </data>
+  <data name="PlacementHintCodec_BlobNamedByNoPlacement" xml:space="preserve">
+    <value>A placement hint names only the blobs its placements name; blob {0} is named by none (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_BlobsAscendByIdentifier" xml:space="preserve">
+    <value>A placement hint's blobs ascend by blob identifier and name each one once (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_ObjectPlacedTwice" xml:space="preserve">
+    <value>A placement hint places each object once; this one places an object twice (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementCountOutOfRange" xml:space="preserve">
+    <value>A placement hint places between 1 and {0} objects; this one places {1}.</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementIsObjectAndBlob" xml:space="preserve">
+    <value>A placement is an object identifier and the position of its blob, and nothing else.</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementNamesNoBlob" xml:space="preserve">
+    <value>A placement names blob {0} of a hint that lists {1}.</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementsAscendByObject" xml:space="preserve">
+    <value>A placement hint's placements ascend by object identifier and place each object once (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintCarriesExactly" xml:space="preserve">
+    <value>A placement hint carries exactly keys 1-5 (specification 06 §10).</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintKeyOutOfPlace" xml:space="preserve">
+    <value>A placement hint carries key {0} where key {1} belongs.</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintNotCanonical" xml:space="preserve">
+    <value>The placement hint is not canonical CBOR: {0}</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintSchemaUnknownReader" xml:space="preserve">
+    <value>Placement hint schema {0} is unknown; this reader implements {1}.</value>
+  </data>
+  <data name="PlacementHintCodec_SnapshotIdentifierExactlyBytes" xml:space="preserve">
+    <value>A snapshot identifier is exactly 16 bytes.</value>
+  </data>
   <data name="PolicyManifestCodec_BlobWriteProfileCarriesUnknown" xml:space="preserve">
     <value>blob_write_profile carries an unknown key (ADR-0022 §Decision 6).</value>
   </data>

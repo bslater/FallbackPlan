@@ -1,0 +1,86 @@
+# ADR-0240 — A backup publishes where it put what it made, and a targeted rebuild reads there first
+
+**Status:** Accepted (built)
+**Date:** 2026-12
+**Requirements:** NFR-PERF-015 (amended: the footer scanning is prioritised by the target); FR-MAN-010 (a targeted rebuild, unchanged in what it locates); keeps NFR-PERF-005 (a hint's bytes follow what a backup created) and NFR-PERF-008 (one request more a backup, within the budget)
+**Related:** [specification 06 §10](../../specifications/repository-format/06-manifests.md#10-placement-hint) (the hint, sketched and now written), [ADR-0007](0007-logical-object-identifiers-in-manifests.md) (why a manifest names no location, and why a stale hint is expected), [ADR-0090](0090-a-backups-hints-are-one-pack.md) (the identity pack, whose shape this follows), [ADR-0022](0022-standalone-metadata-records-and-index-identifiers.md) §Decision 7 (why a hint takes the intent's sequence), [ADR-0207](0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md) (a footer strikes only its own records), [ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md) (the scan's stages, and resuming one), [PT-10](../review/2026-08-fix-pressure-test.md#pt-10--emergency-single-file-restore-regressed-from-one-fetch-to-a-full-scan)
+
+**Built:**
+- The hint: `Repository.Format/Manifests/PlacementHint` — the body and its codec, object type `0x0B` as `Domain/ObjectType` already assigned it, its key in `Repository.Packing/MetadataStoreKeys`.
+- The writer: `Repository/ManifestBuilder` seals and puts a publication's parts, and `Repository/SnapshotPublication` and `Repository/PublicationOrchestrator` write them after the index deltas and before the identity pack and the snapshot record.
+- The reader: `Repository.Catalogue/Forensic/ForensicRebuilder` reads the parts and then the footers they name, as two stages of `Repository.Catalogue/Forensic/ForensicScan`, whose layout is 7.
+- The tests:
+  - `Repository.Tests/PlacementHintCodecTests` — the body pinned to a vector built by hand from the text; canonical whatever order its placements arrive in; one placement an object and one length a blob; refused when empty, too full, out of order, repeated, naming no blob or a blob no placement names, of an unknown schema or followed by trailing bytes; a full part of the worst shape fits a standalone object
+  - `Repository.Tests/PlacementHintTests` — a backup places every data object it created in the blob that holds it, before its snapshot record; an incremental places only what it created; a backup that creates none writes none; a single-file backup writes one; more placements than a part holds become numbered parts; a store that refuses the put costs the backup nothing
+  - `Repository.Tests/ForensicPlacementTests` — with the index gone, a file target reads the footers of the blobs that hold it and no other, and an object in the last blob listed costs one footer where the listing cost every one; a hint naming the wrong blob, a blob that is gone, a part that will not read and a part filed under another snapshot's key are each passed over and are no finding, and no footer is read twice; a whole rebuild reads no hint; a cut in either stage resumes and rebuilds what one never cut short does
+  - `Repository.Tests/ForensicScanWaitTests`, `Repository.Tests/ForensicRebuildCostTests`, `InterruptionTests/StoreFaultTests`, `Repository.Tests/BackedUpProgressTests` — with the hint, the scan reads the hint's part once and opens the one footer that holds its target; without it, the listing's reads and width are as they were; a targeted rebuild lists the hints in place of the data blobs; a torn blob is a finding of the rebuild that reads it
+
+---
+
+## Context
+
+[NFR-PERF-015](../requirements/non-functional.md) asks for the first restored file within ten minutes at scale **M** once every index object is lost, "with prioritised footer scanning". A targeted forensic rebuild reads every metadata footer, walks what its target names, and then opens data footers in the order the store lists them until the target's content is located. The store lists them by key, and a blob's key is a keyed rendering of its identifier ([01 §2](../../specifications/repository-format/01-object-layout.md#2-namespace)), so the order says nothing of what a blob holds. A file's last segment turns up after about half the data footers on average, and after all of them at worst.
+
+Read eight at a time, that met the target through a 60 ms round trip, and just: 9.2 minutes at worst when scaled to scale M ([phase-0 §7](../phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)). The scaling left out a footer's bytes, which are larger at scale M than in the benchmark, and a round trip past 60 ms or a store that throttles eight requests at once misses it. The row said so: the target is met, and the scan is still not prioritised.
+
+[Specification 06 §10](../../specifications/repository-format/06-manifests.md#10-placement-hint) had a design for the ordering since phase 0: a **placement hint**, advisory, naming the blob each object a snapshot created went into. No writer wrote one, and the sketch would not have served as written:
+
+- **One object per snapshot is unbounded.** A first backup at scale M creates about three million data objects. At 48 bytes a placement that is 144 MB, and a standalone metadata object is at most 16 MiB.
+- **A blob identifier alone is a request short.** A reader reads a footer from the end of its blob, so it needs the blob's length, which it would otherwise ask the store for, blob by blob.
+- **A snapshot's own hint does not name what it holds.** A placement names only what its publication created. An incremental creates what changed, and the rest of what it holds was created by the backups before it.
+
+## Decision
+
+1. **A publication's placements, in parts.** A publication writes, for each data object it created, the blob it first put it in, as a standalone metadata record of type `0x0B` at `hints/placement/<snapshot>/<part>` (06 §10). The body names the snapshot and the part, then the blobs, each once with its length, ascending by blob identifier, then pairs of an object identifier and its blob's position, ascending by object identifier, each object once. A part holds at most 131 072 placements, and a publication that created more writes further parts, numbered from 0. A part of the worst shape, each placement in a blob of its own, is under 9 MB.
+
+2. **No capture time in the key.** [01 §2.1](../../specifications/repository-format/01-object-layout.md#21-what-keys-must-not-reveal) forbids a timestamp in a store key, and a reader reads every part, so it needs no order to read them in. The body repeats the snapshot and the part, and a reader passes over a part whose body disagrees with its key. The key is not covered by the AEAD.
+
+3. **Data objects only.** Every targeted scan reads every metadata footer before it walks, so there is nothing to order among them.
+
+4. **Written where the identity pack is, and advisory.** After the index deltas and before the identity pack and the snapshot record, under the intent's sequence number (ADR-0022 §Decision 7), in both the tree and the single-file publication. A store that refuses or faults the put costs a later targeted rebuild its order, never the publication. Compaction moves records and writes no hint, as 06 §10.1 expected.
+
+5. **Read first by a targeted rebuild.** A rebuild with a snapshot, path or object target that still needs data objects once it has walked lists `hints/placement/`, reads every part, at most `FootersInFlight` of them at once, and notes each blob a placement names for an object it still needs. It then opens those blobs' footers in store-key order. Each is applied as the listing would apply it, and strikes from what is needed only what its own authenticated record table holds ([ADR-0207](0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)). The scan stops when nothing is needed. What is still needed is the listing's to find, and the listing skips every footer the hints led to. A rebuild of everything reads every footer, and reads no hint.
+
+6. **Never evidence.** A part larger than a standalone object may be, of another type, that fails to authenticate or parse, or that disagrees with its key is passed over, and so is a blob a part names that is gone or will not read. None is a damage finding. The listing meets that blob again, if it is there, and reports it as it always did.
+
+7. **Two stages of the scan, each resumable.** Reading the parts is a stage of the scan's own, done again whole if it is cut short. Opening the footers they named is another, which resumes after the last footer it applied ([ADR-0209](0209-a-forensic-rebuild-cut-short-resumes-from-its-last-checkpoint.md)). A scan file laid out by an earlier build has neither stage, so its layout is 7 and such a file starts over.
+
+## Consequences
+
+- **The first file no longer waits on the listing.** A target in the last blob listed costs the footer that holds it, where it cost every data footer. `PerformanceTests/ForensicFirstFileBenchmark` times it with the hint and then without, eight footers at a time ([phase-0 §7](../phase-0-benchmarks.md#7-time-to-the-first-restored-file-nfr-perf-015)):
+
+  | Round trip | Target | Hinted | Listed |
+  |---|---|---:|---:|
+  | 30 ms | middle of 1 600 data blobs | 0.32 s | 9.92 s |
+  | 30 ms | last | 0.32 s | 19.46 s |
+  | 60 ms | middle | 0.59 s | 18.80 s |
+  | 60 ms | last | 0.58 s | 36.85 s |
+
+  Scaled to scale M, the listed worst case is 9.2 minutes. The hinted scan's time does not grow with the data blobs. Its terms at scale M, the metadata footers, the hint's parts and the target's footers, come to well under a minute, estimated and not measured there.
+- **One request more a backup, and about 38 bytes a data object created.** A second part costs a second request past 131 072 data objects. At scale M's three million data objects that is about 115 MB over the life of a 3 TB repository. `Repository.Tests/UploadBudgetTests` counts the hint among a backup's puts. At the object-store blob profile a first backup is 16 and 17 requests per GiB, and an incremental 19 and 20, where they were 15 and 16, and 18 and 19. **An incremental of 16 KiB files is at NFR-PERF-008's budget itself**, and the suite still holds it there.
+- **A targeted rebuild reads every part.** That is one read a publication, against three a footer. A repository of a thousand daily incrementals holds about a thousand small parts and a few large ones.
+- **Memory stays bounded.** At most `FootersInFlight` parts are held at once, a full one about 5 MB read and about 10 MB decoded at scale M's shape. What the parts lead to is noted in the scan's file, one row a blob, not held.
+- **No format version.** The object type was assigned in 02 §3.1 at phase 0, the prefix is new, and the hint is advisory. A reader from before this record never lists `hints/placement/`, and a repository written before it has no hints and is scanned in listing order as before.
+- **Carried like any hint.** The parts live under `hints/`, so the replicator and the copy-back carry them without a change.
+- **A store learns nothing new.** A part is sealed like any standalone record, and its key names a snapshot and a number. Its length tells roughly how many data objects a backup created, which the blobs it put and their records' cleartext headers already tell ([T-11](../threat-model.md#t-11-metadata-side-channels)).
+
+## Alternatives considered
+
+- **The sketch as written.** One object per snapshot, a blob identifier in each placement. Unbounded at scale M, a request short of each footer, and about 51 bytes a placement where this costs about 38.
+- **Read only the target snapshot's hint.** An incremental's hint names what it created, which is what changed, and the rest of what it holds is named by the hints of the backups before it. A rebuild with no index cannot tell which, so it reads them all.
+- **A hint naming everything a snapshot holds.** It would answer a target from one object, and cost every backup the whole repository's placements whether or not anything changed: the shape [Q21](../open-questions.md#closed) rejected for the identity hints.
+- **A capture time in the key, to read the newest first.** 01 §2.1 forbids it, and nothing is gained: every part is read whatever its order.
+- **Hint the metadata blobs too.** Every targeted scan reads all of their footers before it walks.
+
+## What remains
+
+- **Nothing collects a hint**, of either kind. 06 §11.4 says a collector treats a hint as collectable once the snapshot that wrote it is gone, and no collector does. A pruned snapshot's parts stay, and name blobs retention may have deleted, which a reader passes over.
+- **Compaction writes no hint** for the records it moves, so after it a hint names blobs that are gone, and the listing finds what they held.
+- **A target that needs no data object**, such as a folder's listing, gains nothing: it is satisfied by the walk.
+- **No headroom in the request budget.** An incremental of small files is at 20 requests per GiB. The next request a backup adds must take one away, and the identity pack and the placement hint are the two a backup could share.
+
+## Status history
+
+| Date | Status | Note |
+|------|--------|------|
+| 2026-12 | Accepted (built) | A publication writes, for each data object it created, the blob it put it in and that blob's length, as parts of at most 131 072 under `hints/placement/`, before its snapshot record; a targeted forensic rebuild reads every part once it has walked and opens the footers they name for its target before listing any other, checking each as any footer is checked and passing over a part or blob it cannot believe; NFR-PERF-015's scanning is prioritised |

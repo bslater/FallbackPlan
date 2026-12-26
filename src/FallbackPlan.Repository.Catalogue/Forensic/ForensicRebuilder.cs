@@ -308,7 +308,8 @@ public sealed class ForensicRebuilder : IDisposable
         // graph. Always scanned in full; it is small by construction.
         if (scan.At == ForensicScan.Stage.MetadataFooters)
         {
-            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/meta/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
+            var listed = ListedAsync(ObjectPrefix.Parse("blobs/meta/"), scan.ResumeAfter, passOver: null, cancellationToken);
+            await foreach (var footer in ReadAheadAsync(listed, cancellationToken).ConfigureAwait(false))
             {
                 var records = Apply(target, scan, footer, findings, reader =>
                 {
@@ -330,7 +331,7 @@ public sealed class ForensicRebuilder : IDisposable
         // walk cut short resumes at the folders it had not committed.
         bool found;
         long needed;
-        if (scan.At >= ForensicScan.Stage.DataFooters)
+        if (scan.At >= ForensicScan.Stage.Hints)
         {
             found = scan.TargetFound;
             needed = scan.Needed();
@@ -349,19 +350,74 @@ public sealed class ForensicRebuilder : IDisposable
                 ReleaseFramings();
             }
 
-            needed = scan.BeginDataFooters(found, counted with { FindingsMet = findings.Recorded });
+            needed = scan.EndWalk(found, counted with { FindingsMet = findings.Recorded });
             counted = scan.Counted;
         }
 
-        // Phase 2: data blobs — ordered scanning that stops the moment the
+        // Phase 2a: the blobs the placement hints name (06 §10, ADR-0240). A
+        // targeted rebuild that still needs data objects reads where the
+        // backups that created them put them, and those blobs' footers
+        // before any other: the listing's order is the store keys', which
+        // say nothing of what a blob holds. A hint is never evidence. Each
+        // footer is applied as the listing would apply it and strikes only
+        // what its own authenticated table holds, and a blob a hint named
+        // that is gone or will not read is the listing's to meet. A whole
+        // rebuild reads every footer, so it reads no hint.
+        var targeted = scope is not ForensicTarget.Everything;
+        if (scan.At == ForensicScan.Stage.Hints)
+        {
+            if (targeted && needed > 0)
+            {
+                await NoteHintedBlobsAsync(scan, cancellationToken).ConfigureAwait(false);
+            }
+
+            scan.BeginHintedFooters(counted);
+        }
+
+        if (scan.At == ForensicScan.Stage.HintedFooters)
+        {
+            if (targeted && needed > 0)
+            {
+                await foreach (var footer in ReadAheadAsync(HintedAsync(scan, scan.ResumeAfter, cancellationToken), cancellationToken).ConfigureAwait(false))
+                {
+                    if (footer.Reader is null)
+                    {
+                        continue;
+                    }
+
+                    var records = Apply(target, scan, footer, findings, reader =>
+                        needed -= scan.StrikeNeeded(reader.RecordTable.Select(record => record.ObjectId)));
+                    scan.HintedRead(footer.Entry.Key);
+                    counted = counted with
+                    {
+                        DataBlobs = counted.DataBlobs + 1,
+                        RecordsIndexed = counted.RecordsIndexed + records,
+                        FindingsMet = findings.Recorded,
+                    };
+                    scan.FooterApplied(footer.Entry.ResumeToken, counted);
+
+                    if (needed == 0)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            scan.BeginDataFooters(counted);
+        }
+
+        // Phase 2b: data blobs — ordered scanning that stops the moment the
         // target's dependency set is located (07 §10's targeting rule;
         // restore becomes possible without waiting for the full repository).
         // A targeted rebuild's footers each strike only their own records
         // from what is needed, so it stops at the footer that satisfies it,
         // and what a footer costs does not grow with what the scan has found.
+        // A blob whose footer a hint led the scan to is not read again.
         if (scan.At == ForensicScan.Stage.DataFooters && (scope is ForensicTarget.Everything || needed > 0))
         {
-            await foreach (var footer in OpenFootersAsync(ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, cancellationToken).ConfigureAwait(false))
+            var listed = ListedAsync(
+                ObjectPrefix.Parse("blobs/data/"), scan.ResumeAfter, targeted ? scan.WasHintedRead : null, cancellationToken);
+            await foreach (var footer in ReadAheadAsync(listed, cancellationToken).ConfigureAwait(false))
             {
                 var records = Apply(target, scan, footer, findings, reader =>
                 {
@@ -479,19 +535,51 @@ public sealed class ForensicRebuilder : IDisposable
     private sealed record OpenedFooter(ObjectEntry Entry, BlobReader? Reader, BlobFormatException? Damage);
 
     /// <summary>
-    /// The footers of every blob under <paramref name="prefix"/>, in the order
-    /// the store lists them, with up to <see cref="FootersInFlight"/> being
-    /// read at once. A consumer that stops early leaves those it had not
-    /// taken read and dropped, never applied.
+    /// The blobs under <paramref name="prefix"/>, in the order the store
+    /// lists them, but for those <paramref name="passOver"/> says are read.
     /// </summary>
-    private async IAsyncEnumerable<OpenedFooter> OpenFootersAsync(
-        ObjectPrefix prefix, string? resumeAfter, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<ObjectEntry> ListedAsync(
+        ObjectPrefix prefix,
+        string? resumeAfter,
+        Func<ObjectKey, bool>? passOver,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var entry in _store.ListAsync(prefix, new ListOptions { ResumeAfter = resumeAfter }, cancellationToken).ConfigureAwait(false))
+        {
+            if (passOver is null || !passOver(entry.Key))
+            {
+                yield return entry;
+            }
+        }
+    }
+
+    /// <summary>The data blobs the hints named, in key order, after <paramref name="resumeAfter"/>.</summary>
+    private static async IAsyncEnumerable<ObjectEntry> HintedAsync(
+        ForensicScan scan, string? resumeAfter, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        foreach (var entry in scan.EachHinted(resumeAfter))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return entry;
+        }
+
+        await Task.CompletedTask.ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The footers of <paramref name="entries"/>, in their order, with up to
+    /// <see cref="FootersInFlight"/> being read at once. A consumer that
+    /// stops early leaves those it had not taken read and dropped, never
+    /// applied.
+    /// </summary>
+    private async IAsyncEnumerable<OpenedFooter> ReadAheadAsync(
+        IAsyncEnumerable<ObjectEntry> entries, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var pending = new Queue<Task<OpenedFooter>>();
         try
         {
-            await foreach (var entry in _store.ListAsync(prefix, new ListOptions { ResumeAfter = resumeAfter }, cancellationToken).ConfigureAwait(false))
+            await foreach (var entry in entries.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
                 pending.Enqueue(OpenFooterAsync(entry, ahead.Token));
                 if (pending.Count == FootersInFlight)
@@ -517,6 +605,125 @@ public sealed class ForensicRebuilder : IDisposable
                     footer.Result.Reader?.Dispose();
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Notes, for each placement hint part in the store, the blobs it names
+    /// as holding something the rebuild still needs (06 §10, ADR-0240). Every
+    /// part is read, whatever snapshot wrote it: a part names only what its
+    /// own publication created, so what one snapshot holds can be named by
+    /// any part, and a rebuild that knows no index knows no order to read
+    /// them in. A part that will not read, authenticate or parse, or whose
+    /// body disagrees with its key, is passed over, and is never a finding.
+    /// </summary>
+    private async ValueTask NoteHintedBlobsAsync(ForensicScan scan, CancellationToken cancellationToken)
+    {
+        using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var pending = new Queue<Task<PlacementHint?>>();
+        try
+        {
+            await foreach (var entry in _store.ListAsync(MetadataStoreKeys.PlacementHintsPrefix, ListOptions.Default, cancellationToken).ConfigureAwait(false))
+            {
+                pending.Enqueue(ReadPlacementHintAsync(entry, ahead.Token));
+                if (pending.Count == FootersInFlight)
+                {
+                    Note(await pending.Dequeue().ConfigureAwait(false));
+                }
+            }
+
+            while (pending.Count > 0)
+            {
+                Note(await pending.Dequeue().ConfigureAwait(false));
+            }
+        }
+        finally
+        {
+            await ahead.CancelAsync().ConfigureAwait(false);
+            await ((Task)Task.WhenAll(pending)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+
+        void Note(PlacementHint? hint)
+        {
+            if (hint is null)
+            {
+                return;
+            }
+
+            PlacedBlob? last = null;
+            foreach (var placement in hint.Placements)
+            {
+                if (!ReferenceEquals(placement.Blob, last) && scan.IsNeeded(placement.ObjectId))
+                {
+                    scan.NoteHinted(
+                        BlobStoreKeys.ForBlob(BlobClass.Data, _storeKeyDeriver.Derive(placement.Blob.BlobId)),
+                        placement.Blob.Length);
+                    last = placement.Blob;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// One placement hint part, opened and checked against the key it was
+    /// listed under, or null when it is not one this rebuild can believe.
+    /// </summary>
+    private async Task<PlacementHint?> ReadPlacementHintAsync(ObjectEntry entry, CancellationToken cancellationToken)
+    {
+        // A standalone metadata object is never larger than this, so a part
+        // that claims more is passed over before its bytes are held.
+        if (entry.Length > FormatLimits.MaxMetadataObjectSize)
+        {
+            return null;
+        }
+
+        byte[] bytes;
+        using (var read = await _store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false))
+        {
+            if (read.Outcome != OpenReadOutcome.Found)
+            {
+                return null;
+            }
+
+            using var buffer = new MemoryStream();
+            await read.Content!.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            bytes = buffer.ToArray();
+        }
+
+        try
+        {
+            var record = StandaloneRecordFraming.Parse(bytes);
+            if (record.Header.ObjectType != ObjectType.PlacementHint)
+            {
+                return null;
+            }
+
+            var metadataKey = DeriveClassKey(BlobClass.Metadata, record.KeyGeneration);
+            PlacementHint hint;
+            try
+            {
+                if (!StandaloneRecordCipher.TryOpen(record, _repositoryId, metadataKey, out var plaintext))
+                {
+                    return null;
+                }
+
+                hint = PlacementHintCodec.Decode(plaintext);
+            }
+            finally
+            {
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(metadataKey);
+            }
+
+            // The store key is not covered by the AEAD, so the snapshot and
+            // part it promises are claims only the body authenticates.
+            return string.Equals(
+                MetadataStoreKeys.PlacementHint(hint.SnapshotId.Span, hint.Part).Value, entry.Key.Value, StringComparison.Ordinal)
+                ? hint
+                : null;
+        }
+        catch (Exception exception) when (exception is FormatException or ManifestValidationException)
+        {
+            return null;
         }
     }
 

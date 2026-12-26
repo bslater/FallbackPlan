@@ -200,6 +200,54 @@
   <data name="FooterAad_FooterAADExactlyBytesGot" xml:space="preserve">
     <value>⟦Ťĥé ƒóóťéŕ ÁÁĎ íš éẋáçťĺý {0} ƀýťéš; ĝóť {1}.⟧</value>
   </data>
+  <data name="PlacementHintCodec_BlobCountOutOfRange" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť ñáɱéš ƀéťŵééñ 1 áñď {0} ƀĺóƀš; ťĥíš óñé ñáɱéš {1}.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_BlobGivenTwoLengths" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť ĝíṽéš éáçĥ ƀĺóƀ óñé ĺéñĝťĥ; ťĥíš óñé ĝíṽéš á ƀĺóƀ ťŵó (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_BlobIsIdentifierAndLength" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť'š ƀĺóƀ íš á ƀĺóƀ íďéñťíƒíéŕ áñď á ĺéñĝťĥ, áñď ñóťĥíñĝ éĺšé.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_BlobLengthMustBePositive" xml:space="preserve">
+    <value>⟦Á ƀĺóƀ á þĺáçéɱéñť ĥíñť ñáɱéš íš áť ĺéášť óñé ƀýťé ĺóñĝ.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_BlobNamedByNoPlacement" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť ñáɱéš óñĺý ťĥé ƀĺóƀš íťš þĺáçéɱéñťš ñáɱé; ƀĺóƀ {0} íš ñáɱéď ƀý ñóñé (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_BlobsAscendByIdentifier" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť'š ƀĺóƀš ášçéñď ƀý ƀĺóƀ íďéñťíƒíéŕ áñď ñáɱé éáçĥ óñé óñçé (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_ObjectPlacedTwice" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť þĺáçéš éáçĥ óƀĵéçť óñçé; ťĥíš óñé þĺáçéš áñ óƀĵéçť ťŵíçé (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementCountOutOfRange" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť þĺáçéš ƀéťŵééñ 1 áñď {0} óƀĵéçťš; ťĥíš óñé þĺáçéš {1}.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementIsObjectAndBlob" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť íš áñ óƀĵéçť íďéñťíƒíéŕ áñď ťĥé þóšíťíóñ óƒ íťš ƀĺóƀ, áñď ñóťĥíñĝ éĺšé.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementNamesNoBlob" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ñáɱéš ƀĺóƀ {0} óƒ á ĥíñť ťĥáť ĺíšťš {1}.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementsAscendByObject" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť'š þĺáçéɱéñťš ášçéñď ƀý óƀĵéçť íďéñťíƒíéŕ áñď þĺáçé éáçĥ óƀĵéçť óñçé (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintCarriesExactly" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť çáŕŕíéš éẋáçťĺý ķéýš 1-5 (šþéçíƒíçáťíóñ 06 §10).⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintKeyOutOfPlace" xml:space="preserve">
+    <value>⟦Á þĺáçéɱéñť ĥíñť çáŕŕíéš ķéý {0} ŵĥéŕé ķéý {1} ƀéĺóñĝš.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintNotCanonical" xml:space="preserve">
+    <value>⟦Ťĥé þĺáçéɱéñť ĥíñť íš ñóť çáñóñíçáĺ ÇƁÓŔ: {0}⟧</value>
+  </data>
+  <data name="PlacementHintCodec_PlacementHintSchemaUnknownReader" xml:space="preserve">
+    <value>⟦Þĺáçéɱéñť ĥíñť šçĥéɱá {0} íš úñķñóŵñ; ťĥíš ŕéáďéŕ íɱþĺéɱéñťš {1}.⟧</value>
+  </data>
+  <data name="PlacementHintCodec_SnapshotIdentifierExactlyBytes" xml:space="preserve">
+    <value>⟦Á šñáþšĥóť íďéñťíƒíéŕ íš éẋáçťĺý 16 ƀýťéš.⟧</value>
+  </data>
   <data name="PolicyManifestCodec_BlobWriteProfileCarriesUnknown" xml:space="preserve">
     <value>⟦ƀĺóƀ_ŵŕíťé_þŕóƒíĺé çáŕŕíéš áñ úñķñóŵñ ķéý (ÁĎŔ-0022 §Ďéçíšíóñ 6).⟧</value>
   </data>

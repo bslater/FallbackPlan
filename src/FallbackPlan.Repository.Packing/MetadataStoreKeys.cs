@@ -97,6 +97,27 @@ public static class MetadataStoreKeys
     /// </summary>
     public static ObjectPrefix SourceIdentityHintsPrefix { get; } = ObjectPrefix.Parse("hints/identity/");
 
+    /// <summary>
+    /// A placement hint part's key:
+    /// <c>hints/placement/&lt;snapshot&gt;/&lt;part&gt;</c> (specification 06
+    /// §10, ADR-0240).
+    /// </summary>
+    /// <remarks>
+    /// The <b>snapshot</b> names the publication that wrote the part, and the
+    /// <b>part</b> numbers its parts when it created more objects than one
+    /// holds. No capture time: a reader takes every part whatever its order,
+    /// and 01 §2.1 keeps timestamps out of store keys. One child per
+    /// publication, as <c>snapshots/</c> holds, so the prefix needs no shard.
+    /// </remarks>
+    public static ObjectKey PlacementHint(ReadOnlySpan<byte> snapshotId, uint part)
+    {
+        Require16(snapshotId, nameof(snapshotId));
+        return ObjectKey.Parse($"hints/placement/{Base32.Encode(snapshotId.ToArray())}/{Decimal16(part)}");
+    }
+
+    /// <summary>Every placement hint part every publication wrote.</summary>
+    public static ObjectPrefix PlacementHintsPrefix { get; } = ObjectPrefix.Parse("hints/placement/");
+
     /// <summary>The shard is the first four base32 characters, as it is for blobs (specification 01 §2).</summary>
     private const int ShardLength = 4;
 

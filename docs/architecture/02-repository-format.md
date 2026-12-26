@@ -446,6 +446,16 @@ For this to be practical:
   > fewer data footers. The placement hint
   > ([06 §10](../../specifications/repository-format/06-manifests.md#10-placement-hint))
   > that would order them is not built (NFR-PERF-015).
+  >
+  > **2026-12.** It is built, and the ordering with it
+  > ([ADR-0240](../adr/0240-a-backup-publishes-where-it-put-what-it-made.md)).
+  > A publication names, for each data object it created, the blob it put
+  > it in. A targeted rebuild reads every part of every publication's hint
+  > once it has walked, opens the footers of the blobs they name for its
+  > target first, and lists the data blobs only for what those footers did
+  > not hold, reading none of them again. Each footer is checked as any is,
+  > so a hint that is stale, wrong or gone costs a footer read and leaves
+  > the rest to the listing. A whole rebuild reads no hint.
 - conflicts and duplicate mappings are retained as forensic findings, never silently resolved.
 
 ### 8.3 Rebuild never repairs

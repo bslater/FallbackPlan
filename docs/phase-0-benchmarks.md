@@ -1570,6 +1570,37 @@ Three things this does not say:
 > the last in 19.44 and 19.46 s, about 4.9 minutes. A footer is read in
 > one round trip at either format, and the round trips are the time.
 
+> **2026-12, with the placement hint.** A backup now names where it put
+> each data object it created, and a targeted scan reads those parts and
+> opens the footers they name for its target before it lists any other
+> ([ADR-0240](adr/0240-a-backup-publishes-where-it-put-what-it-made.md)).
+> The benchmark times each case with the backup's hint, then deletes the
+> hints and times it again:
+>
+> | Round trip | Target | Hinted, one at a time | Hinted, eight at a time | Listed, eight at a time |
+> |---|---|---:|---:|---:|
+> | none (local files) | middle | 0.08 s | 0.04 s | 0.15 s |
+> | none (local files) | last | 0.03 s | 0.03 s | 0.20 s |
+> | 30 ms | middle | 0.44 s | **0.32 s** | 9.92 s |
+> | 30 ms | last | 0.41 s | **0.32 s** | 19.46 s |
+> | 60 ms | middle | 0.81 s | **0.59 s** | 18.80 s |
+> | 60 ms | last | 0.74 s | **0.58 s** | 36.85 s |
+>
+> Hinted, the scan opened one data footer wherever its target was listed:
+> after the two metadata footers, it read the hint's one part and the
+> target's footer. Listed, the same runs reproduced the table above to
+> within 0.1 minutes once scaled, 9.2 minutes at worst through 60 ms.
+>
+> A hinted scan's time is not scaled by the data blobs, which no longer
+> enter it. At scale M it is three terms, estimated and not measured
+> there. The metadata footers: at least 153 of them at 65 536 records a
+> blob over ten million records, three reads each, about 3.4 s eight at a
+> time through 60 ms. The hint's parts, one read each: one a backup and 23
+> for a first backup of three million data objects, about 115 MB between
+> them, which a 100 Mbit/s link fetches in about 9 s. And the footers of
+> the blobs that hold the target, a few for a file. Together they come to
+> well under a minute, where the listed scan's worst case was 9.2.
+
 ---
 
 ## 8. A whole-snapshot restore of many small files

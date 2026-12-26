@@ -502,6 +502,128 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, FooterAad_FooterAADExactlyBytesGot, arg0, arg1);
 
     /// <summary>
+    /// A placement hint names between 1 and {0} blobs; this one names {1}.
+    /// </summary>
+    private static string PlacementHintCodec_BlobCountOutOfRange => Get(nameof(PlacementHintCodec_BlobCountOutOfRange));
+
+    /// <summary>
+    /// A placement hint names between 1 and {0} blobs; this one names {1}.
+    /// </summary>
+    internal static string FormatPlacementHintCodec_BlobCountOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_BlobCountOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// A placement hint gives each blob one length; this one gives a blob two (specification 06 §10).
+    /// </summary>
+    internal static string PlacementHintCodec_BlobGivenTwoLengths => Get(nameof(PlacementHintCodec_BlobGivenTwoLengths));
+
+    /// <summary>
+    /// A placement hint's blob is a blob identifier and a length, and nothing else.
+    /// </summary>
+    internal static string PlacementHintCodec_BlobIsIdentifierAndLength => Get(nameof(PlacementHintCodec_BlobIsIdentifierAndLength));
+
+    /// <summary>
+    /// A blob a placement hint names is at least one byte long.
+    /// </summary>
+    internal static string PlacementHintCodec_BlobLengthMustBePositive => Get(nameof(PlacementHintCodec_BlobLengthMustBePositive));
+
+    /// <summary>
+    /// A placement hint names only the blobs its placements name; blob {0} is named by none (specification 06 §10).
+    /// </summary>
+    private static string PlacementHintCodec_BlobNamedByNoPlacement => Get(nameof(PlacementHintCodec_BlobNamedByNoPlacement));
+
+    /// <summary>
+    /// A placement hint names only the blobs its placements name; blob {0} is named by none (specification 06 §10).
+    /// </summary>
+    internal static string FormatPlacementHintCodec_BlobNamedByNoPlacement(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_BlobNamedByNoPlacement, arg0);
+
+    /// <summary>
+    /// A placement hint's blobs ascend by blob identifier and name each one once (specification 06 §10).
+    /// </summary>
+    internal static string PlacementHintCodec_BlobsAscendByIdentifier => Get(nameof(PlacementHintCodec_BlobsAscendByIdentifier));
+
+    /// <summary>
+    /// A placement hint places each object once; this one places an object twice (specification 06 §10).
+    /// </summary>
+    internal static string PlacementHintCodec_ObjectPlacedTwice => Get(nameof(PlacementHintCodec_ObjectPlacedTwice));
+
+    /// <summary>
+    /// A placement hint places between 1 and {0} objects; this one places {1}.
+    /// </summary>
+    private static string PlacementHintCodec_PlacementCountOutOfRange => Get(nameof(PlacementHintCodec_PlacementCountOutOfRange));
+
+    /// <summary>
+    /// A placement hint places between 1 and {0} objects; this one places {1}.
+    /// </summary>
+    internal static string FormatPlacementHintCodec_PlacementCountOutOfRange(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementCountOutOfRange, arg0, arg1);
+
+    /// <summary>
+    /// A placement is an object identifier and the position of its blob, and nothing else.
+    /// </summary>
+    internal static string PlacementHintCodec_PlacementIsObjectAndBlob => Get(nameof(PlacementHintCodec_PlacementIsObjectAndBlob));
+
+    /// <summary>
+    /// A placement names blob {0} of a hint that lists {1}.
+    /// </summary>
+    private static string PlacementHintCodec_PlacementNamesNoBlob => Get(nameof(PlacementHintCodec_PlacementNamesNoBlob));
+
+    /// <summary>
+    /// A placement names blob {0} of a hint that lists {1}.
+    /// </summary>
+    internal static string FormatPlacementHintCodec_PlacementNamesNoBlob(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementNamesNoBlob, arg0, arg1);
+
+    /// <summary>
+    /// A placement hint's placements ascend by object identifier and place each object once (specification 06 §10).
+    /// </summary>
+    internal static string PlacementHintCodec_PlacementsAscendByObject => Get(nameof(PlacementHintCodec_PlacementsAscendByObject));
+
+    /// <summary>
+    /// A placement hint carries exactly keys 1-5 (specification 06 §10).
+    /// </summary>
+    internal static string PlacementHintCodec_PlacementHintCarriesExactly => Get(nameof(PlacementHintCodec_PlacementHintCarriesExactly));
+
+    /// <summary>
+    /// A placement hint carries key {0} where key {1} belongs.
+    /// </summary>
+    private static string PlacementHintCodec_PlacementHintKeyOutOfPlace => Get(nameof(PlacementHintCodec_PlacementHintKeyOutOfPlace));
+
+    /// <summary>
+    /// A placement hint carries key {0} where key {1} belongs.
+    /// </summary>
+    internal static string FormatPlacementHintCodec_PlacementHintKeyOutOfPlace(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementHintKeyOutOfPlace, arg0, arg1);
+
+    /// <summary>
+    /// The placement hint is not canonical CBOR: {0}
+    /// </summary>
+    private static string PlacementHintCodec_PlacementHintNotCanonical => Get(nameof(PlacementHintCodec_PlacementHintNotCanonical));
+
+    /// <summary>
+    /// The placement hint is not canonical CBOR: {0}
+    /// </summary>
+    internal static string FormatPlacementHintCodec_PlacementHintNotCanonical(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementHintNotCanonical, arg0);
+
+    /// <summary>
+    /// Placement hint schema {0} is unknown; this reader implements {1}.
+    /// </summary>
+    private static string PlacementHintCodec_PlacementHintSchemaUnknownReader => Get(nameof(PlacementHintCodec_PlacementHintSchemaUnknownReader));
+
+    /// <summary>
+    /// Placement hint schema {0} is unknown; this reader implements {1}.
+    /// </summary>
+    internal static string FormatPlacementHintCodec_PlacementHintSchemaUnknownReader(object? arg0, object? arg1) =>
+        string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementHintSchemaUnknownReader, arg0, arg1);
+
+    /// <summary>
+    /// A snapshot identifier is exactly 16 bytes.
+    /// </summary>
+    internal static string PlacementHintCodec_SnapshotIdentifierExactlyBytes => Get(nameof(PlacementHintCodec_SnapshotIdentifierExactlyBytes));
+
+    /// <summary>
     /// blob_write_profile carries an unknown key (ADR-0022 §Decision 6).
     /// </summary>
     internal static string PolicyManifestCodec_BlobWriteProfileCarriesUnknown => Get(nameof(PolicyManifestCodec_BlobWriteProfileCarriesUnknown));

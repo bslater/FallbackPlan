@@ -414,11 +414,15 @@ public sealed partial class PublicationOrchestrator
             RecordStep(PublicationStep.PublishIndexDeltas, snapshotForLog);
 
             // Step 7: the snapshot's discoverable standalone copy — same
-            // bytes, same object identifier as the in-blob record. It rides
-            // under the intent's sequence, hint-style (ADR-0022 §Decision 7):
-            // /snapshots/… is not a sequence-addressed key, so a number of
-            // its own could satisfy none of the four accounting cases and
-            // would surface as a void delta on the next run, forever.
+            // bytes, same object identifier as the in-blob record — preceded
+            // by the advisory hint of where its data objects were put (06
+            // §10, ADR-0240). It rides under the intent's sequence,
+            // hint-style (ADR-0022 §Decision 7): /snapshots/… is not a
+            // sequence-addressed key, so a number of its own could satisfy
+            // none of the four accounting cases and would surface as a void
+            // delta on the next run, forever.
+            await builder.WritePlacementHintsAsync(
+                job.SnapshotId, archive.Blobs, intentSequence, cancellationToken).ConfigureAwait(false);
             await builder.WriteStandaloneSnapshotAsync(
                 snapshot, encodedSnapshot, intentSequence, cancellationToken).ConfigureAwait(false);
             _observer?.AfterStep(PublicationStep.PublishSnapshot);
