@@ -1,5 +1,6 @@
 using Bodu;
 using FallbackPlan.Application.Resources;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Status;
 
 namespace FallbackPlan.Application;
@@ -104,6 +105,7 @@ public static class DestinationStatus
                 Sync = DestinationSyncState.Failed,
                 Domain = FailureDomain.SameVolume,
                 Detail = Strings.DestinationStatus_NoLongerDeclared,
+                DetailLanguage = SaidLanguage.Now(),
                 Cause = SyncCause.Reported,
             };
         }
@@ -115,6 +117,7 @@ public static class DestinationStatus
         var sync = record?.State ?? DestinationSyncState.Behind;
         var cause = SyncCause.None;
         var detail = record?.LastError;
+        var detailLanguage = record?.LastErrorLanguage;
         if (!hasSnapshot && sync is DestinationSyncState.InSync or DestinationSyncState.Behind)
         {
             // Before the set's first snapshot there is nothing to hold. Never
@@ -125,11 +128,13 @@ public static class DestinationStatus
             sync = DestinationSyncState.Behind;
             cause = SyncCause.AwaitingFirstBackup;
             detail = Strings.DestinationStatus_AwaitingFirstBackup;
+            detailLanguage = SaidLanguage.Now();
         }
         else if (record is null)
         {
             cause = SyncCause.NeverSynced;
             detail = Strings.DestinationStatus_NeverSynced;
+            detailLanguage = SaidLanguage.Now();
         }
 
         if (sync == DestinationSyncState.InSync && record is { NeedsFull: true })
@@ -143,7 +148,11 @@ public static class DestinationStatus
             // under the derivation's amendment when the pair holds nothing.
             sync = DestinationSyncState.Behind;
             cause = SyncCause.AwaitingSeed;
-            detail ??= Strings.DestinationStatus_AwaitingSeed;
+            if (detail is null)
+            {
+                detail = Strings.DestinationStatus_AwaitingSeed;
+                detailLanguage = SaidLanguage.Now();
+            }
         }
 
         if (sync == DestinationSyncState.InSync && (record!.LastSuccessAt ?? 0) < lastCompletedAt)
@@ -156,6 +165,7 @@ public static class DestinationStatus
             sync = DestinationSyncState.Behind;
             cause = SyncCause.CatchingUp;
             detail = Strings.DestinationStatus_CatchingUp;
+            detailLanguage = SaidLanguage.Now();
         }
 
         if (cause == SyncCause.None && detail is not null)
@@ -172,6 +182,7 @@ public static class DestinationStatus
             RequiresVerification = declared.RequiresVerification,
             LastSuccessAt = record?.LastSuccessAt,
             Detail = detail,
+            DetailLanguage = detailLanguage,
             Cause = cause,
             SyncedSequence = record?.SyncedSequence ?? 0,
             VerifiedAt = record?.VerifiedAt,
@@ -320,6 +331,14 @@ public sealed record DestinationStatusInput
     /// stated cause. Null on a healthy row — a state that needs no excuse.
     /// </summary>
     public string? Detail { get; init; }
+
+    /// <summary>
+    /// The language <see cref="Detail"/> is said in, by name (ADR-0238
+    /// Amendment 7): the ledger's where its words stand, the request's where
+    /// the service says why as the status is read. Null with no detail, and
+    /// for the words of a ledger row kept before rows said one.
+    /// </summary>
+    public string? DetailLanguage { get; init; }
 
     /// <summary>
     /// The machine form of <see cref="Detail"/> (contract 1.22): which kind

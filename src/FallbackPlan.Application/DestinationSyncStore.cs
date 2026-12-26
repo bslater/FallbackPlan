@@ -61,6 +61,15 @@ public sealed record DestinationSyncRecord
     public string? LastError { get; init; }
 
     /// <summary>
+    /// The language <see cref="LastError"/> is said in, by name (ADR-0238
+    /// Amendment 7), or null for a row with none and one kept before rows said
+    /// one.
+    /// </summary>
+    [JsonPropertyName("last_error_language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LastErrorLanguage { get; init; }
+
+    /// <summary>
     /// The archive's highest publication sequence when the last
     /// successful sync <b>began</b> — everything published at or before it
     /// is at the destination. The replication gate compares snapshot
@@ -536,6 +545,15 @@ public sealed record DestinationSyncRecord
     public string? DrillLimit { get; init; }
 
     /// <summary>
+    /// The language the last drill said its <see cref="DrillFailure"/> or its
+    /// <see cref="DrillLimit"/> in, by name (ADR-0238 Amendment 7), or null for
+    /// a drill that said neither and one kept before rows said one.
+    /// </summary>
+    [JsonPropertyName("drill_language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DrillLanguage { get; init; }
+
+    /// <summary>
     /// Whether the sealed content is among what the last drill could not
     /// prove, beside its <see cref="DrillLimit"/>: true where it is, false
     /// where the limit is of another kind, and null where the drill stated no
@@ -665,7 +683,7 @@ internal sealed record LedgerFile
 public sealed class DestinationSyncStore
 {
     /// <summary>The shape this build writes.</summary>
-    private const int CurrentSchemaVersion = 17;
+    private const int CurrentSchemaVersion = 18;
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
@@ -818,6 +836,8 @@ public sealed class DestinationSyncStore
         // older row: the next pass that asks about it again finds it.
         // Schema 17 added whether the last drill's limit is the sealed
         // content, nothing on an older row: its limit is read by its words.
+        // Schema 18 added the language a failure and a drill said their words
+        // in, none on an older row, whose words name no language.
         // Only 1 → 2 changes a row, below.
         var rows = file.Destinations ?? [];
         if (file.SchemaVersion >= 2)
@@ -923,6 +943,7 @@ public sealed class DestinationSyncStore
                 // would otherwise carry it forward and `status` would repeat a
                 // resolved error verbatim forever.
                 LastError = damaged is null ? null : DamageStatement(damaged),
+                LastErrorLanguage = damaged is null ? null : SaidLanguage.Now(),
                 // A later sync never un-holds what an earlier one delivered.
                 SyncedSequence = Math.Max(syncedSequence, previous?.SyncedSequence ?? 0),
                 // Nor un-converges what an earlier one removed: a pass that
@@ -1033,8 +1054,8 @@ public sealed class DestinationSyncStore
     /// <param name="destination">The destination's declared name.</param>
     /// <param name="files">Files restored whole; zero on a failure.</param>
     /// <param name="bytes">What those files amounted to.</param>
-    /// <param name="failure">Why it did not work, or null when it did.</param>
-    /// <param name="limit">What a passing drill could not prove, or null when it proved everything.</param>
+    /// <param name="failure">Why it did not work, said under the caller's UI culture, or null when it did.</param>
+    /// <param name="limit">What a passing drill could not prove, said under the caller's UI culture, or null when it proved everything.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     /// <param name="readBytes">What the drill's restores read from the replica, or null where it counted nothing.</param>
     /// <param name="contentSealed">Whether the sealed content is among what <paramref name="limit"/> says the drill could not prove.</param>
@@ -1050,6 +1071,7 @@ public sealed class DestinationSyncStore
             DrillReadBytes = readBytes,
             DrillFailure = failure,
             DrillLimit = limit,
+            DrillLanguage = failure is null && limit is null ? null : SaidLanguage.Now(),
             DrillContentSealed = limit is null ? null : contentSealed,
             ConsecutiveIncompleteDrills = 0,
             ConsecutiveFailedDrills = failure is null ? 0 : (previous?.ConsecutiveFailedDrills ?? 0) + 1,
@@ -1069,7 +1091,7 @@ public sealed class DestinationSyncStore
     /// </remarks>
     /// <param name="setId">The backup set.</param>
     /// <param name="destination">The destination's declared name.</param>
-    /// <param name="failure">What stopped it, in the drill's own words.</param>
+    /// <param name="failure">What stopped it, in the drill's own words, said under the caller's UI culture.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     public DestinationSyncRecord RecordIncompleteDrill(
         string setId, string destination, string failure, ulong nowUnixMilliseconds)
@@ -1084,6 +1106,7 @@ public sealed class DestinationSyncStore
             DrillReadBytes = null,
             DrillFailure = failure,
             DrillLimit = null,
+            DrillLanguage = SaidLanguage.Now(),
             DrillContentSealed = null,
             ConsecutiveIncompleteDrills = (previous?.ConsecutiveIncompleteDrills ?? 0) + 1,
         });
@@ -1114,7 +1137,7 @@ public sealed class DestinationSyncStore
     /// </summary>
     /// <param name="setId">The backup set.</param>
     /// <param name="destination">The destination's declared name.</param>
-    /// <param name="reason">Why the pair was held out, for status.</param>
+    /// <param name="reason">Why the pair was held out, for status, said under the caller's UI culture.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     public DestinationSyncRecord RecordBehind(
         string setId, string destination, string reason, ulong nowUnixMilliseconds)
@@ -1126,6 +1149,7 @@ public sealed class DestinationSyncStore
             State = DestinationSyncState.Behind,
             LastAttemptAt = nowUnixMilliseconds,
             LastError = reason,
+            LastErrorLanguage = SaidLanguage.Now(),
             DamageOnly = false,
         });
     }
@@ -1471,7 +1495,7 @@ public sealed class DestinationSyncStore
     /// <param name="setId">The backup set.</param>
     /// <param name="destination">The destination's declared name.</param>
     /// <param name="state">Where the attempt leaves the pair.</param>
-    /// <param name="error">What the failure said, for status to repeat.</param>
+    /// <param name="error">What the failure said, for status to repeat, said under the caller's UI culture.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     /// <param name="damageOnly">
     /// Whether this failure is the damage the row's <see cref="DestinationSyncRecord.DamagedKeys"/>
@@ -1495,6 +1519,7 @@ public sealed class DestinationSyncStore
             LastAttemptAt = nowUnixMilliseconds,
             ConsecutiveFailures = (previous?.ConsecutiveFailures ?? 0) + 1,
             LastError = error,
+            LastErrorLanguage = SaidLanguage.Now(),
             DamageOnly = damageOnly && previous is not { State: DestinationSyncState.Failed, DamageOnly: false },
         });
     }
@@ -1513,7 +1538,7 @@ public sealed class DestinationSyncStore
     /// </remarks>
     /// <param name="setId">The backup set.</param>
     /// <param name="destination">The destination's declared name.</param>
-    /// <param name="error">What holds the pair, for status to repeat.</param>
+    /// <param name="error">What holds the pair, for status to repeat, said under the caller's UI culture.</param>
     /// <param name="nowUnixMilliseconds">The clock.</param>
     public DestinationSyncRecord RecordHeldForDamage(
         string setId, string destination, string error, ulong nowUnixMilliseconds)
@@ -1526,6 +1551,7 @@ public sealed class DestinationSyncStore
             LastAttemptAt = nowUnixMilliseconds,
             ConsecutiveFailures = (previous?.ConsecutiveFailures ?? 0) + 1,
             LastError = error,
+            LastErrorLanguage = SaidLanguage.Now(),
             DamageOnly = true,
         });
     }

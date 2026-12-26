@@ -1636,6 +1636,20 @@ public sealed record DrillResult(IReadOnlyList<string> Lines, int Failed, int No
 /// The limit's words may be in any language, so a client tells the sealed
 /// content from any other limit by this and not by them.
 /// </param>
+/// <param name="DetailLanguage">
+/// The language <paramref name="Detail"/> is said in, by name (contract 1.123,
+/// ADR-0238 Amendment 7): the one the destination's ledger kept beside its own
+/// words, or the request's where the service says why as the status is read.
+/// Null with no detail, for words a ledger row kept before it said one, and
+/// from services before 1.123; a client marks those as of a language not
+/// known.
+/// </param>
+/// <param name="DrillLanguage">
+/// The language the last drill said its <paramref name="DrillFailure"/> or its
+/// <paramref name="DrillLimit"/> in, by name (contract 1.123, ADR-0238
+/// Amendment 7). Null where it said neither, for words a ledger row kept
+/// before it said one, and from services before 1.123.
+/// </param>
 public sealed record DestinationStatusDescriptor(
     string Name,
     string Kind,
@@ -1668,7 +1682,9 @@ public sealed record DestinationStatusDescriptor(
     ulong? ArchivedMetadataSince = null,
     NewBackupProofDescriptor? NewBackupProof = null,
     long? DrillReadBytes = null,
-    bool? DrillContentSealed = null);
+    bool? DrillContentSealed = null,
+    string? DetailLanguage = null,
+    string? DrillLanguage = null);
 
 /// <summary>
 /// Where a destination's proof of new backups stands, as its status row

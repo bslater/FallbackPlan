@@ -18,14 +18,18 @@ namespace FallbackPlan.Web.DomTests;
 /// backups, its deep verify and its requests in each form they take, and a
 /// store holding the replica's own metadata only in an archival tier, with no
 /// word cut short and none the page wrote in English. A destination's kind is
-/// the configuration's spelling; the drill's failure and limit and the
-/// object archived are the service's words; a backup's, a blob's, a set's and
+/// the configuration's spelling; the drill's failure and limit are the
+/// service's words, said here in the language the browser asks for, and the
+/// object archived is the service's too; a backup's, a blob's, a set's and
 /// a destination's name, a verb's and a store's prefix are names; a date is
 /// the browser's own formatting. With every part of it moved the view is
 /// marked with the words' language and named by a word, and no part inside
 /// marks itself, while the page is declared English (ADR-0036 Amendment 57).
 /// A browser naming no language reads the same rows in English, a count of
-/// one in the singular, unmarked.
+/// one in the singular, unmarked. What a destination's ledger kept of its
+/// last sync and its last drill is marked with the language it was said in
+/// where that is not the page's words', and as of a language not known from a
+/// service before 1.123 (ADR-0238 Amendment 7).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -94,7 +98,8 @@ public sealed class DestinationRowPseudoLocalisedDomTests
     private static DestinationStatusDescriptor Row(string name, string kind, string state, string domain, string possession, ulong? lastSuccessAt) =>
         new(name, kind, state, lastSuccessAt, null, domain, possession);
 
-    private static StatusResult Status(Moments at) => new(
+    /// <summary>The rows, with what each last drill said in <paramref name="language"/>.</summary>
+    private static StatusResult Status(Moments at, string language) => new(
         "vm",
         [
             new BackupSetStatusDescriptor("docs", new BackupSetStatus(ProtectionState.Protected, null, []), NextRun: null,
@@ -108,21 +113,21 @@ public sealed class DestinationRowPseudoLocalisedDomTests
                 },
                 Row("bravo", "s3", "behind", "same-site", "stale", at.Hours2) with
                 {
-                    NeedsFull = true, FilesHeld = 30, FilesTotal = 40, DrilledAt = at.Hours3, DrillFailure = DrillRefused,
+                    NeedsFull = true, FilesHeld = 30, FilesTotal = 40, DrilledAt = at.Hours3, DrillFailure = DrillRefused, DrillLanguage = language,
                     DeepSweep = new DeepSweepDescriptor(14, at.Days3, Stalls: 2, StalledOn: "blob-9"),
                     Requests = new StoreRequestsDescriptor(1, 1, 1, 1, 1, 1, KiB, KiB, Since: at.Days2),
                     NewBackupProof = new NewBackupProofDescriptor(null, null, Proving, at.Days2, BlobsProven: 3, BlobsLeft: 5, PassesLeft: 2),
                 },
                 Row("charlie", "peer", "unavailable", "same-machine", "unproven", at.Hours2) with
                 {
-                    FilesTotal = 40, DrilledAt = at.Hours3, DrillFiles = 3, DrillLimit = SealedLimit, DrillContentSealed = true,
+                    FilesTotal = 40, DrilledAt = at.Hours3, DrillFiles = 3, DrillLimit = SealedLimit, DrillContentSealed = true, DrillLanguage = language,
                     DrillReadBytes = 1_843,
                     DeepSweep = new DeepSweepDescriptor(14, null, Stalls: 1),
                     NewBackupProof = new NewBackupProofDescriptor(Proven, null, Proving, at.Days2, BlobsProven: 1, BlobsLeft: 2, FailedBlob: "blob-9", PassesLeft: 1),
                 },
                 Row("delta", "azure-blob", "failed", "same-volume", "unprovable (accepted)", null) with
                 {
-                    DrilledAt = at.Hours3, DrillLimit = CapLimit, DrillContentSealed = false,
+                    DrilledAt = at.Hours3, DrillLimit = CapLimit, DrillContentSealed = false, DrillLanguage = language,
                     DeepSweep = new DeepSweepDescriptor(7, at.Days2, ReadThisCircuit: 4, CircuitArchived: 2),
                     ArchivedMetadata = "index/0001", ArchivedMetadataSince = at.Days3,
                 },
@@ -140,7 +145,7 @@ public sealed class DestinationRowPseudoLocalisedDomTests
                 },
                 Row("golf", "s3", "behind", "independent", "proven", null) with
                 {
-                    Reason = "awaiting-first-backup", DrilledAt = at.Hours3, DrillLimit = SealedLimit,
+                    Reason = "awaiting-first-backup", DrilledAt = at.Hours3, DrillLimit = SealedLimit, DrillLanguage = language,
                     DeepSweep = new DeepSweepDescriptor(30, at.Days2),
                 },
             ], LastCompletedAt: at.Days2),
@@ -149,7 +154,7 @@ public sealed class DestinationRowPseudoLocalisedDomTests
                 Row("hotel", "local-path", "in-sync", "independent", "proven", at.Hour) with
                 {
                     InRun = true, FilesHeld = 100, FilesTotal = 100, HoldsNewest = true, DrilledAt = at.Hours3, DrillFiles = 2,
-                    DrillLimit = BytesCapLimit, DrillContentSealed = false,
+                    DrillLimit = BytesCapLimit, DrillContentSealed = false, DrillLanguage = language,
                     DeepSweep = new DeepSweepDescriptor(14, at.Days3, Stalls: 1, StalledOn: "blob-9", CircuitArchived: 1),
                 },
                 Row("india", "peer", "in-sync", "same-site", "proven", at.Hour) with { FilesHeld = 100, FilesTotal = 100, HoldsNewest = true },
@@ -226,7 +231,7 @@ public sealed class DestinationRowPseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        harness.Clients.Client.Respond = Answers(Status(at), at.Now);
+        harness.Clients.Client.Respond = Answers(Status(at, "qps-ploc"), at.Now);
 
         await using var context = await BrowserSession.NewContextAsync("qps-ploc");
         var page = await OpenAsync(harness, context);
@@ -256,7 +261,7 @@ public sealed class DestinationRowPseudoLocalisedDomTests
     {
         await using var harness = await DomHarness.StartAsync();
         var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        harness.Clients.Client.Respond = Answers(Status(at), at.Now);
+        harness.Clients.Client.Respond = Answers(Status(at, "en"), at.Now);
 
         await using var context = await BrowserSession.NewContextAsync();
         var page = await OpenAsync(harness, context);
@@ -357,4 +362,107 @@ public sealed class DestinationRowPseudoLocalisedDomTests
         await Expect(Dest(page, "runs", "india").Locator(".dest-caption")).ToContainTextAsync("— syncs once this backup is published");
         await Expect(Dest(page, "seal", "juliet").Locator(".dest-caption")).ToContainTextAsync("— finishing");
     }
+
+    [TestMethod]
+    public async Task WhatTheLedgerKept_IsMarkedWithTheLanguageItWasSaidIn_AndAnOlderServicesAsOfALanguageNotKnown()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var at = new Moments((ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: Owner),
+            GetStatusCommand => KeptWords(at),
+            ListBackupSetsCommand => new BackupSetsResult([Wire.Set("docs", Id('1'))]),
+            ListJobsCommand => new JobsResult([]),
+            ListDestinationsCommand => new DestinationsResult([]),
+            _ => new AcknowledgedResult(),
+        };
+
+        await using (var context = await BrowserSession.NewContextAsync())
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{harness.TokenedUrl}#overview");
+            await Expect(page.Locator("#view-overview details.dest")).ToHaveCountAsync(4);
+
+            // Said in another language: the words alone are marked with it.
+            var pseudo = Dest(page, "docs", "alpha");
+            await Expect(pseudo.Locator(".dest-note.detail")).ToHaveTextAsync(Refused);
+            await Expect(pseudo.Locator(".dest-note.detail")).ToHaveAttributeAsync("lang", "qps-ploc");
+            await Expect(Line(pseudo, "Restore drill")).ToHaveTextAsync($"could not restore 3 h ago — {WouldNotOpen} Run restore drill");
+            await Expect(Line(pseudo, "Restore drill").Locator("[lang]")).ToHaveTextAsync(WouldNotOpen);
+            await Expect(Line(pseudo, "Restore drill").Locator("[lang]")).ToHaveAttributeAsync("lang", "qps-ploc");
+
+            // Said in the page's words' language: nothing is marked.
+            var english = Dest(page, "docs", "bravo");
+            await Expect(english.Locator(".dest-note.detail")).ToHaveTextAsync("The peer refused.");
+            await Expect(english.Locator("[lang]")).ToHaveCountAsync(0);
+            await Expect(Line(english, "Restore drill")).ToHaveTextAsync($"2 files restored 3 h ago — {BytesCapLimit} Run restore drill");
+
+            // A sync and a drill said in different languages: each is marked with its own.
+            var apart = Dest(page, "docs", "delta");
+            Assert.IsNull(await apart.Locator(".dest-note.detail").GetAttributeAsync("lang"), "the sync's words were said in English");
+            await Expect(Line(apart, "Restore drill").Locator("[lang]")).ToHaveTextAsync(WouldNotOpen);
+            await Expect(Line(apart, "Restore drill").Locator("[lang]")).ToHaveAttributeAsync("lang", "qps-ploc");
+
+            // From a service before 1.123: as of a language not known.
+            var older = Dest(page, "docs", "charlie");
+            await Expect(older.Locator(".dest-note.detail")).ToHaveAttributeAsync("lang", "");
+            await Expect(Line(older, "Restore drill").Locator("[lang]")).ToHaveTextAsync(SealedLimit);
+            await Expect(Line(older, "Restore drill").Locator("[lang]")).ToHaveAttributeAsync("lang", "");
+        }
+
+        await using (var context = await BrowserSession.NewContextAsync("qps-ploc"))
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{harness.TokenedUrl}#overview");
+            await Expect(page.Locator("#view-overview details.dest")).ToHaveCountAsync(4);
+
+            // What was said in English is marked so where the page's words are not.
+            var english = Dest(page, "docs", "bravo");
+            await Expect(english.Locator(".dest-note.detail")).ToHaveAttributeAsync("lang", "en");
+            await Expect(english.Locator(".dest-body [lang]")).ToHaveCountAsync(2);
+            Assert.IsNull(
+                await Dest(page, "docs", "alpha").Locator(".dest-note.detail").GetAttributeAsync("lang"),
+                "words said in the page's words' language are not marked");
+        }
+    }
+
+    private const string Refused = "⟦Ţĥé þééŕ ŕéƒûšéð.⟧";
+
+    private const string WouldNotOpen = "⟦Ţĥé ŕéþļîçà ŵöûļð ñöţ öþéñ.⟧";
+
+    /// <summary>
+    /// Destinations whose ledgers said their words in each of two languages,
+    /// one whose sync and drill said theirs in different ones, and one whose
+    /// service said none.
+    /// </summary>
+    private static StatusResult KeptWords(Moments at) => new(
+        "vm",
+        [
+            new BackupSetStatusDescriptor("docs", new BackupSetStatus(ProtectionState.Captured, null, []), NextRun: null,
+            [
+                Row("alpha", "local-path", "failed", "independent", "proven", at.Hour) with
+                {
+                    Detail = Refused, DetailLanguage = "qps-ploc", Reason = "reported",
+                    DrilledAt = at.Hours3, DrillFailure = WouldNotOpen, DrillLanguage = "qps-ploc",
+                },
+                Row("bravo", "local-path", "failed", "independent", "proven", at.Hour) with
+                {
+                    Detail = "The peer refused.", DetailLanguage = "en", Reason = "reported",
+                    DrilledAt = at.Hours3, DrillFiles = 2, DrillLimit = BytesCapLimit, DrillContentSealed = false, DrillLanguage = "en",
+                },
+                Row("charlie", "local-path", "failed", "independent", "proven", at.Hour) with
+                {
+                    Detail = "The peer is busy.", Reason = "reported",
+                    DrilledAt = at.Hours3, DrillFiles = 2, DrillLimit = SealedLimit, DrillContentSealed = true,
+                },
+                Row("delta", "local-path", "failed", "independent", "proven", at.Hour) with
+                {
+                    Detail = "The peer is away.", DetailLanguage = "en", Reason = "reported",
+                    DrilledAt = at.Hours3, DrillFailure = WouldNotOpen, DrillLanguage = "qps-ploc",
+                },
+            ]),
+        ],
+        at.Now - 120_000,
+        []);
 }

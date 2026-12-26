@@ -1,4 +1,5 @@
 using System.CommandLine;
+using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
@@ -11,7 +12,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// periodically restores a sampled file from a destination's own replica,
 /// records what happened, and lets the answer go stale visibly. A set with no
 /// snapshot yet has nothing to copy or drill, and its destinations read as
-/// awaiting its first backup rather than in sync (FR-DEST-004).
+/// awaiting its first backup rather than in sync (FR-DEST-004). What a row
+/// shows of its last sync and its last drill says the language it was said in
+/// (NFR-UX-002).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -615,6 +618,48 @@ public sealed class RecoveryDrillTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Status_SaysTheLanguageARowsDetailAndItsDrillWereSaidIn()
+    {
+        // ADR-0238 Amendment 7: what the ledger keeps is said in the culture
+        // its pass ran under, and a reason the service says as the status is
+        // read is said in the request's language. The row says which.
+        const string Refused = "⟦Ţĥé þééŕ ŕéƒûšéð.⟧";
+        Directory.CreateDirectory(Vault);
+        WriteConfiguration(directShip: true, schedule: null);
+
+        await using var runtime = await StartAsync();
+        await runtime.ArchiveForAsync(runtime.Configuration.BackupSets[0], Timeout);
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            runtime.DestinationSync.RecordFailure(_harness.DocsSetId, "vault", DestinationSyncState.Failed, Refused, now);
+            runtime.DestinationSync.RecordDrill(_harness.DocsSetId, "vault", 0, 0, "⟦Ţĥé ŕéþļîçà ŵöûļð ñöţ öþéñ.⟧", limit: null, now);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        var kept = await RowInAsync(handler, "en-NZ");
+        Assert.AreEqual(Refused, kept.Detail, "a failed pair keeps its own words before the set's first backup");
+        Assert.AreEqual("qps-ploc", kept.DetailLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", kept.DrillLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+
+        // Once the ledger's words no longer stand, the row's reason is said as
+        // the status is read; the drill's words are still what the drill said.
+        runtime.DestinationSync.RecordSuccess(_harness.DocsSetId, "vault", objects: 1, now + 1, syncedSequence: 1);
+        var pseudo = await RowInAsync(handler, "qps-ploc");
+        var english = await RowInAsync(handler, "en-NZ");
+        Assert.AreEqual("awaiting-first-backup", english.Reason, english.Detail);
+        Assert.AreEqual("qps-ploc", pseudo.DetailLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("en", english.DetailLanguage);
+        Assert.AreEqual("qps-ploc", english.DrillLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+    }
+
+    [TestMethod]
     public async Task Status_ASetWithNoSnapshotYet_IsAwaitingItsFirstBackup_EvenWhereACopyOfItWasRecorded()
     {
         // FR-DEST-004: the row an older service wrote after copying an archive
@@ -885,6 +930,14 @@ public sealed class RecoveryDrillTests : IDisposable
 
         public IAsyncEnumerable<JobProgressEvent> WatchAsync(CancellationToken cancellationToken) =>
             service.WatchAsync(cancellationToken);
+    }
+
+    private async Task<DestinationStatusDescriptor> RowInAsync(ServiceCommandHandler handler, string culture)
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        Assert.IsInstanceOfType<StatusResult>(
+            await handler.ExecuteAsync(new GetStatusCommand(), Timeout), out var status);
+        return Assert.ContainsSingle(Assert.ContainsSingle(status.Sets).Destinations);
     }
 
     private async Task<ServiceRuntime> StartAsync()

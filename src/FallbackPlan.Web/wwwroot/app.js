@@ -1127,13 +1127,20 @@ function drillRead(d, said) {
   return d.drillReadBytes != null ? word("Drill_Read", said, fmtBytes(d.drillReadBytes)) : said;
 }
 
+// What the pair's last drill said, marked with the language it was said in
+// where that is not the words' (contract 1.123, ADR-0238 Amendment 7); an
+// older service's is marked as of a language not known.
+function drillSaid(d, said) {
+  return wordHtml("Drill_When", esc(rel(d.drilledAt)), `<span${saidIn(d.drillLanguage)}>${esc(said)}</span>`);
+}
+
 function drillLabel(d) {
   if (d.drilledAt == null) {
     return `<span class="detail">${esc(word("Drill_Never"))}</span>`;
   }
 
   if (d.drillFailure) {
-    return `<b class="bad">${esc(word("Drill_Failed"))}</b> <span class="detail">${esc(word("Drill_When", rel(d.drilledAt), d.drillFailure))}</span>`;
+    return `<b class="bad">${esc(word("Drill_Failed"))}</b> <span class="detail">${drillSaid(d, d.drillFailure)}</span>`;
   }
 
   // A pass with a stated limit (contract 1.27): a write-only set's drill
@@ -1149,7 +1156,7 @@ function drillLabel(d) {
     const sealed = d.drillContentSealed ?? d.drillLimit.startsWith("content sealed:");
     const proved = !sealed ? restored
       : d.drillFiles > 0 ? counted(d.drillFiles, "Drill_Sealed", fmtCount(d.drillFiles)) : word("Drill_SealedNone");
-    return `${esc(drillRead(d, proved))} <span class="detail">${esc(word("Drill_When", rel(d.drilledAt), d.drillLimit))}</span>`;
+    return `${esc(drillRead(d, proved))} <span class="detail">${drillSaid(d, d.drillLimit)}</span>`;
   }
 
   return `${esc(drillRead(d, restored))} <span class="detail">${esc(rel(d.drilledAt))}</span>`;
@@ -1523,7 +1530,7 @@ function renderSetCard(set) {
         ${requests ? `<div><span class="detail">${esc(word("Dest_Requests"))}</span><span>${requests}</span></div>` : ""}
         <div><span class="detail">${esc(word("Dest_LastSync"))}</span><span>${esc(rel(d.lastSuccessAt))}</span></div>
         ${archivedMetadata ? `<div class="dest-note">${archivedMetadata}</div>` : ""}
-        ${d.detail ? `<div class="dest-note detail">${esc(d.detail)}</div>` : ""}
+        ${d.detail ? `<div class="dest-note detail"${saidIn(d.detailLanguage)}>${esc(d.detail)}</div>` : ""}
         ${d.reason === "catching-up" && set.lastCompletedAt
           ? `<div class="dest-note detail">${esc(word("Dest_CatchingUp", fmtWhen(set.lastCompletedAt), rel(d.lastSuccessAt)))}</div>`
           : ""}
