@@ -12,9 +12,10 @@ namespace FallbackPlan.Web.DomTests;
 /// Amendment 57): a browser asking for <c>qps-ploc</c> reads the link past the
 /// bar and the bar itself in it, the sections' names, the connection's words
 /// reachable, held and unreachable, and each control's name, with no word cut
-/// short and none the page wrote in English. The parts said from the words are
-/// marked with the words' language while the page is declared English. A
-/// browser naming no language reads them in English, unmarked.
+/// short and none the page wrote in English. The page is declared in the
+/// words' language, and no part said from them carries a mark of its own
+/// (ADR-0237 Amendment 26). A browser naming no language reads them in
+/// English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -40,7 +41,7 @@ public sealed partial class ShellPseudoLocalisedDomTests
     };
 
     [TestMethod]
-    public async Task TheShell_IsSaidInTheLanguageTheBrowserAsksFor_AndMarkedAsSo()
+    public async Task TheShell_IsSaidInTheLanguageTheBrowserAsksFor_ThePageDeclaredInIt_AndNoPartMarkingItself()
     {
         await using var harness = await DomHarness.StartAsync();
         harness.Clients.Client.Respond = Ready();
@@ -70,9 +71,13 @@ public sealed partial class ShellPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-shell-nowhere"), ["FallbackPlan", Owner]));
         Assert.HasCount(3, said.Select(entry => entry.Verb).Distinct());
 
-        Assert.AreEqual("qps-ploc", await page.Locator(".topbar").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("qps-ploc", await page.Locator(".skip-link").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
+        foreach (var part in new[] { ".topbar", ".skip-link" })
+        {
+            Assert.IsNull(await page.Locator(part).GetAttributeAsync("lang"), part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(part)), ignoreCase: true, CultureInfo.InvariantCulture, part);
+        }
+        await Expect(page.Locator("body [lang]")).ToHaveCountAsync(0);
     }
 
     [TestMethod]
@@ -91,7 +96,7 @@ public sealed partial class ShellPseudoLocalisedDomTests
         await Expect(page.Locator("#theme-toggle")).ToHaveAttributeAsync("title", "Switch theme");
         Assert.IsNull(await page.Locator(".topbar").GetAttributeAsync("lang"));
         Assert.IsNull(await page.Locator(".skip-link").GetAttributeAsync("lang"));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("en", await PageLanguage.OfPageAsync(page));
     }
 
     [GeneratedRegex(@"\bok\b")]

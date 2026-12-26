@@ -4528,6 +4528,10 @@ browser asks for, and the rest of the page still in English.
 - Once the last view moves, the page itself takes the words' language, and
   the parts' marks go.
 
+> **Amended 2026-12** ([Amendment 58](#amendment-58-2026-12--the-page-is-declared-in-its-words-language)):
+> the page is declared in its words' language, and no part said from them
+> carries a mark of its own. A part in another language says which.
+
 **What holds it.** `Web.DomTests/ShellPseudoLocalisedDomTests` opens the
 console in a browser asking for `qps-ploc`, and finds the link past the bar
 and the bar marked with it while the page is declared English. A browser
@@ -4535,6 +4539,38 @@ naming no language finds neither marked. `Web.Tests/ConsolePageWordsTests`
 holds each part to be marked as one in the markup. Three mutants put back a
 fault each, and each failed a test: neither part marked, both marked though
 the words are English, and the link past the bar not marked as a part.
+
+## Amendment 58 (2026-12) — the page is declared in its words' language
+
+[Amendment 57](#amendment-57-2026-12--a-part-said-in-another-language-says-so)
+kept the page declared English while English was most of it. Since
+[ADR-0237 Amendment 25](0237-the-consoles-words-reach-the-browser-in-its-language.md#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone)
+no part of the page writes its own English. Since
+[ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md) the service answers in the page's language and names the
+language of what it said before anyone asked. The page now takes its words'
+language ([ADR-0237 Amendment 26](0237-the-consoles-words-reach-the-browser-in-its-language.md#amendment-26-2026-12--the-page-is-declared-in-its-words-language)).
+
+**The rule.**
+
+- The page is declared in its words' language before any part is drawn.
+- No part said from the words carries a mark of its own.
+- A part in another language says which in its own `lang`. A part of a
+  language not known says so with an empty one.
+- Beside a service older than contract 1.117, a toast that is wholly an
+  answer is of a language not known, whether it is the service's or the
+  console host's. The count the page says inside it is marked with the
+  words' language.
+
+**What holds it.** `Web.DomTests/ShellPseudoLocalisedDomTests` opens the
+console in a browser asking for `qps-ploc`. It finds the page declared in
+that language, the link past the bar and the bar reading in it with no mark
+of their own, and nothing in the page's body marked. A browser naming no
+language finds the page declared English.
+`Web.Tests/ConsolePageWordsTests` holds that no part of the markup marks a
+language of its own. Every walk of the console in another language reads a
+part's language through `Web.DomTests/PageLanguage`. It names the element
+nearer than the page that marked the part, so a part marked again with the
+page's language fails. ADR-0237 Amendment 26 lists the mutants.
 
 ## Status history
 
@@ -4600,3 +4636,4 @@ the words are English, and the link past the bar not marked as a part.
 | 2026-12 | Accepted | Amendment 55: a link says where it goes. The audit's forty-seventh rule, `Web.DomTests/LinkPurposeDomTests`, holds every link, and every button drawn as a link, to be named by words that say where it goes, judged by `Web.DomTests/LinkPurpose.cs`, and no two named alike in the same words around them to go to different places; a guard: every link the console shows already said where it goes |
 | 2026-12 | Accepted | Amendment 56: a heading says what it heads, and a label tells its field apart. The audit's forty-eighth rule, `Web.DomTests/HeadingsAndLabelsDomTests`, holds every heading to be named by words that say something alone, to head something and not to be named like another beneath the same heading, and every field to be told apart from fields named alike, judged by `Web.DomTests/HeadingsAndLabels.cs`; the Maintenance view's action cards became groups named by their headings, and the restore wizard's folder field gained a label of its own |
 | 2026-12 | Accepted | Amendment 57: a part said in another language says so. Since ADR-0237 the link past the bar and the bar are said in the language the browser asks for, and each carries it in its own `lang` while the page is declared English, held by `Web.DomTests/ShellPseudoLocalisedDomTests` and `Web.Tests/ConsolePageWordsTests` |
+| 2026-12 | Accepted | Amendment 58: the page is declared in its words' language. Since ADR-0237 no part of the page writes its own English, and since ADR-0238 the service names the language of what it said, so the page takes its words' language and no part said from them marks its own; a part in another language says which. Held by `Web.DomTests/ShellPseudoLocalisedDomTests`, `Web.Tests/ConsolePageWordsTests` and every walk in another language through `Web.DomTests/PageLanguage` |

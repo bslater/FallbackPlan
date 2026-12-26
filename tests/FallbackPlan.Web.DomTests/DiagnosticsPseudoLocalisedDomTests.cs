@@ -8,20 +8,20 @@ namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
 /// The Diagnostics view read in the pseudo-localised culture (NFR-UX-002,
-/// ADR-0237 Amendment 4): a browser asking for <c>qps-ploc</c> reads the
-/// level card with overrides in force, where the records go with a durable
-/// file and with the ring alone, the bundle with its warning on paths, the
-/// records with one dropped before them, the view cleared, and the view
-/// before the service has answered, with no word cut short and none the page
-/// wrote in English. A level's, a category's and a setting's name are the
-/// configuration's spellings; a record's message and its exception are the
-/// log's; a record's time is the browser's own formatting. The view is
-/// marked with the words' language while the page is declared English
-/// (ADR-0036 Amendment 57). A browser naming no language reads the same view
-/// in English, unmarked. A record's template is marked as said in English,
-/// and what fills its holes and its exception's message as of a language not
-/// known; a record from a service before 1.122, which says the two as one,
-/// is marked whole as of a language not known (ADR-0238 Amendment 6).
+/// ADR-0237 Amendment 4): a browser asking for <c>qps-ploc</c> reads the level
+/// card with overrides in force, where the records go with a durable file and
+/// with the ring alone, the bundle with its warning on paths, the records with
+/// one dropped before them, the view cleared, and the view before the service
+/// has answered, with no word cut short and none the page wrote in English. A
+/// level's, a category's and a setting's name are the configuration's
+/// spellings; a record's message and its exception are the log's; a record's
+/// time is the browser's own formatting. The view is read in the words'
+/// language, the language the page is declared in (ADR-0237 Amendment 26). A
+/// browser naming no language reads the same view in English, unmarked. A
+/// record's template is marked as said in English, and what fills its holes and
+/// its exception's message as of a language not known; a record from a service
+/// before 1.122, which says the two as one, is marked whole as of a language
+/// not known (ADR-0238 Amendment 6).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -131,8 +131,8 @@ public sealed class DiagnosticsPseudoLocalisedDomTests
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-diagnostics-nowhere"), names));
-        Assert.AreEqual("qps-ploc", await view.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(view), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     /// <summary>

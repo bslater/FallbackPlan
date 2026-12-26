@@ -18,10 +18,10 @@ namespace FallbackPlan.Web.DomTests;
 /// and none the page wrote in English. A depth's name is the command line's
 /// spelling; a receipt's problem and a token the service sent as it came are
 /// the service's; a date is the browser's own formatting; a set's, a
-/// destination's and the machine's name, the service's version and a folder
-/// are names. The view is marked with the words' language while the page is
-/// declared English (ADR-0036 Amendment 57). A browser naming no language
-/// reads the same view in English, unmarked.
+/// destination's and the machine's name, the service's version and a folder are
+/// names. The view is read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26). A browser naming no language reads the
+/// same view in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -178,8 +178,8 @@ public sealed class MaintenancePseudoLocalisedDomTests
 
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(said, Folders, names));
-        Assert.AreEqual("qps-ploc", await page.Locator("#view-maintenance").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator("#view-maintenance")), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

@@ -14,18 +14,17 @@ namespace FallbackPlan.Web.DomTests;
 /// files the rules stop capturing, and once it could not run; applies it and
 /// reads what the service did, as it reads a save that needed no confirm and
 /// one the service said nothing of; asks what changed under a set, once while
-/// the comparison is refused; and meets each thing the set editor tells
-/// it in passing: a name missing or taken, no folder, no destination, an
-/// override, a retention or a priority that is not a whole number, a set with
-/// no name or no folder confirmed, a step not answered or not yet resolved, a
-/// set created or saved, a save refused, a comparison refused, a draft the
-/// service would not judge and a folder that will not list, a toast said
-/// twice and its Dismiss. No word is cut
-/// short and none is English the page wrote. What the service says is its
-/// own; a set's and a destination's name, a path and a rule are as they
-/// came. The confirm step, a saved set's report and What changed are marked
-/// with the words' language, and so is each toast the editor raises, while
-/// the page is declared English (ADR-0036 Amendment 57). A browser naming no
+/// the comparison is refused; and meets each thing the set editor tells it in
+/// passing: a name missing or taken, no folder, no destination, an override, a
+/// retention or a priority that is not a whole number, a set with no name or no
+/// folder confirmed, a step not answered or not yet resolved, a set created or
+/// saved, a save refused, a comparison refused, a draft the service would not
+/// judge and a folder that will not list, a toast said twice and its Dismiss.
+/// No word is cut short and none is English the page wrote. What the service
+/// says is its own; a set's and a destination's name, a path and a rule are as
+/// they came. The confirm step, a saved set's report and What changed are read
+/// in the words' language, the language the page is declared in (ADR-0237
+/// Amendment 26), and so is each toast the editor raises. A browser naming no
 /// language reads the same parts in English, a count of one in the singular,
 /// unmarked.
 /// </summary>
@@ -186,7 +185,7 @@ public sealed class SetSavePseudoLocalisedDomTests
         for (var at = 0; at < count; at++)
         {
             var toast = shown.Nth(at);
-            if (marked) Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            if (marked) Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toast), ignoreCase: true, CultureInfo.InvariantCulture);
             else Assert.IsNull(await toast.GetAttributeAsync("lang"));
             await Expect(toast.Locator("[lang]")).ToHaveCountAsync(0);
             said.Add(await toast.TextContentAsync() ?? "");
@@ -311,7 +310,7 @@ public sealed class SetSavePseudoLocalisedDomTests
 
         async Task ReadAsync(string part, string selector)
         {
-            Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(selector)), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(page.Locator($"{selector} [lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
         }
@@ -376,7 +375,7 @@ public sealed class SetSavePseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-set-save-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

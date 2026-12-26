@@ -14,18 +14,18 @@ namespace FallbackPlan.Web.DomTests;
 /// file and an entry of a kind this page has no word for, with a file the
 /// backup before it held; opens a folder with nothing in it; steps to the
 /// oldest backup, which has none before it to compare against, and to the
-/// newest, which has none after it; views a backup the page lists no row
-/// for; and is refused a listing. A kept plan of a backup no set here holds,
-/// and a resume asked of a service that names no runs and of a run no longer
-/// left unfinished, are read too. No word is cut short and none is English
-/// the page wrote. A file's and a folder's name, a backup's identity, a date,
-/// a time and what the service says are as they came. The browser is marked
-/// with the words' language, and nothing inside it marks itself, while the
-/// page is declared English (ADR-0036 Amendment 57); each toast said from the
-/// words is marked whole. Each heading, line, label, button and badge said
-/// from the words is one word whole. A browser naming no language reads the
-/// same parts in English, unmarked. This does not establish FR-SNP-002, which
-/// <see cref="ConsoleViewsDomTests"/> holds.
+/// newest, which has none after it; views a backup the page lists no row for;
+/// and is refused a listing. A kept plan of a backup no set here holds, and a
+/// resume asked of a service that names no runs and of a run no longer left
+/// unfinished, are read too. No word is cut short and none is English the page
+/// wrote. A file's and a folder's name, a backup's identity, a date, a time and
+/// what the service says are as they came. The browser is read in the words'
+/// language, the language the page is declared in (ADR-0237 Amendment 26), and
+/// nothing inside it marks itself; each toast said from the words is read in
+/// them whole. Each heading, line, label, button and badge said from the words
+/// is one word whole. A browser naming no language reads the same parts in
+/// English, unmarked. This does not establish FR-SNP-002, which <see
+/// cref="ConsoleViewsDomTests"/> holds.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -140,7 +140,7 @@ public sealed class SnapshotBrowserPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             WholeWord(await shown.Locator(".toast-text").TextContentAsync() ?? "");
         }
@@ -234,7 +234,7 @@ public sealed class SnapshotBrowserPseudoLocalisedDomTests
         {
             var region = page.Locator("#browse");
             await Expect(region).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(region), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, "#browse")).Select(line => (part, line)));
             foreach (var line in await page.EvaluateAsync<string[]>(LinesScript, $"#browse {WholeParts}")) WholeWord(line);
@@ -248,7 +248,7 @@ public sealed class SnapshotBrowserPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-snapshot-browser-nowhere"),
             [.. Supplied.Concat(await WhensAsync(page, now)).OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

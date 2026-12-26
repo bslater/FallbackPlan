@@ -8,24 +8,24 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// What the page says when nothing answers, what it titles itself, and what
-/// the service settings' save answers, read in the pseudo-localised culture
+/// What the page says when nothing answers, what it titles itself, and what the
+/// service settings' save answers, read in the pseudo-localised culture
 /// (NFR-UX-002, ADR-0237 Amendment 20): a browser asking for <c>qps-ploc</c>
 /// reads the banner before any service has answered and after one stopped
 /// answering; the page's title on a view, with the machine whose service
 /// answers and before it has; a command the console process drops, that it
-/// answers the service is not listening in its words and in none, and that
-/// it fails in its words and in none; and the service settings saved with
-/// the pool's width not a number, refused, said back by the service and saved
-/// with nothing said. No word is cut short and none is English the page
-/// wrote. What the service and the console process say is their own; a
-/// machine's name, a command as the command line spells it and a status code
-/// are as they came. The banner and each toast said from the words are marked
-/// with the words' language and nothing inside them marks itself, while the
-/// page is declared English (ADR-0036 Amendment 57); a toast wholly the
-/// service's or the console process's words is marked whole too, as a service
-/// at 1.117 and its console answer in the words' language (ADR-0238 §4), and
-/// each toast said from the words is one word whole. A browser naming no language
+/// answers the service is not listening in its words and in none, and that it
+/// fails in its words and in none; and the service settings saved with the
+/// pool's width not a number, refused, said back by the service and saved with
+/// nothing said. No word is cut short and none is English the page wrote. What
+/// the service and the console process say is their own; a machine's name, a
+/// command as the command line spells it and a status code are as they came.
+/// The banner and each toast said from the words are read in the words'
+/// language, the language the page is declared in (ADR-0237 Amendment 26), and
+/// nothing inside them marks itself; a toast wholly the service's or the
+/// console process's words is read in the words' language too, as a service at
+/// 1.117 and its console answer in the words' language (ADR-0238 §4), and each
+/// toast said from the words is one word whole. A browser naming no language
 /// reads the same parts in English, unmarked.
 /// </summary>
 [TestClass]
@@ -131,13 +131,13 @@ public sealed class ConnectionPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo && fromTheWords)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             WholeWord(await shown.Locator(".toast-text").TextContentAsync() ?? "");
         }
         else if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture,
                 "a toast wholly the service's or the console process's answer is in the words' language");
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
         }
@@ -216,7 +216,7 @@ public sealed class ConnectionPseudoLocalisedDomTests
         {
             var region = page.Locator(selector);
             await Expect(region).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(region), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
             var line = (await region.TextContentAsync() ?? "").Trim();
             WholeWord(line);

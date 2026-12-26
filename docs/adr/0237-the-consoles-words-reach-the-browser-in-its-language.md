@@ -1,11 +1,11 @@
 # ADR-0237 — The console's words reach the browser in its language
 
-**Status:** Accepted (partly built)
+**Status:** Accepted (built)
 **Date:** 2026-12
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build; [Amendment 110](0031-exception-messages-are-resources.md#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), after which only the web console is read by no run), [ADR-0036](0036-local-web-console.md) (the console, its page self-contained in the assembly; [Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so), the language of its parts), [ADR-0073](0073-a-browser-suite-for-the-console.md) (the console's page read in a real browser)
 
-**Built:** §1 to §4, and §6: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)), then what the views' other actions answer ([Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer)), then letting a restore or a receipt go ([Amendment 18](#amendment-18-2026-12--letting-a-restore-or-a-receipt-go-and-what-a-kept-restore-did-not-restore)), then making a set write-only, finding a destination's backups and adopting one ([Amendment 19](#amendment-19-2026-12--making-a-set-write-only-finding-a-destinations-backups-and-adopting-one)), then what the page says when nothing answers, its title, and the service settings' save ([Amendment 20](#amendment-20-2026-12--what-the-page-says-when-nothing-answers-its-title-and-the-service-settings-save)), then the page that asks for its key, the sign-in screen and the setup ceremony ([Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony)), then the restore wizard's first five steps ([Amendment 22](#amendment-22-2026-12--the-restore-wizards-first-five-steps)) and its review ([Amendment 23](#amendment-23-2026-12--the-restore-wizards-review-its-plan-its-run-and-its-result)), then the snapshot browser and what a kept plan and a resume say before the wizard opens ([Amendment 24](#amendment-24-2026-12--the-snapshot-browser-and-what-a-kept-plan-and-a-resume-say-before-the-wizard-opens)), and last what removing a set says, with the page's ways of writing English gone ([Amendment 25](#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone)). No part of the page writes its own English. §5 is decided by [ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md), whose first part is built.
+**Built:** §1 to §4, and §6: the link past the bar and the bar itself ([Building it](#building-it), step 1), then the Notices view, with a word's holes and how long ago something happened ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view, with counts and the helpers its neighbours share ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view, with lists and spans of time ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view, with the configuration's spellings ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view, with the receipts' words ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame, a part smaller than a view ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the last of the Overview, whose region is now marked and named by a word ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view, the last of the seven ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)), then the first of the dialogs, what the set editor says a set is ([Amendment 10](#amendment-10-2026-12--what-the-set-editor-says-a-set-is)), then the set editor whole ([Amendment 11](#amendment-11-2026-12--the-set-editor-said-whole)), then a set's save and the toasts and reports it raises ([Amendment 12](#amendment-12-2026-12--a-sets-save-and-the-toasts-and-reports-it-raises)), then a destination's dialog and the folder picker ([Amendment 13](#amendment-13-2026-12--a-destinations-dialog-and-the-folder-picker)), then the peers' dialogs ([Amendment 14](#amendment-14-2026-12--the-peers-dialogs-and-a-word-typed-to-confirm)), then the Maintenance view's confirmations and what its actions answer ([Amendment 15](#amendment-15-2026-12--the-maintenance-views-confirmations-and-what-its-actions-answer)), then a job's dialog, its reports and the passphrase gate ([Amendment 16](#amendment-16-2026-12--a-jobs-dialog-its-reports-and-the-passphrase-gate)), then what the views' other actions answer ([Amendment 17](#amendment-17-2026-12--what-the-views-other-actions-answer)), then letting a restore or a receipt go ([Amendment 18](#amendment-18-2026-12--letting-a-restore-or-a-receipt-go-and-what-a-kept-restore-did-not-restore)), then making a set write-only, finding a destination's backups and adopting one ([Amendment 19](#amendment-19-2026-12--making-a-set-write-only-finding-a-destinations-backups-and-adopting-one)), then what the page says when nothing answers, its title, and the service settings' save ([Amendment 20](#amendment-20-2026-12--what-the-page-says-when-nothing-answers-its-title-and-the-service-settings-save)), then the page that asks for its key, the sign-in screen and the setup ceremony ([Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony)), then the restore wizard's first five steps ([Amendment 22](#amendment-22-2026-12--the-restore-wizards-first-five-steps)) and its review ([Amendment 23](#amendment-23-2026-12--the-restore-wizards-review-its-plan-its-run-and-its-result)), then the snapshot browser and what a kept plan and a resume say before the wizard opens ([Amendment 24](#amendment-24-2026-12--the-snapshot-browser-and-what-a-kept-plan-and-a-resume-say-before-the-wizard-opens)), then what removing a set says, with the page's ways of writing English gone ([Amendment 25](#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone)). No part of the page writes its own English. §5 is decided and built by [ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md). Last, the page is declared in its words' language, and no part said from them marks its own ([Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language)).
 
 ---
 
@@ -63,11 +63,15 @@ A part is marked whole only where every word in it is the words', or a name: the
 
 > **Amended 2026-12** ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)): the title names the view on show as its region is named, so a moved view's name is said in the words from the slice that moves it. The title's frame, around the name, still moves last.
 
+> **Done 2026-12** ([Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language)): the page is declared in its words' language, and no part said from them carries a mark of its own. A part in another language says which.
+
 ### 5. What the service says is not decided here
 
 The page shows what the service and the host answer as they came: refusals, a job's lines, a notice. The contract carries no language, and both speak in their own process's culture. A person reading the console in one language may read the service's words in another. On a page declared in the words' language, those would be parts in another language, unmarked. This record does not decide it ([What remains](#what-remains)).
 
 > **Decided 2026-12** ([ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md)): a request names its caller's language, and the service and the console's host answer in it. What was said before anyone asked is to be marked with the language it was said in.
+
+> **Built 2026-12** ([ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md)): each part that record names is marked with the language it was said in, or as of a language not known. The page then takes its words' language ([Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language)).
 
 ### 6. The parts move a few at a time, each read by a run in the pseudo culture
 
@@ -107,6 +111,8 @@ Each later slice moves a view, and a run reads it.
    > **2026-12:** the Notices view done ([Amendment 1](#amendment-1-2026-12--the-notices-view-with-holes-and-times)), then the Jobs view ([Amendment 2](#amendment-2-2026-12--the-jobs-view-a-helper-said-where-it-stands-and-counts)), then the Snapshots view ([Amendment 3](#amendment-3-2026-12--the-snapshots-view-lists-and-spans)), then the Diagnostics view ([Amendment 4](#amendment-4-2026-12--the-diagnostics-view-and-the-configurations-spellings)), then the Maintenance view ([Amendment 5](#amendment-5-2026-12--the-maintenance-view-and-the-receipts-words)), then the Overview's frame ([Amendment 6](#amendment-6-2026-12--the-overviews-frame-a-part-smaller-than-a-view)), then a set's card's frame ([Amendment 7](#amendment-7-2026-12--a-sets-card-its-frame)), then a set's destinations, the Overview's last ([Amendment 8](#amendment-8-2026-12--a-sets-destinations-and-the-overview-wholly-moved)), then the Configuration view ([Amendment 9](#amendment-9-2026-12--the-configuration-view-and-every-view-moved)): every view is moved.
 3. **The page itself**: its title, the stale banner and its age, and the gates. The page then takes the words' language.
 
+   > **2026-12:** done. The title's frame and the stale banner moved by [Amendment 20](#amendment-20-2026-12--what-the-page-says-when-nothing-answers-its-title-and-the-service-settings-save), and the gates by [Amendment 21](#amendment-21-2026-12--the-page-that-asks-for-its-key-the-sign-in-screen-and-the-setup-ceremony). Last came the page's own language ([Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language)).
+
 > **2026-12:** step 1 done.
 
 ## What remains
@@ -114,6 +120,8 @@ Each later slice moves a view, and a run reads it.
 - Every view, the gates (the console's key, set-up and sign-in), dialogs, toasts, the stale banner, and how the page says an age or a size.
 - The page's title, and the page's own language.
 - §5: the service's words, in a language of their own.
+
+> **2026-12:** nothing remains. Every part has moved ([Amendment 25](#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone)), §5 is built by ADR-0238, and the page takes its words' language ([Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language)).
 
 ## Amendment 1 (2026-12) — the Notices view, with holes and times
 
@@ -1255,6 +1263,52 @@ With them goes the last part of the page that wrote its own English, and so do t
 **What remains.**
 - §5: the service's words, in a language of their own.
 
+## Amendment 26 (2026-12) — the page is declared in its words' language
+
+This is §4's last step. Since [Amendment 25](#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone) no part of the page writes its own English. Since [ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md) the service answers in the page's language, and it names the language of what it said before anyone asked. The page now takes its words' language.
+
+**Decision.**
+
+- **The page is declared in its words' language** as its script starts, before it draws a part. The markup still declares English. It writes no words of its own, so nothing is read in English before the script declares the page.
+- **No part said from the words marks itself.** These lose their marks:
+  - the views' regions and the shell's bar;
+  - the dialogs, the gates and the restore wizard;
+  - the reports and the toasts;
+  - the folder picker.
+
+  No part of the markup marks a language. The page's way of marking a part with the words' language is gone.
+- **A part in another language says which**, as ADR-0238 has the page mark it:
+  - a notice's message, a job's detail and a receipt's reasons, each in the language it was said in;
+  - a ledger's words, and the parts a set's warnings and an answer's lines quote, each in the language it was kept with;
+  - what a snapshot keeps, what fills a log record and an exception's message, each as of a language not known;
+  - a log record's template, in English.
+
+  Where that language is the page's, nothing is marked.
+- **A toast wholly an older service's answer is of a language not known.** A service before 1.117 answers in its own culture. The console's host passes its refusals on as its own message ([ADR-0238 Amendment 1](0238-a-request-is-answered-in-the-language-its-caller-reads.md#amendment-1-2026-12--an-answer-marked-as-the-words-language)), and the page cannot tell either from the host's own words. Such a toast's text is marked as of a language not known. The count the page says inside the text is marked with the words' language. Its Dismiss sits outside the text and is unmarked, in the page's language.
+- **A part said from the words with an older service's answer in a hole** stays in the page's language, as ADR-0238 Amendment 1's Consequences say.
+
+**What holds it.**
+
+- `Web.DomTests/ShellPseudoLocalisedDomTests` opens the console in a browser asking for `qps-ploc`. It finds the page declared in that language, the link past the bar and the bar reading in it with no mark of their own, and nothing in the page's body marked. A browser naming no language finds the page declared English.
+- `Web.DomTests/ViewActionsPseudoLocalisedDomTests` describes a service at 1.116 and sets a log level twice. It does so in a browser asking for `qps-ploc` and in one naming no language. Each reads:
+  - the toast's text, marked as of a language not known;
+  - its count, marked with the words' language;
+  - its Dismiss, unmarked and in the page's language.
+- `Web.DomTests/DestinationDialogPseudoLocalisedDomTests` and `Web.DomTests/MaintenanceActionsPseudoLocalisedDomTests` describe an older service. In either browser they read a toast wholly the console host's words as of a language not known.
+- `Web.Tests/ConsolePageWordsTests` holds that no part of the markup marks a language of its own.
+- Every walk of the console in another language reads a part's language as the browser does, through `Web.DomTests/PageLanguage`. That is the language of the nearest element that marks one, together with the element itself where it is nearer than the page. A part said from the words is held to take the page's language, so a part marked again with it fails.
+- **The red** was in a browser asking for `qps-ploc`: the page declared English, and an older service's toast marking only its count and Dismiss.
+- **18 mutants put back a fault each**, and every one failed a test. The faults:
+  - the page not declared, or declared English whatever its words;
+  - a view, the shell's bar, a dialog, a report, the wizard or the folder picker marked with the words' language;
+  - a part in the page's language marked with it;
+  - an older service's toast left unmarked or marked with the words' language, and every toast marked as of a language not known;
+  - its count left unmarked, and every toast's count marked;
+  - its Dismiss marked;
+  - in the markup, a view marked as a part and the shell's bar marked English, each read by the markup's test, the second also in a browser.
+
+**What remains.** Nothing. Every part of the page is said in the words, and the page is declared in their language.
+
 ## Status history
 
 | Date | Status | Note |
@@ -1286,3 +1340,4 @@ With them goes the last part of the page that wrote its own English, and so do t
 | 2026-12 | Accepted (partly built) | [Amendment 24](#amendment-24-2026-12--the-snapshot-browser-and-what-a-kept-plan-and-a-resume-say-before-the-wizard-opens): the snapshot browser moved, with what a kept plan and a resume say before the restore wizard opens, 33 words: the browser's heading, its line naming the backup on show, its steps, table, kinds, badges and buttons, and the toasts a listing's refusal, a kept plan of a backup no set here holds and a resume raise. The browser is marked as one region. Held by `Web.DomTests/SnapshotBrowserPseudoLocalisedDomTests`; 53 of 53 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 25](#amendment-25-2026-12--what-removing-a-set-says-and-the-pages-ways-of-writing-english-gone): removing a set moved, the last part of the page that wrote its own English, 7 words: its confirmation, its refusal and its report. Every refusal a request raises and every report is said from the words, and the page's ways of writing English are gone. Held by `Web.DomTests/SetRemovalPseudoLocalisedDomTests`; 26 of 26 mutants killed. §5 is not decided. |
 | 2026-12 | Accepted (partly built) | §5 decided by [ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md): a request names its caller's language (contract 1.117), and the service and the console's host answer in it. The page taking its words' language, §4's last step, waits on ADR-0238 §5. |
+| 2026-12 | Accepted (built) | [Amendment 26](#amendment-26-2026-12--the-page-is-declared-in-its-words-language): §4's last step, and with it the whole record. The page is declared in its words' language as its script starts, and no part said from them marks its own; a part in another language says which, as ADR-0238 has the page mark it. A toast wholly an older service's answer is of a language not known, its count in the words. Held by `Web.DomTests/ShellPseudoLocalisedDomTests`, `Web.DomTests/ViewActionsPseudoLocalisedDomTests`, `Web.Tests/ConsolePageWordsTests` and every walk in another language through `Web.DomTests/PageLanguage`; 18 of 18 mutants killed |

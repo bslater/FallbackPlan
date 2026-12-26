@@ -15,13 +15,13 @@ namespace FallbackPlan.Web.DomTests;
 /// it, with no word cut short and none the page wrote in English. A job's
 /// detail is the service's, quoted as it came; a run's date is the browser's
 /// own formatting; a job's and a snapshot's identity and a set's name are
-/// names. The view is marked with the words' language while the page is
-/// declared English (ADR-0036 Amendment 57). A browser naming no language
-/// reads the same view in English, a count of one in the singular, unmarked.
-/// A job's detail is marked with the language the service said it in, where
-/// that is not the words', in the history, on a paused card and in a run's
-/// report; one kept before rows said a language is marked as of a language
-/// not known (ADR-0238 Amendment 3).
+/// names. The view is read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26). A browser naming no language reads the
+/// same view in English, a count of one in the singular, unmarked. A job's
+/// detail is marked with the language the service said it in, where that is not
+/// the words', in the history, on a paused card and in a run's report; one kept
+/// before rows said a language is marked as of a language not known (ADR-0238
+/// Amendment 3).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -171,8 +171,8 @@ public sealed class JobsPseudoLocalisedDomTests
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-jobs-nowhere"), names));
-        Assert.AreEqual("qps-ploc", await page.Locator("#view-jobs").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator("#view-jobs")), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

@@ -12,28 +12,28 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// A set's destinations on the Overview read in the pseudo-localised culture
 /// (NFR-UX-002, ADR-0237 Amendment 8): a browser asking for <c>qps-ploc</c>
-/// reads each destination's row in every state and reason it is drawn in,
-/// its caption in each form, a run writing there, finishing there or not
-/// writing there, its full backup, the bytes it holds, its failure domain and
+/// reads each destination's row in every state and reason it is drawn in, its
+/// caption in each form, a run writing there, finishing there or not writing
+/// there, its full backup, the bytes it holds, its failure domain and
 /// possession in each of their tokens, its restore drill, its proof of new
 /// backups, its deep verify and its requests in each form they take, and a
 /// store holding the replica's own metadata only in an archival tier, with no
 /// word cut short and none the page wrote in English. A destination's kind is
 /// the configuration's spelling; the drill's failure and limit are the
 /// service's words, said here in the language the browser asks for, and the
-/// object archived is the service's too; a backup's, a blob's, a set's and
-/// a destination's name, a verb's and a store's prefix are names; a date is
-/// the browser's own formatting. With every part of it moved the view is
-/// marked with the words' language and named by a word, and no part inside
-/// marks itself, while the page is declared English (ADR-0036 Amendment 57).
-/// A browser naming no language reads the same rows in English, a count of
-/// one in the singular, unmarked. What a destination's ledger kept of its
-/// last sync and its last drill is marked with the language it was said in
-/// where that is not the page's words', and as of a language not known from a
-/// service before 1.123 (ADR-0238 Amendment 7). A set's warning quoting
-/// those words marks them apart from its own, each part with the language it
-/// is said in, and one from a service before 1.124 is marked whole as of a
-/// language not known (ADR-0238 Amendment 8).
+/// object archived is the service's too; a backup's, a blob's, a set's and a
+/// destination's name, a verb's and a store's prefix are names; a date is the
+/// browser's own formatting. With every part of it moved the view is read in
+/// the words' language, the language the page is declared in (ADR-0237
+/// Amendment 26), and named by a word, and no part inside marks itself. A
+/// browser naming no language reads the same rows in English, a count of one in
+/// the singular, unmarked. What a destination's ledger kept of its last sync
+/// and its last drill is marked with the language it was said in where that is
+/// not the page's words', and as of a language not known from a service before
+/// 1.123 (ADR-0238 Amendment 7). A set's warning quoting those words marks them
+/// apart from its own, each part with the language it is said in, and one from
+/// a service before 1.124 is marked whole as of a language not known (ADR-0238
+/// Amendment 8).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -254,10 +254,10 @@ public sealed class DestinationRowPseudoLocalisedDomTests
         Assert.IsEmpty(english, string.Join(" | ", english));
 
         var view = page.Locator("#view-overview");
-        Assert.AreEqual("qps-ploc", await view.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(view), ignoreCase: true, CultureInfo.InvariantCulture);
         Assert.AreNotEqual("Overview", await view.GetAttributeAsync("aria-label"), "the view is named by a word");
         await Expect(view.Locator("[lang]")).ToHaveCountAsync(0);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

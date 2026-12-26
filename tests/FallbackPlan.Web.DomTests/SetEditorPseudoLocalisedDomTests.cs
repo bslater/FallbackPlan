@@ -10,25 +10,24 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The set editor read in the pseudo-localised culture (NFR-UX-002, ADR-0237
 /// Amendment 11): a browser asking for <c>qps-ploc</c> opens each part of an
-/// existing set to change, and walks every step of the new-set wizard. It
-/// reads a schedule every few hours, by hand and walked in full in a form of
-/// its own, with the runs it would make, a defect and a warning; a folder
-/// tree with folders and files, one excluded, one that will not list and one
-/// empty, the selection said with a folder kept inside one unticked; the
-/// rules, a filter and none; the destinations with an override and none
-/// chosen; the retention's fields; the other settings with what a volume
-/// snapshot would give each of five roots; and what a backup would capture,
-/// against the last backup and against none. What the comparison says reads
-/// the same where an edit is confirmed and where a set's changes are asked
-/// for. No word is cut short and none is English the page wrote. What the
-/// service says is its own; a folder's, a file's, a set's and a
-/// destination's name, a path, a rule, a schedule, a file system and a
-/// destination's kind are as they came; a date is the browser's own
-/// formatting. The editor, the confirm step and the report of what changed
-/// are each marked with the words' language and nothing in them marks
-/// itself, while the page is declared English (ADR-0036 Amendment 57). The
+/// existing set to change, and walks every step of the new-set wizard. It reads
+/// a schedule every few hours, by hand and walked in full in a form of its own,
+/// with the runs it would make, a defect and a warning; a folder tree with
+/// folders and files, one excluded, one that will not list and one empty, the
+/// selection said with a folder kept inside one unticked; the rules, a filter
+/// and none; the destinations with an override and none chosen; the retention's
+/// fields; the other settings with what a volume snapshot would give each of
+/// five roots; and what a backup would capture, against the last backup and
+/// against none. What the comparison says reads the same where an edit is
+/// confirmed and where a set's changes are asked for. No word is cut short and
+/// none is English the page wrote. What the service says is its own; a
+/// folder's, a file's, a set's and a destination's name, a path, a rule, a
+/// schedule, a file system and a destination's kind are as they came; a date is
+/// the browser's own formatting. The editor, the confirm step and the report of
+/// what changed are each read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26), and nothing in them marks itself. The
 /// restore wizard's toggle for a folder, the tree's own, takes the wizard's
-/// mark. A browser naming no language reads the same parts in English, a
+/// language. A browser naming no language reads the same parts in English, a
 /// count of one in the singular, unmarked.
 /// </summary>
 [TestClass]
@@ -259,7 +258,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await using (var pseudo = await BrowserSession.NewContextAsync("qps-ploc"))
         {
             var toggle = await RestoreTreeToggleAsync(pseudo, harness);
-            Assert.AreEqual("qps-ploc", await toggle.Page.Locator("#rst").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toggle.Page.Locator("#rst")), ignoreCase: true, CultureInfo.InvariantCulture);
             Assert.IsNull(await toggle.GetAttributeAsync("lang"), "the toggle takes the wizard's mark");
             var said = new List<(string Part, string Line)> { ("toggle", await toggle.GetAttributeAsync("aria-label") ?? "") };
             Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
@@ -289,7 +288,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
 
         async Task ReadAsync(string part)
         {
-            Assert.AreEqual("qps-ploc", await editor.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(editor), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(editor.Locator("[lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, "#set-editor")).Select(line => (part, line)));
         }
@@ -320,7 +319,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
 
         var confirm = await ConfirmAnEditAsync(page);
-        Assert.AreEqual("qps-ploc", await confirm.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(confirm), ignoreCase: true, CultureInfo.InvariantCulture);
         foreach (var part in new[] { confirm.Locator("p.subtle").First, confirm.Locator("pre.report").Last })
         {
             Assert.IsNull(await part.GetAttributeAsync("lang"), "the comparison is the confirm step's own");
@@ -362,7 +361,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         await page.ClickAsync("[data-action=\"set-cancel-all\"]");
 
         var changed = await WhatChangedAsync(page, harness);
-        Assert.AreEqual("qps-ploc", await changed.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(changed), ignoreCase: true, CultureInfo.InvariantCulture);
         Assert.IsNull(await changed.Locator("pre.report").GetAttributeAsync("lang"), "the comparison is the report's own");
         said.Add(("what changed", await changed.Locator("pre.report").TextContentAsync() ?? ""));
 
@@ -374,7 +373,7 @@ public sealed class SetEditorPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-set-editor-nowhere"), [.. Supplied.OrderByDescending(name => name.Length), .. runs]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

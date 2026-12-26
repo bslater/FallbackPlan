@@ -12,20 +12,21 @@ namespace FallbackPlan.Web.DomTests;
 /// starts a backup, a full walk and a full backup from its confirmation;
 /// cancels a job; drills a destination that restored and one that could not;
 /// sets a log level and saves a diagnostic bundle each way, with paths and
-/// without, each with older records left out and with none; shows a notice's files,
-/// acknowledges one notice and every notice; and retires a set's staging
-/// archive and upgrades its format, each from its confirmation and for a set
-/// no longer configured; each refused once. No word is cut short and none is
+/// without, each with older records left out and with none; shows a notice's
+/// files, acknowledges one notice and every notice; and retires a set's staging
+/// archive and upgrades its format, each from its confirmation and for a set no
+/// longer configured; each refused once. No word is cut short and none is
 /// English the page wrote. What the service says is its own; a set's and a
 /// destination's name, a job's id, a file's path and each word a person types
 /// to confirm are as they came. Each confirmation, each report and each toast
-/// said from the words is marked with the words' language and nothing inside
-/// it marks itself, while the page is declared English (ADR-0036 Amendment
-/// 57); a toast wholly the service's words, said once and twice, is marked
-/// whole too, as a service at 1.117 answers in the words' language (ADR-0238
-/// §4), while one from an older service marks only its Dismiss and its count.
-/// Each toast said from the words is one word whole. A browser naming no language reads the same parts in English,
-/// unmarked.
+/// said from the words is read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26), and nothing inside it marks itself; a
+/// toast wholly the service's words, said once and twice, is read in the words'
+/// language too, as a service at 1.117 answers in the words' language (ADR-0238
+/// §4), while what one from an older service says is marked as of a language
+/// not known, and the count the page says inside it as the words'. Each toast
+/// said from the words is one word whole. A browser naming no language reads
+/// the same parts in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -148,13 +149,13 @@ public sealed class ViewActionsPseudoLocalisedDomTests
             var toast = shown.Nth(at);
             if (pseudo && fromTheWords[at])
             {
-                Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+                Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toast), ignoreCase: true, CultureInfo.InvariantCulture);
                 await Expect(toast.Locator("[lang]")).ToHaveCountAsync(0);
                 WholeWord(await toast.Locator(".toast-text").TextContentAsync() ?? "");
             }
             else if (pseudo)
             {
-                Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+                Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toast), ignoreCase: true, CultureInfo.InvariantCulture,
                     "a toast wholly the service's answer is in the words' language");
                 await Expect(toast.Locator("[lang]")).ToHaveCountAsync(0);
             }
@@ -284,7 +285,7 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         async Task ReadAsync(string part, string selector)
         {
             await Expect(page.Locator(selector)).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(selector)), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(page.Locator($"{selector} [lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
         }
@@ -296,17 +297,19 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-view-actions-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]
-    public async Task AnOlderServicesAnswer_MarksOnlyItsToastsDismissAndCount()
+    [DataRow("qps-ploc")]
+    [DataRow("en")]
+    public async Task AnOlderServicesAnswer_IsMarkedAsOfALanguageNotKnown_ItsCountInTheWords(string words)
     {
         await using var harness = await DomHarness.StartAsync();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var service = new Service { Contract = "1.116" };
         harness.Clients.Client.Respond = Answers(now, service);
-        await using var context = await BrowserSession.NewContextAsync("qps-ploc");
+        await using var context = words == "en" ? await BrowserSession.NewContextAsync() : await BrowserSession.NewContextAsync(words);
         var page = await OpenAsync(context, harness);
         await page.EvaluateAsync("() => { location.hash = '#maintenance'; }");
         await Expect(page.Locator("#view-maintenance")).ToContainTextAsync("1.116");
@@ -317,11 +320,14 @@ public sealed class ViewActionsPseudoLocalisedDomTests
         await AskAsync(page, "set-log-level");
         await Expect(toast).ToHaveCountAsync(1);
         await Expect(toast.Locator(".toast-text")).ToHaveTextAsync(Levelled);
-        Assert.IsNull(await toast.GetAttributeAsync("lang"), "a service before 1.117 answers in its own culture");
-        Assert.AreEqual("qps-ploc", await toast.Locator(".toast-dismiss").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.IsNull(await toast.GetAttributeAsync("lang"));
+        Assert.AreEqual("", await toast.Locator(".toast-text").GetAttributeAsync("lang"), "a service before 1.117 answers in its own culture");
+        Assert.IsNull(await toast.Locator(".toast-dismiss").GetAttributeAsync("lang"));
+        Assert.AreEqual(words, await PageLanguage.OfAsync(toast.Locator(".toast-dismiss")), ignoreCase: true, CultureInfo.InvariantCulture);
         await AskAsync(page, "set-log-level");
         await Expect(toast.Locator(".toast-times")).ToBeVisibleAsync();
-        Assert.AreEqual("qps-ploc", await toast.Locator(".toast-times").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual(words, await toast.Locator(".toast-times").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+            "a word said inside words of a language not known says its own");
         await Expect(toast.Locator("[lang]")).ToHaveCountAsync(2);
     }
 

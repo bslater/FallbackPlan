@@ -10,20 +10,20 @@ namespace FallbackPlan.Web.DomTests;
 /// The peers' dialogs read in the pseudo-localised culture (NFR-UX-002,
 /// ADR-0237 Amendment 14): a browser asking for <c>qps-ploc</c> issues an
 /// invite, shown with the address to pair against and with the warning that
-/// stands in for one; copies its code, and is refused the clipboard; revokes
-/// an invite the page lists and one it does not; pairs with a remote service,
+/// stands in for one; copies its code, and is refused the clipboard; revokes an
+/// invite the page lists and one it does not; pairs with a remote service,
 /// granted a quota and none; ends a pairing; re-points a replica, to a device
 /// that stores here and where none does; and acknowledges a claim, from the
 /// replica's row and for a replica whose owner has no name here; each dialog
-/// checked, refused and done. No word is cut short and none is English the
-/// page wrote. What the service says is its own; an invite's code and id, a
-/// peer's name and fingerprint, an address, a port, a replica's id, a role as
-/// the configuration spells it, a size and a date are as they came, and so is
-/// each word a person types to confirm, which the page checks as it spells it.
-/// Each dialog, its reports and each toast it raises are marked with the
-/// words' language and nothing inside them marks itself, while the page is
-/// declared English (ADR-0036 Amendment 57). A browser naming no language
-/// reads the same parts in English, unmarked.
+/// checked, refused and done. No word is cut short and none is English the page
+/// wrote. What the service says is its own; an invite's code and id, a peer's
+/// name and fingerprint, an address, a port, a replica's id, a role as the
+/// configuration spells it, a size and a date are as they came, and so is each
+/// word a person types to confirm, which the page checks as it spells it. Each
+/// dialog, its reports and each toast it raises are read in the words'
+/// language, the language the page is declared in (ADR-0237 Amendment 26), and
+/// nothing inside them marks itself. A browser naming no language reads the
+/// same parts in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -148,7 +148,7 @@ public sealed class PeerDialogsPseudoLocalisedDomTests
         for (var at = 0; at < count; at++)
         {
             var toast = shown.Nth(at);
-            if (pseudo) Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            if (pseudo) Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toast), ignoreCase: true, CultureInfo.InvariantCulture);
             else Assert.IsNull(await toast.GetAttributeAsync("lang"));
             await Expect(toast.Locator("[lang]")).ToHaveCountAsync(0);
             said.Add(await toast.TextContentAsync() ?? "");
@@ -293,7 +293,7 @@ public sealed class PeerDialogsPseudoLocalisedDomTests
         async Task ReadAsync(string part, string selector)
         {
             await Expect(page.Locator(selector)).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(selector)), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(page.Locator($"{selector} [lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
         }
@@ -305,7 +305,7 @@ public sealed class PeerDialogsPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-peer-dialogs-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]
