@@ -161,8 +161,13 @@ public static class CatalogueSchema
     /// part names, so a collector reads a part once (FR-GC-015, ADR-0240
     /// Amendment 2).
     /// </para>
+    /// <para>
+    /// v24 over v23: <c>identity_pack_witnesses</c>, one version still held
+    /// for each source-identity pack a collector kept, so it reads the pack
+    /// again only once that version goes (FR-GC-016, ADR-0090 Amendment 1).
+    /// </para>
     /// </remarks>
-    public const int Version = 23;
+    public const int Version = 24;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -373,6 +378,15 @@ public static class CatalogueSchema
         CREATE TABLE placement_parts (
             store_key TEXT PRIMARY KEY,
             blob_ids  BLOB NOT NULL
+        ) WITHOUT ROWID;
+
+        -- One version a kept source-identity pack names that a protected
+        -- snapshot still held when the pack was last read, by the pack's
+        -- store key. While it is held the pack is kept unread. A rebuild does
+        -- not restore it: losing the catalogue costs each pack one more read.
+        CREATE TABLE identity_pack_witnesses (
+            store_key TEXT PRIMARY KEY,
+            object_id BLOB NOT NULL
         ) WITHOUT ROWID;
         """;
 }

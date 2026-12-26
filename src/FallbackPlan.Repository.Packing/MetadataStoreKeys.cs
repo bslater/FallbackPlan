@@ -83,6 +83,9 @@ public static class MetadataStoreKeys
             $"hints/identity-pack/{Base32.Encode(deviceId.ToArray())}/{Decimal16(capturedAt)}/{Base32.Encode(snapshotId.ToArray())}/{Decimal16(part)}");
     }
 
+    /// <summary>Every source-identity pack every device published.</summary>
+    public static ObjectPrefix SourceIdentityPacksPrefix { get; } = ObjectPrefix.Parse("hints/identity-pack/");
+
     /// <summary>Every source-identity pack one device published, in capture order.</summary>
     public static ObjectPrefix SourceIdentityPackPrefix(ReadOnlySpan<byte> deviceId)
     {

@@ -55,6 +55,14 @@ public sealed record RetentionReport(
     /// requests alone, and a vetoed pass.
     /// </summary>
     public int PlacementPartsCollected { get; init; }
+
+    /// <summary>
+    /// How many source-identity packs the pass deleted because their snapshot
+    /// is gone and no version they name is held (FR-GC-016). Zero for a dry
+    /// run, a pass carrying out requests alone, a vetoed pass and a pass
+    /// beside a backup.
+    /// </summary>
+    public int IdentityPacksCollected { get; init; }
 }
 
 /// <summary>
@@ -133,7 +141,9 @@ public static class RetentionRunner
     /// </param>
     /// <param name="catalogue">
     /// Where the blobs each placement hint part names are kept once read, so
-    /// a part is read once (FR-GC-015); null reads every part a pass judges.
+    /// a part is read once (FR-GC-015), and a held version of each kept
+    /// source-identity pack, so a pack is read again only once that version
+    /// goes (FR-GC-016); null reads every part and pack a pass judges.
     /// </param>
     /// <returns>The report.</returns>
     /// <exception cref="NewerFormatException">An apply in a repository at a format newer than this build writes.</exception>
@@ -178,6 +188,13 @@ public static class RetentionRunner
         {
             NewerFormatException.ThrowIfNewer(repository.EffectiveFormatVersion);
         }
+
+        // Before the journal, so a pack listed here was written either by a
+        // publication whose snapshot the survey below reads or by one whose
+        // intent the journal shows live (FR-GC-016).
+        var identityPacks = apply && !requestsOnly
+            ? await IdentityPackCollector.ListAsync(store, cancellationToken).ConfigureAwait(false)
+            : null;
 
         // The journal before the snapshots (11 §3.2 step 3): the grace clock
         // and the live intents are read first, and the snapshot set every
@@ -360,11 +377,28 @@ public static class RetentionRunner
             Log.PlacementPartsCollected(log, set, placementPartsCollected, placementParts.Count);
         }
 
+        // Beside a backup, a pack listed above may be one whose snapshot is
+        // not yet published, and whose versions the mark could not have met.
+        var identityPacksCollected = 0;
+        if (plan.Deletable && !besideABackup && identityPacks is { Count: > 0 })
+        {
+            var sweptSnapshots = swept.DeletedSnapshots.Select(snapshot => snapshot.SnapshotId)
+                .ToHashSet(StringComparer.Ordinal);
+            var listedSnapshots = survey.Snapshots.Select(snapshot => snapshot.Fact.SnapshotId)
+                .Where(snapshotId => !sweptSnapshots.Contains(snapshotId))
+                .ToHashSet(StringComparer.Ordinal);
+            identityPacksCollected = await IdentityPackCollector.CollectAsync(
+                store, repository, identityPacks, listedSnapshots, reachable.Contains, catalogue, cancellationToken)
+                .ConfigureAwait(false);
+            Log.IdentityPacksCollected(log, set, identityPacksCollected, identityPacks.Count);
+        }
+
         return new RetentionReport(lines, gate.Held, written, swept, compaction.Candidates)
         {
             Implausible = selection.Implausible,
             ClosureWouldNotWalk = closureWouldNotWalk,
             PlacementPartsCollected = placementPartsCollected,
+            IdentityPacksCollected = identityPacksCollected,
         };
     }
 
