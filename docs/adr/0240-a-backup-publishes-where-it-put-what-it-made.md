@@ -80,6 +80,8 @@ Read eight at a time, that met the target through a 60 ms round trip, and just: 
 - **Nothing collects a hint**, of either kind. 06 §11.4 says a collector treats a hint as collectable once the snapshot that wrote it is gone, and no collector does. A pruned snapshot's parts stay, and name blobs retention may have deleted, which a reader passes over.
 
   > **Placement parts done (2026-12, [Amendment 2](#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** A pass that deletes collects a part once no blob it names is stored, and not when its snapshot goes. Identity hints are still not collected.
+
+  > **Identity hints done (2026-12, [ADR-0090 Amendment 1](0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held) and [Amendment 2](0090-a-backups-hints-are-one-pack.md#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it)).** A pack goes once its snapshot is gone and no version it names is held, and a per-file hint once its snapshot is gone and no snapshot still listed is answered by it.
 - **Compaction writes no hint** for the records it moves, so after it a hint names blobs that are gone, and the listing finds what they held.
 
   > **Done (2026-12, [Amendment 1](#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).** A pass places what it moved.
@@ -150,6 +152,8 @@ The tests failed against three changes to the pass: listing the parts after the 
 **What remains.** Identity hints and packs (06 §11) are still not collected.
 
 > **Packs done (2026-12, [ADR-0090 Amendment 1](0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** A pack goes once its snapshot is gone and no version it names is held. Per-file identity hints remain.
+
+> **Per-file hints done (2026-12, [ADR-0090 Amendment 2](0090-a-backups-hints-are-one-pack.md#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it)).** Nothing of 06 §11 is left uncollected.
 
 ## Status history
 
