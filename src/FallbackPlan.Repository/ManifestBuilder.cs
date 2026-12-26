@@ -499,7 +499,7 @@ public sealed class ManifestBuilder : IAsyncDisposable
     /// are, so the most held in memory is one part: a tree snapshot's tables
     /// wait in its spool (ADR-0201).
     /// </summary>
-    /// <param name="snapshotId">The snapshot the publication writes, 16 bytes.</param>
+    /// <param name="snapshotId">The snapshot the publication writes, 16 bytes, which names the hint.</param>
     /// <param name="dataBlobs">The data blobs the publication wrote, and only those.</param>
     /// <param name="intentSequence">The publication's write-intent sequence number, which every part carries (ADR-0022 §Decision 7).</param>
     /// <param name="cancellationToken">Cancels the writes.</param>
@@ -510,80 +510,29 @@ public sealed class ManifestBuilder : IAsyncDisposable
     /// caught. Written before the snapshot object, so a snapshot that can be
     /// found has its hint already there.
     /// </remarks>
-    internal async ValueTask WritePlacementHintsAsync(
+    internal ValueTask WritePlacementHintsAsync(
         ReadOnlyMemory<byte> snapshotId,
         IEnumerable<ArchivedBlob> dataBlobs,
         ulong intentSequence,
         CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(dataBlobs);
-        var part = 0u;
 
-        // An object a session writes it claims once, so one is placed once.
-        // Should one come again, the first placement stands: a part that
-        // placed an object twice would be refused, and the hint must never
-        // cost the publication.
-        var placements = new Dictionary<ObjectId, PlacedBlob>();
-        foreach (var blob in dataBlobs)
-        {
-            var placed = new PlacedBlob(blob.BlobId, blob.Length);
-            foreach (var record in blob.RecordTable)
-            {
-                if (placements.TryAdd(record.ObjectId, placed) && placements.Count == PlacementHint.MaxPlacements)
-                {
-                    await WritePartAsync().ConfigureAwait(false);
-                }
-            }
-        }
-
-        if (placements.Count > 0)
-        {
-            await WritePartAsync().ConfigureAwait(false);
-        }
-
-        async ValueTask WritePartAsync()
-        {
-            var hint = new PlacementHint
-            {
-                SnapshotId = snapshotId,
-                Part = part++,
-                Placements = [.. placements.Select(placement => new Placement(placement.Key, placement.Value))],
-            };
-            placements.Clear();
-            await WritePlacementHintAsync(hint, intentSequence, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async ValueTask WritePlacementHintAsync(
-        PlacementHint hint, ulong intentSequence, CancellationToken cancellationToken)
-    {
-        var encoded = PlacementHintCodec.Encode(hint);
-        var contentId = ContentHasher.Hash(encoded);
-        var objectId = _objectIdDeriver.Derive(ObjectType.PlacementHint, contentId);
-
-        var sealedObject = StandaloneRecordCipher.Seal(
-            _repositoryId,
-            _metadataClassKey,
-            _generation,
-            _writerId,
-            intentSequence,
-            ObjectType.PlacementHint,
-            objectId,
-            encoded);
-
-        try
-        {
-            await _store.PutAsync(
-                MetadataStoreKeys.PlacementHint(hint.SnapshotId.Span, hint.Part),
-                _ => ValueTask.FromResult<Stream>(new MemoryStream(sealedObject, writable: false)),
-                PutConditions.IfNotExists,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (IOException)
-        {
-            // A part the store would not take costs a later rebuild the blobs
-            // it would have read first, never the publication (06 §10.1).
-        }
+        return PlacementHintWriter.WriteAsync(
+            _store,
+            snapshotId,
+            dataBlobs.Select(blob => new WrittenDataBlob(new PlacedBlob(blob.BlobId, blob.Length), blob.RecordTable)),
+            (objectId, encoded) => StandaloneRecordCipher.Seal(
+                _repositoryId,
+                _metadataClassKey,
+                _generation,
+                _writerId,
+                intentSequence,
+                ObjectType.PlacementHint,
+                objectId,
+                encoded),
+            _objectIdDeriver,
+            cancellationToken);
     }
 
     /// <summary>

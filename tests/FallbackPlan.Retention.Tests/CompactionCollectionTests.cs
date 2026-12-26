@@ -55,6 +55,14 @@ using CatalogueDb = FallbackPlan.Repository.Catalogue.Catalogue;
 /// (ADR-0096). Every compaction that is published therefore stands whichever
 /// writer published it, which is FR-MAN-015's acceptance.
 /// </para>
+/// <para>
+/// A pass places what it moved (NFR-PERF-015, ADR-0240 Amendment 1): a
+/// placement hint part naming each record a produced data blob holds, filed
+/// under an identifier of the pass's own and sealed under its intent's
+/// sequence. Once the sweep has taken the drained blob, the hint the backup
+/// wrote names a blob that is gone, and a rebuild targeted at what moved
+/// finds it through the pass's part without listing the data blobs.
+/// </para>
 /// </remarks>
 [TestClass]
 public sealed class CompactionCollectionTests : IDisposable
@@ -161,6 +169,83 @@ public sealed class CompactionCollectionTests : IDisposable
 
         // Criterion 7: not one live record was lost on the way.
         await AssertEveryReachableObjectReadsAsync(store);
+    }
+
+    /// <summary>
+    /// A pass writes one placement hint part naming each record it moved in
+    /// the blob it moved it to, under an identifier no snapshot has, sealed
+    /// under its own intent's sequence.
+    /// </summary>
+    [TestMethod]
+    public async Task ACompaction_PlacesEachRecordItMoved_InTheBlobItMovedItTo_UnderItsIntentsSequence()
+    {
+        var store = await ChurnAsync();
+        var before = await StoredKeysAsync(store);
+
+        var (candidate, outcome) = await RunCompactionAsync(store, into: null, writer: null);
+
+        var produced = Assert.ContainsSingle(outcome.Published);
+        var part = Assert.ContainsSingle((await StoredKeysAsync(store))
+            .Where(key => key.StartsWith("hints/placement/", StringComparison.Ordinal))
+            .Except(before));
+        var (hint, sequence) = await ReadHintAsync(store, part);
+
+        Assert.AreEqual(outcome.IntentSequence, sequence, "the part rides under the pass's intent (ADR-0022 §Decision 7)");
+        Assert.AreEqual(0u, hint.Part);
+        var placedIn = hint.Placements.Select(placement => placement.Blob).Distinct().ToList();
+        Assert.AreEqual(produced, Assert.ContainsSingle(placedIn).BlobId);
+        Assert.AreEqual(await LengthOfAsync(store, produced), placedIn[0].Length);
+        CollectionAssert.AreEquivalent(
+            candidate.Live.Select(record => record.ObjectId).ToList(),
+            hint.Placements.Select(placement => placement.ObjectId).ToList(),
+            "the part names every record the pass moved, and nothing else");
+
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        var survey = await StagingMark.SurveyAsync(store, opened.Repository, CancellationToken.None);
+        Assert.IsFalse(
+            survey.Snapshots.Any(snapshot => string.Equals(
+                snapshot.Fact.SnapshotId, Convert.ToHexStringLower(hint.PublicationId.Span), StringComparison.OrdinalIgnoreCase)),
+            "a pass writes no snapshot, so its part is filed under an identifier of its own");
+    }
+
+    /// <summary>
+    /// Once the drained blob is swept, the backup's part names nothing a
+    /// store holds, and a targeted rebuild with no index still opens the one
+    /// footer that holds what moved, without listing the data blobs.
+    /// </summary>
+    [TestMethod]
+    public async Task AfterACompactionAndItsSweep_ARebuildTargetedAtWhatMoved_FindsItThroughTheHintsAlone()
+    {
+        var store = await ChurnAsync();
+        var (candidate, _) = await RunCompactionAsync(store, into: null, writer: null);
+        var drained = candidate.BlobId;
+
+        await RetainAsync(store, Day1.AddDays(3).AddHours(1));
+        File.WriteAllText(Path.Combine(SourceRoot, "churn.txt"), new string('4', 200_000));
+        await BackUpAsync(Day1.AddDays(4));
+        await RetainAsync(store, Day1.AddDays(4).AddHours(1));
+        Assert.DoesNotContain(drained, await StoredBlobIdsAsync(store), "the fixture's premise: the drained blob is swept");
+
+        // A forensic rebuild's premise: every index object is gone.
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoPath, "index"), "*", SearchOption.AllDirectories).ToList())
+        {
+            File.Delete(file);
+        }
+
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        var counting = new TestSupport.CountingObjectStore(store);
+        using var catalogue = CatalogueDb.Open(Path.Combine(SpoolDirectory, "forensic.db"), opened.Repository.RepositoryId);
+        using var rebuilder = new Repository.Catalogue.Forensic.ForensicRebuilder(
+            counting, opened.Repository.RepositoryId, opened.Repository.Credential);
+        var report = await rebuilder.RebuildAsync(
+            catalogue,
+            new Repository.Catalogue.Forensic.ForensicTarget.Objects(candidate.Live.Select(record => record.ObjectId).ToHashSet()),
+            CancellationToken.None);
+
+        Assert.IsTrue(report.TargetSatisfied, string.Join("; ", report.Findings.Select(finding => finding.Detail)));
+        Assert.IsEmpty(report.Findings, "a hint naming a swept blob is passed over, and is no finding");
+        Assert.AreEqual(1, report.DataBlobsScanned, "the blob the pass moved them to, and no other");
+        Assert.DoesNotContain("blobs/data/", counting.Listings.ToList(), "the hints answered, so the data blobs were never listed");
     }
 
     /// <summary>
@@ -537,6 +622,42 @@ public sealed class CompactionCollectionTests : IDisposable
             sortsAboveTheFirst ? -1 : 1, Math.Sign(first.AsSpan().SequenceCompareTo(second)),
             "the backups' writer id does not sort where this test needs it");
         return WriterId.FromBytes(second);
+    }
+
+    /// <summary>One part of a placement hint, opened as a forensic rebuild opens it, and the sequence it was sealed under.</summary>
+    private static async Task<(PlacementHint Hint, ulong Sequence)> ReadHintAsync(LocalFileSystemObjectStore store, string key)
+    {
+        using var opened = await WriteOnlyInstallation.OpenAsync(store, PassphraseText, CancellationToken.None);
+        using var read = await store.OpenReadAsync(ObjectKey.Parse(key), range: null, CancellationToken.None);
+        using var memory = new MemoryStream();
+        await read.Content!.CopyToAsync(memory, CancellationToken.None);
+
+        var record = StandaloneRecordFraming.Parse(memory.ToArray());
+        Assert.AreEqual(ObjectType.PlacementHint, record.Header.ObjectType);
+        var metadataKey = opened.Repository.Credential.DeriveMetadataKey(record.KeyGeneration);
+        Assert.IsTrue(
+            StandaloneRecordCipher.TryOpen(record, opened.Repository.RepositoryId, metadataKey, out var plaintext),
+            $"the part {key} did not open");
+        return (PlacementHintCodec.Decode(plaintext), record.Counter);
+    }
+
+    private static async Task<long> LengthOfAsync(LocalFileSystemObjectStore store, BlobId blobId)
+    {
+        await foreach (var entry in store.ListAsync(
+            ObjectPrefix.Parse("blobs/data/"), ListOptions.Default, CancellationToken.None))
+        {
+            var envelope = new byte[Math.Min(Repository.Packing.BlobEnvelope.MaxLength, entry.Length)];
+            using var read = await store.OpenReadAsync(
+                entry.Key, new ObjectRange(0, envelope.Length), CancellationToken.None);
+            await read.Content!.ReadExactlyAsync(envelope);
+            if (Repository.Packing.BlobEnvelope.Parse(envelope).BlobId.Equals(blobId))
+            {
+                return entry.Length;
+            }
+        }
+
+        Assert.Fail($"data blob {blobId} was not in the store");
+        return 0;
     }
 
     private static async Task<RepositoryId> RepositoryIdAsync(LocalFileSystemObjectStore store) =>

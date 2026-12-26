@@ -18,7 +18,7 @@ namespace FallbackPlan.Repository.Tests.Format;
 [TestClass]
 public sealed class PlacementHintCodecTests
 {
-    private static readonly byte[] SnapshotId = [.. Enumerable.Repeat((byte)0x7A, 16)];
+    private static readonly byte[] PublicationId = [.. Enumerable.Repeat((byte)0x7A, 16)];
 
     private static ObjectId TestObjectId(byte seed)
     {
@@ -39,7 +39,7 @@ public sealed class PlacementHintCodecTests
 
     private static PlacementHint Sample(params Placement[] placements) => new()
     {
-        SnapshotId = SnapshotId,
+        PublicationId = PublicationId,
         Part = 0,
         Placements = placements.Length == 0
             ? [new(TestObjectId(0xA1), Large), new(TestObjectId(0xB2), Small), new(TestObjectId(0xC3), Large)]
@@ -70,7 +70,7 @@ public sealed class PlacementHintCodecTests
     {
         var decoded = PlacementHintCodec.Decode(PlacementHintCodec.Encode(Sample() with { Part = 7 }));
 
-        Assert.IsTrue(SnapshotId.AsSpan().SequenceEqual(decoded.SnapshotId.Span));
+        Assert.IsTrue(PublicationId.AsSpan().SequenceEqual(decoded.PublicationId.Span));
         Assert.AreEqual(7u, decoded.Part);
         Assert.HasCount(3, decoded.Placements);
         Assert.AreEqual(new Placement(TestObjectId(0xA1), Large), decoded.Placements[0]);
@@ -140,10 +140,10 @@ public sealed class PlacementHintCodecTests
     [TestMethod]
     [DataRow(15)]
     [DataRow(17)]
-    public void PlacementHint_ASnapshotIdentifierOfTheWrongWidth_IsRefused(int length)
+    public void PlacementHint_APublicationIdentifierOfTheWrongWidth_IsRefused(int length)
     {
         Assert.ThrowsExactly<ArgumentException>(
-            () => PlacementHintCodec.Encode(Sample() with { SnapshotId = new byte[length] }));
+            () => PlacementHintCodec.Encode(Sample() with { PublicationId = new byte[length] }));
     }
 
     [TestMethod]

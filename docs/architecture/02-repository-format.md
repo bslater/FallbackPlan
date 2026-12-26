@@ -456,6 +456,12 @@ For this to be practical:
   > not hold, reading none of them again. Each footer is checked as any is,
   > so a hint that is stale, wrong or gone costs a footer read and leaves
   > the rest to the listing. A whole rebuild reads no hint.
+  >
+  > **2026-12, later.** A compaction pass writes a part too, naming where
+  > it moved each record
+  > ([ADR-0240 Amendment 1](../adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)),
+  > so content that moved is still found first once the blob it left is
+  > swept.
 - conflicts and duplicate mappings are retained as forensic findings, never silently resolved.
 
 ### 8.3 Rebuild never repairs

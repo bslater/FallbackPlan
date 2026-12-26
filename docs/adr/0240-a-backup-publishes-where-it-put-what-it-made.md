@@ -7,13 +7,14 @@
 
 **Built:**
 - The hint: `Repository.Format/Manifests/PlacementHint` — the body and its codec, object type `0x0B` as `Domain/ObjectType` already assigned it, its key in `Repository.Packing/MetadataStoreKeys`.
-- The writer: `Repository/ManifestBuilder` seals and puts a publication's parts, and `Repository/SnapshotPublication` and `Repository/PublicationOrchestrator` write them after the index deltas and before the identity pack and the snapshot record.
+- The writer: `Repository/PlacementHintWriter` cuts a publication's placements into parts and puts them. `Repository/ManifestBuilder` seals a backup's, which `Repository/SnapshotPublication` and `Repository/PublicationOrchestrator` write after the index deltas and before the identity pack and the snapshot record. `Repository/CompactionPass` seals and writes a pass's after its supersessions and before its intent is retired (Amendment 1).
 - The reader: `Repository.Catalogue/Forensic/ForensicRebuilder` reads the parts and then the footers they name, as two stages of `Repository.Catalogue/Forensic/ForensicScan`, whose layout is 7.
 - The tests:
   - `Repository.Tests/PlacementHintCodecTests` — the body pinned to a vector built by hand from the text; canonical whatever order its placements arrive in; one placement an object and one length a blob; refused when empty, too full, out of order, repeated, naming no blob or a blob no placement names, of an unknown schema or followed by trailing bytes; a full part of the worst shape fits a standalone object
   - `Repository.Tests/PlacementHintTests` — a backup places every data object it created in the blob that holds it, before its snapshot record; an incremental places only what it created; a backup that creates none writes none; a single-file backup writes one; more placements than a part holds become numbered parts; a store that refuses the put costs the backup nothing
   - `Repository.Tests/ForensicPlacementTests` — with the index gone, a file target reads the footers of the blobs that hold it and no other, and an object in the last blob listed costs one footer where the listing cost every one; a hint naming the wrong blob, a blob that is gone, a part that will not read and a part filed under another snapshot's key are each passed over and are no finding, and no footer is read twice; a whole rebuild reads no hint; a cut in either stage resumes and rebuilds what one never cut short does
   - `Repository.Tests/ForensicScanWaitTests`, `Repository.Tests/ForensicRebuildCostTests`, `InterruptionTests/StoreFaultTests`, `Repository.Tests/BackedUpProgressTests` — with the hint, the scan reads the hint's part once and opens the one footer that holds its target; without it, the listing's reads and width are as they were; a targeted rebuild lists the hints in place of the data blobs; a torn blob is a finding of the rebuild that reads it
+  - `Retention.Tests/CompactionCollectionTests` — a compaction pass places each record it moved in the blob it moved it to, under an identifier no snapshot has and its own intent's sequence; once the drained blob is swept, a rebuild with no index targeted at what moved opens that one footer without listing the data blobs (Amendment 1)
 
 ---
 
@@ -38,6 +39,8 @@ Read eight at a time, that met the target through a 60 ms round trip, and just: 
 3. **Data objects only.** Every targeted scan reads every metadata footer before it walks, so there is nothing to order among them.
 
 4. **Written where the identity pack is, and advisory.** After the index deltas and before the identity pack and the snapshot record, under the intent's sequence number (ADR-0022 §Decision 7), in both the tree and the single-file publication. A store that refuses or faults the put costs a later targeted rebuild its order, never the publication. Compaction moves records and writes no hint, as 06 §10.1 expected.
+
+   > **Amended (2026-12, [Amendment 1](#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).** A compaction pass now writes a part of its own for the records it moves. The key's first segment and the body's key 2 name the publication, a backup's snapshot or an identifier the pass draws.
 
 5. **Read first by a targeted rebuild.** A rebuild with a snapshot, path or object target that still needs data objects once it has walked lists `hints/placement/`, reads every part, at most `FootersInFlight` of them at once, and notes each blob a placement names for an object it still needs. It then opens those blobs' footers in store-key order. Each is applied as the listing would apply it, and strikes from what is needed only what its own authenticated record table holds ([ADR-0207](0207-a-forensic-rebuild-keeps-what-it-found-and-needs-beside-the-catalogue.md)). The scan stops when nothing is needed. What is still needed is the listing's to find, and the listing skips every footer the hints led to. A rebuild of everything reads every footer, and reads no hint.
 
@@ -76,11 +79,38 @@ Read eight at a time, that met the target through a 60 ms round trip, and just: 
 
 - **Nothing collects a hint**, of either kind. 06 §11.4 says a collector treats a hint as collectable once the snapshot that wrote it is gone, and no collector does. A pruned snapshot's parts stay, and name blobs retention may have deleted, which a reader passes over.
 - **Compaction writes no hint** for the records it moves, so after it a hint names blobs that are gone, and the listing finds what they held.
+
+  > **Done (2026-12, [Amendment 1](#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).** A pass places what it moved.
 - **A target that needs no data object**, such as a folder's listing, gains nothing: it is satisfied by the walk.
 - **No headroom in the request budget.** An incremental of small files is at 20 requests per GiB. The next request a backup adds must take one away, and the identity pack and the placement hint are the two a backup could share.
+
+## Amendment 1 (2026-12) — a compaction pass places what it moved
+
+A compaction pass moves a part-dead blob's live records into a new one, and a sweep later takes the drained blob. The part the backup wrote still names the drained blob. After the sweep it names a blob no store holds, and a rebuild targeted at a record that moved passed it over and listed the data blobs until it met the record. On a repository that compacts, that put the oldest content, which is the content most likely to have moved, back on the listing's slow path.
+
+**The decision.** A compaction pass is a publication for this purpose, and writes a part like a backup's.
+- It names each record the pass moved, in the produced blob that holds it and that blob's length. Every blob a pass produces is a data blob, since the compactor refuses a metadata source.
+- A pass writes no snapshot, so it draws a 16-byte identifier for itself, and its parts are filed under that. The key's first segment and the body's key 2 therefore name the **publication**: a backup's snapshot identifier, or a pass's own. `Repository.Format/Manifests/PlacementHint` calls the field `PublicationId`. The bytes on the wire are unchanged.
+- It is sealed as the pass's index deltas are, under the pass's credential, and carries its write intent's sequence number.
+- It is written after the supersessions are published and before the intent is retired, since it carries the intent's sequence. It is as advisory as a backup's part: a store that refuses it costs a later rebuild a listing, never the pass.
+
+The backup's part is not touched. A reader that meets both before the sweep opens both footers, which hold the same record in two places, as the listing did before. After the sweep, the backup's part names a blob that is gone and is passed over, which decision 6 already allowed.
+
+**What it costs.** One put a pass, and one more for each 131 072 records past the first. Beside its blobs, a pass already makes at least four: its intent, the extension naming its blobs, its delta and its retirement. A backup's requests, which `Repository.Tests/UploadBudgetTests` holds to NFR-PERF-008, are unchanged. A store learns that a pass ran, which the produced blob and the deltas beside it already tell it.
+
+**A pass cut short.** A pass cut before its part is written leaves the records where the backup's part says they are. The drained blob is not condemned until the pass's supersessions are published, so up to that point the backup's part is still right. A pass cut after its supersessions and before its part loses only the order: once the drained blob is swept, the listing finds the moved records.
+
+**The tests.** `Retention.Tests/CompactionCollectionTests` gains two.
+- A pass writes one part naming every record it moved, and nothing else, in the one blob it produced, at that blob's stored length. The part is filed under an identifier no snapshot has and is sealed under the pass's intent's sequence.
+- After the pass, retention's tombstone and sweep take the drained blob, and the index is deleted. A rebuild targeted at the moved records is satisfied with no finding, opens one data footer, and never lists `blobs/data/`.
+
+Before the pass wrote its part, the first test found no part. The second found the records only by listing the data blobs.
+
+**What remains.** Collection, as before: the parts a pass writes are not collected either, and one more accrues for each pass.
 
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A publication writes, for each data object it created, the blob it put it in and that blob's length, as parts of at most 131 072 under `hints/placement/`, before its snapshot record; a targeted forensic rebuild reads every part once it has walked and opens the footers they name for its target before listing any other, checking each as any footer is checked and passing over a part or blob it cannot believe; NFR-PERF-015's scanning is prioritised |
+| 2026-12 | Amendment 1 | A compaction pass writes a part for the records it moved, in the blob it moved each to, under an identifier of its own and its intent's sequence, after its supersessions and before its intent is retired; the key and the body name the publication, and a rebuild after the drained blob is swept still finds what moved without the listing |

@@ -245,8 +245,8 @@
   <data name="PlacementHintCodec_PlacementHintSchemaUnknownReader" xml:space="preserve">
     <value>⟦Þĺáçéɱéñť ĥíñť šçĥéɱá {0} íš úñķñóŵñ; ťĥíš ŕéáďéŕ íɱþĺéɱéñťš {1}.⟧</value>
   </data>
-  <data name="PlacementHintCodec_SnapshotIdentifierExactlyBytes" xml:space="preserve">
-    <value>⟦Á šñáþšĥóť íďéñťíƒíéŕ íš éẋáçťĺý 16 ƀýťéš.⟧</value>
+  <data name="PlacementHintCodec_PublicationIdentifierExactlyBytes" xml:space="preserve">
+    <value>⟦Á þúƀĺíçáťíóñ íďéñťíƒíéŕ íš éẋáçťĺý 16 ƀýťéš.⟧</value>
   </data>
   <data name="PolicyManifestCodec_BlobWriteProfileCarriesUnknown" xml:space="preserve">
     <value>⟦ƀĺóƀ_ŵŕíťé_þŕóƒíĺé çáŕŕíéš áñ úñķñóŵñ ķéý (ÁĎŔ-0022 §Ďéçíšíóñ 6).⟧</value>
