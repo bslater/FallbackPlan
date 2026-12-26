@@ -1,10 +1,12 @@
 using System.Globalization;
 using Bodu;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Repository.Index.Journal;
+using FallbackPlan.Repository.Packing;
 using FallbackPlan.Retention.Resources;
 using FallbackPlan.Storage.Abstractions;
 using FallbackPlan.Domain.Identifiers;
@@ -46,6 +48,13 @@ public sealed record RetentionReport(
     /// archive cannot read it says so beside it.
     /// </summary>
     public bool ClosureWouldNotWalk { get; init; }
+
+    /// <summary>
+    /// How many placement hint parts the pass deleted because no blob they
+    /// name is stored (FR-GC-015). Zero for a dry run, a pass carrying out
+    /// requests alone, and a vetoed pass.
+    /// </summary>
+    public int PlacementPartsCollected { get; init; }
 }
 
 /// <summary>
@@ -122,6 +131,10 @@ public static class RetentionRunner
     /// it, which finds a metadata blob kept on this machine (ADR-0232 §3).
     /// What is listed, condemned and swept is still <paramref name="store"/>'s.
     /// </param>
+    /// <param name="catalogue">
+    /// Where the blobs each placement hint part names are kept once read, so
+    /// a part is read once (FR-GC-015); null reads every part a pass judges.
+    /// </param>
     /// <returns>The report.</returns>
     /// <exception cref="NewerFormatException">An apply in a repository at a format newer than this build writes.</exception>
     public static async ValueTask<RetentionReport> RunAsync(
@@ -145,7 +158,8 @@ public static class RetentionRunner
         Func<ObjectId, bool>? relocationStands = null,
         bool restoreInFlight = false,
         Func<ObjectId, Repository.Catalogue.ResolvedLocation?>? locationSource = null,
-        IObjectStore? readFrom = null)
+        IObjectStore? readFrom = null,
+        Repository.Catalogue.Catalogue? catalogue = null)
     {
         var log = logger ?? NullLogger.Instance;
         var set = new LogLabel(setName ?? "the set");
@@ -187,6 +201,12 @@ public static class RetentionRunner
         var survey = await StagingMark.SurveyAsync(store, repository, cancellationToken).ConfigureAwait(false);
 
         Log.PlanningRetention(log, set, survey.Snapshots.Count);
+
+        // Before the blobs, so a part listed here names only blobs the
+        // listing below sees unless a sweep took them (FR-GC-015).
+        var placementParts = apply && !requestsOnly
+            ? await PlacementHintCollector.ListAsync(store, cancellationToken).ConfigureAwait(false)
+            : null;
 
         using var reader = new RepositoryReader(repository.RepositoryId, repository.Keys, readFrom ?? store);
         await reader.LoadBlobsAsync(cancellationToken).ConfigureAwait(false);
@@ -328,10 +348,23 @@ public static class RetentionRunner
 
         Log.CollectionComplete(log, swept.Deleted, swept.NotYetEligible, swept.TombstonesCleared);
 
+        // A vetoed plan cannot say what is stored any more than what is
+        // garbage, so its parts wait for a pass that can.
+        var placementPartsCollected = 0;
+        if (plan.Deletable && placementParts is { Count: > 0 })
+        {
+            using var blobKeys = new StoreBlobKeyDeriver(repository.Keys.KeyIdKey);
+            placementPartsCollected = await PlacementHintCollector.CollectAsync(
+                store, repository, placementParts, Remains(reader, swept, blobKeys), catalogue, cancellationToken)
+                .ConfigureAwait(false);
+            Log.PlacementPartsCollected(log, set, placementPartsCollected, placementParts.Count);
+        }
+
         return new RetentionReport(lines, gate.Held, written, swept, compaction.Candidates)
         {
             Implausible = selection.Implausible,
             ClosureWouldNotWalk = closureWouldNotWalk,
+            PlacementPartsCollected = placementPartsCollected,
         };
     }
 
@@ -404,6 +437,26 @@ public static class RetentionRunner
         }
 
         return lines;
+    }
+
+    /// <summary>
+    /// Whether a blob is still stored: listed after the placement parts were
+    /// and not swept since. A blob the listing could not open is named only
+    /// by its key, so a blob is matched against those by the key it would be
+    /// stored under.
+    /// </summary>
+    private static Func<BlobId, bool> Remains(RepositoryReader reader, SweepOutcome swept, StoreBlobKeyDeriver blobKeys)
+    {
+        var deleted = swept.DeletedBlobs.ToHashSet();
+        var listed = reader.Blobs.Select(blob => blob.BlobId).Where(blobId => !deleted.Contains(blobId)).ToHashSet();
+        var unopened = reader.SkippedBlobs.Select(blob => blob.Key.Value).ToHashSet(StringComparer.Ordinal);
+        if (unopened.Count == 0)
+        {
+            return listed.Contains;
+        }
+
+        return blobId => listed.Contains(blobId)
+            || unopened.Contains(BlobStoreKeys.ForBlob(BlobClass.Data, blobKeys.Derive(blobId)).Value);
     }
 
     private static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);

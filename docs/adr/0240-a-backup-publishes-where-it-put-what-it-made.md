@@ -78,6 +78,8 @@ Read eight at a time, that met the target through a 60 ms round trip, and just: 
 ## What remains
 
 - **Nothing collects a hint**, of either kind. 06 §11.4 says a collector treats a hint as collectable once the snapshot that wrote it is gone, and no collector does. A pruned snapshot's parts stay, and name blobs retention may have deleted, which a reader passes over.
+
+  > **Placement parts done (2026-12, [Amendment 2](#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** A pass that deletes collects a part once no blob it names is stored, and not when its snapshot goes. Identity hints are still not collected.
 - **Compaction writes no hint** for the records it moves, so after it a hint names blobs that are gone, and the listing finds what they held.
 
   > **Done (2026-12, [Amendment 1](#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).** A pass places what it moved.
@@ -108,9 +110,49 @@ Before the pass wrote its part, the first test found no part. The second found t
 
 **What remains.** Collection, as before: the parts a pass writes are not collected either, and one more accrues for each pass.
 
+> **Done (2026-12, [Amendment 2](#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** A pass's part goes as a backup's does, once every blob it names is gone.
+
+## Amendment 2 (2026-12) — a part goes once every blob it names is gone
+
+Nothing deleted a part, so one accrued for each backup that created a data object and for each compaction pass, and a targeted rebuild read every one of them. A part whose blobs are all gone leads a rebuild nowhere: it passes over each blob the part names. Such a part costs a rebuild a read, and leads it nowhere.
+
+**Not when its snapshot goes.** 06 §11.4 had a hint collectable once the snapshot that wrote it is gone. For a placement part that is the wrong test.
+- Later backups reuse what an earlier one created and place none of it again, so the first backup's part is the only one naming most of a repository. Pruning that snapshot would take the only placement of objects every later snapshot holds.
+- A compaction pass writes no snapshot.
+
+A part is worth keeping while any blob it names is stored, and worth nothing once none is.
+
+**The decision.** A retention pass that deletes collects each part none of whose blobs is stored.
+- **The order of listings.** It lists `hints/placement/` before it lists the blobs.
+  - A publication writes its part after the blobs it names are durable: a backup after its index deltas, a pass after its supersessions.
+  - A store-to-store copy carries `blobs/` before `hints/` (`Replication/StoreToStoreCopier`).
+  - So every blob a listed part names is in the later blob listing, unless something deleted it in between. A part a backup in flight writes after the blob listing is not among the parts the pass listed, and is not judged.
+- **What counts as stored.** A blob is stored if it is in the blob listing and the pass's own sweep did not delete it. A blob the listing could not open, such as one held only in an archival tier, counts by the store key the blob would be stored under.
+- **Which passes.** Only a pass that applies, carries out more than a person's deletion requests, and has a plan that may delete. That last condition already requires a store whose listing is strongly consistent, because every condemnation rests on absence ([ADR-0012](0012-storage-provider-contract.md)). A listing that missed a stored blob would collect a part that still leads somewhere.
+- **No tombstone, no grace, no reclaim grant.** FR-GC-006's cycle protects what something may still reach, and nothing reaches a part. A rebuild that listed a part just deleted finds it absent and passes over it, as 06 §10.1 already requires of a reader. Losing a part costs a later rebuild some footer reads and never a backup.
+- **A part left alone.** A part that will not read, authenticate or parse, is not of type `0x0B`, is larger than a standalone object may be, or disagrees with its key is left where it is: what it names is not known. A delete the store refuses leaves the part for the next pass.
+- **Kept whole.** A part naming one stored blob and many gone ones is kept as it is. A part is never rewritten.
+
+**Read once.** A part is never rewritten, so what it names is read from the store once. The service's pass keeps the blobs each part names in its catalogue, in a table `placement_parts` (catalogue schema 23), and forgets a part once it collects it. A rebuild of the catalogue does not restore the table, so after one each part is read once more. A pass with no catalogue reads every part it judges.
+
+**What it costs.** One listing of `hints/placement/` a deleting pass, one read for each part the catalogue has not yet seen, and one delete for each part collected. A dry run makes none of them, and its report says nothing of parts: FR-GC-005 states what a pass would take from what a backup holds, and a part holds nothing a backup needs. The pass reports the count (`RetentionReport.PlacementPartsCollected`) and logs it as event 2905.
+
+**The tests.**
+- `Retention.Tests/PlacementHintCollectionTests` has three:
+  - After the pass whose sweep takes the second day's one data blob, a part is present exactly when a blob it names is stored. The second day's part is collected and the others are kept.
+  - A part naming only a blob no store holds survives a dry run and is collected by the next applying pass. A part written at the moment the pass lists the blobs names a blob in no listing either, and is kept.
+  - With a catalogue, the first pass reads every part and the second reads none.
+- `Repository.Tests/PlacementPartCacheTests` holds the catalogue's side: a part kept is read back across a reopen, the first answer for a key stands, and a part forgotten is unknown.
+- `Retention.Tests/CollectionInterruptionTests` counts a part's delete among the writes a pass is cut in front of. Its measured pass collects the third day's part, and the next pass after any cut leaves the store an uncut pass leaves.
+
+The tests failed against three changes to the pass: listing the parts after the blobs failed the second, ignoring the catalogue failed the third, and keeping every part that names a blob failed the first two.
+
+**What remains.** Identity hints and packs (06 §11) are still not collected.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A publication writes, for each data object it created, the blob it put it in and that blob's length, as parts of at most 131 072 under `hints/placement/`, before its snapshot record; a targeted forensic rebuild reads every part once it has walked and opens the footers they name for its target before listing any other, checking each as any footer is checked and passing over a part or blob it cannot believe; NFR-PERF-015's scanning is prioritised |
 | 2026-12 | Amendment 1 | A compaction pass writes a part for the records it moved, in the blob it moved each to, under an identifier of its own and its intent's sequence, after its supersessions and before its intent is retired; the key and the body name the publication, and a rebuild after the drained blob is swept still finds what moved without the listing |
+| 2026-12 | Amendment 2 | A retention pass that deletes collects each placement hint part none of whose blobs is stored, judged against a blob listing taken after the part listing and less what its own sweep took, with no tombstone or grace; the service keeps what each part names in its catalogue (schema 23), so a part is read once; identity hints stay uncollected (FR-GC-015) |

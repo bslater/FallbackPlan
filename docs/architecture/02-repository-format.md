@@ -462,6 +462,12 @@ For this to be practical:
   > ([ADR-0240 Amendment 1](../adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)),
   > so content that moved is still found first once the blob it left is
   > swept.
+  >
+  > **2026-12, latest.** A retention pass that deletes collects a part once
+  > no blob it names is stored
+  > ([ADR-0240 Amendment 2](../adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone),
+  > [07 §3.5](07-retention-and-gc.md#35-placement-hints)), so a rebuild
+  > reads only parts that can still lead it somewhere.
 - conflicts and duplicate mappings are retained as forensic findings, never silently resolved.
 
 ### 8.3 Rebuild never repairs
