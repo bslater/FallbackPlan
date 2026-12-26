@@ -67,7 +67,8 @@ namespace FallbackPlan.Api.Tests;
 /// by its Amendment 4; and 1.121's backup's words of a file restored as an
 /// earlier version, apart from the restore's, by its Amendment 5; and
 /// 1.122's log record said as its template's words and what fills them, by
-/// its Amendment 6.
+/// its Amendment 6; and 1.123's language a destination's detail and its last
+/// drill's words were said in, by its Amendment 7.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -2134,6 +2135,31 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var old = modern.Remove(at, modern.IndexOf(']', at) + 1 - at);
         Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<LogRecordDescriptor>(old, FrameCodec.SerializerOptions)!.Parts);
+    }
+
+    [TestMethod]
+    public void ADestinationsKeptWordsLanguage_WireNamesAndPre123Defaults()
+    {
+        // Contract 1.123 (NFR-UX-002, ADR-0238 Amendment 7): a destination's
+        // row says the language its detail was said in, and the language its
+        // last drill said its failure or its limit in, so a client can mark
+        // each with it.
+        var modern = JsonSerializer.Serialize(
+            new DestinationStatusDescriptor(
+                "vault", "local-path", "failed", LastSuccessAt: null, Detail: "The peer refused.", "other-drive", "unproven",
+                DrilledAt: 7_000, DrillFailure: "⟦Ţĥé ŕéþļîçà ŵöûļð ñöţ öþéñ.⟧", DetailLanguage: "en", DrillLanguage: "qps-ploc"),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"detail_language\":\"en\"", modern, StringComparison.Ordinal);
+        Assert.Contains("\"drill_language\":\"qps-ploc\"", modern, StringComparison.Ordinal);
+
+        // A pre-1.123 frame, and a row kept before the ledger said one, names none.
+        var old = modern
+            .Replace(",\"detail_language\":\"en\"", "", StringComparison.Ordinal)
+            .Replace(",\"drill_language\":\"qps-ploc\"", "", StringComparison.Ordinal);
+        Assert.DoesNotContain("_language", old, StringComparison.Ordinal, "the strip must have removed both fields, or the old frame proves nothing");
+        var read = JsonSerializer.Deserialize<DestinationStatusDescriptor>(old, FrameCodec.SerializerOptions)!;
+        Assert.IsNull(read.DetailLanguage);
+        Assert.IsNull(read.DrillLanguage);
     }
 
     [TestMethod]

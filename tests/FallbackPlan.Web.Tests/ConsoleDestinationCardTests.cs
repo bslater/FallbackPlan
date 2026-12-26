@@ -263,7 +263,7 @@ public sealed class ConsoleDestinationCardTests
         // find — and the limit's own words go through the escape.
         Assert.Contains("d.drillLimit", body, StringComparison.Ordinal);
         Assert.Contains("\"Drill_Sealed\"", body, StringComparison.Ordinal);
-        Assert.Contains("esc(word(\"Drill_When\", rel(d.drilledAt), d.drillLimit))", body, StringComparison.Ordinal);
+        Assert.Contains("drillSaid(d, d.drillLimit)", body, StringComparison.Ordinal);
         Assert.IsTrue(
             body.IndexOf("d.drillFailure", StringComparison.Ordinal) < body.IndexOf("d.drillLimit", StringComparison.Ordinal),
             "a failure outranks a limit: a drill that failed says so whatever it also could not prove");
@@ -290,14 +290,19 @@ public sealed class ConsoleDestinationCardTests
     [TestMethod]
     public void Drill_TheFailureText_ComesFromTheServiceAndIsEscaped()
     {
-        var body = FunctionBody(AppJs(), "drillLabel");
+        var script = AppJs();
+        var body = FunctionBody(script, "drillLabel");
+        var said = FunctionBody(script, "drillSaid");
 
         // The drill's own words reach the page, so they go through the
         // escape like every other service string — a restore failure detail
         // can carry a captured file's path, which is attacker-influenced
-        // content by definition. It reaches the page in a word's hole, and the
-        // word whole goes through the escape.
-        Assert.Contains("esc(word(\"Drill_When\", rel(d.drilledAt), d.drillFailure))", body, StringComparison.Ordinal);
+        // content by definition. They reach the page in a word's hole, in a
+        // span marked with the language they were said in (ADR-0238
+        // Amendment 7), escaped there; the word's own text and the time are
+        // escaped as the word is said.
+        Assert.Contains("drillSaid(d, d.drillFailure)", body, StringComparison.Ordinal);
+        Assert.Contains("wordHtml(\"Drill_When\", esc(rel(d.drilledAt)), `<span${saidIn(d.drillLanguage)}>${esc(said)}</span>`)", said, StringComparison.Ordinal);
     }
 
     [TestMethod]

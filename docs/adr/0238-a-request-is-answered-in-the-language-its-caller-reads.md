@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5, for a receipt, by [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): a kept restore receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it. §5, for what a snapshot keeps, by [Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known): what a backup kept in its snapshot names no language, and the page marks it as of a language not known; what a restore says around it is told apart (contract 1.121). §5, for the log, by [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): a log record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English, and what fills them and an exception's message as of a language not known. What a destination's ledger keeps is not marked.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5, for a receipt, by [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): a kept restore receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it. §5, for what a snapshot keeps, by [Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known): what a backup kept in its snapshot names no language, and the page marks it as of a language not known; what a restore says around it is told apart (contract 1.121). §5, for the log, by [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): a log record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English, and what fills them and an exception's message as of a language not known. §5, for a destination's ledger, by [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in): the ledger keeps the language why a pair's last sync did not succeed and what its last drill could not do were said in (ledger schema 18, contract 1.123), and the page marks a row's detail and its drill's words with it. The service's own sentences that quote those words are not marked apart from them.
 
 ---
 
@@ -58,6 +58,8 @@ Not built. A notice, a job's lines and a receipt were said when they were made, 
 > **2026-12** ([Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known)): built for what a snapshot keeps. The snapshot names no language for its words, so the page marks them as of a language not known, and the words a restore says around them are told apart. The log's records remain.
 
 > **2026-12** ([Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known)): built for the log's records. A record's template is said in English, and the page marks it so; what fills its holes, and the message of the exception it carries, are marked as of a language not known. What a destination's ledger keeps of its last sync and its last drill remains.
+
+> **2026-12** ([Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in)): built for what a destination's ledger keeps of its last sync and its last drill, and for the reason the service gives a row as the status is read. The service's own sentences that quote the ledger's words remain: a set's warnings, and what it answers a sync asked of a pair.
 
 ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
 
@@ -126,6 +128,10 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   > **Done 2026-12** ([Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known)): the template's words marked as said in English, and what fills them and the exception's message as of a language not known.
 
 - §5 for what a destination's ledger keeps: why its last sync failed, which a set's destination row shows as its detail, and why its last restore drill failed. Both were said when that pass ran, in the service's culture, and the ledger keeps no language for them. A row's detail is also said by the service when the status is read, in the request's language, where the ledger's words do not stand, so the page cannot tell which it is shown. Found while building [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known). Then ADR-0237 §4's last step.
+
+  > **Done 2026-12** ([Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in)): the ledger keeps the language its words were said in, and a row says which it shows. The page marks each with it.
+
+- §5 for the service's sentences that quote what a destination's ledger keeps. A set's warnings say why a pair is behind, unreachable or failing, in the request's language, and quote the ledger's words, which may be in another. What the service answers a sync asked of a pair, what a fan-out reports and the diagnostic bundle's summary quote them the same way. The page draws each such sentence in its words' language, the quoted words unmarked among it. Found while building [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in). Then ADR-0237 §4's last step.
 
 ## Amendment 1 (2026-12) — an answer marked as the words' language
 
@@ -366,6 +372,56 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   - the page ignoring the parts, leaving an older record unmarked, marking every part as of a language not known, or leaving the parts unmarked;
   - an exception's message left unmarked, or marked with its type.
 
+## Amendment 7 (2026-12) — a destination's ledger keeps the language its words were said in
+
+§5 is built for what a destination's ledger keeps. A set's destination row shows why the pair's last sync did not succeed as its detail, and why its last restore drill failed, or what it could not prove, on its drill line. Both were said when that pass ran, and the ledger kept no language for them. A row's detail is also said by the service when the status is read, where the ledger's words do not stand. The page could not tell which it was shown.
+
+**Decision.**
+
+- **The ledger keeps the language its words were said in** (ledger schema 18). A row gains `last_error_language` beside `last_error`, and `drill_language` beside `drill_failure` and `drill_limit`. A drill says its failure or its limit under one culture, so one language serves both. Each is the said language of the culture the pass ran under, kept when its words are written and cleared when they are.
+- **What says nothing keeps both.** A verification, a sweep, a record of damage, a sync's words and a drill's are kept apart, so a drill keeps a sync's language and a sync a drill's. A success clears a sync's words and their language, unless damage holds it, whose words it says.
+- **A row's detail names the language it is said in** (contract 1.123). The row gains `detail_language`: the ledger's where its words stand, and the request's where the service says why as the status is read — awaiting the first backup, never synced, owed a seed, catching up, or no longer declared. It gains `drill_language` from the ledger as it was kept.
+- **The page marks them.** A row's detail is marked with its language where that is not the page's words'. So is the drill's failure or limit, inside the sentence the page says it in, which is the page's own.
+- **A row kept before schema 18 names no language**, and none is written for it. The page marks its words as of a language not known, as it does every row from a service before 1.123.
+
+**Consequences.**
+
+- The page's words are unchanged, at 1 580.
+- The words a pass quotes from the platform or a library are kept with the pass's language, as a job's detail is ([Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in)). Such words name no culture of their own, and the pass's is the one they were asked for in.
+- The command line prints a row as before, because a terminal has no mark for a language.
+- The service's own sentences that quote the ledger's words are said in the request's language, and the quoted words in theirs. Nothing tells the two apart yet. Found here, it is left in [What remains](#what-remains).
+
+**What holds it.**
+
+- `Application.Tests/DestinationWordsLanguageTests` checks the ledger and the row:
+  - a failure, a pair held behind and a pair held for damage keep the language of the culture they ran under, and a success clears it with the words;
+  - a success held by damage says why in its own culture's language;
+  - a drill's failure, its limit and an incomplete drill keep theirs, and a clean drill keeps none;
+  - what says nothing keeps the words and their language, and a sync and a drill keep each other's;
+  - a schema-17 row names none, none is written for it, and a language survives a restart;
+  - a row's detail is in the ledger's language where its words stand, an owed seed's among them;
+  - a row's detail said as the status is read is in the reader's language, and a healthy row names none.
+- `Hosts.Tests/RecoveryDrillTests`: the service says the language a row's detail and its drill were said in, whichever language the status is read in, and a reason said as it is read in the reader's.
+- `Api.Tests/ContractAdditiveFieldsTests`: the fields' wire names, with none read from a pre-1.123 frame.
+- `Web.Tests/ConsoleDestinationCardTests`: the drill's words still go through the escape, inside the span that marks them.
+- `Web.DomTests/DestinationRowPseudoLocalisedDomTests` checks the row in an English browser and a pseudo-localised one:
+  - a detail and a drill's words said in another language are marked with it, and those in the page's words' language are not;
+  - a sync and a drill said in different languages are each marked with their own;
+  - a row from a service before 1.123 is marked as of a language not known.
+- **The red** was the build, against a ledger row, a row's input and a descriptor that named no language.
+- Twenty-nine mutants each put back a fault, and every one failed a test:
+  - a failure, a pair held behind, a pair held for damage or an incomplete drill keeping no language;
+  - a success keeping a language with no words, or one held by damage keeping none;
+  - a clean drill keeping a language, or a drill's limit keeping none;
+  - the schema not bumped, or an absent language written as null;
+  - a row's detail said in the reader's language whatever the ledger kept, or not passed on;
+  - awaiting the first backup, never synced, an owed seed, catching up or a destination no longer declared saying no language of its own;
+  - an owed seed taking over the language of the ledger's words;
+  - the service sending no detail language or no drill language, and the contract not bumped;
+  - the row's detail or the drill's words left unmarked, or each marked with the other's language;
+  - an older service's detail or drill taken as the page's words;
+  - a drill's failure or its limit said without its mark.
+
 ## Status history
 
 | Date | Status | Note |
@@ -377,3 +433,4 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 | 2026-12 | Accepted (partly built) | [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): §5 built for a kept restore receipt. A receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it, or as of a language not known where it names none. An answer the service works out on a lane is said in its caller's language. Held by `Repository.Tests/EndToEnd/RestoreReceiptLanguageTests`, `Repository.Tests/EndToEnd/RestoreOriginalLocationTests`, `Hosts.Tests/RestoreReceiptFilesServiceTests`, `Hosts.Tests/RestoreReceiptsServiceTests`, `Hosts.Tests/RequestLanguageServiceTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/LettingGoPseudoLocalisedDomTests`; 16 of 16 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known): §5 built for what a snapshot keeps. The snapshot names no language for a failure's words, and none is added, so the page marks them as of a language not known, in a job's report of its failures and in a restore's plan and result. An earlier version's description says the backup's words apart from the restore's, with the folder they were said of (contract 1.121), and a run's result lists them so. Held by `Repository.Tests/EndToEnd/OnlineOnlyCaptureTests`, `Hosts.Tests/EarlierVersionPlanTests`, `Cli.Tests/RestorePlanCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/RestoreReviewPseudoLocalisedDomTests` and `Web.DomTests/JobDialogPseudoLocalisedDomTests`; 16 of 16 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): §5 built for the log. A record's template is the log's own words, in English, and what fills its holes and its exception's message name no language. A record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English and the rest as of a language not known; a record from an older service is marked whole. Held by `Diagnostics.Tests/LogRecordPartsTests`, `Hosts.Tests/DiagnosticsCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.Tests/DiagnosticsRelayTests` and `Web.DomTests/DiagnosticsPseudoLocalisedDomTests`; 19 of 19 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in): §5 built for what a destination's ledger keeps. The ledger keeps the language why a pair's last sync did not succeed and what its last drill could not do were said in (ledger schema 18), and a row names the language of its detail, the ledger's or the reader's, and of its drill's words (contract 1.123). The page marks each with it, or as of a language not known where it names none. Held by `Application.Tests/DestinationWordsLanguageTests`, `Hosts.Tests/RecoveryDrillTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/DestinationRowPseudoLocalisedDomTests`; 29 of 29 mutants killed |

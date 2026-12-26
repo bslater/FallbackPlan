@@ -1172,8 +1172,19 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// field, and a pre-1.122 service sends none, so a client knows no word of
     /// a record's message from a value.
     /// </para>
+    /// <para>
+    /// 1.123 says the language of what a destination's row shows of its last
+    /// sync and its last drill (NFR-UX-002, ADR-0238 Amendment 7). A row of a
+    /// set's status gains `detail_language`, the language its `detail` is
+    /// said in: the one its ledger kept beside its own words, or the
+    /// request's where the service says why as the status is read. It gains
+    /// `drill_language` too, the language its last drill said its failure or
+    /// its limit in. Additive: a pre-1.123 client skips the fields, and a
+    /// pre-1.123 service sends none, so a client marks those words as of a
+    /// language not known.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 122);
+    public static ContractVersion Current { get; } = new(1, 123);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>
