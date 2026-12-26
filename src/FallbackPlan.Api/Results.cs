@@ -2329,6 +2329,8 @@ public sealed record DiagnosticsResult(
 /// anything crossing the boundary — and handing the raw values to a client
 /// would hand across exactly what redaction exists to withhold. What a client
 /// receives is the rendering it is entitled to (NFR-SEC-006, NFR-PRIV-003).
+/// Its parts are renderings too: what fills a hole crosses as the caller may
+/// see it, never as the value it was logged with.
 /// </remarks>
 /// <param name="Sequence">The record's monotonic sequence — the cursor, and what correlates it with the on-disk line.</param>
 /// <param name="TimestampUnixMilliseconds">When it was captured, UTC.</param>
@@ -2338,6 +2340,13 @@ public sealed record DiagnosticsResult(
 /// <param name="Message">The rendered message, redacted or not according to who asked.</param>
 /// <param name="ExceptionType">The exception's type name, when one was logged.</param>
 /// <param name="ExceptionMessage">The exception's message, when one was logged.</param>
+/// <param name="Parts">
+/// The message as its template's words and what fills its holes, apart, each
+/// rendered as <paramref name="Message"/> is and with the language it is said
+/// in (contract 1.122, ADR-0238 Amendment 6). Joined, they are the message
+/// without its exception, which this record carries apart. Null from an
+/// older service.
+/// </param>
 public sealed record LogRecordDescriptor(
     long Sequence,
     long TimestampUnixMilliseconds,
@@ -2346,7 +2355,20 @@ public sealed record LogRecordDescriptor(
     string Category,
     string Message,
     string? ExceptionType = null,
-    string? ExceptionMessage = null);
+    string? ExceptionMessage = null,
+    IReadOnlyList<LogMessagePart>? Parts = null);
+
+/// <summary>
+/// A piece of a log record's message: its template's words, or what filled
+/// one of its holes (contract 1.122, ADR-0238 Amendment 6).
+/// </summary>
+/// <param name="Text">The piece, rendered for whoever asked.</param>
+/// <param name="Language">
+/// The language the piece is said in, by name: English for the template's
+/// words, which are the log's own. Null for what fills a hole, which names
+/// none.
+/// </param>
+public sealed record LogMessagePart(string Text, string? Language);
 
 /// <summary>
 /// A page of the log ring — the answer to <see cref="ReadLogCommand"/>.

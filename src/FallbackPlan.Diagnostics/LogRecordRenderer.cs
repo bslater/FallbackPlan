@@ -18,6 +18,14 @@ namespace FallbackPlan.Diagnostics;
 /// </remarks>
 public static class LogRecordRenderer
 {
+    /// <summary>
+    /// The language a template's own words are written in. A log's words are
+    /// set aside from the resources and written in English (ADR-0031
+    /// Amendment 37), and only this product's code logs through the factory
+    /// its provider serves.
+    /// </summary>
+    public const string TemplateLanguage = "en";
+
     /// <summary>Renders one record for a destination.</summary>
     /// <param name="record">The captured record.</param>
     /// <param name="mode">What the destination may see.</param>
@@ -38,6 +46,52 @@ public static class LogRecordRenderer
         return string.Create(
             CultureInfo.InvariantCulture,
             $"{message} [{record.ExceptionType}: {RenderExceptionMessage(record, mode)}]");
+    }
+
+    /// <summary>
+    /// Renders a record's message as its template's words and what fills its
+    /// holes, apart, each under the destination's rule (ADR-0238 Amendment
+    /// 6). Joined, they are <see cref="Render"/>'s message without its
+    /// exception, which a reader is given apart.
+    /// </summary>
+    /// <remarks>
+    /// A template's words are said in <see cref="TemplateLanguage"/>. What
+    /// fills a hole names no language: it is a value, and a string among
+    /// them may be anybody's words, such as the platform's reason for an
+    /// unreadable folder. A record logged without a template is one part of
+    /// no language.
+    /// </remarks>
+    /// <param name="record">The captured record.</param>
+    /// <param name="mode">What the destination may see.</param>
+    public static IReadOnlyList<RenderedPart> RenderParts(LogRecord record, RenderMode mode)
+    {
+        ThrowHelper.ThrowIfNull(record);
+
+        var template = FindTemplate(record.Values);
+        if (template is null)
+        {
+            return [new RenderedPart(DescribeWithoutTemplate(record.Values, mode), null)];
+        }
+
+        var parts = new List<RenderedPart>();
+        var index = 0;
+        while (NextHole(template, index, out var open, out var close))
+        {
+            Add(parts, template[index..open], TemplateLanguage);
+            if (TryFind(record.Values, HoleName(template, open, close), out var value))
+            {
+                Add(parts, RedactedRendering.Render(value, mode), null);
+            }
+            else
+            {
+                Add(parts, template[open..(close + 1)], TemplateLanguage);
+            }
+
+            index = close + 1;
+        }
+
+        Add(parts, template[index..], TemplateLanguage);
+        return parts;
     }
 
     /// <summary>
@@ -109,31 +163,11 @@ public static class LogRecordRenderer
         var builder = new StringBuilder(template.Length + 32);
         var index = 0;
 
-        while (index < template.Length)
+        while (NextHole(template, index, out var open, out var close))
         {
-            var open = template.IndexOf('{', index);
-            if (open < 0)
-            {
-                builder.Append(template, index, template.Length - index);
-                break;
-            }
-
-            var close = template.IndexOf('}', open);
-            if (close < 0)
-            {
-                builder.Append(template, index, template.Length - index);
-                break;
-            }
-
             builder.Append(template, index, open - index);
 
-            // A hole may carry a format specifier — {Fill:P1} — which is the
-            // name up to the colon.
-            var hole = template.AsSpan(open + 1, close - open - 1);
-            var colon = hole.IndexOf(':');
-            var name = colon < 0 ? hole : hole[..colon];
-
-            if (TryFind(values, name, out var value))
+            if (TryFind(values, HoleName(template, open, close), out var value))
             {
                 builder.Append(RedactedRendering.Render(value, mode));
             }
@@ -145,7 +179,50 @@ public static class LogRecordRenderer
             index = close + 1;
         }
 
-        return builder.ToString();
+        return builder.Append(template, index, template.Length - index).ToString();
+    }
+
+    /// <summary>
+    /// The next hole at or after <paramref name="from"/>, braces included. A
+    /// brace never closed is no hole, and what follows it is the template's
+    /// as written.
+    /// </summary>
+    private static bool NextHole(string template, int from, out int open, out int close)
+    {
+        open = template.IndexOf('{', from);
+        close = open < 0 ? -1 : template.IndexOf('}', open);
+        return close >= 0;
+    }
+
+    /// <summary>
+    /// A hole's name. A hole may carry a format specifier — {Fill:P1} — which
+    /// is the name up to the colon.
+    /// </summary>
+    private static ReadOnlySpan<char> HoleName(string template, int open, int close)
+    {
+        var hole = template.AsSpan(open + 1, close - open - 1);
+        var colon = hole.IndexOf(':');
+        return colon < 0 ? hole : hole[..colon];
+    }
+
+    /// <summary>
+    /// Adds a part, joined to the one before where both are in the same
+    /// language, so a hole left as written stays among the template's words.
+    /// </summary>
+    private static void Add(List<RenderedPart> parts, string text, string? language)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        if (parts.Count > 0 && string.Equals(parts[^1].Language, language, StringComparison.Ordinal))
+        {
+            parts[^1] = parts[^1] with { Text = parts[^1].Text + text };
+            return;
+        }
+
+        parts.Add(new RenderedPart(text, language));
     }
 
     private static bool TryFind(

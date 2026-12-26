@@ -2098,6 +2098,18 @@ async function refreshDiagnostics() {
   if (S.view === "diagnostics") renderDiagnostics();
 }
 
+// A record's template is the log's own, in English, and what fills its holes
+// names no language, as an exception's message names none (ADR-0238
+// Amendment 6). A service before 1.122 sends the two as one line, its
+// exception with them, so all of it is marked as of a language not known.
+function logMessageHtml(record) {
+  if (record.parts == null) return `<span${saidIn(null)}>${esc(record.message)}</span>`;
+  return record.parts.map(part => {
+    const mark = saidIn(part.language);
+    return mark ? `<span${mark}>${esc(part.text)}</span>` : esc(part.text);
+  }).join("");
+}
+
 function drawDiagnostics() {
   const el = document.getElementById("view-diagnostics");
   const d = S.diagnostics;
@@ -2170,7 +2182,7 @@ function drawDiagnostics() {
                   <td>${esc(r.level)}</td>
                   <td>${esc(String(r.eventId))}</td>
                   <td><code>${esc(r.category)}</code></td>
-                  <td>${esc(r.message)}${r.exceptionType ? `<br><span class="sub">${esc(r.exceptionType)}: ${esc(r.exceptionMessage ?? "")}</span>` : ""}</td>
+                  <td>${logMessageHtml(r)}${r.exceptionType ? `<br><span class="sub">${esc(r.exceptionType)}: <span${saidIn(null)}>${esc(r.exceptionMessage ?? "")}</span></span>` : ""}</td>
                 </tr>`).join("")}
              </tbody></table></div>`}
       </div>

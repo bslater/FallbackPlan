@@ -18,7 +18,10 @@ namespace FallbackPlan.Web.DomTests;
 /// log's; a record's time is the browser's own formatting. The view is
 /// marked with the words' language while the page is declared English
 /// (ADR-0036 Amendment 57). A browser naming no language reads the same view
-/// in English, unmarked.
+/// in English, unmarked. A record's template is marked as said in English,
+/// and what fills its holes and its exception's message as of a language not
+/// known; a record from a service before 1.122, which says the two as one,
+/// is marked whole as of a language not known (ADR-0238 Amendment 6).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -130,6 +133,85 @@ public sealed class DiagnosticsPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-diagnostics-nowhere"), names));
         Assert.AreEqual("qps-ploc", await view.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
         Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+    }
+
+    /// <summary>
+    /// Each part a record's message cell marks with a language, as the
+    /// language it is marked with and its text, in the order it is drawn.
+    /// </summary>
+    private const string MarksScript =
+        """
+        cell => [...cell.querySelectorAll("[lang]")].map(marked => `${marked.getAttribute("lang")}|${marked.textContent}`)
+        """;
+
+    private const string Denied = "Accès refusé.";
+
+    private static LogRecordsResult PartedRecords(long now) => new(
+        [
+            new LogRecordDescriptor(1, now - 60_000, "information", 3730, "FallbackPlan.Agent.AgentHost",
+                "Service listening on 127.0.0.1:7443",
+                Parts: [new LogMessagePart("Service listening on ", "en"), new LogMessagePart("127.0.0.1:7443", null)]),
+            new LogRecordDescriptor(2, now - 30_000, "warning", 4242, "FallbackPlan.Filesystem.Local",
+                $"could not list /srv/a ({Denied}) [System.UnauthorizedAccessException: {Denied}]",
+                ExceptionType: "System.UnauthorizedAccessException", ExceptionMessage: Denied,
+                Parts:
+                [
+                    new LogMessagePart("could not list ", "en"), new LogMessagePart("/srv/a", null),
+                    new LogMessagePart(" (", "en"), new LogMessagePart(Denied, null), new LogMessagePart(")", "en"),
+                ]),
+            new LogRecordDescriptor(3, now, "error", 4120, "FallbackPlan.Repository.Packing",
+                "A pack could not be sealed [System.IO.IOException: The disk is full.]",
+                ExceptionType: "System.IO.IOException", ExceptionMessage: "The disk is full."),
+        ],
+        NextSequence: 4, Dropped: false);
+
+    [TestMethod]
+    public async Task ARecordsWords_AreMarkedAsSaidInEnglish_AndWhatFillsThemAndItsException_AsOfALanguageNotKnown()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        harness.Clients.Client.Respond = command => command switch
+        {
+            DescribeServiceCommand => Wire.Describe("ready", signedInUser: Owner),
+            GetDiagnosticsCommand => Durable(),
+            ReadLogCommand read => read.SinceSequence == 0 ? PartedRecords(now) : new LogRecordsResult([], read.SinceSequence, Dropped: false),
+            _ => new AcknowledgedResult(),
+        };
+
+        // Newest first: the older service's record, then the parted ones.
+        string[][] pseudo =
+        [
+            ["|A pack could not be sealed [System.IO.IOException: The disk is full.]", "|The disk is full."],
+            ["en|could not list ", "|/srv/a", "en| (", $"|{Denied}", "en|)", $"|{Denied}"],
+            ["en|Service listening on ", "|127.0.0.1:7443"],
+        ];
+        string[][] english =
+        [
+            ["|A pack could not be sealed [System.IO.IOException: The disk is full.]", "|The disk is full."],
+            ["|/srv/a", $"|{Denied}", $"|{Denied}"],
+            ["|127.0.0.1:7443"],
+        ];
+
+        foreach (var (language, marks) in new[] { ("qps-ploc", pseudo), (null, english) })
+        {
+            await using var context = language is null
+                ? await BrowserSession.NewContextAsync()
+                : await BrowserSession.NewContextAsync(language);
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{harness.TokenedUrl}#diagnostics");
+            var cells = page.Locator("#view-diagnostics .records tbody tr > td:nth-child(6)");
+            await Expect(cells).ToHaveCountAsync(3);
+
+            for (var row = 0; row < marks.Length; row++)
+            {
+                CollectionAssert.AreEqual(
+                    marks[row], await cells.Nth(row).EvaluateAsync<string[]>(MarksScript), $"{language ?? "en"}, row {row}");
+            }
+
+            // A parted record's exception is shown once, on its own line.
+            await Expect(cells.Nth(1)).ToHaveTextAsync(
+                $"could not list /srv/a ({Denied})System.UnauthorizedAccessException: {Denied}");
+        }
     }
 
     [TestMethod]

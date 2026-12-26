@@ -65,7 +65,9 @@ namespace FallbackPlan.Api.Tests;
 /// Amendment 2; and 1.119's language a job's detail was said in, by its
 /// Amendment 3; and 1.120's language a restore receipt's files were said in,
 /// by its Amendment 4; and 1.121's backup's words of a file restored as an
-/// earlier version, apart from the restore's, by its Amendment 5.
+/// earlier version, apart from the restore's, by its Amendment 5; and
+/// 1.122's log record said as its template's words and what fills them, by
+/// its Amendment 6.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -2112,6 +2114,26 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         Assert.IsInstanceOfType<RestoreResult>(
             JsonSerializer.Deserialize<ServiceResult>(oldResult, FrameCodec.SerializerOptions), out var restored);
         Assert.IsNull(restored.EarlierVersionsListed);
+    }
+
+    [TestMethod]
+    public void ALogRecordsParts_WireNamesAndPre122Defaults()
+    {
+        // Contract 1.122 (NFR-UX-002, ADR-0238 Amendment 6): a record says
+        // its template's words apart from what fills its holes, each with
+        // the language it is in, so a client can mark the log's English and
+        // a value of no language each as what it is.
+        var modern = JsonSerializer.Serialize(
+            new LogRecordDescriptor(3, 1_000, "warning", 4242, "FallbackPlan.Test", "saw 3",
+                Parts: [new LogMessagePart("saw ", "en"), new LogMessagePart("3", null)]),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"parts\":[{\"text\":\"saw \",\"language\":\"en\"},{\"text\":\"3\",\"language\":null}]", modern, StringComparison.Ordinal);
+
+        // A pre-1.122 frame names none, and a client reads the message whole.
+        var at = modern.IndexOf(",\"parts\"", StringComparison.Ordinal);
+        var old = modern.Remove(at, modern.IndexOf(']', at) + 1 - at);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<LogRecordDescriptor>(old, FrameCodec.SerializerOptions)!.Parts);
     }
 
     [TestMethod]
