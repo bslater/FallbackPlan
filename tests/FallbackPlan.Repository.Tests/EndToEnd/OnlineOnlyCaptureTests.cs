@@ -81,7 +81,9 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// its tree, and for nothing else, and sets it nowhere below format 7; and a
 /// restore's plan names such a file, and each file below such a folder,
 /// though every earlier snapshot that held it is forgotten (ADR-0197
-/// Amendment 1, FR-RST-003).
+/// Amendment 1, FR-RST-003). Each names what the backup said apart from
+/// what the restore says around it, and the folder whose words they are
+/// (ADR-0238 Amendment 5, NFR-UX-002).
 /// </summary>
 /// <remarks>
 /// The fake source is what makes the provider's failure assertable on every
@@ -1204,6 +1206,8 @@ public sealed class OnlineOnlyCaptureTests : ArchiveTestHarness
         Assert.AreEqual("docs/doc.bin", earlier.Path);
         Assert.Contains(TimedOut, earlier.Detail, StringComparison.Ordinal);
         Assert.Contains("stands in its place", earlier.Detail, StringComparison.Ordinal);
+        Assert.AreEqual(earlier.Detail, earlier.Said, "a file's words are the backup's alone");
+        Assert.IsNull(earlier.Folder);
         Assert.IsFalse(probed.FailuresUnread);
 
         // Named only where the plan restores it.
@@ -1236,10 +1240,17 @@ public sealed class OnlineOnlyCaptureTests : ArchiveTestHarness
         await CreateOrchestrator(store, keys, credential, catalogue)
             .PublishAsync(After(source, 0xB2, 0xA1, now: 1_722_700_000_001), CancellationToken.None);
 
-        var said = $"its folder cloud: online-only, and listing it failed: {TimedOut}; the folder as backed up earlier stands in its place";
+        // The backup's words apart from the restore's around them, and the
+        // folder whose words they are (ADR-0238 Amendment 5).
+        var backup = $"online-only, and listing it failed: {TimedOut}; the folder as backed up earlier stands in its place";
+        var said = $"its folder cloud: {backup}";
         var probed = await ProbeAsync(catalogue, store, keys, 0xB2);
         CollectionAssert.AreEqual(
-            new[] { new RestoreEarlierVersion("cloud/a.bin", said), new RestoreEarlierVersion("cloud/deep/b.bin", said) },
+            new[]
+            {
+                new RestoreEarlierVersion("cloud/a.bin", said) { Said = backup, Folder = "cloud" },
+                new RestoreEarlierVersion("cloud/deep/b.bin", said) { Said = backup, Folder = "cloud" },
+            },
             probed.EarlierVersions.ToArray());
 
         // The run reads them for its receipt as the plan did.

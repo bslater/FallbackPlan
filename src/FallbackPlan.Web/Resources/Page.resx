@@ -5925,6 +5925,10 @@
     <value>{0} files will be restored as the version backed up before: when the backup ran, their cloud provider did not deliver the one on the device. They restore; what they restore is older.</value>
     <comment>The restore wizard's last step: what a plan of the restore says: said when the backup holds an older version of files a cloud provider did not deliver. {0} is how many. The form for any other count.</comment>
   </data>
+  <data name="Rst_EarlierFolder" xml:space="preserve">
+    <value>its folder {0}: {1}</value>
+    <comment>The restore wizard's last step: why a file below a folder its cloud provider would not list restores as the version backed up before, after the file's path. {0} is the folder, as the backup names it; {1} is what the backup said of the folder, as it kept it.</comment>
+  </data>
   <data name="Rst_NotProven" xml:space="preserve">
     <value>This backup is not proven at {0}: {1}; {2}. It restores as any backup does, each file checked as it is written.</value>
     <comment>The restore wizard's last step: what a plan of the restore says: said when the backup is not yet proven where it is read. {0} is the destination's name; {1} is how its check there stands, one of the phrases below; {2} is the newest backup proven there, or that none is.</comment>

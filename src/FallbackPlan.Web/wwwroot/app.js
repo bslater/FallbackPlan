@@ -4111,10 +4111,14 @@ const actions = {
         { command: "job_failures", jobId: el.dataset.job, source },
         { errToast: word("JobFailures_Refused") });
       if (result?.result !== "job_failures") { closeDialog(); return; }
-      // A failure's reason is the service's name for it, as the command line prints it.
+      // A failure's reason is the service's name for it, as the command line
+      // prints it; its detail is what the backup said, kept in the snapshot
+      // in no language it names (ADR-0238 Amendment 5).
       const lines = result.failures === 0
         ? [word("JobFailures_None")]
-        : result.sample.map(f => `${f.path}\n  ${word("JobFailures_Why", f.reason, f.detail)}`);
+        : result.sample.map(f => ({
+          html: `${esc(f.path)}\n  ${wordHtml("JobFailures_Why", esc(f.reason), `<span${saidIn(null)}>${esc(f.detail)}</span>`)}`,
+        }));
       const unshown = result.failures - result.sample.length;
       const more = unshown > 0 ? [counted(unshown, "JobFailures_More", fmtCount(unshown))] : [];
       reportDialog(word("JobFailures_Title", result.setName),
@@ -7447,6 +7451,18 @@ function rstStep5() {
     ${rstNav()}`;
 }
 
+// A file restored as an earlier version, with what its backup said of it.
+// The backup's words are its snapshot's, kept in no language it names, and
+// marked so; those that name the folder they were said of are the page's
+// (ADR-0238 Amendment 5). A service before 1.121 names no folder and sends
+// the two as one, so all of it is marked so.
+function rstEarlierLine(version) {
+  const kept = said => `<span${saidIn(null)}>${esc(said)}</span>`;
+  const why = version.folder == null ? kept(version.detail)
+    : wordHtml("Rst_EarlierFolder", esc(version.folder), kept(version.said));
+  return `${esc(version.path)} — ${why}`;
+}
+
 // What the run read from each of the set's other copies, beside what its
 // plan said it would (ADR-0075 Amendment 4).
 function rstRunReadFrom(result) {
@@ -7502,7 +7518,11 @@ function rstStep6() {
         W.result.resumedWithin, "Rst_ResumedWithin", fmtCount(W.result.resumedWithin)))}</p>` : ""}
       ${W.result.earlierVersions ? `<div id="rst-earlier-restored"><p class="dlg-sub">${esc(counted(
         W.result.earlierVersions, "Rst_EarlierRestored", fmtCount(W.result.earlierVersions)))}</p>
-        ${W.result.earlierVersionsSample?.length ? `<pre class="report">${esc(W.result.earlierVersionsSample.join("\n"))}</pre>` : ""}</div>` : ""}
+        ${W.result.earlierVersionsListed?.length
+          ? `<pre class="report">${W.result.earlierVersionsListed.map(rstEarlierLine).join("\n")}</pre>`
+          : W.result.earlierVersionsSample?.length
+            ? `<pre class="report">${W.result.earlierVersionsSample.map(line => `<span${saidIn(null)}>${esc(line)}</span>`).join("\n")}</pre>`
+            : ""}</div>` : ""}
       ${resumable ? `<p class="dlg-sub">${esc(word("Rst_ResumeLead"))}</p>` : ""}
       ${offer ? rstResumeOffer(offer) : ""}
       <div class="dlg-actions">
@@ -7704,7 +7724,7 @@ function rstPlanDetails(plan, arming, planned, offerProven = false) {
       <pre class="report">${esc(plan.archivedObjects.slice(0, 20).join("\n"))}</pre></div>` : ""}
     ${plan.earlierVersions?.length ? `<div id="rst-earlier"><ul class="warnings"><li>${esc(counted(
       plan.earlierVersions.length, "Rst_Earlier", fmtCount(plan.earlierVersions.length)))}</li></ul>
-      <pre class="report">${esc(plan.earlierVersions.slice(0, 20).map(version => `${version.path} — ${version.detail}`).join("\n"))}</pre></div>` : ""}
+      <pre class="report">${plan.earlierVersions.slice(0, 20).map(rstEarlierLine).join("\n")}</pre></div>` : ""}
     ${plan.notProvenAt ? rstNotProven(plan.notProvenAt, planned, offerProven) : ""}
     ${plan.conflictSample?.length ? `<pre class="report">${esc(plan.conflictSample.join("\n"))}</pre>` : ""}
     ${plan.degradations?.length ? `<p class="subtle" id="rst-degradations">${plan.degradations.map(esc).join("<br>")}</p>` : ""}`;

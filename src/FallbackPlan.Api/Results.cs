@@ -1059,9 +1059,21 @@ public sealed record NotProvenAtDescriptor(string Destination, NewBackupProofDes
 /// <param name="Path">The file, as the snapshot names it.</param>
 /// <param name="Detail">
 /// What the backup said of it: why it was not fetched, and when the version
-/// restored was last modified.
+/// restored was last modified. For a file below a folder kept from before,
+/// what the backup said of the folder, in the restore's words that name it.
 /// </param>
-public sealed record EarlierVersionDescriptor(string Path, string Detail);
+/// <param name="Said">
+/// What the backup said, as its snapshot keeps it, in no language the
+/// snapshot names (contract 1.121, ADR-0238 Amendment 5): the whole of
+/// <paramref name="Detail"/> for the file itself, and the folder's own words
+/// for a file below it. Null from a service before 1.121.
+/// </param>
+/// <param name="Folder">
+/// The folder kept from before whose words <paramref name="Said"/> are, as
+/// the snapshot names it (contract 1.121). Null where they are the file's
+/// own, and from a service before 1.121.
+/// </param>
+public sealed record EarlierVersionDescriptor(string Path, string Detail, string? Said = null, string? Folder = null);
 
 /// <summary>The room a restore needs on one volume it writes to (contract 1.53, FR-RST-003).</summary>
 /// <param name="Directory">
@@ -1162,6 +1174,12 @@ public sealed record RestoreSpaceDescriptor(
 /// plan's read where the run read a manifest or a footer, or read around
 /// damage. Null from a service before 1.105.
 /// </param>
+/// <param name="EarlierVersionsListed">
+/// The files <paramref name="EarlierVersionsSample"/> names, in its order,
+/// each with what the backup said of it apart from the restore's words and
+/// the folder whose words they are (contract 1.121, ADR-0238 Amendment 5).
+/// Null where there are none, and from a service before 1.121.
+/// </param>
 public sealed record RestoreResult(
     long Restored,
     long Failed,
@@ -1182,7 +1200,8 @@ public sealed record RestoreResult(
     long EarlierVersions = 0,
     IReadOnlyList<string>? EarlierVersionsSample = null,
     IReadOnlyList<RestoreCopyDescriptor>? ReadFrom = null,
-    long? ReadBytes = null) : ServiceResult;
+    long? ReadBytes = null,
+    IReadOnlyList<EarlierVersionDescriptor>? EarlierVersionsListed = null) : ServiceResult;
 
 /// <summary>
 /// One restore run the service began and has not seen finish (contract 1.71,

@@ -4418,6 +4418,9 @@
   <data name="Rst_Earlier_other" xml:space="preserve">
     <value>⟦{0} ƒíĺéš ŵíĺĺ ƀé ŕéšťóŕéď áš ťĥé ṽéŕšíóñ ƀáçķéď úþ ƀéƒóŕé: ŵĥéñ ťĥé ƀáçķúþ ŕáñ, ťĥéíŕ çĺóúď þŕóṽíďéŕ ďíď ñóť ďéĺíṽéŕ ťĥé óñé óñ ťĥé ďéṽíçé. Ťĥéý ŕéšťóŕé; ŵĥáť ťĥéý ŕéšťóŕé íš óĺďéŕ.⟧</value>
   </data>
+  <data name="Rst_EarlierFolder" xml:space="preserve">
+    <value>⟦íťš ƒóĺďéŕ {0}: {1}⟧</value>
+  </data>
   <data name="Rst_NotProven" xml:space="preserve">
     <value>⟦Ťĥíš ƀáçķúþ íš ñóť þŕóṽéñ áť {0}: {1}; {2}. Íť ŕéšťóŕéš áš áñý ƀáçķúþ ďóéš, éáçĥ ƒíĺé çĥéçķéď áš íť íš ŵŕíťťéñ.⟧</value>
   </data>
