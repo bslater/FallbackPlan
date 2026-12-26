@@ -15,7 +15,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// <c>jobs &lt;id&gt; --changes --failures</c> printing exactly what the
 /// drill-down verbs answer — the requirement's "answers the same from the
 /// CLI", held to the service's own answer rather than to a description of it
-/// — and only with the passphrase named (FR-WOR-007, ADR-0089).
+/// — and only with the passphrase named (FR-WOR-007, ADR-0089). Each listed
+/// job says the language its detail was said in (NFR-UX-002, ADR-0238
+/// Amendment 3), so a console reading another can mark it.
 /// </summary>
 /// <remarks>
 /// <c>Cli.Tests/JobsVerbTests</c> holds the other half: the verb's wiring, and
@@ -172,6 +174,38 @@ public sealed class JobsVerbServiceTests : IDisposable
         var refused = await JobsAsync(unknown);
         Assert.AreNotEqual(0, refused.ExitCode);
         Assert.Contains($"No job '{unknown}' is in the journal", refused.All, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    public async Task ListedJobs_SayTheLanguageEachDetailWasSaidIn()
+    {
+        _harness.WriteConfiguration("every 1h");
+
+        await using var runtime = await StartAsync();
+        var handler = new ServiceCommandHandler(runtime, RemoteBindingState.Off);
+        var pseudo = runtime.Jobs.Begin("set-a", 1_000);
+        var english = runtime.Jobs.Begin("set-b", 1_000);
+        var silent = runtime.Jobs.Begin("set-c", 1_000);
+
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            runtime.Jobs.Transition(pseudo.Id, JobState.FailedPermanent, 2_000, "⟦Ţĥé ķéý ŵàš ŕéƒûšéð.⟧");
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-NZ");
+            runtime.Jobs.Transition(english.Id, JobState.FailedPermanent, 2_000, "The key was refused.");
+            runtime.Jobs.Transition(silent.Id, JobState.Cancelled, 2_000);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+
+        Assert.IsInstanceOfType<JobsResult>(
+            await handler.ExecuteAsync(new ListJobsCommand(ActiveOnly: false), _timeout.Token), out var listed);
+        Assert.AreEqual("qps-ploc", listed.Jobs.Single(job => job.Id == pseudo.Id).DetailLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("en", listed.Jobs.Single(job => job.Id == english.Id).DetailLanguage);
+        Assert.IsNull(listed.Jobs.Single(job => job.Id == silent.Id).DetailLanguage, "a row that says nothing is in no language");
     }
 
     private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);

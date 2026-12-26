@@ -1130,8 +1130,17 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// with it. Additive: a pre-1.118 client skips the field, and a pre-1.118
     /// service sends none, so a client knows no language for its notices.
     /// </para>
+    /// <para>
+    /// 1.119 names the language a job's detail was said in (NFR-UX-002,
+    /// ADR-0238 Amendment 3). A job gains `detail_language`: the language of
+    /// its detail's words, by name, as the service kept it when it said the
+    /// detail, and null for a job with no detail or one kept before it said
+    /// one. A client marks the detail with it. Additive: a pre-1.119 client
+    /// skips the field, and a pre-1.119 service sends none, so a client knows
+    /// no language for a job's detail.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 118);
+    public static ContractVersion Current { get; } = new(1, 119);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

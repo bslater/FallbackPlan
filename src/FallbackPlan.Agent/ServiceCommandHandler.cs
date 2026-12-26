@@ -2904,7 +2904,7 @@ public sealed partial class ServiceCommandHandler(
                 job.Id, job.BackupSetId, job.State, job.StartedAt, job.UpdatedAt, job.SnapshotId, job.Detail,
                 job.Stats?.FilesSeen, job.Stats?.FilesDone, job.Stats?.FilesReused, job.Stats?.FilesFailed,
                 job.Stats?.BytesSeen, job.Stats?.BytesStored, job.Stats?.TotalFiles, job.Stats?.TotalBytes,
-                job.Stats?.BytesBackedUp, job.Stats?.FilesBackedUp))]);
+                job.Stats?.BytesBackedUp, job.Stats?.FilesBackedUp, job.DetailLanguage))]);
     }
 
     /// <summary>The failure listing's default and ceiling (ADR-0050): counts stay exact; the listing is bounded well under the frame cap.</summary>

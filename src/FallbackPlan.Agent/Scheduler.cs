@@ -782,6 +782,9 @@ public static class Scheduler
     /// <summary>What a backup's journal row says when it was cancelled before a worker reached it.</summary>
     internal static string CancelledBeforeStart => Strings.Scheduler_CancelledBeforeStart;
 
+    /// <summary>What a backup's journal row says while a run suspended for another runs on again.</summary>
+    internal static string Resumed => Strings.Scheduler_Resumed;
+
     /// <summary>
     /// Why a backup the stopping queue never started, or one asked of a queue
     /// that had stopped, did not run (ADR-0029 Amendment 7).
@@ -883,7 +886,7 @@ public static class Scheduler
                     reason),
                 onResumed: () => runtime.Jobs.Transition(
                     job.Id, JobState.Publishing, (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                    "resumed"));
+                    Resumed));
 
             var accepted = runtime.Queue.Enqueue(new QueuedJob(
                 job.Id,

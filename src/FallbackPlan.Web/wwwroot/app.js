@@ -1927,7 +1927,7 @@ function drawJobs() {
               <td>${esc(setName(j.backupSetId))}</td>
               <td>${badge(JOBSTATE[j.state] ?? { cls: "", label: j.state }, (JOBSTATE[j.state] ?? { label: j.state }).label)}</td>
               <td class="mono detail">${j.snapshotId ? esc(j.snapshotId.slice(0, 16)) + "…" : "—"}</td>
-              <td class="detail">${esc(j.detail ?? "")}</td>
+              <td class="detail job-detail"${j.detail ? saidIn(j.detailLanguage) : ""}>${esc(j.detail ?? "")}</td>
             </tr>`).join("")}</tbody>
         </table></div></div>` : ""}`;
 
@@ -1981,11 +1981,12 @@ function renderLiveJob(job) {
   const rate = progress ? jobRate(progress) : "";
   const bold = n => `<b>${fmtCount(n)}</b>`;
 
-  // A paused job's detail is the service's, shown as it came (ADR-0237 §5).
+  // A paused job's detail is the service's, shown as it came (ADR-0237 §5)
+  // and marked with the language it was said in (ADR-0238 Amendment 3).
   return `<div class="card job-live">
     <h3>${esc(setName(job.backupSetId))} ${badge(meta, meta.label)}</h3>
     <p class="sub">${wordHtml("Jobs_CardStarted", `<span class="mono">${esc(job.id)}</span>`, esc(rel(job.startedAt)))}</p>
-    ${paused ? `<p class="sub">${esc(job.detail || word("Jobs_Suspended"))}</p>` : ""}
+    ${paused ? `<p class="sub job-detail"${job.detail ? saidIn(job.detailLanguage) : ""}>${esc(job.detail || word("Jobs_Suspended"))}</p>` : ""}
     ${!paused && progress?.currentFile
       ? `<p class="sub mono job-file" title="${esc(progress.currentFile)}">${esc(truncateMiddle(progress.currentFile, 72))}</p>`
       : ""}
@@ -2592,6 +2593,8 @@ function jobChangesReport(result) {
   };
 }
 
+// A line is a string from the words, or the service's detail with the
+// language it was said in, which the report marks (ADR-0238 Amendment 3).
 function jobReport(job, snapshot) {
   const lines = [];
 
@@ -2606,7 +2609,7 @@ function jobReport(job, snapshot) {
   if (job.filesDone == null && job.filesSeen == null) {
     // A row from before the run record existed (pre-1.22): only its detail
     // line survives, so say that rather than rendering invented zeroes.
-    lines.push(job.detail ?? word("JobRun_NoRecord"));
+    lines.push(job.detail != null ? { said: job.detail, language: job.detailLanguage } : word("JobRun_NoRecord"));
     lines.push(word("JobRun_Predates"));
   } else {
     lines.push(job.totalFiles != null
@@ -4066,7 +4069,8 @@ const actions = {
       <div id="job-details"${inWords()}>
       <h3>${esc(word("JobDialog_Title", setName(job.backupSetId), state.label))}</h3>
       <p class="dlg-sub">${esc(word("JobDialog_Lead", fmtWhen(job.startedAt)))}</p>
-      <pre class="report">${esc(jobReport(job, snapshot).join("\n"))}</pre>
+      <pre class="report">${jobReport(job, snapshot).map(line => typeof line === "string" ? esc(line)
+        : `<span${saidIn(line.language)}>${esc(line.said)}</span>`).join("\n")}</pre>
       <div class="dlg-actions">
         ${job.snapshotId ? `
           <button type="button" class="btn" data-action="job-changes" data-job="${esc(job.id)}">${esc(word("JobDialog_Changes"))}</button>

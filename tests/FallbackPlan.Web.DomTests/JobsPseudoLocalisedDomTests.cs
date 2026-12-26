@@ -18,6 +18,10 @@ namespace FallbackPlan.Web.DomTests;
 /// names. The view is marked with the words' language while the page is
 /// declared English (ADR-0036 Amendment 57). A browser naming no language
 /// reads the same view in English, a count of one in the singular, unmarked.
+/// A job's detail is marked with the language the service said it in, where
+/// that is not the words', in the history, on a paused card and in a run's
+/// report; one kept before rows said a language is marked as of a language
+/// not known (ADR-0238 Amendment 3).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -202,4 +206,62 @@ public sealed class JobsPseudoLocalisedDomTests
         await Expect(view.Locator("table th").First).ToHaveTextAsync("Started");
         Assert.IsNull(await view.GetAttributeAsync("lang"));
     }
+
+    [TestMethod]
+    public async Task AJobsDetail_IsMarkedWithTheLanguageItWasSaidIn()
+    {
+        await using var harness = await DomHarness.StartAsync();
+        var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        JobDescriptor[] jobs =
+        [
+            Job("job-en", JobState.FailedPermanent, now - 50_000_000, detail: "The key was refused.") with { DetailLanguage = "en" },
+            // A language tag is alike whatever its case, and a service and its
+            // console may not spell one alike.
+            Job("job-pseudo", JobState.Skipped, now - 40_000_000, detail: "⟦Ñö ðéšţîñàţîöñ ŵàš ŕéàçĥàƀļé.⟧") with { DetailLanguage = "QPS-PLOC" },
+            Job("job-unknown", JobState.FailedRecoverable, now - 30_000_000, detail: "The destination 'vault' did not answer."),
+            Job("job-silent", JobState.Cancelled, now - 20_000_000),
+            Job("job-held", JobState.Paused, now, detail: "Held for the 'nightly' run.") with { DetailLanguage = "en" },
+            Job("job-paused", JobState.Paused, now),
+        ];
+        harness.Clients.Client.Respond = Answers(() => jobs);
+
+        await using var pseudo = await BrowserSession.NewContextAsync("qps-ploc");
+        var page = await pseudo.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#jobs");
+        await Expect(page.Locator("#view-jobs table tbody tr")).ToHaveCountAsync(4);
+        await Expect(Detail(page, "job-en")).ToHaveTextAsync("The key was refused.");
+        Assert.AreEqual("en", await Detail(page, "job-en").GetAttributeAsync("lang"));
+        Assert.IsNull(await Detail(page, "job-pseudo").GetAttributeAsync("lang"));
+        Assert.AreEqual("", await Detail(page, "job-unknown").GetAttributeAsync("lang"));
+        Assert.IsNull(await Detail(page, "job-silent").GetAttributeAsync("lang"), "a run that says nothing is in no language");
+        await Expect(Held(page, "job-held")).ToHaveTextAsync("Held for the 'nightly' run.");
+        Assert.AreEqual("en", await Held(page, "job-held").GetAttributeAsync("lang"));
+        Assert.IsNull(await Held(page, "job-paused").GetAttributeAsync("lang"), "the page's own words for a suspension are its words'");
+
+        // A row with no run record says only its detail, in the report a run's details open.
+        await page.Locator("button[data-action=job-details][data-job=job-en]").ClickAsync();
+        var line = page.Locator("#job-details pre.report span");
+        await Expect(line).ToHaveTextAsync("The key was refused.");
+        Assert.AreEqual("en", await line.GetAttributeAsync("lang"));
+
+        await using var english = await BrowserSession.NewContextAsync();
+        page = await english.NewPageAsync();
+        await page.GotoAsync($"{harness.TokenedUrl}#jobs");
+        await Expect(page.Locator("#view-jobs table tbody tr")).ToHaveCountAsync(4);
+        Assert.IsNull(await Detail(page, "job-en").GetAttributeAsync("lang"));
+        Assert.AreEqual("qps-ploc", await Detail(page, "job-pseudo").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("", await Detail(page, "job-unknown").GetAttributeAsync("lang"));
+        Assert.IsNull(await Held(page, "job-held").GetAttributeAsync("lang"));
+
+        await page.Locator("button[data-action=job-details][data-job=job-unknown]").ClickAsync();
+        line = page.Locator("#job-details pre.report span");
+        await Expect(line).ToHaveTextAsync("The destination 'vault' did not answer.");
+        Assert.AreEqual("", await line.GetAttributeAsync("lang"));
+    }
+
+    private static ILocator Detail(IPage page, string job) =>
+        page.Locator($"#view-jobs tr[data-job=\"{job}\"] td.job-detail");
+
+    private static ILocator Held(IPage page, string job) =>
+        Card(page, job).Locator(".job-detail");
 }

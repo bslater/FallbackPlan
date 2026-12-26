@@ -304,7 +304,7 @@ public static class BackupRunner
             var outcome = partial ? JobState.CompletedWithFailures : JobState.Complete;
 
             // Always an explicit detail: Transition keeps the prior detail on
-            // null, and a preempted run's prior detail is "resumed" — which
+            // null, and a preempted run's prior detail says it resumed, which
             // must not survive onto the terminal record a person reads.
             var summary = Summary(
                 published.FileCount, published.FilesReused, published.FoldersReused, published.LeftOnlineOnly,
