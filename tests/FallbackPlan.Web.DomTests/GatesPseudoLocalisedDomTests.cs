@@ -11,29 +11,29 @@ namespace FallbackPlan.Web.DomTests;
 /// The page that asks for its key, the sign-in screen and the setup ceremony,
 /// read in the pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 21): a
 /// browser asking for <c>qps-ploc</c> opens the console without its key; meets
-/// the first account's screen and has the account refused by the service,
-/// the sign-in refused in its words and answered in none, the console process
+/// the first account's screen and has the account refused by the service, the
+/// sign-in refused in its words and answered in none, the console process
 /// dropping it and the screen held while it works; meets the sign-in screen;
 /// walks setup's three steps with the meter answering each band and not
-/// answering at all, and a confirmation that does not match; has the
-/// passphrase refused by the console process in its words and in none,
-/// dropped and held; on the account step has a password the console finds
-/// wanting, one that is the passphrase and a confirmation that does not match,
-/// then the account refused by the service in its words and in none, the
-/// console process dropping it, answering the service is not listening in its
-/// words and in none, failing in its words and in none and refusing the page's
-/// key, and held; and ends setup both with an account to create and without.
-/// No word is cut short and none is English the page wrote. What the service
-/// and the console process say is their own; a command, a status code and
-/// what the console prints are as they came. Each gate, each report and each
-/// toast said from the words is marked with the words' language and nothing
-/// inside it marks itself, while the page is declared English (ADR-0036
-/// Amendment 57); a toast wholly the service's or the console process's words
-/// is marked whole too, as a service at 1.117 and its console answer in the
-/// words' language (ADR-0238 §4). Each heading, line, label, button, title and toast
-/// said from the words is one word whole. A browser naming no language reads
-/// the same parts in English, unmarked. This does not establish FR-USR-001,
-/// which <see cref="SetupCeremonyDomTests"/> holds.
+/// answering at all, and a confirmation that does not match; has the passphrase
+/// refused by the console process in its words and in none, dropped and held;
+/// on the account step has a password the console finds wanting, one that is
+/// the passphrase and a confirmation that does not match, then the account
+/// refused by the service in its words and in none, the console process
+/// dropping it, answering the service is not listening in its words and in
+/// none, failing in its words and in none and refusing the page's key, and
+/// held; and ends setup both with an account to create and without. No word is
+/// cut short and none is English the page wrote. What the service and the
+/// console process say is their own; a command, a status code and what the
+/// console prints are as they came. Each gate, each report and each toast said
+/// from the words is read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26), and nothing inside it marks itself; a
+/// toast wholly the service's or the console process's words is read in the
+/// words' language too, as a service at 1.117 and its console answer in the
+/// words' language (ADR-0238 §4). Each heading, line, label, button, title and
+/// toast said from the words is one word whole. A browser naming no language
+/// reads the same parts in English, unmarked. This does not establish
+/// FR-USR-001, which <see cref="SetupCeremonyDomTests"/> holds.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -267,13 +267,13 @@ public sealed class GatesPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo && fromTheWords)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             WholeWord(await shown.Locator(".toast-text").TextContentAsync() ?? "");
         }
         else if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture,
                 "a toast wholly the service's or the console process's answer is in the words' language");
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
         }
@@ -466,11 +466,11 @@ public sealed class GatesPseudoLocalisedDomTests
         {
             var region = page.Locator(selector);
             await Expect(region).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(region), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
             foreach (var line in await region.Locator(WholeParts).AllTextContentsAsync()) WholeWord(line.Trim());
-            Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"), part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture, part);
         }
 
         said.AddRange((await WalkAsync(context, harness, service, pseudo: true, ReadAsync)).Select(line => ("title or toast", line)));

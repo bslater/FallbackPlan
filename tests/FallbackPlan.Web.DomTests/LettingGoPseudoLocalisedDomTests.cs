@@ -7,30 +7,29 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// Letting a restore or a receipt go, and what a kept restore did not
-/// restore, read in the pseudo-localised culture (NFR-UX-002, ADR-0237
-/// Amendment 18): a browser asking for <c>qps-ploc</c> lets one restore left
-/// unfinished go, listed and not, refused and let go; lets every one go,
-/// with the days refused, the listing refused, one the service will not let
-/// go and one unticked, by age with some staying, with none old enough and
-/// with none left; lets one receipt go, refused and let go; lets every
-/// receipt go, with some not shown and with all shown, with the days
-/// refused, the listing refused, one the service will not let go, and by age
-/// with one that does not say when its run ended; and reads what a kept
-/// restore did not restore, refused and read, one file's outcome never heard of
-/// among them. No word is cut short and none
-/// is English the page wrote. What the service says is its own; a run's
-/// name, a set's name, a folder, a file's path and an outcome the page does
-/// not know are as they came. Each
-/// dialog, each report and each toast said from the words is marked with the
-/// words' language and nothing inside it marks itself, while the page is
-/// declared English (ADR-0036 Amendment 57). Each toast said from the words,
-/// and each heading, line, name listed and line of a report the dialogs and
-/// the report say, is one word whole, whatever its holes hold. A browser naming no language reads the same
-/// parts in English, unmarked. Why a kept restore did not restore a file is
-/// marked with the language its run said it in, where that is not the words'
-/// language, and as of a language not known where its receipt names none; the
-/// rest of its line is the words' (NFR-UX-002, ADR-0238 Amendment 4).
+/// Letting a restore or a receipt go, and what a kept restore did not restore,
+/// read in the pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 18): a
+/// browser asking for <c>qps-ploc</c> lets one restore left unfinished go,
+/// listed and not, refused and let go; lets every one go, with the days
+/// refused, the listing refused, one the service will not let go and one
+/// unticked, by age with some staying, with none old enough and with none left;
+/// lets one receipt go, refused and let go; lets every receipt go, with some
+/// not shown and with all shown, with the days refused, the listing refused,
+/// one the service will not let go, and by age with one that does not say when
+/// its run ended; and reads what a kept restore did not restore, refused and
+/// read, one file's outcome never heard of among them. No word is cut short and
+/// none is English the page wrote. What the service says is its own; a run's
+/// name, a set's name, a folder, a file's path and an outcome the page does not
+/// know are as they came. Each dialog, each report and each toast said from the
+/// words is read in the words' language, the language the page is declared in
+/// (ADR-0237 Amendment 26), and nothing inside it marks itself. Each toast said
+/// from the words, and each heading, line, name listed and line of a report the
+/// dialogs and the report say, is one word whole, whatever its holes hold. A
+/// browser naming no language reads the same parts in English, unmarked. Why a
+/// kept restore did not restore a file is marked with the language its run said
+/// it in, where that is not the words' language, and as of a language not known
+/// where its receipt names none; the rest of its line is the words'
+/// (NFR-UX-002, ADR-0238 Amendment 4).
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -167,7 +166,7 @@ public sealed class LettingGoPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             WholeWord(await shown.Locator(".toast-text").TextContentAsync() ?? "");
         }
@@ -304,7 +303,7 @@ public sealed class LettingGoPseudoLocalisedDomTests
         async Task ReadAsync(string part, string selector)
         {
             await Expect(page.Locator(selector)).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(selector)), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(page.Locator($"{selector} [lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
             foreach (var line in (await page.Locator($"{selector} :is(h3, .dlg-sub, li)").AllTextContentsAsync())
@@ -321,7 +320,7 @@ public sealed class LettingGoPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-letting-go-nowhere"), [.. Supplied.OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

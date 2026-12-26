@@ -9,21 +9,20 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The Configuration view read in the pseudo-localised culture (NFR-UX-002,
 /// ADR-0237 Amendment 9): a browser asking for <c>qps-ploc</c> reads the view
-/// with nothing configured, and with sets kept and not kept, scheduled and
-/// not, counting rules; destinations of every kind, a defect in an address,
-/// an object store with no key or credential, a lapsed signature and a
-/// failure domain declared and derived; the service's own settings with a
-/// width not yet running; pairings in their roles, the replicas stored here
-/// claimable and not, one held awaiting acknowledgement, and invites
-/// pending, redeemed and expired, with no word cut short and none the page
-/// wrote in English. An address's defect is the service's; a schedule, a
-/// destination's kind and address and a setting's value are the
-/// configuration's; a set's, a destination's, a folder's, a device's and an
-/// invite's name and a fingerprint are names; a date is the browser's own
-/// formatting. The view is marked with the words' language and named by a
-/// word, while the page is declared English (ADR-0036 Amendment 57). A
-/// browser naming no language reads the same view in English, a count of one
-/// in the singular, unmarked.
+/// with nothing configured, and with sets kept and not kept, scheduled and not,
+/// counting rules; destinations of every kind, a defect in an address, an
+/// object store with no key or credential, a lapsed signature and a failure
+/// domain declared and derived; the service's own settings with a width not yet
+/// running; pairings in their roles, the replicas stored here claimable and
+/// not, one held awaiting acknowledgement, and invites pending, redeemed and
+/// expired, with no word cut short and none the page wrote in English. An
+/// address's defect is the service's; a schedule, a destination's kind and
+/// address and a setting's value are the configuration's; a set's, a
+/// destination's, a folder's, a device's and an invite's name and a fingerprint
+/// are names; a date is the browser's own formatting. The view is read in the
+/// words' language, the language the page is declared in (ADR-0237 Amendment
+/// 26), and named by a word. A browser naming no language reads the same view
+/// in English, a count of one in the singular, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -155,10 +154,10 @@ public sealed class ConfigurationPseudoLocalisedDomTests
             await full.Locator("#view-config .grid .card h3 .chip").First.TextContentAsync() ?? "");
 
         var view = full.Locator("#view-config");
-        Assert.AreEqual("qps-ploc", await view.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(view), ignoreCase: true, CultureInfo.InvariantCulture);
         Assert.AreNotEqual("Configuration", await view.GetAttributeAsync("aria-label"), "the view is named by a word");
         await Expect(view.Locator("[lang]")).ToHaveCountAsync(0);
-        Assert.AreEqual("en", await full.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(full), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

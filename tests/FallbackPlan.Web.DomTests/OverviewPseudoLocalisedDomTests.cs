@@ -8,18 +8,17 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// The Overview view's frame read in the pseudo-localised culture
-/// (NFR-UX-002, ADR-0237 Amendment 6): a browser asking for <c>qps-ploc</c>
-/// reads the view's heading and lead, waiting for the service's first answer,
-/// with no set configured, the background window open and shut, and the
-/// background limits on reads, on two destinations' transfers and on the
-/// processors, with no word cut short and none the page wrote in English.
-/// What the service says a window or a limit is, as text, is the service's;
-/// the machine's, a set's and a destination's name are names. With all of it
-/// moved (Amendment 8) the view is marked with the words' language and named
-/// by a word, and no part inside marks itself, while the page is declared
-/// English (ADR-0036 Amendment 57). A browser naming no language reads the
-/// same frame in English, unmarked.
+/// The Overview view's frame read in the pseudo-localised culture (NFR-UX-002,
+/// ADR-0237 Amendment 6): a browser asking for <c>qps-ploc</c> reads the view's
+/// heading and lead, waiting for the service's first answer, with no set
+/// configured, the background window open and shut, and the background limits
+/// on reads, on two destinations' transfers and on the processors, with no word
+/// cut short and none the page wrote in English. What the service says a window
+/// or a limit is, as text, is the service's; the machine's, a set's and a
+/// destination's name are names. With all of it moved (Amendment 8) the view is
+/// read in the words' language, the language the page is declared in (ADR-0237
+/// Amendment 26), and named by a word, and no part inside marks itself. A
+/// browser naming no language reads the same frame in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -97,9 +96,9 @@ public sealed class OverviewPseudoLocalisedDomTests
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-overview-nowhere"), Supplied));
-        Assert.AreEqual("qps-ploc", await sets.Locator("#view-overview").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(sets.Locator("#view-overview")), ignoreCase: true, CultureInfo.InvariantCulture);
         await Expect(sets.Locator("#view-overview [lang]")).ToHaveCountAsync(0);
-        Assert.AreEqual("en", await sets.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(sets), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

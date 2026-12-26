@@ -13,19 +13,18 @@ namespace FallbackPlan.Web.DomTests;
 /// A set's card on the Overview read in the pseudo-localised culture
 /// (NFR-UX-002, ADR-0237 Amendment 7): a browser asking for <c>qps-ploc</c>
 /// reads each set's glance and its derived state in every protection state,
-/// what its next backup takes and when it walks in full, the online-only
-/// files and folders its last backup missed in each way it says so, why it
-/// read live, a run starting, scanning, backing up, finishing and counted,
-/// and the card's actions, with no word cut short and none the page wrote in
-/// English. Why a backup walks in full, missed a file or read live, and a
-/// set's warning, are the service's, the warning said whole in the request's
-/// language (ADR-0238 Amendment 8); a date is the browser's own formatting;
-/// a set's, a destination's and a folder's name are names, and a
-/// destination's kind the configuration's spelling. With all of the view
-/// moved (Amendment 8) it is marked with the words' language, and no part of
-/// a card marks itself, while the page is declared English (ADR-0036
-/// Amendment 57). A browser naming no language reads the same card in
-/// English, unmarked.
+/// what its next backup takes and when it walks in full, the online-only files
+/// and folders its last backup missed in each way it says so, why it read live,
+/// a run starting, scanning, backing up, finishing and counted, and the card's
+/// actions, with no word cut short and none the page wrote in English. Why a
+/// backup walks in full, missed a file or read live, and a set's warning, are
+/// the service's, the warning said whole in the request's language (ADR-0238
+/// Amendment 8); a date is the browser's own formatting; a set's, a
+/// destination's and a folder's name are names, and a destination's kind the
+/// configuration's spelling. With all of the view moved (Amendment 8) it is
+/// read in the words' language, the language the page is declared in (ADR-0237
+/// Amendment 26), and no part of a card marks itself. A browser naming no
+/// language reads the same card in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -212,9 +211,9 @@ public sealed class SetCardPseudoLocalisedDomTests
         Assert.IsEmpty(english, string.Join(" | ", english));
 
         await Expect(Card(page, "cards").Locator(".warnings")).ToHaveTextAsync(Warning);
-        Assert.AreEqual("qps-ploc", await page.Locator("#view-overview").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator("#view-overview")), ignoreCase: true, CultureInfo.InvariantCulture);
         await Expect(page.Locator("#view-overview [lang]")).ToHaveCountAsync(0);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

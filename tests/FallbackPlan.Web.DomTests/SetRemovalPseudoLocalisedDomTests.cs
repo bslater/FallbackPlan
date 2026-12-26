@@ -8,18 +8,18 @@ namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
 /// Removing a set, read in the pseudo-localised culture (NFR-UX-002, ADR-0237
-/// Amendment 25): a browser asking for <c>qps-ploc</c> asks to remove a set
-/// and reads its confirmation; has the removal refused twice; removes the set
-/// and reads what the service did; and has the configuration's lists refused
-/// as the page reads them again, a refusal for which the page names nothing
-/// that was asked. No word is cut short and none is English the page wrote.
-/// The set's name, the name typed to confirm and what the service says are as
-/// they came. The confirmation and the report are marked with the words'
-/// language and nothing inside them marks itself, while the page is declared
-/// English (ADR-0036 Amendment 57); each toast is marked whole, its count
-/// with it. Each heading, line, label and button said from the words is one
-/// word whole, and so is each toast and its count. A browser naming no
-/// language reads the same parts in English, unmarked.
+/// Amendment 25): a browser asking for <c>qps-ploc</c> asks to remove a set and
+/// reads its confirmation; has the removal refused twice; removes the set and
+/// reads what the service did; and has the configuration's lists refused as the
+/// page reads them again, a refusal for which the page names nothing that was
+/// asked. No word is cut short and none is English the page wrote. The set's
+/// name, the name typed to confirm and what the service says are as they came.
+/// The confirmation and the report are read in the words' language, the
+/// language the page is declared in (ADR-0237 Amendment 26), and nothing inside
+/// them marks itself; each toast is read in the words' language, its count with
+/// it. Each heading, line, label and button said from the words is one word
+/// whole, and so is each toast and its count. A browser naming no language
+/// reads the same parts in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -103,7 +103,7 @@ public sealed class SetRemovalPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             var (words, times) = await shown.EvaluateAsync<string[]>(ToastScript) is [var text, var count] ? (text, count) : ("", "");
             WholeWord(words);
@@ -168,7 +168,7 @@ public sealed class SetRemovalPseudoLocalisedDomTests
         {
             var region = page.Locator(selector);
             await Expect(region).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(region), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, selector)).Select(line => (part, line)));
             foreach (var line in await page.EvaluateAsync<string[]>(LinesScript, $"{selector} {WholeParts}")) WholeWord(line);
@@ -180,7 +180,7 @@ public sealed class SetRemovalPseudoLocalisedDomTests
         Assert.IsEmpty(cut, string.Join(" | ", cut));
         var english = PseudoLocalisedReading.EnglishWords(said, Path.Combine(Path.GetTempPath(), "fbp-set-removal-nowhere"), Supplied);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

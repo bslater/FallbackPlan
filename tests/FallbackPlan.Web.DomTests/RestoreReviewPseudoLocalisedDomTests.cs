@@ -14,40 +14,39 @@ namespace FallbackPlan.Web.DomTests;
 /// The restore wizard's review, read in the pseudo-localised culture
 /// (NFR-UX-002, ADR-0237 Amendment 23): a browser asking for <c>qps-ploc</c>
 /// plans a restore while the plan is on its way, with a plan that says all a
-/// plan can — the room each volume needs and one short of it, the files and
-/// the folders a target would open wider, what is missing, archived and
-/// restored as an earlier version, what the set's other copies serve, and a
-/// backup not proven where it is read, its check counted, failed, under way,
-/// of another backup and unknown — to a folder and to where its files came
-/// from, and with no plan made; keeps the plan, the console process dropping
-/// it, refusing it in its words and in none, and keeping it; is refused the
-/// run; and reads a run complete with all a result can say, failed,
-/// cancelled, partial and of an outcome this page has no word for, with the
-/// resume a result offers on its way, planned and not planned, and refused.
-/// A kept plan is held to one made now: on its way, the console process
-/// dropping it, refusing it in its words and in none, changed with its time
-/// and without it, as kept, with its folder opening a file wider, its run
-/// refused and the resume its failed run offers refused, and as kept of all
-/// of a backup to where its files came from, its time unread. A resume of a
-/// run left unfinished is planned, on its way, planned and not planned,
-/// refused, and resumed again from its result, whose offer names the check
-/// under way of another backup, counted and not. No word is cut short and
-/// none is English the page
-/// wrote. What the service and the console process say is their own; a
-/// set's, a destination's and a file's name, a path, a backup's and a run's
-/// identity, the word typed to confirm, a date and a time are as they came.
-/// The wizard is marked with the words' language on every step, and nothing
-/// inside it marks itself but what a backup said of a file restored as an
-/// earlier version, kept in its snapshot in no language it names, marked as
-/// of a language not known apart from the words the page says around it of
-/// a folder, and the whole of a line a service before 1.121 sent, which
-/// tells the two apart nowhere (ADR-0238 Amendment 5), while the page is
-/// declared English (ADR-0036 Amendment 57); each toast said from the words is marked whole, and so is
-/// one wholly the console process's words, as a console beside a service at
-/// 1.117 answers in the words' language (ADR-0238 §4). Each heading, line, label, figure, button
-/// and toast said from the words is one word whole. A browser naming no
-/// language reads the same parts in English, unmarked. This does not
-/// establish FR-RST-003, which <see cref="RestoreWizardDomTests"/> holds.
+/// plan can — the room each volume needs and one short of it, the files and the
+/// folders a target would open wider, what is missing, archived and restored as
+/// an earlier version, what the set's other copies serve, and a backup not
+/// proven where it is read, its check counted, failed, under way, of another
+/// backup and unknown — to a folder and to where its files came from, and with
+/// no plan made; keeps the plan, the console process dropping it, refusing it
+/// in its words and in none, and keeping it; is refused the run; and reads a
+/// run complete with all a result can say, failed, cancelled, partial and of an
+/// outcome this page has no word for, with the resume a result offers on its
+/// way, planned and not planned, and refused. A kept plan is held to one made
+/// now: on its way, the console process dropping it, refusing it in its words
+/// and in none, changed with its time and without it, as kept, with its folder
+/// opening a file wider, its run refused and the resume its failed run offers
+/// refused, and as kept of all of a backup to where its files came from, its
+/// time unread. A resume of a run left unfinished is planned, on its way,
+/// planned and not planned, refused, and resumed again from its result, whose
+/// offer names the check under way of another backup, counted and not. No word
+/// is cut short and none is English the page wrote. What the service and the
+/// console process say is their own; a set's, a destination's and a file's
+/// name, a path, a backup's and a run's identity, the word typed to confirm, a
+/// date and a time are as they came. On every step the wizard is read in the
+/// words' language, the language the page is declared in (ADR-0237 Amendment
+/// 26), and nothing inside it marks itself but what a backup said of a file
+/// restored as an earlier version, kept in its snapshot in no language it
+/// names, marked as of a language not known apart from the words the page says
+/// around it of a folder, and the whole of a line a service before 1.121 sent,
+/// which tells the two apart nowhere (ADR-0238 Amendment 5); each toast said
+/// from the words is read in them whole, and so is one wholly the console
+/// process's words, as a console beside a service at 1.117 answers in the
+/// words' language (ADR-0238 §4). Each heading, line, label, figure, button and
+/// toast said from the words is one word whole. A browser naming no language
+/// reads the same parts in English, unmarked. This does not establish
+/// FR-RST-003, which <see cref="RestoreWizardDomTests"/> holds.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -251,13 +250,13 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
         await Expect(shown).ToHaveCountAsync(1);
         if (pseudo && fromTheWords)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture);
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             WholeWord(await shown.Locator(".toast-text").TextContentAsync() ?? "");
         }
         else if (pseudo)
         {
-            Assert.AreEqual("qps-ploc", await shown.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture,
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(shown), ignoreCase: true, CultureInfo.InvariantCulture,
                 "a toast wholly the console process's answer is in the words' language");
             await Expect(shown.Locator("[lang]")).ToHaveCountAsync(0);
             Assert.AreEqual(ConsoleSays, await shown.Locator(".toast-text").TextContentAsync());
@@ -585,7 +584,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
             if (part.Length == 0) return;
             var region = page.Locator("#rst");
             await Expect(region).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await region.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(region), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await MarkedWithinAsync(region, part);
             said.AddRange((await page.EvaluateAsync<string[]>(PartScript, "#rst")).Select(line => (part, line)));
             foreach (var line in await page.EvaluateAsync<string[]>(LinesScript, $"#rst {WholeParts}")) WholeWord(line);
@@ -601,7 +600,7 @@ public sealed class RestoreReviewPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-restore-review-nowhere"),
             [.. Supplied.Concat(whens).OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

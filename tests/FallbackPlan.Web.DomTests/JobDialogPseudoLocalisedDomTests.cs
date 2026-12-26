@@ -9,33 +9,31 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// A job's dialog, its reports and the passphrase gate before them, read in
-/// the pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 16): a browser
+/// A job's dialog, its reports and the passphrase gate before them, read in the
+/// pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 16): a browser
 /// asking for <c>qps-ploc</c> opens a run that kept a record and a partial
 /// snapshot listed here, one whose snapshot is whole, one whose snapshot is not
 /// listed and whose record predates the run record, with and without a detail,
-/// and one that committed no snapshot;
-/// reads what a run changed against the previous backup, with samples cut
-/// short, with nothing else changed, and for a set's first backup; reads what
-/// a run could not capture, more than it shows and nothing; and meets the
-/// gate for each look that asks for it: refused when empty, with the wrong
-/// passphrase, with the console process unable to check it in its words and in
-/// none, not answering, refusing in its words and in none, with the backup
-/// refusing to open and opening to an answer the page does not know, and for a
-/// set not configured here, each look refused once. No word is cut short and
-/// none is English the page wrote. What the service and the console process
-/// say is their own; a set's name, a path, a snapshot's id, a capture
-/// failure's reason as the service sent it, a size and a date are as they
-/// came. The dialog, the gate and each report and toast said from the words
-/// are marked with the words' language and nothing inside them marks itself
-/// but an older record's detail, the service's, marked as of a language not
-/// known (ADR-0238 Amendment 3), and what the backup said of each file it
-/// could not capture, kept in its snapshot in no language it names
-/// (ADR-0238 Amendment 5), while the page is declared English (ADR-0036
-/// Amendment 57); each toast said
-/// from the words, each line the gate says, each run's heading and each reason
-/// a failure is given is one word whole. A browser naming no language reads the same parts in
-/// English, unmarked.
+/// and one that committed no snapshot; reads what a run changed against the
+/// previous backup, with samples cut short, with nothing else changed, and for
+/// a set's first backup; reads what a run could not capture, more than it shows
+/// and nothing; and meets the gate for each look that asks for it: refused when
+/// empty, with the wrong passphrase, with the console process unable to check
+/// it in its words and in none, not answering, refusing in its words and in
+/// none, with the backup refusing to open and opening to an answer the page
+/// does not know, and for a set not configured here, each look refused once. No
+/// word is cut short and none is English the page wrote. What the service and
+/// the console process say is their own; a set's name, a path, a snapshot's id,
+/// a capture failure's reason as the service sent it, a size and a date are as
+/// they came. The dialog, the gate and each report and toast said from the
+/// words are read in the words' language, the language the page is declared in
+/// (ADR-0237 Amendment 26), and nothing inside them marks itself but an older
+/// record's detail, the service's, marked as of a language not known (ADR-0238
+/// Amendment 3), and what the backup said of each file it could not capture,
+/// kept in its snapshot in no language it names (ADR-0238 Amendment 5); each
+/// toast said from the words, each line the gate says, each run's heading and
+/// each reason a failure is given is one word whole. A browser naming no
+/// language reads the same parts in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -231,7 +229,7 @@ public sealed class JobDialogPseudoLocalisedDomTests
             var toast = shown.Nth(at);
             if (pseudo)
             {
-                Assert.AreEqual("qps-ploc", await toast.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+                Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(toast), ignoreCase: true, CultureInfo.InvariantCulture);
                 WholeWord(await toast.Locator(".toast-text").TextContentAsync() ?? "");
             }
             else
@@ -377,7 +375,7 @@ public sealed class JobDialogPseudoLocalisedDomTests
         async Task ReadAsync(string part, string selector)
         {
             await Expect(page.Locator(selector)).ToBeVisibleAsync();
-            Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
+            Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator(selector)), ignoreCase: true, CultureInfo.InvariantCulture, part);
             await MarkedWithinAsync(page, part, selector);
             if (part.StartsWith("gate, ", StringComparison.Ordinal) && await page.Locator("#gate-said li").CountAsync() > 0)
             {
@@ -400,7 +398,7 @@ public sealed class JobDialogPseudoLocalisedDomTests
             said, Path.Combine(Path.GetTempPath(), "fbp-job-dialog-nowhere"),
             [.. Supplied.Concat(dates).OrderByDescending(name => name.Length)]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

@@ -15,6 +15,11 @@
 // resolved before a line here runs, so nothing is drawn without its words.
 import { lang as WORDS_LANG, words as WORDS } from "/words.js";
 
+// The page is declared in its words' language before a part is drawn, so a
+// part said from them carries no mark of its own, and a part in another
+// language says which (WCAG 3.1.1 and 3.1.2, ADR-0237 Amendment 26).
+document.documentElement.lang = WORDS_LANG;
+
 /* ---------------------------------------------------------------- token */
 
 const params = new URLSearchParams(location.search);
@@ -72,12 +77,6 @@ const LIST = new Intl.ListFormat(WORDS_LANG, { style: "short", type: "unit" });
 
 function fmtList(items) { return LIST.format(items); }
 
-// A part said from the words, drawn inside one that is not, says its language
-// itself while the page is declared English (Amendment 6 of ADR-0237).
-function inWords() {
-  return WORDS_LANG === document.documentElement.lang ? "" : ` lang="${esc(WORDS_LANG)}"`;
-}
-
 // What the service kept to be read later, drawn inside a part said from the
 // words, says the language it was said in where that is another; one kept
 // before the service said a language is marked as of a language not known
@@ -86,16 +85,9 @@ function saidIn(language) {
   return language?.toLowerCase() === WORDS_LANG.toLowerCase() ? "" : ` lang="${esc(language ?? "")}"`;
 }
 
-// The same mark, put on an element already made.
-function markInWords(el) {
-  if (WORDS_LANG !== document.documentElement.lang) el.lang = WORDS_LANG;
-}
-
 // The markup names its words rather than writing them: a word on show, one
 // holding what the command line spells, set apart as code, a control's name
-// (its title and accessible name alike), or a region's accessible name. While the page is declared English, each part said from
-// words in another language says so itself (WCAG 3.1.2, ADR-0036
-// Amendment 57).
+// (its title and accessible name alike), or a region's accessible name.
 function fillWords() {
   for (const el of document.querySelectorAll("[data-say]")) el.textContent = word(el.dataset.say);
   for (const el of document.querySelectorAll("[data-say-label]")) {
@@ -106,9 +98,6 @@ function fillWords() {
   for (const el of document.querySelectorAll("[data-say-aria]")) el.setAttribute("aria-label", word(el.dataset.sayAria));
   for (const el of document.querySelectorAll("[data-say-html]")) {
     el.innerHTML = wordHtml(el.dataset.sayHtml, `<code>${esc(el.dataset.sayCode)}</code>`);
-  }
-  if (WORDS_LANG !== document.documentElement.lang) {
-    for (const el of document.querySelectorAll("[data-words]")) el.lang = WORDS_LANG;
   }
 }
 
@@ -1755,7 +1744,7 @@ async function letEachGo(names, ask, stays = { note: "", named: [] }) {
   const named = list => list.map(({ name, message }) =>
     `<li>${wordHtml("LetGo_Named", `<span class="mono">${esc(name)}</span>`, esc(message))}</li>`).join("");
   openDialog(`
-    <div id="letting-go"${inWords()}>
+    <div id="letting-go">
     <h3>${esc(refused.length ? word("LetGo_NotEvery") : word("LetGo_SomeStay"))}</h3>
     ${refused.length ? `
     <p class="dlg-sub">${esc(word("LetGo_Join", stays.note ? word("LetGo_Join", some, stays.note) : some, word("LetGo_WouldNot")))}</p>
@@ -2566,13 +2555,13 @@ function closeDialog() {
 // source handle — and a backdrop click discards mid-edit state by accident.
 dialog.addEventListener("cancel", event => event.preventDefault());
 
-// A report is marked whole: its title and lead are the page's words, and the
-// lines under them the service's, said as they came.
+// A report's title and lead are the page's words, and the lines under them
+// the service's, said as they came.
 // A line is text, or markup its caller made where part of it is marked.
 function reportDialog(title, lines, sub) {
   const shown = (lines ?? []).map(line => line?.html ?? esc(line)).join("\n");
   openDialog(`
-    <div id="report"${inWords()}>
+    <div id="report">
     <h3>${esc(title)}</h3>
     ${sub ? `<p class="dlg-sub">${esc(sub)}</p>` : ""}
     <pre class="report">${shown || esc(word("Report_Nothing"))}</pre>
@@ -2727,7 +2716,6 @@ function renderSetSaveConfirm(saved, preview, previewError, { comparing = false 
 
   const panel = document.createElement("div");
   panel.id = "set-confirm";
-  markInWords(panel);
   panel.innerHTML = `
     <h3>${esc(word("Confirm_Title", saved.name))}</h3>
     <p class="dlg-sub">${esc(word("Confirm_Lead"))}</p>
@@ -3665,7 +3653,7 @@ const actions = {
   // and sends the service only the sealed envelopes.
   "retention-apply"() {
     openDialog(`
-      <div id="retention-confirm"${inWords()}>
+      <div id="retention-confirm">
       <h3>${esc(word("RetApply_Title"))}</h3>
       <p class="dlg-sub">${esc(word("RetApply_Lead"))}</p>
       <p class="dlg-sub">${esc(word("RetApply_Authority"))}</p>
@@ -3744,7 +3732,7 @@ const actions = {
     const which = snapshot ? wordHtml("SnapDelete_Which", esc(fmtWhen(snapshot.capturedAt)), named) : named;
     const asking = `delete-asking-${++deletionDialogs}`;
     openDialog(`
-      <div id="snapshot-delete"${inWords()}>
+      <div id="snapshot-delete">
       <h3>${esc(word("SnapDelete_Title"))}</h3>
       <p class="dlg-sub" id="${asking}">${wordHtml("SnapDelete_Asking", which)}</p>
       <div class="dlg-actions"><button type="button" class="btn" data-action="close-dialog">${esc(word("Confirming_Cancel"))}</button></div>
@@ -3765,7 +3753,7 @@ const actions = {
     if (!document.getElementById(asking)) return;
     if (refusal !== null) {
       openDialog(`
-        <div id="snapshot-delete"${inWords()}>
+        <div id="snapshot-delete">
         <h3>${esc(word("SnapDelete_Title"))}</h3>
         <p class="dlg-sub">${wordHtml("SnapDelete_CannotGo", which)}</p>
         <ul class="warnings"><li>${esc(refusal)}</li></ul>
@@ -3775,7 +3763,7 @@ const actions = {
     }
 
     openDialog(`
-      <div id="snapshot-delete"${inWords()}>
+      <div id="snapshot-delete">
       <h3>${esc(word("SnapDelete_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("SnapDelete_Lead", which)}</p>
       <pre class="report">${linesSaid(preview).map(line => line.html).join("\n") || esc(word("Report_Nothing"))}</pre>
@@ -3896,7 +3884,7 @@ const actions = {
   "forget-run"(el) {
     const named = S.restoreRuns.find(candidate => candidate.run === el.dataset.run);
     openDialog(`
-      <div id="forget-run-confirm"${inWords()}>
+      <div id="forget-run-confirm">
       <h3>${esc(word("ForgetRun_Title"))}</h3>
       <p class="dlg-sub">${named ? wordHtml("ForgetRun_Which", describeRun(named))
         : wordHtml("ForgetRun_Unlisted", `<span class="mono">${esc(el.dataset.run)}</span>`)}</p>
@@ -3910,7 +3898,7 @@ const actions = {
 
   "forget-receipt"(el) {
     openDialog(`
-      <div id="forget-receipt-confirm"${inWords()}>
+      <div id="forget-receipt-confirm">
       <h3>${esc(word("ForgetReceipt_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("ForgetReceipt_Which", `<span class="mono">${esc(el.dataset.run)}</span>`)}</p>
       <p class="dlg-sub">${esc(word("ForgetReceipt_Lead"))}</p>
@@ -3948,7 +3936,7 @@ const actions = {
 
   "forget-all-runs"() {
     openDialog(`
-      <div id="forget-all-runs-confirm"${inWords()}>
+      <div id="forget-all-runs-confirm">
       <h3>${esc(word("ForgetAllRuns_Title"))}</h3>
       <p class="dlg-sub">${esc(counted(S.restoreRuns.length, "ForgetAllRuns_Count", fmtCount(S.restoreRuns.length)))}</p>
       <p class="dlg-sub">${esc(word("ForgetAllRuns_Lead"))}</p>${pickList(
@@ -3986,7 +3974,7 @@ const actions = {
 
   "forget-all-receipts"() {
     openDialog(`
-      <div id="forget-all-receipts-confirm"${inWords()}>
+      <div id="forget-all-receipts-confirm">
       <h3>${esc(word("ForgetAllReceipts_Title"))}</h3>
       <p class="dlg-sub">${esc(counted(S.restoreReceiptsTotal, "ForgetAllReceipts_Count", fmtCount(S.restoreReceiptsTotal)))}</p>
       <p class="dlg-sub">${esc(word("ForgetAllReceipts_Lead"))}</p>${pickList(
@@ -4114,7 +4102,7 @@ const actions = {
     const snapshot = job.snapshotId ? S.snapshots.find(s => s.snapshotId === job.snapshotId) : null;
     const state = JOBSTATE[job.state] ?? { cls: "", label: job.state };
     openDialog(`
-      <div id="job-details"${inWords()}>
+      <div id="job-details">
       <h3>${esc(word("JobDialog_Title", setName(job.backupSetId), state.label))}</h3>
       <p class="dlg-sub">${esc(word("JobDialog_Lead", fmtWhen(job.startedAt)))}</p>
       <pre class="report">${jobReport(job, snapshot).map(line => typeof line === "string" ? esc(line)
@@ -4192,7 +4180,7 @@ const actions = {
   "backup-full"(el) {
     const name = el.dataset.set;
     openDialog(`
-      <div id="full-backup-confirm"${inWords()}>
+      <div id="full-backup-confirm">
       <h3>${esc(word("FullBackup_Title", name))}</h3>
       <p class="dlg-sub">${esc(word("FullBackup_Lead", word("Set_WalkEveryFolder")))}</p>
       <div class="dlg-actions">
@@ -4218,7 +4206,7 @@ const actions = {
 
   "restart-service"() {
     openDialog(`
-      <div id="restart-confirm"${inWords()}>
+      <div id="restart-confirm">
       <h3>${esc(word("Restart_Title"))}</h3>
       <p class="dlg-sub">${esc(word("Restart_Lead"))}</p>
       <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>restart</b>")}</label>
@@ -4251,7 +4239,7 @@ const actions = {
     const label = el.dataset.label;
     const known = S.destinations.find(destination =>
       destination.kind === "peer" && destination.fingerprint === fingerprint)?.endpoint ?? "";
-    openDialog(`<div id="unpair-editor"${inWords()}>
+    openDialog(`<div id="unpair-editor">
       <h3>${esc(word("Unpair_Title", label))}</h3>
       <p class="dlg-sub">${esc(word("Unpair_Lead"))}</p>
       <label class="field" for="unpair-endpoint">${esc(word("Unpair_Endpoint"))} <span class="plain">${esc(word("Unpair_EndpointNote"))}</span></label>
@@ -4294,7 +4282,7 @@ const actions = {
     const owner = el.dataset.owner;
     const candidates = S.pairings.filter(pairing =>
       pairing.role !== "stores-for-us" && pairing.fingerprint !== owner);
-    openDialog(`<div id="reattribute-editor"${inWords()}>
+    openDialog(`<div id="reattribute-editor">
       <h3>${esc(word("Repoint_Title", repository.slice(0, 12)))}</h3>
       <p class="dlg-sub">${esc(word("Repoint_Lead"))}</p>
       <p class="sub">${wordHtml("Repoint_Current", `<b>${esc(el.dataset.label)}</b>`, `<span class="mono">${esc(owner.slice(0, 10))}…</span>`)}</p>
@@ -4340,7 +4328,7 @@ const actions = {
     const repository = el.dataset.repository;
     const row = S.attributions.find(candidate => candidate.repositoryId === repository);
     const claimant = row ? row.ownerLabel ?? `${row.ownerFingerprint.slice(0, 10)}…` : null;
-    openDialog(`<div id="claim-ack"${inWords()}>
+    openDialog(`<div id="claim-ack">
       <h3>${esc(word("Claim_Title", repository.slice(0, 12)))}</h3>
       <p class="dlg-sub">${esc(word("Claim_Lead"))}</p>
       ${claimant ? `<p class="sub">${wordHtml("Claim_By", `<b>${esc(claimant)}</b>`)}</p>` : ""}
@@ -4404,7 +4392,7 @@ const actions = {
     const set = S.sets.find(s => s.id === setId);
     if (!set) { toast("bad", word("NoticeAct_SetGone"), { words: true }); return; }
     openDialog(`
-      <div id="retire-staging-confirm"${inWords()}>
+      <div id="retire-staging-confirm">
       <h3>${esc(word("Retire_Title", set.name))}</h3>
       <p class="dlg-sub">${esc(word("Retire_Lead"))}</p>
       <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>retire</b>")}</label>
@@ -4441,7 +4429,7 @@ const actions = {
     const set = S.sets.find(s => s.id === setId);
     if (!set) { toast("bad", word("NoticeAct_SetGone"), { words: true }); return; }
     openDialog(`
-      <div id="upgrade-format-confirm"${inWords()}>
+      <div id="upgrade-format-confirm">
       <h3>${esc(word("Upgrade_Title", set.name))}</h3>
       <p class="dlg-sub">${esc(word("Upgrade_Lead"))}</p>
       <label class="field" for="confirm-word">${wordHtml("Confirming_Type", "<b>upgrade</b>")}</label>
@@ -4872,7 +4860,7 @@ function renderSetSummary() {
   ];
 
   openDialog(`
-    <div id="set-summary"${inWords()}>
+    <div id="set-summary">
     <h3>${esc(word("SetSummary_Title"))}</h3>
     <p class="dlg-sub set-title-row"><b>${esc(E.name || word("SetSummary_Unnamed"))}</b>
       <button type="button" class="btn small" data-action="sec-name">${esc(word("SetSummary_Rename"))}</button>${pending("name")}</p>
@@ -4937,7 +4925,7 @@ function renderSetWizard() {
   // short window with its text spaced out (ADR-0036 Amendment 15).
   const rest = canCreate && !last ? wizardRest(index) : "";
   openDialog(`
-    <div id="set-editor" data-section="${step.key}"${inWords()}>
+    <div id="set-editor" data-section="${step.key}">
     <h3>${esc(word("Wizard_Title"))}</h3>
     <div class="rst-steps">${steps}</div>
     <div class="wiz-body">${wizardStepHtml(step.key)}${rest ? `<p class="subtle" id="wiz-rest">${esc(rest)}</p>` : ""}</div>
@@ -5191,7 +5179,7 @@ function openSetSection(key, opener) {
   E.sectionSnapshot = snapshotSection(key);
   E.opener = placeOf(opener, dialog);
   openDialog(`
-    <div id="set-editor" data-section="${esc(key)}"${inWords()}>
+    <div id="set-editor" data-section="${esc(key)}">
     <h3>${esc(sectionTitle(key))}</h3>
     ${setSectionHtml(key)}
     <div class="dlg-actions">
@@ -5986,7 +5974,7 @@ function renderAdoptionPreview() {
   // The values start in one column, past the longest label and two spaces.
   const width = Math.max(...Object.values(label).map(said => said.length)) + 2;
   openDialog(`
-    <div id="adopt-preview"${inWords()}>
+    <div id="adopt-preview">
     <h3>${esc(word("Adopt_Title", name, preview.destinationName))}</h3>
     <p class="dlg-sub">${lead}</p>
     ${roots ? `<table class="table"><thead><tr><th>${esc(word("Adopt_ColumnFolder"))}</th><th>${esc(word("Adopt_ColumnPath"))}</th><th aria-label="${esc(word("Adopt_ColumnActions"))}"></th></tr></thead><tbody>${roots}</tbody></table>`
@@ -6250,7 +6238,7 @@ Object.assign(actions, {
 
   "cfg-delete-set"(el) {
     const name = el.dataset.name;
-    openDialog(`<div id="remove-set"${inWords()}>
+    openDialog(`<div id="remove-set">
       <h3>${esc(word("RemoveSet_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("RemoveSet_Lead", `<b>${esc(name)}</b>`)}</p>
       <label class="field" for="confirm-word">${wordHtml("RemoveSet_Type", `<b>${esc(name)}</b>`)}</label>
@@ -6283,7 +6271,7 @@ Object.assign(actions, {
   "cfg-write-only"(el) {
     const name = el.dataset.name;
     openDialog(`
-      <div id="write-only-confirm"${inWords()}>
+      <div id="write-only-confirm">
       <h3>${esc(word("WriteOnly_Title", name))}</h3>
       <p class="dlg-sub">${wordHtml("WriteOnly_Lead", `<b>${esc(word("WriteOnly_NeverRead"))}</b>`)}</p>
       <label class="field" for="wo-passphrase">${esc(word("Confirming_Passphrase"))}</label>
@@ -6350,7 +6338,7 @@ Object.assign(actions, {
         </tr>`).join("");
       const warnings = (result.warnings ?? []).map(line => `<li>${esc(line)}</li>`).join("");
       openDialog(`
-        <div id="discovery"${inWords()}>
+        <div id="discovery">
         <h3>${esc(word("Discover_Title", name))}</h3>
         <p class="dlg-sub">${esc(word("Discover_Lead"))}</p>
         ${rows ? `<table class="table"><thead><tr><th>${esc(word("Discover_Archive"))}</th><th>${esc(word("Discover_WrittenBy"))}</th><th>${esc(word("Discover_Snapshots"))}</th><th>${esc(word("Discover_OwnedBy"))}</th><th aria-label="${esc(word("Discover_Actions"))}"></th></tr></thead><tbody>${rows}</tbody></table>`
@@ -6365,7 +6353,7 @@ Object.assign(actions, {
     const name = el.dataset.name;
     const repo = el.dataset.repo;
     openDialog(`
-      <div id="adopt-ask"${inWords()}>
+      <div id="adopt-ask">
       <h3>${esc(word("AdoptAsk_Title", name))}</h3>
       <p class="dlg-sub">${wordHtml("AdoptAsk_Lead", `<span class="mono">${esc(repo.slice(0, 12))}…</span>`)}</p>
       <label class="field" for="adopt-passphrase">${esc(word("Confirming_Passphrase"))}</label>
@@ -6554,7 +6542,7 @@ Object.assign(actions, {
 
   "cfg-delete-dest"(el) {
     const name = el.dataset.name;
-    openDialog(`<div id="dest-remove"${inWords()}>
+    openDialog(`<div id="dest-remove">
       <h3>${esc(word("DestRemove_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("DestRemove_Lead", `<b>${esc(name)}</b>`)}</p>
       <div class="dlg-actions">
@@ -6575,7 +6563,7 @@ Object.assign(actions, {
   },
 
   "invite-open"() {
-    openDialog(`<div id="invite-editor"${inWords()}>
+    openDialog(`<div id="invite-editor">
       <h3>${esc(word("Invite_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("Invite_Lead", `<b>${esc(word("Peer_YourApproval"))}</b>`)}</p>
       <label class="field" for="inv-label">${esc(word("Invite_Label"))}</label>
@@ -6613,7 +6601,7 @@ Object.assign(actions, {
       }, { errToast: word("Invite_Refused") });
       if (result?.result !== "pairing_invite") return;
 
-      openDialog(`<div id="invite-issued"${inWords()}>
+      openDialog(`<div id="invite-issued">
         <h3>${esc(word("Invite_IssuedTitle"))}</h3>
         <p class="dlg-sub">${wordHtml("Invite_IssuedLead", `<b>${esc(word("Invite_Once"))}</b>`)}</p>
         <div class="code-display mono" id="invite-code">${esc(result.code)}</div>
@@ -6645,7 +6633,7 @@ Object.assign(actions, {
     const invite = (S.invites ?? []).find(current => current.inviteId === el.dataset.id);
     const lead = invite ? wordHtml("Invite_RevokeLead", `<b>${esc(invite.label)}</b>`)
       : wordHtml("Invite_RevokeLeadId", `<span class="mono">${esc(el.dataset.id)}</span>`);
-    openDialog(`<div id="invite-revoke"${inWords()}>
+    openDialog(`<div id="invite-revoke">
       <h3>${esc(word("Invite_RevokeTitle"))}</h3>
       <p class="dlg-sub">${lead}</p>
       <div class="dlg-actions">
@@ -6667,7 +6655,7 @@ Object.assign(actions, {
   },
 
   "pair-open"() {
-    openDialog(`<div id="pair-editor"${inWords()}>
+    openDialog(`<div id="pair-editor">
       <h3>${esc(word("Pair_Title"))}</h3>
       <p class="dlg-sub">${wordHtml("Pair_Lead", `<b>${esc(word("Peer_YourApproval"))}</b>`)}</p>
       <label class="field" for="pair-code">${esc(word("Pair_Code"))} <span class="plain">${esc(word("Pair_CodeNote"))}</span></label>
@@ -6700,7 +6688,7 @@ Object.assign(actions, {
       if (result?.result !== "pairing_completed") return;
 
       const pinned = [`<b>${esc(result.label)}</b>`, `<span class="mono">${esc(result.fingerprint)}</span>`, `<b>${esc(result.theirRole)}</b>`];
-      openDialog(`<div id="pair-done"${inWords()}>
+      openDialog(`<div id="pair-done">
         <h3>${ico("✔")} ${esc(word("Pair_DoneTitle"))}</h3>
         <p class="dlg-sub">${result.quotaBytes ? wordHtml("Pair_DoneLeadQuota", ...pinned, esc(fmtBytes(result.quotaBytes)))
           : wordHtml("Pair_DoneLead", ...pinned)}</p>
@@ -6866,7 +6854,7 @@ function openDestEditor(kind, destination) {
   // A local destination's cadences left blank take the default; any other's are off.
   const local = kind === "local-path";
   const blank = local ? word("DestEdit_Default") : word("DestEdit_Never");
-  openDialog(`<div id="dest-editor"${inWords()}>
+  openDialog(`<div id="dest-editor">
     <h3>${esc(destinationHeading(kind, isNew))}</h3>
     ${kind === "peer" ? `<p class="dlg-sub">${esc(word("DestEdit_LeadPeer"))}</p>` : ""}
     ${kind === "s3" ? `<p class="dlg-sub">${esc(word("DestEdit_LeadS3"))}</p>` : ""}
@@ -6953,11 +6941,8 @@ async function renderFolderPicker(browserId, inputId, path) {
   host.dataset.path = listing.path ?? "";
 
   const ids = `data-browser="${esc(browserId)}" data-input="${esc(inputId)}"`;
-  // A picker drawn inside a part said from the words takes that part's mark;
-  // drawn anywhere else, it carries its own.
-  const mark = host.closest("[lang]")?.lang === WORDS_LANG ? "" : inWords();
   host.innerHTML = `
-    <div class="picker"${mark}>
+    <div class="picker">
       <div class="picker-head">
         <span class="mono">${esc(listing.path ?? word("Picker_ThisMachine"))}</span>
         <span>
@@ -7029,7 +7014,7 @@ async function unlockSource(find, why) {
 
 function gateRender() {
   openDialog(`
-    <div id="passphrase-gate"${inWords()}>
+    <div id="passphrase-gate">
     <h3>${esc(word("Gate_Title"))}</h3>
     <p class="dlg-sub">${wordHtml("Gate_Lead", esc(G.why), `<b>${esc(G.set.name)}</b>`)}</p>
     <label class="field" for="gate-passphrase">${esc(word("Gate_Passphrase"))}</label>
@@ -7161,7 +7146,7 @@ async function openBrowser(snapshotId, path) {
     : word("Browse_First"));
   const shown = `<span class="mono">${esc(snapshotId.slice(0, 24))}…</span>`;
 
-  openDialog(`<div id="browse"${inWords()}>
+  openDialog(`<div id="browse">
     <h3>${esc(word("Browse_Title"))}</h3>
     <p class="dlg-sub">${here
       ? wordHtml("Browse_Captured", shown, esc(fmtWhen(here.capturedAt)), legend)
@@ -7259,7 +7244,7 @@ function rstNav(continueLabel = word("Rst_Next"), danger = false) {
 
 function rstRender() {
   const body = [rstStep1, rstStep2, rstStep3, rstStep4, rstStep5, rstStep6][W.step - 1]();
-  openDialog(`<div id="rst"${inWords()}>${rstHeader()}${body}</div>`);
+  openDialog(`<div id="rst">${rstHeader()}${body}</div>`);
   if (W.step === 4) rstPaintTriState();
 }
 
@@ -8313,10 +8298,11 @@ function leaveRoomForOverlays() {
 const toastHost = document.getElementById("toasts");
 let toastsMade = 0;
 
-// A toast is marked whole where all of it is in the words' language: one said
-// from them, and one wholly an answer from a service that answers in them. One
-// wholly an older service's words marks only the parts the page says of every
-// toast, its count and its Dismiss (ADR-0238 §4).
+// A toast is in the words' language where all of it is: one said from them,
+// and one wholly an answer from a service that answers in them. What a toast
+// wholly an older service's words says is marked as of a language not known,
+// and the count the page says inside it as the words' (ADR-0238 §4, ADR-0237
+// Amendment 26).
 function toast(kind, text, { words = answersInWords() } = {}) {
   let el = [...toastHost.children].find(shown => shown.classList.contains(kind) && shown.dataset.text === text);
   if (el) {
@@ -8327,26 +8313,25 @@ function toast(kind, text, { words = answersInWords() } = {}) {
     if (!count) {
       count = document.createElement("span");
       count.className = "toast-times";
-      if (!words) markInWords(count);
+      if (!words) count.lang = WORDS_LANG;
       said.append(" ", count);
     }
     count.textContent = counted(times, "Toast_Times", times);
   } else {
     el = document.createElement("div");
     el.className = "toast " + kind;
-    if (words) markInWords(el);
     el.dataset.text = text;
     el.dataset.times = "1";
     const said = document.createElement("span");
     said.className = "toast-text";
     said.id = `toast-${++toastsMade}`;
     said.textContent = text;
+    if (!words) said.lang = "";
     const letGo = document.createElement("button");
     letGo.type = "button";
     letGo.className = "btn small toast-dismiss";
     letGo.dataset.action = "toast-dismiss";
     letGo.textContent = word("Toast_Dismiss");
-    if (!words) markInWords(letGo);
     letGo.setAttribute("aria-describedby", said.id);
     el.append(said, letGo);
     toastHost.appendChild(el);

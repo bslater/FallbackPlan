@@ -9,10 +9,11 @@ namespace FallbackPlan.Web.Tests;
 /// names is a word of <c>Page.resx</c>, every word there is named by the
 /// page, and the link past the bar and the bar itself hold no words and no
 /// control's name of their own, only the product's name and glyphs a word
-/// names. Each is marked as a part said in the words' language (ADR-0237 §4),
-/// and so is each view moved, named by a word rather than in English
-/// (ADR-0237 Amendment 1), and each gate, which writes no words of its own
-/// (ADR-0237 Amendment 21).
+/// names. Each view is named by a word rather than in English (ADR-0237
+/// Amendment 1), and each gate writes no words of its own (ADR-0237
+/// Amendment 21). The page is declared in its words' language by the script
+/// that says them, so no part of the markup marks a language of its own
+/// (ADR-0237 Amendment 26).
 /// </summary>
 [TestClass]
 public sealed partial class ConsolePageWordsTests
@@ -91,7 +92,6 @@ public sealed partial class ConsolePageWordsTests
         foreach (var part in new[] { Element(html, SkipLink(), "a"), Element(html, Bar(), "header") })
         {
             Assert.DoesNotMatchRegex(OwnName(), part, $"a control names itself in English: {part}");
-            Assert.Contains(" data-words", part[..part.IndexOf('>', StringComparison.Ordinal)], StringComparison.Ordinal);
 
             var text = Tag().Replace(BrandName().Replace(part, " "), " ");
             text = Entity().Replace(text, " ");
@@ -107,13 +107,12 @@ public sealed partial class ConsolePageWordsTests
     [DataRow("view-maintenance")]
     [DataRow("view-overview")]
     [DataRow("view-config")]
-    public void AMovedView_IsMarkedAsAPart_AndNamedByAWord(string view)
+    public void AView_IsNamedByAWord(string view)
     {
         var html = Web("wwwroot", "index.html");
         var section = Regex.Match(html, $@"<section[^>]*\bid=""{view}""[^>]*>");
         Assert.IsTrue(section.Success, $"index.html no longer holds the section {view}");
         Assert.DoesNotMatchRegex(OwnName(), section.Value, $"the view names itself in English: {section.Value}");
-        Assert.Contains(" data-words", section.Value, StringComparison.Ordinal);
         Assert.Contains(" data-say-aria=", section.Value, StringComparison.Ordinal);
     }
 
@@ -130,15 +129,26 @@ public sealed partial class ConsolePageWordsTests
     [DataRow("gate")]
     [DataRow("setup")]
     [DataRow("signin")]
-    public void AGate_IsMarkedAsAPart_AndWritesNoWordsOfItsOwn(string gate)
+    public void AGate_WritesNoWordsOfItsOwn(string gate)
     {
         var html = Web("wwwroot", "index.html");
         var part = Element(html, new Regex($@"<div class=""gate"" id=""{gate}""[^>]*>"), "div");
-        Assert.Contains(" data-words", part[..part.IndexOf('>', StringComparison.Ordinal)], StringComparison.Ordinal);
 
         var text = Entity().Replace(Tag().Replace(part, " "), " ");
         Assert.DoesNotMatchRegex(Letters(), text, $"the gate writes words of its own: {text.Trim()}");
     }
+
+    [TestMethod]
+    public void NoPartOfTheMarkup_MarksALanguageOfItsOwn()
+    {
+        var html = Web("wwwroot", "index.html");
+        var marks = PartLanguage().Matches(html).Select(mark => mark.Value).ToList();
+        Assert.IsEmpty(marks, "a part of the markup marks a language of its own: " + string.Join(", ", marks));
+        Assert.DoesNotContain(" data-words", html, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"<(?!html\b)[a-z][^>]*\blang=")]
+    private static partial Regex PartLanguage();
 
     [GeneratedRegex(@"<a class=""skip-link""[^>]*>")]
     private static partial Regex SkipLink();

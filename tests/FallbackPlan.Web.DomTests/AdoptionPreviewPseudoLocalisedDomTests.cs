@@ -10,20 +10,20 @@ using static Microsoft.Playwright.Assertions;
 namespace FallbackPlan.Web.DomTests;
 
 /// <summary>
-/// What an adoption's preview says of the set an archive recorded, read in
-/// the pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 10): a
-/// browser asking for <c>qps-ploc</c> reads the preview of an archive that
-/// recorded folders here and not here, a schedule, rules, a retention and
-/// several backups, adopted under a name of the person's choosing; and of
-/// one that recorded no folder, no schedule, no retention and one backup.
-/// No word is cut short and none is English the page wrote. What the service
-/// says is its own; a schedule, a rule, a folder, a label and a set's and a
-/// destination's name are the configuration's; an archive's identity is a
-/// name; a date is the browser's own formatting. The preview is marked with
-/// the words' language, while the page is declared English (ADR-0036
-/// Amendment 57). A browser naming no language reads the same previews in
-/// English, a count of one in the singular, unmarked. This does not
-/// establish FR-DR-009, which <see cref="ConfigEditingDomTests"/> holds.
+/// What an adoption's preview says of the set an archive recorded, read in the
+/// pseudo-localised culture (NFR-UX-002, ADR-0237 Amendment 10): a browser
+/// asking for <c>qps-ploc</c> reads the preview of an archive that recorded
+/// folders here and not here, a schedule, rules, a retention and several
+/// backups, adopted under a name of the person's choosing; and of one that
+/// recorded no folder, no schedule, no retention and one backup. No word is cut
+/// short and none is English the page wrote. What the service says is its own;
+/// a schedule, a rule, a folder, a label and a set's and a destination's name
+/// are the configuration's; an archive's identity is a name; a date is the
+/// browser's own formatting. The preview is read in the words' language, the
+/// language the page is declared in (ADR-0237 Amendment 26). A browser naming
+/// no language reads the same previews in English, a count of one in the
+/// singular, unmarked. This does not establish FR-DR-009, which <see
+/// cref="ConfigEditingDomTests"/> holds.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -123,7 +123,7 @@ public sealed class AdoptionPreviewPseudoLocalisedDomTests
 
         var recorded = await PreviewAsync(page, Recorded, "papers");
         await Expect(recorded.Locator("#adopt-root-1")).ToBeVisibleAsync();
-        Assert.AreEqual("qps-ploc", await recorded.GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(recorded), ignoreCase: true, CultureInfo.InvariantCulture);
         await Expect(recorded.Locator("[lang]")).ToHaveCountAsync(0);
         said.AddRange((await page.EvaluateAsync<string[]>(PreviewScript)).Select(line => ("recorded", line)));
         var newest = await page.EvaluateAsync<string>(WhenScript, (double)Newest);
@@ -138,7 +138,7 @@ public sealed class AdoptionPreviewPseudoLocalisedDomTests
         var english = PseudoLocalisedReading.EnglishWords(
             said, Path.Combine(Path.GetTempPath(), "fbp-adoption-nowhere"), [.. Supplied.OrderByDescending(name => name.Length), newest]);
         Assert.IsEmpty(english, string.Join(" | ", english));
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]

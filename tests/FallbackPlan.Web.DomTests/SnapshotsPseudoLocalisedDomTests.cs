@@ -9,19 +9,18 @@ namespace FallbackPlan.Web.DomTests;
 /// <summary>
 /// The Snapshots view read in the pseudo-localised culture (NFR-UX-002,
 /// ADR-0237 Amendment 3): a browser asking for <c>qps-ploc</c> reads every
-/// snapshot row in it — complete and partial, each way a capture was taken,
-/// a clock in step, behind and ahead in each unit of its span, a capture
-/// time out of order either way or a way never heard of, a deletion waiting
-/// on copies and one every copy has let go — and the restores left
-/// unfinished, each to a folder or to where its files came from, in place,
-/// and with each answer to a file in the way, and the filter, and the view
-/// with no snapshot to show, with no word cut short and none the page wrote
-/// in English. A capture's date is the browser's own formatting; a
-/// snapshot's and a run's identity, a set's and a destination's name, a
-/// folder and a token the service sent as it came are names. The view is
-/// marked with the words' language while the page is declared English
-/// (ADR-0036 Amendment 57). A browser naming no language reads the same view
-/// in English, unmarked.
+/// snapshot row in it — complete and partial, each way a capture was taken, a
+/// clock in step, behind and ahead in each unit of its span, a capture time out
+/// of order either way or a way never heard of, a deletion waiting on copies
+/// and one every copy has let go — and the restores left unfinished, each to a
+/// folder or to where its files came from, in place, and with each answer to a
+/// file in the way, and the filter, and the view with no snapshot to show, with
+/// no word cut short and none the page wrote in English. A capture's date is
+/// the browser's own formatting; a snapshot's and a run's identity, a set's and
+/// a destination's name, a folder and a token the service sent as it came are
+/// names. The view is read in the words' language, the language the page is
+/// declared in (ADR-0237 Amendment 26). A browser naming no language reads the
+/// same view in English, unmarked.
 /// </summary>
 [TestClass]
 [BrowserCondition]
@@ -134,8 +133,8 @@ public sealed class SnapshotsPseudoLocalisedDomTests
 
         Assert.IsEmpty(PseudoLocalisedReading.CutShort(said));
         Assert.IsEmpty(PseudoLocalisedReading.EnglishWords(said, Folders, names));
-        Assert.AreEqual("qps-ploc", await page.Locator("#view-snapshots").GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture);
-        Assert.AreEqual("en", await page.EvaluateAsync<string>("document.documentElement.lang"));
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfAsync(page.Locator("#view-snapshots")), ignoreCase: true, CultureInfo.InvariantCulture);
+        Assert.AreEqual("qps-ploc", await PageLanguage.OfPageAsync(page), ignoreCase: true, CultureInfo.InvariantCulture);
     }
 
     [TestMethod]
