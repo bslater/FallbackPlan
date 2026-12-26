@@ -1122,8 +1122,16 @@ public readonly record struct ContractVersion(int Major, int Minor)
     /// Additive: a pre-1.117 service skips the field and answers in its own
     /// culture, and a pre-1.117 client sends none, so it is answered as before.
     /// </para>
+    /// <para>
+    /// 1.118 names the language a notice was said in (NFR-UX-002, ADR-0238
+    /// Amendment 2). A notice gains `language`: the language of its message's
+    /// words, by name, as the service kept it when it raised the notice, and
+    /// null for a notice kept before it said one. A client marks the message
+    /// with it. Additive: a pre-1.118 client skips the field, and a pre-1.118
+    /// service sends none, so a client knows no language for its notices.
+    /// </para>
     /// </remarks>
-    public static ContractVersion Current { get; } = new(1, 117);
+    public static ContractVersion Current { get; } = new(1, 118);
 
     /// <summary>Whether a peer at <paramref name="other"/> can be spoken to.</summary>
     /// <param name="other">The peer's version.</param>

@@ -23,6 +23,14 @@ public sealed record Notice
     [JsonPropertyName("message")]
     public required string Message { get; init; }
 
+    /// <summary>
+    /// The language <see cref="Message"/> is said in, by name (ADR-0238
+    /// Amendment 2), or null for a notice kept before notices said one.
+    /// </summary>
+    [JsonPropertyName("language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; init; }
+
     /// <summary>When it was raised, Unix milliseconds.</summary>
     [JsonPropertyName("raised_at")]
     public required ulong RaisedAt { get; init; }
@@ -160,7 +168,10 @@ public sealed class NoticeStore
     /// same — a failing condition observed hourly is one notice, not a pile.
     /// </summary>
     /// <param name="key">The stable machine key: one per (kind, subject).</param>
-    /// <param name="message">What happened, for the human. It names none of a backup's files.</param>
+    /// <param name="message">
+    /// What happened, for the human, said under the caller's UI culture. It
+    /// names none of a backup's files.
+    /// </param>
     /// <param name="nowUnixMilliseconds">When it was observed.</param>
     /// <param name="names">The backup's file names the message leaves out, or null when it leaves none out.</param>
     /// <returns>The notice on record.</returns>
@@ -169,6 +180,7 @@ public sealed class NoticeStore
         ThrowHelper.ThrowIfNullOrWhiteSpace(key);
         ThrowHelper.ThrowIfNullOrWhiteSpace(message);
 
+        var language = SaidLanguage.Now();
         lock (_gate)
         {
             var index = _notices.FindIndex(notice =>
@@ -183,8 +195,9 @@ public sealed class NoticeStore
                 // original timestamp is the useful one ("since when"), so it
                 // stays; the text is the one that must be current.
                 var current = _notices[index];
-                var refreshed = current with { Message = message, SetId = names?.SetId, Names = names?.Names };
+                var refreshed = current with { Message = message, Language = language, SetId = names?.SetId, Names = names?.Names };
                 if (!string.Equals(current.Message, message, StringComparison.Ordinal)
+                    || !string.Equals(current.Language, language, StringComparison.Ordinal)
                     || !string.Equals(current.SetId, refreshed.SetId, StringComparison.Ordinal)
                     || !(current.Names ?? []).SequenceEqual(refreshed.Names ?? [], StringComparer.Ordinal))
                 {
@@ -200,6 +213,7 @@ public sealed class NoticeStore
                 Id = Guid.NewGuid().ToString("n")[..8],
                 Key = key,
                 Message = message,
+                Language = language,
                 RaisedAt = nowUnixMilliseconds,
                 SetId = names?.SetId,
                 Names = names?.Names,

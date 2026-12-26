@@ -859,9 +859,14 @@ public sealed record SnapshotsResult(IReadOnlyList<SnapshotDescriptor> Snapshots
 /// passphrase unlocked. Zero when it names no files, and from a pre-1.59
 /// service, whose message may name them itself.
 /// </param>
+/// <param name="Language">
+/// The language <paramref name="Message"/> is said in, by name (contract
+/// 1.118). Null for a notice the service kept before it said one, and from a
+/// pre-1.118 service.
+/// </param>
 public sealed record NoticeDescriptor(
     string Id, string Key, string Message, ulong RaisedAt, ulong? AcknowledgedAt,
-    string? SetId = null, int NamesWithheld = 0);
+    string? SetId = null, int NamesWithheld = 0, string? Language = null);
 
 /// <summary>The notices, oldest first.</summary>
 /// <param name="Notices">The listed notices.</param>

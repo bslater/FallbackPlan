@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5 is not built.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5 is not built for a job's lines or a receipt.
 
 ---
 
@@ -49,6 +49,8 @@ Not built. What the service and its host answer a browser is in the page's langu
 
 Not built. A notice, a job's lines and a receipt were said when they were made, in the service's culture. The service will say which language that is, and the page will mark those parts with it.
 
+> **Decided 2026-12** ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)): each word kept keeps the language it was said in, and the service names none of its own. Since §2, a notice raised while answering a request is in that request's language. Built for a notice; a job's lines and a receipt remain.
+
 ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
 
 ## Consequences
@@ -67,6 +69,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 ## Alternatives considered
 
 - **The service says which language it speaks, and the page marks its words with it.** That marks the service's words correctly, but in a language the reader did not ask for. §5 still does this, for what was said before anyone asked.
+
+  > **Amended 2026-12** ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)): §5 does not do this either. What the service kept may have been said in any caller's language, so each word keeps its own.
 - **The connection names its language once, in its hello.** The console's host speaks for many browsers over connections it opens one exchange at a time, and the culture of the code that asks can change between requests. A request is where the one who asks is known.
 - **The console's host translates what the service says.** The service fills its words' holes before it answers, and the host has only the result.
 - **The service takes any culture the runtime can make.** The runtime makes one for any well-formed tag, and keeps it.
@@ -86,6 +90,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 3. **§5**, the service naming its own language and the page marking what was said before. Then ADR-0237 §4's last step.
 
+   > **2026-12:** done for a notice ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)), each notice keeping its own language and the service naming none. A job's lines and a receipt remain.
+
 > **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
 > - either client naming no language, or the local one naming its formats' culture;
 > - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
@@ -95,7 +101,7 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 ## What remains
 
-- §5: what was said before, marked with the language it was said in.
+- §5 for a job's lines and a receipt: each kept with the language it was said in, and marked with it. Then ADR-0237 §4's last step.
 
 ## Amendment 1 (2026-12) — an answer marked as the words' language
 
@@ -130,9 +136,52 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   - an answer's count or Dismiss marked again inside its mark;
   - an older service's toast's count or Dismiss left unmarked.
 
+## Amendment 2 (2026-12) — a notice keeps the language it was said in
+
+§5 is decided, and built for a notice. A notice keeps the language its message was said in, and the page marks the message with it.
+
+**Decision.**
+
+- **Each word kept keeps its language. The service does not name one of its own.** §5 had the service say which language it speaks. But since §2, a word said while answering a request is in that request's language. A notice raised while answering one is in its caller's language: a restore that found damage, a run left unfinished, a retention pass held back. Other notices are in the service's culture. One language for the service would mark some of them wrongly.
+- **It is the language of the words, not the culture asked for.** A culture the build has words for is said in them. Otherwise it is said in the words of the nearest culture above it that has them, or in English where none does. So a notice said under a culture without words keeps English. `Domain/SaidLanguage` answers this from its own project's words. Every project's build carries the same languages ([ADR-0031 Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)).
+- **A notice keeps its language when it is raised, and again when its message is refreshed** (contract 1.118). Words that read the same in two languages keep the one that said them last. A notice kept before notices kept a language says none.
+- **The page marks a notice's message with its language** where that is not the language of its words. A message with no language, from an older service or kept before, is marked as of a language not known. Two tags that differ only in case are one language, because a service and its console may be on different machines.
+
+**Consequences.**
+
+- In the pseudo-localised culture, a reader sees an English notice marked as English and a pseudo-localised one unmarked. In English, the marks are the other way round.
+- A notice already on record has no language until it is raised again. Until then its message is marked as of a language not known, as is every notice from an older service.
+- The command line shows a notice as before, because a terminal has no mark for a language.
+
+**What holds it.**
+
+- `Domain.Tests/SaidLanguageTests` checks the language for each kind of culture:
+  - the pseudo-localised culture is said in its own words;
+  - a culture without words, English in any region, and the invariant culture are said in English;
+  - the language follows the UI culture, not the formats' culture.
+- `Application.Tests/NoticeStoreTests` checks what a notice keeps:
+  - a notice keeps the language its message is said in;
+  - raised again in another language, even in the same words, it keeps the new one;
+  - a notice kept before says none, and a notice's language survives a restart.
+- `Hosts.Tests/NoticeCommandTests`: the service lists each notice with its language.
+- `Api.Tests/ContractAdditiveFieldsTests`: the field's wire name, with no language read from a pre-1.118 frame.
+- `Web.DomTests/NoticesPseudoLocalisedDomTests`: the page marks each message, in a pseudo-localised browser and an English one.
+- **The red** was the build, against a notice and a helper with no language, and then the page drawing no marked message.
+- **Seventeen mutants each put back a fault, and sixteen failed a test:**
+  - the language taken as the culture asked for, always English, or the formats' culture's;
+  - a set the lookup fell back to taken for words of the culture's own;
+  - a new notice keeping no language, a refreshed one keeping its old, or one refreshed in the same words saving nothing;
+  - a notice with no language written with a null, or kept by its culture's name;
+  - the service's listing dropping the language;
+  - the page marking every message, comparing tags by their case, leaving a message of no language unmarked, comparing with the page's declared language rather than its words', or marking no message;
+  - the contract left at 1.117.
+
+  The one that lived took no culture's words from the culture above it. No culture the build has words for has one below it, so no culture can tell the two apart until a translation for a regional language lands.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`; 15 of 15 mutants killed. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): §4 built. The page marks a toast wholly made of the service's or the console's host's answer as its words' language, from a service at 1.117; one from an older service marks only its count and its Dismiss. The host's own words take the service's rule. Held by `Web.DomTests/ViewActionsPseudoLocalisedDomTests`, `Web.DomTests/ConnectionPseudoLocalisedDomTests`, `Web.DomTests/GatesPseudoLocalisedDomTests`, `Web.DomTests/CeremoniesPseudoLocalisedDomTests` and `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`; 13 of 13 mutants killed |
+| 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): §5 decided, and built for a notice. Each word the service keeps keeps the language it was said in, and the service names none of its own. A notice keeps the language of its message's words (contract 1.118), and the page marks the message with it, or as of a language not known where it says none. Held by `Domain.Tests/SaidLanguageTests`, `Application.Tests/NoticeStoreTests`, `Hosts.Tests/NoticeCommandTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/NoticesPseudoLocalisedDomTests`; 16 of 17 mutants killed, the survivor not told apart until a regional translation |
