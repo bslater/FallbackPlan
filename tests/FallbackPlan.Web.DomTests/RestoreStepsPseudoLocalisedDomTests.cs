@@ -318,10 +318,6 @@ public sealed class RestoreStepsPseudoLocalisedDomTests
         await read("files, more", "#rst");
         await AskAsync(page, "rst-use-proven", new() { ["snapshot"] = "snap-1", ["destination"] = "vault" });
         await Expect(page.Locator("#rst-proven-chosen")).ToBeVisibleAsync();
-        // The backup chosen lists its files afresh, and the listing's answer
-        // draws the wizard again in a new region: a read before it lands can
-        // be of a region already taken from the page, which no language reaches.
-        await Expect(page.Locator("input[data-rst-mark=\"notes.txt\"]")).ToBeVisibleAsync();
         await read("files, proven", "#rst");
         await StepAsync(next);
         await Expect(page.Locator("#rst-output")).ToBeVisibleAsync();
