@@ -62,6 +62,8 @@ Q21 compared two shapes and there is a third. A **pack of what the backup create
 
   > **Packs collected (2026-12, [Amendment 1](#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** A retention pass that deletes collects a pack once its snapshot is gone and no version it names is held, which is this bullet's reason made a rule. Per-file hints are still not collected.
 
+  > **Per-file hints collected (2026-12, [Amendment 2](#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it)).** A per-file hint goes once its snapshot is gone and no snapshot still listed is answered by it.
+
 ## Alternatives considered
 
 - **Keep the per-file hint and exempt hints from the budget.** On a store that charges by the request, a request per file is most of what a first backup costs. An exemption would make the budget describe something other than the bill.
@@ -115,6 +117,41 @@ Five changes to the pass each failed a test:
 
 **What remains.** Per-file hints (06 §11) are still not collected. Their keys name their snapshot as a pack's do, but there is one for every version an older backup created, and listing them each pass is what ADR-0090 was written to stop paying for.
 
+> **Done (2026-12, [Amendment 2](#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it)).** A per-file hint goes once its snapshot is gone and no snapshot still listed is answered by it. That is judged from its key, so a pass reads none, and the listing this paragraph feared costs a thousandth of what writing them did.
+
+## Amendment 2 (2026-12) — a per-file hint goes once no snapshot still listed is answered by it
+
+Amendment 1 left the per-file hints of 06 §11.4 uncollected. An installation from before the packs published one for every version it created. No publication writes one now, so a repository that has them keeps every one it ever had.
+
+**The rule.** A retention pass that deletes collects a per-file hint when both hold:
+- **Its snapshot is gone.** The snapshot its key names is not listed, or was swept by this pass.
+- **No snapshot still listed is answered by it.** A reader asks the hints under a file's source key for the newest one at or before the capture time of the snapshot its catalogue rebuild opened from. So a hint captured at *t* is the answer for a snapshot captured from *t* up to, and not including, the next later hint for the same file. It is needed while a listed snapshot falls in that span.
+
+**Why this rule and not a pack's.** A pack's rule asks whether a version it names is held, which needs the pack read. A per-file hint's key names its source key, its capture time and its snapshot, and that is all the reader's question takes. So a hint is judged from the listing alone, and every listed snapshot gets the same answer before the pass and after it. Hints captured at the same moment for the same file share their span, so which of them a reader takes does not matter.
+
+**The order of reads** is a pack's. The hints are listed before the journal, and none is judged beside a backup. No publication of this installation writes one, but an older installation still publishing to the same repository writes its hints before its snapshot.
+
+**Which passes.** The same as for a pack: one that applies, carries out more than deletion requests, has a plan that may delete, and is not beside a backup.
+
+**What it costs.**
+- One listing of `hints/identity/` each deleting pass. That is one request for a repository that never held a hint, and one for each thousand hints otherwise.
+- No read. A delete for each hint collected.
+- A pass holds the hints it listed until it has judged them, at 40 bytes each, which is less than the mark's set of held versions it already holds.
+
+Amendment 1 judged that listing too dear to pay each pass, against the request per version ADR-0090 removed. A listing request names a thousand keys, so it costs a thousandth of that, and it shrinks as the hints go. A key under `hints/identity/` not shaped exactly as a hint's is left alone. The pass reports the count (`RetentionReport.IdentityHintsCollected`) and logs it as event 2907.
+
+**The tests.**
+- `Retention.Tests/IdentityHintCollectionTests` has two:
+  - The pass that sweeps the first two days' snapshots collects the churned file's first two hints, and a hint a millisecond older than the third day's for its file. It keeps the hint of the file left unchanged since the first day, the third day's, and one captured at the third snapshot's moment by a snapshot no survey lists. It lists the hints once and reads none.
+  - A hint of no listed snapshot, captured after every listed one, survives a dry run and a pass beside a backup, and goes at the next applying pass. A hint whose key names a listed snapshot stays, though its time answers none. So do a key not shaped as a hint's, and a hint written the moment the pass reads the journal.
+- `Retention.Tests/CollectionInterruptionTests` plants the two hints an older installation would have left for a file it changed between the third and fourth days' snapshots. Its measured pass collects the first, and after every cut the next pass leaves the store the uncut pass leaves.
+
+Seven changes to the pass each failed a test:
+- Listing the hints after the journal, judging them beside a backup, and ignoring whether a hint's snapshot is listed each failed the second.
+- Ignoring the span failed the first. So did counting the pass's own swept snapshots as listed, counting a snapshot captured at the next hint's moment as answered, and not counting one captured at the hint's own.
+
+**What remains.** Nothing of 06 §11: packs and per-file hints are both collected.
+
 ## Status history
 
 | Date | Status | Note |
@@ -122,3 +159,4 @@ Five changes to the pass each failed a test:
 | 2026-10 | Accepted | The owner's choice of a pack per backup over per-file hints, and of reading old hints over migrating them; built with it: the pack and its codec (`Repository.Format/Manifests/SourceIdentityPack`), its key and type (`Repository.Packing/MetadataStoreKeys`, `Domain/ObjectType`), the writer (`Repository/ManifestBuilder`, `Repository/SnapshotPublication`) and the readers (`Repository/SourceIdentityPackIndex`, `Repository/SourceIdentityLookup`), measured by `Repository.Tests/UploadBudgetTests` |
 | 2026-10 | Amended | The blob covers decision 5 left owed are paid by [ADR-0092](0092-a-backup-names-its-blobs-a-batch-at-a-time.md): a backup names its blobs a batch at a time, and NFR-PERF-008 is met in total |
 | 2026-12 | Amendment 1 | A retention pass that deletes, beside no backup, collects each source-identity pack whose snapshot is gone and none of whose versions the mark holds, listing the packs before the journal; the service keeps one held version of each kept pack in its catalogue (schema 24), so a pack is read again only once that version goes; per-file hints stay uncollected (FR-GC-016) |
+| 2026-12 | Amendment 2 | A retention pass that deletes, beside no backup, collects each per-file source-identity hint whose snapshot is gone and that no snapshot still listed is answered by, judged from its key alone and listed before the journal; nothing of 06 §11 is left uncollected (FR-GC-017) |

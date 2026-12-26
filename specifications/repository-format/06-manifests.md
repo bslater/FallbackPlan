@@ -609,6 +609,8 @@ A collector treats a hint as it treats the placement hint: unreferenced by anyth
 
 > **Amended (2026-12, [ADR-0090 Amendment 1](../../docs/adr/0090-a-backups-hints-are-one-pack.md#amendment-1-2026-12--a-pack-goes-once-its-snapshot-is-gone-and-no-version-it-names-is-held)).** §11.5's pack is collected, and not on its snapshot alone. A pack is collectable once its snapshot is gone and none of the versions it names is reachable from a protected snapshot. A collector lists `/hints/identity-pack/` before it reads the journal, and judges no pack beside a publication in flight. The per-file hint is still not collected.
 
+> **Amended (2026-12, [ADR-0090 Amendment 2](../../docs/adr/0090-a-backups-hints-are-one-pack.md#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it)).** The per-file hint is collected too, and not on its snapshot alone. A hint is collectable once its snapshot is gone and no listed snapshot was captured at or after it and before the next later hint for the same source key, which is when no reader is answered by it. A collector judges it from its key, lists `/hints/identity/` before it reads the journal, and judges no hint beside a publication in flight.
+
 ### 11.5 The pack
 
 **One publication's hints in one object** ([ADR-0090](../../docs/adr/0090-a-backups-hints-are-one-pack.md)):

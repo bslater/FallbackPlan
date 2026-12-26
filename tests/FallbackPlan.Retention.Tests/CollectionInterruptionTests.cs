@@ -11,7 +11,7 @@ namespace FallbackPlan.Retention.Tests;
 /// A collection pass over a set's archive, cut in front of each write it
 /// makes, leaves every snapshot still listed restoring whole, and the pass
 /// run again leaves exactly the store an uncut pass leaves (FR-GC-006,
-/// FR-GC-015, FR-GC-016, ADR-0009).
+/// FR-GC-015, FR-GC-016, FR-GC-017, ADR-0009).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,11 +19,12 @@ namespace FallbackPlan.Retention.Tests;
 /// a newly expired snapshot and the blobs only it reaches, deletes a snapshot
 /// an earlier pass condemned and the blobs only that snapshot reached,
 /// clears the tombstones of objects deleted a generation ago, and collects
-/// the placement hint part that named only blobs it deleted and the
-/// source-identity pack that named only versions of the snapshot it deleted.
-/// Five daily backups with a pass after the third and the fourth lay that
-/// world down, and each day's backup carries a file of its own content, so
-/// each snapshot reaches a data blob no other snapshot does.
+/// the placement hint part that named only blobs it deleted, the
+/// source-identity pack that named only versions of the snapshot it deleted,
+/// and the per-file hint an older installation left that only that snapshot
+/// was answered by. Five daily backups with a pass after the third and the
+/// fourth lay that world down, and each day's backup carries a file of its
+/// own content, so each snapshot reaches a data blob no other snapshot does.
 /// </para>
 /// <para>
 /// A cut is a death, not a refusal (<see cref="DiesBeforeWriteStore"/>). The
@@ -116,6 +117,7 @@ public sealed class CollectionInterruptionTests : IDisposable
     public async Task ACollectionPassCutInFrontOfEachWrite_LeavesEveryListedSnapshotRestorable_AndTheNextPassFinishesIt()
     {
         var days = await LiveUpToTheMeasuredPassAsync();
+        await LeaveHintsAsAnOlderInstallationWouldAsync();
         CutOracle.CopyDirectory(RepoPath, PristinePath);
         CutOracle.CopyDirectory(MetadataPath, PristineMetadataPath);
 
@@ -132,13 +134,15 @@ public sealed class CollectionInterruptionTests : IDisposable
         Assert.IsGreaterThanOrEqualTo(2, uncut.Swept.TombstonesCleared, "the pass cleared no tombstone");
         Assert.IsGreaterThanOrEqualTo(1, uncut.PlacementPartsCollected, "the pass collected no placement hint part");
         Assert.IsGreaterThanOrEqualTo(1, uncut.IdentityPacksCollected, "the pass collected no source-identity pack");
+        Assert.AreEqual(1, uncut.IdentityHintsCollected, "the pass collected no per-file source-identity hint");
         Assert.IsTrue(
             asked.All(write => write.StartsWith("put tombstones/", StringComparison.Ordinal)
                 || write.StartsWith("delete snapshots/", StringComparison.Ordinal)
                 || write.StartsWith("delete blobs/", StringComparison.Ordinal)
                 || write.StartsWith("delete tombstones/", StringComparison.Ordinal)
                 || write.StartsWith("delete hints/placement/", StringComparison.Ordinal)
-                || write.StartsWith("delete hints/identity-pack/", StringComparison.Ordinal)),
+                || write.StartsWith("delete hints/identity-pack/", StringComparison.Ordinal)
+                || write.StartsWith("delete hints/identity/", StringComparison.Ordinal)),
             "the pass made a write this test does not account for: " + string.Join(" | ", asked));
 
         // Where the store settles: the uncut pass and one more after it. A
@@ -216,6 +220,31 @@ public sealed class CollectionInterruptionTests : IDisposable
         }
 
         return days;
+    }
+
+    /// <summary>
+    /// The per-file hints an installation from before the packs would have
+    /// left for a file it backed up in the third day's snapshot and changed in
+    /// the fourth's. Once the measured pass deletes the third day's snapshot,
+    /// no snapshot still listed is answered by the first of them.
+    /// </summary>
+    private async Task LeaveHintsAsAnOlderInstallationWouldAsync()
+    {
+        using var opened = await WriteOnlyInstallation.OpenAsync(
+            new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
+        var snapshots = await LegacyIdentityHints.SnapshotsAsync(new LocalFileSystemObjectStore(RepoPath), opened.Repository);
+        Assert.HasCount(3, snapshots, "the fixture's premise: the third, fourth and fifth days' snapshots are listed");
+
+        await SetStore.OpenForAsync(async () =>
+        {
+            foreach (var (id, capturedAt) in snapshots.Take(2))
+            {
+                await LegacyIdentityHints.WriteAsync(
+                    SetStore, opened.Repository, Writer, LegacyIdentityHints.Seeded(0x51), capturedAt, id);
+            }
+
+            return true;
+        });
     }
 
     /// <summary>A day's backup, returning the snapshot it published.</summary>
