@@ -63,6 +63,12 @@ Retire before publishing and there is a window in which the produced blobs
 are covered by nothing and named by nothing; that window is why the order is
 the decision rather than an implementation detail.
 
+> **2026-12 ([ADR-0240 Amendment 1](0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).**
+> Between publishing the supersessions and retiring the intent, a pass writes
+> a placement hint part naming where it moved each record, under the intent's
+> sequence number. The part is advisory and no collector consults it, so the
+> order above, and what a cut anywhere in it leaves, is unchanged.
+
 **3. The pass deletes nothing.** A drained blob is not tombstoned by the
 compactor. It is condemned by the collector on its own terms, on a later
 pass, because every record it holds now resolves elsewhere — which is a fact
@@ -295,3 +301,4 @@ every blob, the metadata blob that holds the manifests among them.
 | 2026-10 | Accepted | Decision 2 proved against the service rather than a fixture: a direct-ship set's compaction, cut after each of its five steps, leaves the set restoring from its destination, and the next pass finishes the work (`Hosts.Tests/CompactionRetentionTests`). A cut before the index moves leaves the next pass compacting again into a blob of its own, and the blob the cut pass uploaded is covered by its unretired intent until that intent expires |
 | 2026-10 | Amended | A blob whose relocation would not stand is left whole ([ADR-0017 Amendment 2](0017-index-entry-supersession.md#amendment-2-2026-10--the-compactor-declines-a-relocation-that-would-not-stand)). `Retention/CompactionPolicy` leaves it out of the candidates and says why, and `Repository/CompactionPass` declines it before its intent. A pass under the lower of two writer ids no longer compacts records the next plan would move back |
 | 2026-10 | Accepted (related) | [ADR-0025 Amendment 5](0025-compaction-reseals-records.md#amendment-5-2026-10--the-criteria-held-as-written): four of the exit criteria were held by a case that asked less than the criterion, and each now names one that asks it, among them a restore through an index rebuilt from the index plane after a compaction with no location fallback, and verification of every blob at every cut. All passed as the code stood. |
+| 2026-12 | Accepted (related) | [ADR-0240 Amendment 1](0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved): a pass writes a placement hint part for the records it moved, after its supersessions and before its retirement; decision 2's order is unchanged |

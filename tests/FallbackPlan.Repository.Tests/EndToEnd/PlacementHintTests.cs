@@ -110,7 +110,7 @@ public sealed class PlacementHintTests : ArchiveTestHarness
         Assert.AreEqual(MetadataStoreKeys.PlacementHint(SnapshotId(0xA1), part: 0).Value, key);
 
         var hint = await ReadHintAsync(store, keys, key);
-        Assert.IsTrue(SnapshotId(0xA1).AsSpan().SequenceEqual(hint.SnapshotId.Span));
+        Assert.IsTrue(SnapshotId(0xA1).AsSpan().SequenceEqual(hint.PublicationId.Span));
         Assert.AreEqual(0u, hint.Part);
 
         // Every record of every data blob, with the blob that holds it and

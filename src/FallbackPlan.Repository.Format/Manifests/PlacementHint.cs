@@ -17,8 +17,10 @@ public readonly record struct Placement(ObjectId ObjectId, PlacedBlob Blob);
 
 /// <summary>
 /// One part of the advisory placement hint (specification 06 §10, ADR-0240):
-/// where one publication put the data objects it created, at
-/// <c>/hints/placement/&lt;snapshot-id&gt;/&lt;part&gt;</c>.
+/// where one publication put the data objects it wrote, at
+/// <c>/hints/placement/&lt;publication-id&gt;/&lt;part&gt;</c>. A backup's
+/// publication places the objects it created; a compaction pass's places the
+/// records it moved.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,12 +28,15 @@ public readonly record struct Placement(ObjectId ObjectId, PlacedBlob Blob);
 /// knows which objects it needs reads the footers of the blobs a hint names
 /// rather than every data footer until it meets them (NFR-PERF-015). It is
 /// never evidence. A reader verifies what it finds exactly as it would have
-/// without the hint, and compaction moves records without updating one.
+/// without the hint. A part is never updated: the pass that moves its
+/// records writes a part of its own, and the older one names a blob that a
+/// sweep may since have taken.
 /// </para>
 /// <para>
-/// The store key repeats the snapshot and the part, and the body repeats them
-/// deliberately: a store key is not covered by the AEAD, so a reader must be
-/// able to check that the object it fetched is the object that key promised.
+/// The store key repeats the publication and the part, and the body repeats
+/// them deliberately: a store key is not covered by the AEAD, so a reader
+/// must be able to check that the object it fetched is the object that key
+/// promised.
 /// </para>
 /// </remarks>
 public sealed record PlacementHint
@@ -47,8 +52,12 @@ public sealed record PlacementHint
     /// </summary>
     public const int MaxPlacements = 131_072;
 
-    /// <summary>The snapshot whose publication created the objects, 16 bytes.</summary>
-    public required ReadOnlyMemory<byte> SnapshotId { get; init; }
+    /// <summary>
+    /// The publication that wrote the objects, 16 bytes: a backup's snapshot
+    /// identifier, or one a compaction pass draws for itself, since it writes
+    /// no snapshot.
+    /// </summary>
+    public required ReadOnlyMemory<byte> PublicationId { get; init; }
 
     /// <summary>Which part of the publication's placements this is, from 0.</summary>
     public required uint Part { get; init; }
@@ -68,18 +77,19 @@ public static class PlacementHintCodec
     /// whatever order they are given in.
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// The snapshot identifier is the wrong length, the part places no object
-    /// or more than <see cref="PlacementHint.MaxPlacements"/>, places one
-    /// object twice, gives one blob two lengths, or names a blob of no length.
+    /// The publication identifier is the wrong length, the part places no
+    /// object or more than <see cref="PlacementHint.MaxPlacements"/>, places
+    /// one object twice, gives one blob two lengths, or names a blob of no
+    /// length.
     /// </exception>
     public static byte[] Encode(PlacementHint hint)
     {
         ThrowHelper.ThrowIfNull(hint);
         ThrowHelper.ThrowIfNull(hint.Placements);
 
-        if (hint.SnapshotId.Length != IdentifierLength)
+        if (hint.PublicationId.Length != IdentifierLength)
         {
-            throw new ArgumentException(Strings.PlacementHintCodec_SnapshotIdentifierExactlyBytes, nameof(hint));
+            throw new ArgumentException(Strings.PlacementHintCodec_PublicationIdentifierExactlyBytes, nameof(hint));
         }
 
         if (hint.Placements.Count is 0 or > PlacementHint.MaxPlacements)
@@ -138,7 +148,7 @@ public static class PlacementHintCodec
         writer.WriteKey(1);
         writer.WriteUnsignedInteger(PlacementHint.CurrentSchemaVersion);
         writer.WriteKey(2);
-        writer.WriteByteString(hint.SnapshotId.Span);
+        writer.WriteByteString(hint.PublicationId.Span);
         writer.WriteKey(3);
         writer.WriteUnsignedInteger(hint.Part);
         writer.WriteKey(4);
@@ -202,7 +212,7 @@ public static class PlacementHintCodec
         }
 
         ExpectKey(reader, 2);
-        var snapshotId = reader.ReadFixedByteString(IdentifierLength);
+        var publicationId = reader.ReadFixedByteString(IdentifierLength);
 
         ExpectKey(reader, 3);
         var part = reader.ReadUInt32();
@@ -297,7 +307,7 @@ public static class PlacementHintCodec
 
         return new PlacementHint
         {
-            SnapshotId = snapshotId,
+            PublicationId = publicationId,
             Part = part,
             Placements = placements,
         };

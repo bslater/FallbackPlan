@@ -99,20 +99,22 @@ public static class MetadataStoreKeys
 
     /// <summary>
     /// A placement hint part's key:
-    /// <c>hints/placement/&lt;snapshot&gt;/&lt;part&gt;</c> (specification 06
-    /// §10, ADR-0240).
+    /// <c>hints/placement/&lt;publication&gt;/&lt;part&gt;</c> (specification
+    /// 06 §10, ADR-0240).
     /// </summary>
     /// <remarks>
-    /// The <b>snapshot</b> names the publication that wrote the part, and the
-    /// <b>part</b> numbers its parts when it created more objects than one
+    /// The <b>publication</b> names what wrote the part — a backup by its
+    /// snapshot, a compaction pass by an identifier it draws — and the
+    /// <b>part</b> numbers its parts when it placed more objects than one
     /// holds. No capture time: a reader takes every part whatever its order,
     /// and 01 §2.1 keeps timestamps out of store keys. One child per
-    /// publication, as <c>snapshots/</c> holds, so the prefix needs no shard.
+    /// publication, about as many as <c>snapshots/</c> holds, so the prefix
+    /// needs no shard.
     /// </remarks>
-    public static ObjectKey PlacementHint(ReadOnlySpan<byte> snapshotId, uint part)
+    public static ObjectKey PlacementHint(ReadOnlySpan<byte> publicationId, uint part)
     {
-        Require16(snapshotId, nameof(snapshotId));
-        return ObjectKey.Parse($"hints/placement/{Base32.Encode(snapshotId.ToArray())}/{Decimal16(part)}");
+        Require16(publicationId, nameof(publicationId));
+        return ObjectKey.Parse($"hints/placement/{Base32.Encode(publicationId.ToArray())}/{Decimal16(part)}");
     }
 
     /// <summary>Every placement hint part every publication wrote.</summary>

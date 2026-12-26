@@ -714,10 +714,10 @@ public sealed class ForensicRebuilder : IDisposable
                 System.Security.Cryptography.CryptographicOperations.ZeroMemory(metadataKey);
             }
 
-            // The store key is not covered by the AEAD, so the snapshot and
-            // part it promises are claims only the body authenticates.
+            // The store key is not covered by the AEAD, so the publication
+            // and part it promises are claims only the body authenticates.
             return string.Equals(
-                MetadataStoreKeys.PlacementHint(hint.SnapshotId.Span, hint.Part).Value, entry.Key.Value, StringComparison.Ordinal)
+                MetadataStoreKeys.PlacementHint(hint.PublicationId.Span, hint.Part).Value, entry.Key.Value, StringComparison.Ordinal)
                 ? hint
                 : null;
         }

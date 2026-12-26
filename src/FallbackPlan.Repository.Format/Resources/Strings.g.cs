@@ -619,9 +619,9 @@ internal static class Strings
         string.Format(CultureInfo.CurrentCulture, PlacementHintCodec_PlacementHintSchemaUnknownReader, arg0, arg1);
 
     /// <summary>
-    /// A snapshot identifier is exactly 16 bytes.
+    /// A publication identifier is exactly 16 bytes.
     /// </summary>
-    internal static string PlacementHintCodec_SnapshotIdentifierExactlyBytes => Get(nameof(PlacementHintCodec_SnapshotIdentifierExactlyBytes));
+    internal static string PlacementHintCodec_PublicationIdentifierExactlyBytes => Get(nameof(PlacementHintCodec_PublicationIdentifierExactlyBytes));
 
     /// <summary>
     /// blob_write_profile carries an unknown key (ADR-0022 §Decision 6).

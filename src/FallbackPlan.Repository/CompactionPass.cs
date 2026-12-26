@@ -1,8 +1,10 @@
 using Bodu;
+using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository.Crypto;
+using FallbackPlan.Repository.Format.Manifests;
 using FallbackPlan.Repository.Index;
 using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Repository.Packing;
@@ -104,6 +106,8 @@ public sealed record CompactionOutcome(
 /// </remarks>
 public static class CompactionPass
 {
+    private const int PublicationIdLength = 16;
+
     /// <summary>
     /// Compacts the chosen candidates and moves the index onto the result.
     /// </summary>
@@ -253,6 +257,14 @@ public static class CompactionPass
 
             observer?.AfterStep(CompactionStep.PublishIndex);
 
+            // The part the backup wrote names the blob a sweep will take, so
+            // the pass places what it moved (06 §10, ADR-0240 Amendment 1).
+            // While the intent is open, because the part carries its sequence
+            // as a backup's carries its own.
+            await WritePlacementHintAsync(
+                produced, destination, repository, writerId, generation, intentSequence, cancellationToken)
+                .ConfigureAwait(false);
+
             // Step 5: retirement — after the index, never before it.
             await journal.PublishAsync(
                 JournalRecordKind.IntentRetirement,
@@ -282,6 +294,51 @@ public static class CompactionPass
             {
                 await blob.Sealed.DisposeAsync().ConfigureAwait(false);
             }
+        }
+    }
+
+    /// <summary>
+    /// Writes where the pass put the records it moved (specification 06
+    /// §10), under an identifier the pass draws for itself, since it writes
+    /// no snapshot. Every blob a pass produces is a data blob. A part is
+    /// sealed as the pass's index deltas are, and is as advisory as a
+    /// backup's: a store that refuses it costs a later rebuild a listing,
+    /// never the pass.
+    /// </summary>
+    private static async ValueTask WritePlacementHintAsync(
+        IReadOnlyList<CompactedBlob> produced,
+        IObjectStore destination,
+        OpenedRepository repository,
+        WriterId writerId,
+        uint generation,
+        ulong intentSequence,
+        CancellationToken cancellationToken)
+    {
+        var keyGeneration = new KeyGeneration(generation);
+        var metadataKey = repository.Credential.DeriveMetadataKey(keyGeneration);
+        try
+        {
+            using var objectIds = new ObjectIdDeriver(repository.Credential.ContentIdKey.ToArray());
+            await PlacementHintWriter.WriteAsync(
+                destination,
+                RandomNumberGenerator.GetBytes(PublicationIdLength),
+                produced.Select(blob => new WrittenDataBlob(
+                    new PlacedBlob(blob.Sealed.BlobId, blob.Sealed.Length), blob.Sealed.RecordTable)),
+                (objectId, encoded) => StandaloneRecordCipher.Seal(
+                    repository.RepositoryId,
+                    metadataKey,
+                    keyGeneration,
+                    writerId,
+                    intentSequence,
+                    ObjectType.PlacementHint,
+                    objectId,
+                    encoded),
+                objectIds,
+                cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(metadataKey);
         }
     }
 
