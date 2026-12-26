@@ -42,6 +42,11 @@ internal static partial class Log
         int awaitingGrace,
         int tombstonesCleared);
 
+    [LoggerMessage(
+        EventId = 2905, Level = LogLevel.Information,
+        Message = "Collected {Collected} of {Listed} placement hint part(s) of {Set}: no blob they name is stored")]
+    internal static partial void PlacementPartsCollected(ILogger logger, LogLabel set, int collected, int listed);
+
     // The generation beside the margin, because the margin binds only once an
     // intent's generation has passed: together they are what decided which
     // intents were live.

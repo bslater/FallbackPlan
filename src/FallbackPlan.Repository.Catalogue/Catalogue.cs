@@ -2907,6 +2907,68 @@ public sealed class Catalogue : IDisposable
         statement.Execute();
     }
 
+    /// <summary>
+    /// The data blobs the placement hint part at <paramref name="storeKey"/>
+    /// names, as <see cref="RecordPlacementPart"/> kept them, or null when
+    /// the catalogue has not been told (FR-GC-015).
+    /// </summary>
+    /// <param name="storeKey">The part's store key.</param>
+    /// <returns>The blobs, or null.</returns>
+    public IReadOnlyList<BlobId>? PlacementPartBlobs(string storeKey)
+    {
+        using var command = CreateCommand();
+        command.CommandText = "SELECT blob_ids FROM placement_parts WHERE store_key = $key;";
+        command.Parameters.AddWithValue("$key", storeKey);
+        if (command.ExecuteScalar() is not byte[] packed)
+        {
+            return null;
+        }
+
+        var blobs = new BlobId[packed.Length / BlobId.Size];
+        for (var index = 0; index < blobs.Length; index++)
+        {
+            blobs[index] = BlobId.FromBytes(packed.AsSpan(index * BlobId.Size, BlobId.Size));
+        }
+
+        return blobs;
+    }
+
+    /// <summary>
+    /// Keeps the data blobs the placement hint part at
+    /// <paramref name="storeKey"/> names. A part is never rewritten, so a
+    /// second call for one key changes nothing.
+    /// </summary>
+    /// <param name="storeKey">The part's store key.</param>
+    /// <param name="blobs">The blobs its placements name.</param>
+    public void RecordPlacementPart(string storeKey, IReadOnlyCollection<BlobId> blobs)
+    {
+        ThrowHelper.ThrowIfNull(blobs);
+
+        var packed = new byte[blobs.Count * BlobId.Size];
+        var offset = 0;
+        foreach (var blob in blobs)
+        {
+            blob.CopyTo(packed.AsSpan(offset, BlobId.Size));
+            offset += BlobId.Size;
+        }
+
+        using var command = CreateCommand();
+        command.CommandText = "INSERT OR IGNORE INTO placement_parts (store_key, blob_ids) VALUES ($key, $blobs);";
+        command.Parameters.AddWithValue("$key", storeKey);
+        command.Parameters.AddWithValue("$blobs", packed);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Forgets the placement hint part at <paramref name="storeKey"/>, once it has been collected.</summary>
+    /// <param name="storeKey">The part's store key.</param>
+    public void ForgetPlacementPart(string storeKey)
+    {
+        using var command = CreateCommand();
+        command.CommandText = "DELETE FROM placement_parts WHERE store_key = $key;";
+        command.Parameters.AddWithValue("$key", storeKey);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>The number of applied deltas — the idempotence ledger's size.</summary>
     public long AppliedDeltaCount()
     {

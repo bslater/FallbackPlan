@@ -156,8 +156,13 @@ public static class CatalogueSchema
     /// fingerprint of its kind, object, blob and detail, where it appended one
     /// each time a finding was met (FR-MAN-012, ADR-0208).
     /// </para>
+    /// <para>
+    /// v23 over v22: <c>placement_parts</c>, the blobs each placement hint
+    /// part names, so a collector reads a part once (FR-GC-015, ADR-0240
+    /// Amendment 2).
+    /// </para>
     /// </remarks>
-    public const int Version = 22;
+    public const int Version = 23;
 
     /// <summary>The complete DDL.</summary>
     public const string Ddl = """
@@ -359,6 +364,15 @@ public static class CatalogueSchema
             next_sequence    INTEGER NOT NULL,
             pending_sequence INTEGER,
             last_delta_id    BLOB
+        ) WITHOUT ROWID;
+
+        -- The data blobs a placement hint part names, each 16 bytes in a run,
+        -- by the part's store key. A part is never rewritten, so what it names
+        -- is read from the store once. A rebuild does not restore it: losing
+        -- the catalogue costs each part one more read.
+        CREATE TABLE placement_parts (
+            store_key TEXT PRIMARY KEY,
+            blob_ids  BLOB NOT NULL
         ) WITHOUT ROWID;
         """;
 }

@@ -519,6 +519,8 @@ The object is a standalone metadata record of type `0x0B` ([02 §3.1](02-identif
 
 > **Amended (2026-12, [ADR-0240 Amendment 1](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved)).** A compaction pass publishes a hint too. It names each record the pass moved, in the blob the pass moved it to. A pass writes no snapshot, so it draws 16 bytes for itself, and key 2 and the store key's first segment name the **publication**: a backup's snapshot identifier, or the pass's own. They were called `snapshot_id` and `<snapshot-id>` until then, and the bytes are the same. A pass writes its parts after its supersessions and before its intent is retired, under that intent's sequence number.
 
+> **Amended (2026-12, [ADR-0240 Amendment 2](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** A part is collectable once no blob it names is stored. A collector lists `/hints/placement/` before it lists the blobs it judges a part against, and judges no part written after that listing, since a publication writes its part after the blobs it names are durable. It deletes the part with no tombstone or grace period, because nothing reaches it. A part that cannot be read as the part its key promises is left alone.
+
 > **Amended (2026-12, [ADR-0240](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md)).** Until it was built, the hint was sketched as one object per snapshot at `/hints/placement/<snapshot-id>`, whose placements each named a blob identifier. No writer wrote that shape. One object per snapshot is unbounded where a standalone object is not: a first backup at scale **M** creates about three million data objects. A blob identifier alone leaves a reader one request short of a footer, since it reads a footer from the end of the blob. And a blob named once beside the placements that point at it costs about 38 bytes a placement, where a blob named in each costs about 51.
 
 ### 10.1 What a reader may do with it
@@ -602,6 +604,8 @@ The price is object count rather than bytes: a sealed standalone record is aroun
 > **Amended (2026-10, [ADR-0090](../../docs/adr/0090-a-backups-hints-are-one-pack.md)).** The request each version cost was the price this section accepted. On a store that charges by the request it was most of a first backup's bill: about 2 000 requests per GB against [NFR-PERF-008](../../docs/requirements/non-functional.md)'s 20. §11.5's pack keeps the bytes in proportion to what changed and makes the requests one per publication.
 
 A collector treats a hint as it treats the placement hint: unreferenced by anything, advisory, and collectable once the snapshot that wrote it is gone.
+
+> **Amended (2026-12, [ADR-0240 Amendment 2](../../docs/adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone)).** The placement hint is no longer collected that way. It goes once no blob it names is stored (§10), because later snapshots reuse what an earlier one created and do not place it again. No collector yet collects the hints this section describes.
 
 ### 11.5 The pack
 
