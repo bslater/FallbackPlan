@@ -62,7 +62,8 @@ namespace FallbackPlan.Api.Tests;
 /// 1.116's mark on a drill whose limit is the sealed content, the wire half
 /// of FR-DRL-002's amendment by ADR-0054 Amendment 13; and 1.118's language a
 /// notice was said in, the wire half of NFR-UX-002's amendment by ADR-0238
-/// Amendment 2.
+/// Amendment 2; and 1.119's language a job's detail was said in, by its
+/// Amendment 3.
 /// </summary>
 /// <remarks>
 /// The wire names are asserted literally. They are derived from C# property
@@ -2040,6 +2041,22 @@ public sealed class ContractAdditiveFieldsTests : IDisposable
         var old = modern.Replace(",\"language\":\"en\"", "", StringComparison.Ordinal);
         Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
         Assert.IsNull(JsonSerializer.Deserialize<NoticeDescriptor>(old, FrameCodec.SerializerOptions)!.Language);
+    }
+
+    [TestMethod]
+    public void AJobsDetailLanguage_WireNameAndPre119Default()
+    {
+        // Contract 1.119 (NFR-UX-002, ADR-0238 Amendment 3): a job says the
+        // language its detail was said in, so a client can mark it.
+        var modern = JsonSerializer.Serialize(
+            new JobDescriptor("j1", "set1", FallbackPlan.Domain.Jobs.JobState.FailedPermanent, 1, 2, null, "The key was refused.", DetailLanguage: "en"),
+            FrameCodec.SerializerOptions);
+        Assert.Contains("\"detail_language\":\"en\"", modern, StringComparison.Ordinal);
+
+        // A pre-1.119 frame, and a row kept before rows said one, names none.
+        var old = modern.Replace(",\"detail_language\":\"en\"", "", StringComparison.Ordinal);
+        Assert.AreNotEqual(modern, old, "the strip must have removed the field, or the old frame proves nothing");
+        Assert.IsNull(JsonSerializer.Deserialize<JobDescriptor>(old, FrameCodec.SerializerOptions)!.DetailLanguage);
     }
 
     [TestMethod]

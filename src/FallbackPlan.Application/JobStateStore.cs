@@ -133,6 +133,15 @@ public sealed record JobRecord
     [JsonPropertyName("detail")]
     public string? Detail { get; init; }
 
+    /// <summary>
+    /// The language <see cref="Detail"/> is said in, by name (ADR-0238
+    /// Amendment 3), or null for a row with no detail or one kept before rows
+    /// said one.
+    /// </summary>
+    [JsonPropertyName("detail_language")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DetailLanguage { get; init; }
+
     [JsonPropertyName("stats")]
     public JobRunStats? Stats { get; init; }
 }
@@ -242,10 +251,21 @@ public sealed class JobStateStore
     }
 
     /// <summary>Transitions a job and persists — every transition durable and idempotent (10 §3).</summary>
+    /// <param name="jobId">The job to transition.</param>
+    /// <param name="state">The state it moves to.</param>
+    /// <param name="nowUnixMilliseconds">When it moved.</param>
+    /// <param name="detail">
+    /// What to tell the operator, said under the caller's UI culture, or null
+    /// to keep the detail the row has.
+    /// </param>
+    /// <param name="snapshotId">The snapshot the run committed, or null to keep the row's.</param>
+    /// <param name="stats">How far the run got, or null to keep the row's.</param>
+    /// <returns>The row on record.</returns>
     public JobRecord Transition(
         string jobId, JobState state, ulong nowUnixMilliseconds, string? detail = null, string? snapshotId = null,
         JobRunStats? stats = null)
     {
+        var language = detail is null ? null : SaidLanguage.Now();
         // The lookup, the replacement and the write are one operation. Split
         // them and two transitions interleave: both read, both write, and the
         // journal keeps whichever reached the disk last rather than both.
@@ -262,6 +282,7 @@ public sealed class JobStateStore
                 State = state,
                 UpdatedAt = nowUnixMilliseconds,
                 Detail = detail ?? _jobs[index].Detail,
+                DetailLanguage = language ?? _jobs[index].DetailLanguage,
                 SnapshotId = snapshotId ?? _jobs[index].SnapshotId,
                 Stats = stats ?? _jobs[index].Stats,
             };
@@ -314,12 +335,13 @@ public sealed class JobStateStore
     /// backup that never finished.
     /// </summary>
     /// <param name="nowUnixMilliseconds">The stamp the settled rows carry.</param>
-    /// <param name="detail">What to tell the operator on each settled row.</param>
+    /// <param name="detail">What to tell the operator on each settled row, said under the caller's UI culture.</param>
     /// <returns>The rows that were settled, empty when the journal was already honest.</returns>
     public IReadOnlyList<JobRecord> SettleUnfinished(ulong nowUnixMilliseconds, string detail)
     {
         ThrowHelper.ThrowIfNullOrWhiteSpace(detail);
 
+        var language = SaidLanguage.Now();
         lock (_gate)
         {
             var settled = new List<JobRecord>();
@@ -335,6 +357,7 @@ public sealed class JobStateStore
                     State = JobState.FailedRecoverable,
                     UpdatedAt = nowUnixMilliseconds,
                     Detail = detail,
+                    DetailLanguage = language,
                 };
                 settled.Add(_jobs[index]);
             }

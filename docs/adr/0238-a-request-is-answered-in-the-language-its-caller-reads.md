@@ -5,7 +5,7 @@
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5 is not built for a job's lines or a receipt.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5 is not built for a receipt.
 
 ---
 
@@ -51,6 +51,8 @@ Not built. A notice, a job's lines and a receipt were said when they were made, 
 
 > **Decided 2026-12** ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)): each word kept keeps the language it was said in, and the service names none of its own. Since §2, a notice raised while answering a request is in that request's language. Built for a notice; a job's lines and a receipt remain.
 
+> **2026-12** ([Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in)): built for a job's detail, the only line a job keeps. A receipt remains.
+
 ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
 
 ## Consequences
@@ -92,6 +94,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
    > **2026-12:** done for a notice ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)), each notice keeping its own language and the service naming none. A job's lines and a receipt remain.
 
+   > **2026-12:** done for a job's detail ([Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in)). A receipt remains.
+
 > **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
 > - either client naming no language, or the local one naming its formats' culture;
 > - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
@@ -101,7 +105,7 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
 ## What remains
 
-- §5 for a job's lines and a receipt: each kept with the language it was said in, and marked with it. Then ADR-0237 §4's last step.
+- §5 for a receipt: kept with the language it was said in, and marked with it. Then ADR-0237 §4's last step.
 
 ## Amendment 1 (2026-12) — an answer marked as the words' language
 
@@ -178,6 +182,47 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
   The one that lived took no culture's words from the culture above it. No culture the build has words for has one below it, so no culture can tell the two apart until a translation for a regional language lands.
 
+## Amendment 3 (2026-12) — a job's detail keeps the language it was said in
+
+§5 is built for a job's lines. A job keeps one line, its detail, and it keeps the language that line was said in, as a notice does ([Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in)). The page marks the detail with it.
+
+**Decision.**
+
+- **A job's detail keeps the language of its words** (contract 1.119). The language is kept each time a detail is said: when a run settles, is suspended, resumes or is cancelled, and when a starting service settles a run left unfinished. `Domain/SaidLanguage` names it as it does for a notice. A run says its detail in the service's culture, because its lane started with the service (§2). A request that cancels a run before it started, or settles one no longer live, says why in the request's language. So two rows can differ.
+- **A transition that says nothing keeps the detail and its language.** The row keeps both, as it always kept the detail. A row that has never said anything is in no language, and the page marks none.
+- **The page marks a job's detail with its language** where that is not its words' language. It marks the detail in the history, on a paused card, and in a run's report, where an older row shows only its detail. A detail with no language, from an older service or a row kept before, is marked as of a language not known.
+- **A resumed run's row says so in a word.** It said `resumed` in English whatever the run's language, so it would have been kept as a word of another language. The agent's words go from 914 to 915 ([ADR-0031](0031-exception-messages-are-resources.md)).
+
+**Consequences.**
+
+- A row already on record has no language until its run next says something. Until then its detail is marked as of a language not known, and so is every row from an older service.
+- In the job dialog, an older record's detail is the one part marked otherwise than the dialog. Every other part says nothing in a language of its own.
+- The command line shows a job as before, because a terminal has no mark for a language.
+
+**What holds it.**
+
+- `Application.Tests/JobDetailLanguageTests` checks what a row keeps:
+  - a detail keeps the language it is said in, English for a culture the build has no words for;
+  - a transition that says nothing keeps the detail and its language, and one that says the same words in another language keeps the new one;
+  - a row settled by a starting service keeps the language its reason is said in;
+  - a row kept before says none, none is written for it, and a row's language survives a restart.
+- `Hosts.Tests/JobsVerbServiceTests`: the service lists each job with its detail's language, and a row that says nothing with none.
+- `Hosts.Tests/PreemptionTests`: a resumed run, held while it runs on again, says so in a word of its lane's language, and its row keeps that language.
+- `Api.Tests/ContractAdditiveFieldsTests`: the field's wire name, with no language read from a pre-1.119 frame.
+- `Web.DomTests/JobsPseudoLocalisedDomTests` checks the page's marks, in a pseudo-localised browser and an English one. It covers the history, a paused card with a detail and one without, and a run's report.
+- `Web.DomTests/JobDialogPseudoLocalisedDomTests`: an older record's detail is the one part of the dialog that marks itself, as of a language not known.
+- **The red** was the build, against a row and a descriptor with no detail language and a scheduler with no word for a resumed run, and then the page drawing no marked detail.
+- Sixteen mutants each put back a fault, and every one failed a test:
+  - a transition keeping no language, dropping it when it says nothing, or naming one when it says nothing;
+  - the culture's own name kept rather than its words' language;
+  - a settled row keeping none, and none written as null;
+  - the listing dropping it, and the contract not bumped;
+  - a resumed run said in English, by its word or at the call that says it;
+  - the history leaving a detail unmarked, or marking a run that says nothing;
+  - a paused card leaving its detail unmarked, or marking the page's own words;
+  - the report leaving the detail unmarked, or dropping its language.
+  The call that says a resumed run first survived, held only by a test of the word. The test now holds a real run as it resumes.
+
 ## Status history
 
 | Date | Status | Note |
@@ -185,3 +230,4 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 | 2026-12 | Accepted (partly built) | Decides [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) §5. A request frame names its caller's language (contract 1.117). The service answers it in that language where it is one the machine knows or the pseudo-localised culture, and in its own otherwise. The console's host answers a browser in the language its page is given. Built: §1 to §3, held by `Api.Tests/RequestLanguageTests`, `Hosts.Tests/RequestLanguageServiceTests` and `Web.Tests/ConsoleLanguageTests`; 15 of 15 mutants killed. |
 | 2026-12 | Accepted (partly built) | [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): §4 built. The page marks a toast wholly made of the service's or the console's host's answer as its words' language, from a service at 1.117; one from an older service marks only its count and its Dismiss. The host's own words take the service's rule. Held by `Web.DomTests/ViewActionsPseudoLocalisedDomTests`, `Web.DomTests/ConnectionPseudoLocalisedDomTests`, `Web.DomTests/GatesPseudoLocalisedDomTests`, `Web.DomTests/CeremoniesPseudoLocalisedDomTests` and `Web.DomTests/RestoreReviewPseudoLocalisedDomTests`; 13 of 13 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): §5 decided, and built for a notice. Each word the service keeps keeps the language it was said in, and the service names none of its own. A notice keeps the language of its message's words (contract 1.118), and the page marks the message with it, or as of a language not known where it says none. Held by `Domain.Tests/SaidLanguageTests`, `Application.Tests/NoticeStoreTests`, `Hosts.Tests/NoticeCommandTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/NoticesPseudoLocalisedDomTests`; 16 of 17 mutants killed, the survivor not told apart until a regional translation |
+| 2026-12 | Accepted (partly built) | [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): §5 built for a job's detail. A job keeps the language of its detail's words (contract 1.119), a transition that says nothing keeping both, and the page marks the detail in the history, on a paused card and in a run's report, or as of a language not known where it says none. A resumed run's row says so in a word. Held by `Application.Tests/JobDetailLanguageTests`, `Hosts.Tests/JobsVerbServiceTests`, `Hosts.Tests/PreemptionTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.DomTests/JobsPseudoLocalisedDomTests` and `Web.DomTests/JobDialogPseudoLocalisedDomTests`; 16 of 16 mutants killed |

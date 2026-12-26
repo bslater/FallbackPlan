@@ -27,8 +27,10 @@ namespace FallbackPlan.Web.DomTests;
 /// say is their own; a set's name, a path, a snapshot's id, a capture
 /// failure's reason as the service sent it, a size and a date are as they
 /// came. The dialog, the gate and each report and toast said from the words
-/// are marked with the words' language and nothing inside them marks itself,
-/// while the page is declared English (ADR-0036 Amendment 57); each toast said
+/// are marked with the words' language and nothing inside them marks itself
+/// but an older record's detail, the service's, marked as of a language not
+/// known (ADR-0238 Amendment 3), while the page is declared English (ADR-0036
+/// Amendment 57); each toast said
 /// from the words, each line the gate says, each run's heading and each reason
 /// a failure is given is one word whole. A browser naming no language reads the same parts in
 /// English, unmarked.
@@ -163,6 +165,21 @@ public sealed class JobDialogPseudoLocalisedDomTests
         await page.GotoAsync($"{harness.TokenedUrl}#jobs");
         await Expect(page.Locator("#view-jobs [data-action=\"job-details\"]")).ToHaveCountAsync(5);
         return page;
+    }
+
+    /// <summary>Only an older record's detail marks itself inside a part, as of a language not known.</summary>
+    private static async Task MarkedWithinAsync(IPage page, string part, string selector)
+    {
+        var marked = page.Locator($"{selector} [lang]");
+        if (part != "run, an older record with its detail")
+        {
+            await Expect(marked).ToHaveCountAsync(0);
+            return;
+        }
+
+        await Expect(marked).ToHaveCountAsync(1);
+        await Expect(marked).ToHaveTextAsync(Lost);
+        Assert.AreEqual("", await marked.GetAttributeAsync("lang"), part);
     }
 
     private static async Task CloseAsync(IPage page)
@@ -352,7 +369,7 @@ public sealed class JobDialogPseudoLocalisedDomTests
         {
             await Expect(page.Locator(selector)).ToBeVisibleAsync();
             Assert.AreEqual("qps-ploc", await page.Locator(selector).GetAttributeAsync("lang"), ignoreCase: true, CultureInfo.InvariantCulture, part);
-            await Expect(page.Locator($"{selector} [lang]")).ToHaveCountAsync(0);
+            await MarkedWithinAsync(page, part, selector);
             if (part.StartsWith("gate, ", StringComparison.Ordinal) && await page.Locator("#gate-said li").CountAsync() > 0)
             {
                 WholeWord(await page.Locator("#gate-said li").TextContentAsync() ?? "");
@@ -397,7 +414,7 @@ public sealed class JobDialogPseudoLocalisedDomTests
             var region = page.Locator(selector);
             await Expect(region).ToBeVisibleAsync();
             Assert.IsNull(await region.GetAttributeAsync("lang"), part);
-            await Expect(region.Locator("[lang]")).ToHaveCountAsync(0);
+            await MarkedWithinAsync(page, part, selector);
             var report = region.Locator("pre.report");
             switch (part)
             {

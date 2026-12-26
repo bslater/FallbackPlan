@@ -2560,6 +2560,9 @@
   <data name="Scheduler_CancelledBeforeStart" xml:space="preserve">
     <value>cancelled before it started</value>
   </data>
+  <data name="Scheduler_Resumed" xml:space="preserve">
+    <value>resumed</value>
+  </data>
   <data name="Scheduler_StoppedBeforeStart" xml:space="preserve">
     <value>the service stopped before it started</value>
   </data>

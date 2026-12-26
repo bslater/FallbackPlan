@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
 using FallbackPlan.Domain.Jobs;
@@ -13,7 +14,9 @@ namespace FallbackPlan.Hosts.Tests;
 /// boundary — its in-memory state held, its worker freed — the incomer
 /// runs, and the freed slot resumes the paused run exactly where it
 /// stopped. Shutdown degrades a paused run to the ordinary cancelled →
-/// re-run path. Establishes FR-SVC-014.
+/// re-run path. Establishes FR-SVC-014. A resumed run's row says so in a
+/// word, in the language the service's lanes speak, and keeps that language
+/// beside it (NFR-UX-002, ADR-0238 Amendment 3).
 /// </summary>
 [TestClass]
 // Alone: a real capture pauses at its next file boundary under priority pressure, and concurrent classes would move that boundary in time.
@@ -31,6 +34,96 @@ public sealed class PreemptionTests : IDisposable
     private CancellationToken Timeout => _timeout.Token;
 
     public void Dispose() => _timeout.Dispose();
+
+    [TestMethod]
+    public async Task AResumedRunsRow_SaysSoInAWord_OfTheLanguageItsLaneSpeaks()
+    {
+        using var harness = new HostHarness();
+        for (var i = 0; i < 20; i++)
+        {
+            harness.WriteSourceFile($"many/file-{i:d5}.txt", $"contents of file {i}");
+        }
+
+        harness.WriteConfiguration("every 1h");
+        Directory.CreateDirectory(Path.Combine(harness.StateDirectory, "vault"));
+        await harness.CreateRepositoryAsync();
+        await harness.SetupAsync();
+
+        // The first boundary waits for the ask to park, so the run cannot end
+        // before it is outranked; the first after it resumes holds the run
+        // while its row says so.
+        var reached = Tcs();
+        var heldResumed = Tcs();
+        var release = Tcs();
+        var boundaries = 0;
+        PauseGate.AtBoundary = async (gate, token) =>
+        {
+            switch (Interlocked.Increment(ref boundaries))
+            {
+                case 1:
+                    reached.SetResult();
+                    while (!gate.IsPaused)
+                    {
+                        await Task.Delay(10, token);
+                    }
+
+                    break;
+                case 2:
+                    heldResumed.SetResult();
+                    await release.Task.WaitAsync(token);
+                    break;
+            }
+        };
+
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            // The service's lanes start in the culture it starts in, and its
+            // runs speak it (ADR-0238 §2).
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            var said = Scheduler.Resumed;
+            await using var runtime = await ServiceRuntime.StartAsync(
+                new ServiceOptions
+                {
+                    ArchivesRoot = harness.ArchivesRoot,
+                    StateDirectory = harness.StateDirectory,
+                    MaxConcurrentBackupsOverride = 1,
+                },
+                Timeout);
+            var set = runtime.Configuration.BackupSets.Single();
+            var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: false);
+            await reached.Task.WaitAsync(Timeout);
+
+            var releaseHigh = Tcs();
+            runtime.Queue.Enqueue(new QueuedJob(
+                "priority-visitor", JobLane.Writer, UserInitiated: false, "outranks the capture",
+                async token => await releaseHigh.Task.WaitAsync(token),
+                Priority: 50));
+            while (!runtime.Jobs.Jobs.Any(job => job.BackupSetId == set.Id && job.State == JobState.Paused))
+            {
+                Assert.IsFalse(backup.IsCompleted, "the backup finished before it ever reported Paused");
+                await Task.Delay(10, Timeout);
+            }
+
+            releaseHigh.SetResult();
+            await heldResumed.Task.WaitAsync(Timeout);
+            var resumed = runtime.Jobs.Jobs.Single(job => job.BackupSetId == set.Id);
+            Assert.AreEqual(JobState.Publishing, resumed.State);
+            Assert.AreNotEqual("resumed", said, "a resumed run's row says so in a word, not in English");
+            Assert.AreEqual(said, resumed.Detail);
+            Assert.AreEqual("qps-ploc", resumed.DetailLanguage, ignoreCase: true, CultureInfo.InvariantCulture);
+
+            release.SetResult();
+            var outcome = await backup.WaitAsync(Timeout);
+            Assert.AreEqual("ran", outcome.Outcome, outcome.Detail);
+        }
+        finally
+        {
+            release.TrySetResult();
+            PauseGate.AtBoundary = null;
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
 
     [TestMethod]
     public async Task AHigherPriorityArrival_PausesTheRunningJob_RunsAndThenResumesIt()
@@ -225,7 +318,7 @@ public sealed class PreemptionTests : IDisposable
         var final = runtime.Jobs.Jobs.Single(job => job.BackupSetId == set.Id && job.State == JobState.Complete);
         Assert.IsNotNull(final.Detail);
         Assert.AreNotEqual(
-            "resumed", final.Detail,
+            Scheduler.Resumed, final.Detail,
             "the suspension's transient detail must not survive onto the terminal record");
         Assert.Contains("file(s)", final.Detail, StringComparison.Ordinal);
 

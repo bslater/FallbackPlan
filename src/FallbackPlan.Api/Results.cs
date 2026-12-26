@@ -692,6 +692,11 @@ public sealed record JobAcceptedResult(string JobId) : ServiceResult;
 /// (ADR-0088 Amendment 1); a file that failed is not among them. Contract
 /// 1.55; null from an older service or a pre-1.55 row.
 /// </param>
+/// <param name="DetailLanguage">
+/// The language <paramref name="Detail"/> is said in, by name (ADR-0238
+/// Amendment 3). Contract 1.119; null for a row with no detail, one kept
+/// before rows said one, and from an older service.
+/// </param>
 public sealed record JobDescriptor(
     string Id,
     string BackupSetId,
@@ -709,7 +714,8 @@ public sealed record JobDescriptor(
     long? TotalFiles = null,
     long? TotalBytes = null,
     long? BytesBackedUp = null,
-    long? FilesBackedUp = null);
+    long? FilesBackedUp = null,
+    string? DetailLanguage = null);
 
 /// <summary>The known jobs.</summary>
 /// <param name="Jobs">The jobs, oldest first.</param>

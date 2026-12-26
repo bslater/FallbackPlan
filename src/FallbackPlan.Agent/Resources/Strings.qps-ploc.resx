@@ -2522,6 +2522,9 @@
   <data name="Scheduler_CancelledBeforeStart" xml:space="preserve">
     <value>⟦çáñçéĺĺéď ƀéƒóŕé íť šťáŕťéď⟧</value>
   </data>
+  <data name="Scheduler_Resumed" xml:space="preserve">
+    <value>⟦ŕéšúɱéď⟧</value>
+  </data>
   <data name="Scheduler_StoppedBeforeStart" xml:space="preserve">
     <value>⟦ťĥé šéŕṽíçé šťóþþéď ƀéƒóŕé íť šťáŕťéď⟧</value>
   </data>

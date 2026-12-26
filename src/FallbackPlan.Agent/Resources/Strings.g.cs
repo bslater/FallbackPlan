@@ -7564,6 +7564,11 @@ internal static class Strings
     internal static string Scheduler_CancelledBeforeStart => Get(nameof(Scheduler_CancelledBeforeStart));
 
     /// <summary>
+    /// resumed
+    /// </summary>
+    internal static string Scheduler_Resumed => Get(nameof(Scheduler_Resumed));
+
+    /// <summary>
     /// the service stopped before it started
     /// </summary>
     internal static string Scheduler_StoppedBeforeStart => Get(nameof(Scheduler_StoppedBeforeStart));
