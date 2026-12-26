@@ -1,6 +1,7 @@
 using System.Net;
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Protocol;
 using FallbackPlan.Repository.Crypto;
 using FallbackPlan.Storage.Abstractions;
@@ -17,7 +18,8 @@ namespace FallbackPlan.Retention.Tests;
 /// records the reclaim public key the offer publishes and acts on an
 /// instruction signed under it, and refuses whole — deleting nothing, exactly
 /// as a floor breach is refused — when the signature does not verify against
-/// the key it holds.
+/// the key it holds. The report's line of a peer it converged says the set's
+/// name and the peer's line as parts apart (NFR-UX-002, ADR-0238 Amendment 9).
 /// </summary>
 [TestClass]
 public sealed class PeerRetentionTests : IDisposable
@@ -277,7 +279,8 @@ public sealed class PeerRetentionTests : IDisposable
         Assert.HasCount(3, before);
         Assert.IsEmpty(DeletionReceiptStore.Open(StateDirectory).List(), "nothing has been instructed yet");
 
-        var lines = await ApplyRetentionAsync();
+        var applied = await ApplyRetentionAsync();
+        var lines = applied.Lines;
 
         var lost = before.Except(await ListAsync(replica, "snapshots/"), StringComparer.Ordinal).ToList();
         Assert.HasCount(2, lost);
@@ -298,6 +301,10 @@ public sealed class PeerRetentionTests : IDisposable
             candidate.Contains("converged under the grant", StringComparison.Ordinal)));
         Assert.Contains($"{receipt.DeletedCount} object(s) deleted", line, StringComparison.Ordinal);
         Assert.Contains(Path.GetFileName(filed.Path), line, StringComparison.Ordinal);
+
+        var parts = applied.LineParts![lines.ToList().IndexOf(line)];
+        Assert.AreEqual(line, SaidPart.Joined(parts));
+        Assert.AreEqual(new SaidPart("docs: ", SaidLanguage.Now()), parts[0]);
     }
 
     private void WriteConfiguration(string fingerprint)
@@ -369,8 +376,8 @@ public sealed class PeerRetentionTests : IDisposable
     /// instructs the spoke, since a scheduled pass holds no authority to
     /// delete.
     /// </summary>
-    /// <returns>The run's report lines.</returns>
-    private async Task<IReadOnlyList<string>> ApplyRetentionAsync()
+    /// <returns>The run's report.</returns>
+    private async Task<Api.RetentionResult> ApplyRetentionAsync()
     {
         await using var runtime = await ServiceRuntime.StartAsync(
             new ServiceOptions { ArchivesRoot = ArchivesRoot, StateDirectory = StateDirectory },
@@ -387,7 +394,7 @@ public sealed class PeerRetentionTests : IDisposable
             CancellationToken.None);
         Assert.IsInstanceOfType<Api.RetentionResult>(
             applied, (applied as Api.ServiceError)?.Message ?? applied.GetType().Name);
-        return ((Api.RetentionResult)applied).Lines;
+        return (Api.RetentionResult)applied;
     }
 
     private async Task BackUpAsync(DateTimeOffset now)

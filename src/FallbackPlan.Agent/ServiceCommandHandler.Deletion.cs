@@ -1,6 +1,7 @@
 using System.Globalization;
 using FallbackPlan.Agent.Resources;
 using FallbackPlan.Api;
+using FallbackPlan.Domain;
 using FallbackPlan.Repository.Format.Descriptor;
 using FallbackPlan.Repository.Index.Journal;
 using FallbackPlan.Retention;
@@ -97,6 +98,10 @@ public sealed partial class ServiceCommandHandler
 
         if (!command.Apply)
         {
+            var preview = new SaidLines();
+            preview.AddRange(named.Select(snapshot => HoldersOf(set, snapshot.Fact) is { Count: > 0 } holders
+                ? Strings.FormatServiceCommandHandler_WouldDeleteHereAndFrom(set.Name, Short(snapshot), string.Join(", ", holders))
+                : Strings.FormatServiceCommandHandler_WouldDeleteHere(set.Name, Short(snapshot))));
             return new DeleteSnapshotsResult(
                 set.Id,
                 Applied: false,
@@ -104,9 +109,8 @@ public sealed partial class ServiceCommandHandler
                     snapshot.Fact.SnapshotId,
                     snapshot.Fact.DeletionRequest is null ? "would-delete" : "pending",
                     HoldersOf(set, snapshot.Fact)))],
-                [.. named.Select(snapshot => HoldersOf(set, snapshot.Fact) is { Count: > 0 } holders
-                    ? Strings.FormatServiceCommandHandler_WouldDeleteHereAndFrom(set.Name, Short(snapshot), string.Join(", ", holders))
-                    : Strings.FormatServiceCommandHandler_WouldDeleteHere(set.Name, Short(snapshot)))]);
+                preview.Lines,
+                preview.Parts);
         }
 
         var (grant, _, refusal) = await OpenReclaimGrantAsync(
@@ -165,7 +169,7 @@ public sealed partial class ServiceCommandHandler
     {
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var actor = command.Actor ?? UnnamedActor;
-        var lines = new List<string>();
+        var lines = new SaidLines();
 
         // The set's catalogue on a connection of the command's own: a deletion
         // runs on the writer pool, whose other worker can be running this
@@ -185,7 +189,7 @@ public sealed partial class ServiceCommandHandler
             lines.AddRange(
                 (await FanOut.ConvergeForDeletionAsync(runtime, set, archive, grant, now, cancellationToken)
                     .ConfigureAwait(false))
-                .Select(line => $"{set.Name}: {line}"));
+                .Select(line => SaidPart.Within(said => $"{set.Name}: {said}", line)));
         }
 
         var report = await DeletionPassAsync(set, archive, catalogue, grant, now, cancellationToken).ConfigureAwait(false);
@@ -232,7 +236,7 @@ public sealed partial class ServiceCommandHandler
         }
 
         catalogue.ForgetSnapshots(forgotten);
-        return new DeleteSnapshotsResult(set.Id, Applied: true, outcomes, lines);
+        return new DeleteSnapshotsResult(set.Id, Applied: true, outcomes, lines.Lines, lines.Parts);
     }
 
     /// <summary>A pass that carries out the set's requests and nothing else (ADR-0080).</summary>

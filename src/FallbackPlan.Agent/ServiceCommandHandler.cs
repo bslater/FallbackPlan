@@ -346,7 +346,7 @@ public sealed partial class ServiceCommandHandler(
         HashSet<string> ungranted,
         CancellationToken cancellationToken)
     {
-        var lines = new List<string>();
+        var lines = new SaidLines();
         var now = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var clockSkewMargin = runtime.Configuration.EffectiveClockSkewMargin;
 
@@ -434,7 +434,7 @@ public sealed partial class ServiceCommandHandler(
                     lines.AddRange(
                         (await FanOut.ConvergePeersAsync(runtime, set, archive, reclaim, now, cancellationToken)
                             .ConfigureAwait(false))
-                        .Select(line => $"{set.Name}: {line}"));
+                        .Select(line => SaidPart.Within(said => $"{set.Name}: {said}", line)));
                 }
 
                 // And the third phase, in the same position and for the same
@@ -510,7 +510,7 @@ public sealed partial class ServiceCommandHandler(
             ImplausibleCaptureNotice.Report(runtime.Notices, set, report.Implausible, now);
         }
 
-        return new RetentionResult(lines);
+        return new RetentionResult(lines.Lines, lines.Parts);
     }
 
     /// <summary>
@@ -2744,7 +2744,7 @@ public sealed partial class ServiceCommandHandler(
             }
         }
 
-        var lines = new List<string>();
+        var lines = new SaidLines();
         foreach (var (set, destination, wait) in pairs)
         {
             if (wait is null)
@@ -2753,10 +2753,10 @@ public sealed partial class ServiceCommandHandler(
                 continue;
             }
 
-            lines.Add($"{set.Name} -> {destination}: {DescribeSync(runtime.DestinationSync.Find(set.Id, destination))}");
+            lines.Add(DescribeSync(set.Name, destination, runtime.DestinationSync.Find(set.Id, destination)));
         }
 
-        return new SyncResult(lines);
+        return new SyncResult(lines.Lines, lines.Parts);
     }
 
     /// <summary>
@@ -2861,16 +2861,35 @@ public sealed partial class ServiceCommandHandler(
         return new DrillResult(lines, failed, notDrilled);
     }
 
-    private static string DescribeSync(DestinationSyncRecord? record) => record?.State switch
+    /// <summary>
+    /// Where a (set, destination) pair stands after its sync, as the line an
+    /// answer says of it (ADR-0238 Amendment 9): the service's words, and why
+    /// the pair did not sync as its ledger kept it, in the language it was
+    /// kept with.
+    /// </summary>
+    /// <param name="set">The set's name.</param>
+    /// <param name="destination">The destination's name.</param>
+    /// <param name="record">The pair's ledger row; null where none was written.</param>
+    /// <returns>The line, in its parts.</returns>
+    internal static IReadOnlyList<SaidPart> DescribeSync(string set, string destination, DestinationSyncRecord? record)
     {
-        null => Strings.ServiceCommandHandler_SyncNothingYet,
-        DestinationSyncState.InSync => Strings.FormatServiceCommandHandler_SyncInSync(record.Objects),
-        DestinationSyncState.Behind => Strings.ServiceCommandHandler_SyncBehind,
-        DestinationSyncState.Unavailable => Strings.FormatServiceCommandHandler_SyncUnavailable(record.LastError),
-        DestinationSyncState.Failed => Strings.FormatServiceCommandHandler_SyncFailed(record.LastError),
-        DestinationSyncState.NotSupported => Strings.FormatServiceCommandHandler_SyncNotSupported(record.LastError),
-        _ => record.State.ToString(),
-    };
+        string Pair(string sentence) => $"{set} -> {destination}: {sentence}";
+
+        IReadOnlyList<SaidPart> Quoting(Func<string, string> sentence) =>
+            SaidPart.Quoting(said => Pair(sentence(said)), record!.LastError ?? string.Empty, record.LastErrorLanguage);
+
+        return record?.State switch
+        {
+            null => SaidPart.Whole(Pair(Strings.ServiceCommandHandler_SyncNothingYet)),
+            DestinationSyncState.InSync => SaidPart.Whole(Pair(Strings.FormatServiceCommandHandler_SyncInSync(record.Objects))),
+            DestinationSyncState.Behind => SaidPart.Whole(Pair(Strings.ServiceCommandHandler_SyncBehind)),
+            DestinationSyncState.Unavailable => Quoting(Strings.FormatServiceCommandHandler_SyncUnavailable),
+            DestinationSyncState.Failed => Quoting(Strings.FormatServiceCommandHandler_SyncFailed),
+            DestinationSyncState.NotSupported => Quoting(Strings.FormatServiceCommandHandler_SyncNotSupported),
+            // A state's name is the code's, and of no language.
+            _ => SaidPart.Quoting(Pair, record.State.ToString(), null),
+        };
+    }
 
     private ServiceResult CancelJob(CancelJobCommand command)
     {

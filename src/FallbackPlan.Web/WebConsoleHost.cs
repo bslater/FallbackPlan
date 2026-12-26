@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Bodu;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Web.Resources;
@@ -970,8 +971,15 @@ public static class WebConsoleHost
     /// <param name="Outcome"><c>applied</c>, <c>wrong</c>, <c>refused</c>, or <c>unavailable</c>.</param>
     /// <param name="Detail">Why, when not applied.</param>
     /// <param name="Lines">The pass's report, when applied.</param>
+    /// <param name="LineParts">
+    /// Each line of the report in its parts, as the service said them, or
+    /// null from a service before 1.125 (ADR-0238 Amendment 9).
+    /// </param>
     private sealed record RetentionApplyResponse(
-        string Outcome, string? Detail = null, IReadOnlyList<string>? Lines = null);
+        string Outcome,
+        string? Detail = null,
+        IReadOnlyList<string>? Lines = null,
+        IReadOnlyList<IReadOnlyList<SaidPart>>? LineParts = null);
 
     /// <summary>
     /// Applies retention on a set-up installation
@@ -1067,7 +1075,7 @@ public static class WebConsoleHost
                 .ConfigureAwait(false);
             await AnswerAsync(result switch
             {
-                RetentionResult report => new RetentionApplyResponse("applied", Lines: report.Lines),
+                RetentionResult report => new RetentionApplyResponse("applied", Lines: report.Lines, LineParts: report.LineParts),
                 ServiceError refusal => new RetentionApplyResponse("refused", refusal.Message),
                 _ => new RetentionApplyResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);
@@ -1229,11 +1237,16 @@ public static class WebConsoleHost
     /// <param name="Detail">Why, when not applied.</param>
     /// <param name="Snapshots">Where each snapshot's deletion stands, when applied.</param>
     /// <param name="Lines">The service's report, when applied.</param>
+    /// <param name="LineParts">
+    /// Each line of the report in its parts, as the service said them, or
+    /// null from a service before 1.125 (ADR-0238 Amendment 9).
+    /// </param>
     private sealed record DeleteSnapshotsResponse(
         string Outcome,
         string? Detail = null,
         IReadOnlyList<SnapshotDeletionOutcome>? Snapshots = null,
-        IReadOnlyList<string>? Lines = null);
+        IReadOnlyList<string>? Lines = null,
+        IReadOnlyList<IReadOnlyList<SaidPart>>? LineParts = null);
 
     /// <summary>
     /// Deletes snapshots a person confirmed
@@ -1342,7 +1355,7 @@ public static class WebConsoleHost
             await AnswerAsync(result switch
             {
                 DeleteSnapshotsResult report => new DeleteSnapshotsResponse(
-                    "applied", Snapshots: report.Snapshots, Lines: report.Lines),
+                    "applied", Snapshots: report.Snapshots, Lines: report.Lines, LineParts: report.LineParts),
                 ServiceError refusal => new DeleteSnapshotsResponse("refused", refusal.Message),
                 _ => new DeleteSnapshotsResponse("refused", Strings.FormatWebConsoleHost_UnexpectedResult(result.GetType().Name)),
             }).ConfigureAwait(false);

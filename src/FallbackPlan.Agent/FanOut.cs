@@ -2,6 +2,7 @@ using System.Globalization;
 using Bodu;
 using FallbackPlan.Agent.Resources;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Diagnostics;
 using FallbackPlan.Replication;
 using FallbackPlan.Repository.Index;
@@ -2689,8 +2690,8 @@ public static class FanOut
     /// <param name="reclaim">The run's reclaim authority.</param>
     /// <param name="nowMs">The clock, in Unix milliseconds.</param>
     /// <param name="cancellationToken">Cancels the convergence.</param>
-    /// <returns>What happened at each peer, from the sync ledger.</returns>
-    public static async ValueTask<IReadOnlyList<string>> ConvergePeersAsync(
+    /// <returns>What happened at each peer, from the sync ledger, each line in its parts.</returns>
+    public static async ValueTask<IReadOnlyList<IReadOnlyList<SaidPart>>> ConvergePeersAsync(
         ServiceRuntime runtime, BackupSetConfiguration set, ArchiveHandle archive,
         Repository.Crypto.ReclaimAuthority reclaim, ulong nowMs, CancellationToken cancellationToken)
     {
@@ -2705,7 +2706,7 @@ public static class FanOut
         // Amendment 1): a grant is the only time it can be told to.
         var deletionPending = await PendingDeletionAsync(archive, cancellationToken).ConfigureAwait(false) is not null;
 
-        var lines = new List<string>();
+        var lines = new List<IReadOnlyList<SaidPart>>();
         foreach (var reference in set.Destinations)
         {
             var destination = runtime.Configuration.FindDestination(reference.Ref);
@@ -2749,8 +2750,8 @@ public static class FanOut
     /// <param name="reclaim">The run's reclaim authority.</param>
     /// <param name="nowMs">The clock, in Unix milliseconds.</param>
     /// <param name="cancellationToken">Cancels the convergence.</param>
-    /// <returns>What happened at each destination, from the sync ledger.</returns>
-    public static async ValueTask<IReadOnlyList<string>> ConvergeForDeletionAsync(
+    /// <returns>What happened at each destination, from the sync ledger, each line in its parts.</returns>
+    public static async ValueTask<IReadOnlyList<IReadOnlyList<SaidPart>>> ConvergeForDeletionAsync(
         ServiceRuntime runtime, BackupSetConfiguration set, ArchiveHandle archive,
         Repository.Crypto.ReclaimAuthority reclaim, ulong nowMs, CancellationToken cancellationToken)
     {
@@ -2759,7 +2760,7 @@ public static class FanOut
         ThrowHelper.ThrowIfNull(archive);
         ThrowHelper.ThrowIfNull(reclaim);
 
-        var lines = new List<string>();
+        var lines = new List<IReadOnlyList<SaidPart>>();
         foreach (var reference in set.Destinations)
         {
             switch (runtime.Configuration.FindDestination(reference.Ref))
@@ -2790,7 +2791,7 @@ public static class FanOut
         return lines;
     }
 
-    private static async ValueTask<string> ConvergePeerAsync(
+    private static async ValueTask<IReadOnlyList<SaidPart>> ConvergePeerAsync(
         ServiceRuntime runtime, BackupSetConfiguration set, DestinationConfiguration destination, ArchiveHandle archive,
         Repository.Crypto.ReclaimAuthority reclaim, ulong nowMs, CancellationToken cancellationToken,
         IReadOnlyCollection<string>? retire = null)
@@ -2801,7 +2802,7 @@ public static class FanOut
         // run converges it (ADR-0172 Amendments 5 and 6).
         if (runtime.RestoreUnderWayOf(set, archive))
         {
-            return Strings.FormatFanOut_PeerHeldBesideRestore(destination.Name);
+            return SaidPart.Whole(Strings.FormatFanOut_PeerHeldBesideRestore(destination.Name));
         }
 
         byte[] Sign(byte[] signed)
@@ -2827,21 +2828,33 @@ public static class FanOut
 
         var row = runtime.DestinationSync.Find(set.Id, destination.Name);
         return row is { State: DestinationSyncState.InSync }
-            ? Strings.FormatFanOut_PeerConvergedUnderGrant(destination.Name, receipt)
-            : Strings.FormatFanOut_PeerDidNotConverge(destination.Name, WhyNotConverged(row));
+            ? SaidPart.Whole(Strings.FormatFanOut_PeerConvergedUnderGrant(destination.Name, receipt))
+            : PeerNotConverged(destination.Name, row);
     }
 
     /// <summary>The line a granted run says of a local destination it converged, or did not.</summary>
     /// <param name="name">The destination's declared name.</param>
     /// <param name="row">Its ledger row after the run, if it has one.</param>
-    internal static string LocalConvergence(string name, DestinationSyncRecord? row) =>
+    /// <returns>The line, in its parts (ADR-0238 Amendment 9).</returns>
+    internal static IReadOnlyList<SaidPart> LocalConvergence(string name, DestinationSyncRecord? row) =>
         row is { State: DestinationSyncState.InSync }
-            ? Strings.FormatFanOut_DestinationConverged(name)
-            : Strings.FormatFanOut_DestinationDidNotConverge(name, WhyNotConverged(row));
+            ? SaidPart.Whole(Strings.FormatFanOut_DestinationConverged(name))
+            : NotConverged(row, why => Strings.FormatFanOut_DestinationDidNotConverge(name, why));
 
-    /// <summary>Why a destination did not converge, as its ledger row says it.</summary>
-    internal static string WhyNotConverged(DestinationSyncRecord? row) =>
-        row?.LastError ?? row?.State.ToString() ?? Strings.FanOut_NoLedgerRow;
+    /// <summary>The line a granted run says of a peer it did not converge.</summary>
+    /// <param name="name">The peer's declared name.</param>
+    /// <param name="row">Its ledger row after the run, if it has one.</param>
+    /// <returns>The line, in its parts (ADR-0238 Amendment 9).</returns>
+    internal static IReadOnlyList<SaidPart> PeerNotConverged(string name, DestinationSyncRecord? row) =>
+        NotConverged(row, why => Strings.FormatFanOut_PeerDidNotConverge(name, why));
+
+    // Why a destination did not converge, as its ledger row says it: the
+    // words the row kept, in the language it kept them with, or else the
+    // row's state by its name, which is the code's and of no language.
+    private static IReadOnlyList<SaidPart> NotConverged(DestinationSyncRecord? row, Func<string, string> sentence) =>
+        row is null ? SaidPart.Whole(sentence(Strings.FanOut_NoLedgerRow))
+        : row.LastError is { } error ? SaidPart.Quoting(sentence, error, row.LastErrorLanguage)
+        : SaidPart.Quoting(sentence, row.State.ToString(), null);
 
     /// <summary>
     /// Says whether this destination's convergence filter could be computed,

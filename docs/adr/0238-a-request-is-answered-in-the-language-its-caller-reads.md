@@ -1,11 +1,11 @@
 # ADR-0238 — A request is answered in the language its caller reads
 
-**Status:** Accepted (partly built)
+**Status:** Accepted (built)
 **Date:** 2026-12
 **Requirements:** NFR-UX-002 (user-facing strings externalised for localisation), NFR-UX-001 (the language of the page and of its parts, WCAG 3.1.1 and 3.1.2)
 **Related:** [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) (§5, which this decides, and §4, the page taking its words' language), [ADR-0031](0031-exception-messages-are-resources.md) (every message a resource; [Amendment 98](0031-exception-messages-are-resources.md#amendment-98-2026-12--the-pseudo-localised-run)'s pseudo-localised build), [ADR-0028](0028-service-boundary-and-deployment-topologies.md) (the command contract and its frames), [ADR-0036 Amendment 57](0036-local-web-console.md#amendment-57-2026-12--a-part-said-in-another-language-says-so) (the language of a page's parts)
 
-**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5, for a receipt, by [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): a kept restore receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it. §5, for what a snapshot keeps, by [Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known): what a backup kept in its snapshot names no language, and the page marks it as of a language not known; what a restore says around it is told apart (contract 1.121). §5, for the log, by [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): a log record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English, and what fills them and an exception's message as of a language not known. §5, for a destination's ledger, by [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in): the ledger keeps the language why a pair's last sync did not succeed and what its last drill could not do were said in (ledger schema 18, contract 1.123), and the page marks a row's detail and its drill's words with it. §5, for a set's warnings, by [Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own): a set's warnings are said in their parts (contract 1.124), the service's words in the request's language and a destination's detail they quote in its own, and the page marks each part with it. What the service answers a sync asked of a pair, and what a deletion says of a pair it did not converge, still quote a ledger's words unmarked.
+**Built:** §1 to §3. A request frame names its caller's language (contract 1.117), and the service answers each request under it, through `Api/Transport/RequestLanguage`. The console's host takes each browser request's language from `Accept-Language` as it chooses the page's words. §4, by [Amendment 1](#amendment-1-2026-12--an-answer-marked-as-the-words-language): the page marks a toast wholly made of an answer as its words' language, from a service at 1.117. §5, for a notice, by [Amendment 2](#amendment-2-2026-12--a-notice-keeps-the-language-it-was-said-in): a notice keeps the language its message was said in (contract 1.118), and the page marks the message with it. §5, for a job's detail, by [Amendment 3](#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in): a job keeps the language its detail was said in (contract 1.119), and the page marks the detail with it. §5, for a receipt, by [Amendment 4](#amendment-4-2026-12--a-kept-restore-receipt-keeps-the-language-its-run-said-its-items-in): a kept restore receipt names the language its run said its items in (receipt schema 14, contract 1.120), and the page marks why each file was not restored with it. §5, for what a snapshot keeps, by [Amendment 5](#amendment-5-2026-12--what-a-snapshot-keeps-is-marked-as-of-a-language-not-known): what a backup kept in its snapshot names no language, and the page marks it as of a language not known; what a restore says around it is told apart (contract 1.121). §5, for the log, by [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): a log record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English, and what fills them and an exception's message as of a language not known. §5, for a destination's ledger, by [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in): the ledger keeps the language why a pair's last sync did not succeed and what its last drill could not do were said in (ledger schema 18, contract 1.123), and the page marks a row's detail and its drill's words with it. §5, for a set's warnings, by [Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own): a set's warnings are said in their parts (contract 1.124), the service's words in the request's language and a destination's detail they quote in its own, and the page marks each part with it. §5, for an answer's lines, by [Amendment 9](#amendment-9-2026-12--a-syncs-answer-and-a-reports-lines-say-the-ledgers-words-apart-from-their-own): the lines of a sync's, a retention pass's and a deletion's answer are said in their parts (contract 1.125), and the page marks why a pair did not sync or converge with the language its ledger kept it in. Every item in [What remains](#what-remains) is done, and ADR-0237 §4's last step can be taken.
 
 ---
 
@@ -63,6 +63,8 @@ Not built. A notice, a job's lines and a receipt were said when they were made, 
 
 > **2026-12** ([Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own)): built for a set's warnings, which say the words they quote apart from their own. What the service answers a sync asked of a pair, and what a deletion says of a pair it did not converge, remain.
 
+> **2026-12** ([Amendment 9](#amendment-9-2026-12--a-syncs-answer-and-a-reports-lines-say-the-ledgers-words-apart-from-their-own)): built for the lines of a sync's, a retention pass's and a deletion's answer, which say the ledger's words they quote apart from their own. Nothing this section names remains.
+
 ADR-0237 §4's last step, the page taking its words' language, waits on this: only then is every part not in the page's language marked.
 
 ## Consequences
@@ -114,6 +116,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 
    > **2026-12:** done for what a destination's ledger keeps ([Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in)), and for a set's warnings that quote it ([Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own)). What a sync's answer and a deletion's report quote of it remains.
 
+   > **2026-12:** done for what a sync's answer and a report's lines quote of it ([Amendment 9](#amendment-9-2026-12--a-syncs-answer-and-a-reports-lines-say-the-ledgers-words-apart-from-their-own)). Step 3 is done; ADR-0237 §4's last step remains, in that record.
+
 > **2026-12:** step 1 done. Fifteen mutants each put back a fault, and every one failed a test:
 > - either client naming no language, or the local one naming its formats' culture;
 > - the service ignoring the language, setting its formats' culture, or holding the language for the connection;
@@ -140,6 +144,8 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   > **Done 2026-12** ([Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own)) for a set's warnings, which say their parts apart. The diagnostic bundle's summary is plain text and has no mark to give, so it quotes them as before. A sync's answer and a fan-out's report remain, in the next item.
 
 - §5 for what the service answers a sync asked of a pair, and what a deletion says of a pair it did not converge. The sync verb's answer says why the pair is unreachable, failing or not served, quoting the ledger's words; a deletion's report says a peer or a local destination did not converge, quoting them too. Each is one line in the request's language, and the page draws it in its words' language. Found while building [Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own). Then ADR-0237 §4's last step.
+
+  > **Done 2026-12** ([Amendment 9](#amendment-9-2026-12--a-syncs-answer-and-a-reports-lines-say-the-ledgers-words-apart-from-their-own)): each line of a sync's, a retention pass's and a deletion's answer is said in its parts, and the page marks each. A granted retention pass reports a peer it converged or did not in the same lines, so its report is said so too.
 
 ## Amendment 1 (2026-12) — an answer marked as the words' language
 
@@ -482,6 +488,63 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
   - an older service's warning taken as the page's words;
   - the first warning's parts drawn for each.
 
+## Amendment 9 (2026-12) — a sync's answer and a report's lines say the ledger's words apart from their own
+
+§5 is built for an answer's lines. A sync's answer says where each pair stands after its sync, and one that is unreachable, failing or not served quotes why, as the pair's ledger kept it. A deletion's report, and a granted retention pass's, say whether each destination converged, and one that did not quotes why, as its ledger row kept it. The ledger keeps the language those words were said in ([Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in)), but each answer said a line as one string, and the page drew each line in its words' language, the quote unmarked among it.
+
+**Decision.**
+
+- **A line is said in its parts** (contract 1.125). `SyncResult`, `RetentionResult` and `DeleteSnapshotsResult` each gain `line_parts`: each line, in the order of `lines`, as its pieces, each a `text` with the `language` it is said in. Joined, a line's parts are the line, which `lines` still carries.
+- **A line that quotes is parted where the quote stands**, as a warning is ([Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own)): the service's words in the request's language, the ledger's words in the language they were kept with.
+- **A state with no words of its own is quoted by its name**, of no language. A destination that did not converge and whose ledger kept no words says the row's state, which is the code's name for it and no language's. A destination with no row is said whole, as is one that converged.
+- **A sentence that says another within it is parted around it.** A granted run's line names the set before the destination's line, so the set's name is a part of its own and the destination's line keeps its parts. `Domain/SaidPart` says such a sentence the way it says a quote, which is now the case of one part within.
+- **The page draws each line from its parts.** A sync's report, a retention pass's dry run and its apply, a deletion's preview and its report mark each part with its language where that is not the page's words'. A line from a service before 1.125 is marked whole as of a language not known.
+
+**Consequences.**
+
+- The page's words are unchanged, at 1 580, and so are the service's.
+- The page draws an answer's line, a warning and a log record by one helper.
+- The console's host relays a retention pass's and a deletion's parts beside their lines.
+- The command line and the service's own console print the joined lines as before: plain text has no mark for a language.
+- Every item in [What remains](#what-remains) is done, and §5 with them. ADR-0237 §4's last step, the page taking its words' language, can be taken.
+
+**What holds it.**
+
+- `Domain.Tests/SaidPartTests` checks a sentence saying parts within it:
+  - it is its own words around them, in the language words said now are in, and the parts keep their languages;
+  - it leaves no empty part, its own or one within;
+  - one that drops the parts' place, or says it twice, is one part of no language.
+- `Domain.Tests/SaidLinesTests` checks an answer's lines:
+  - lines said whole and in parts are kept in order, each line its parts joined;
+  - a line said whole is in the language it was said in, not the one it is read in;
+  - nothing said is no line and no part.
+- `Hosts.Tests/LedgerQuotesLanguageTests` checks the agent's lines and the service's answers:
+  - a sync's line for a pair unavailable, failing or not served quotes the ledger's words in the language it kept them in, and one quoting nothing is one part;
+  - a granted run's line for a local destination or a peer not converged quotes them the same way;
+  - a state with no words is quoted by its name, of no language, and a missing row or a convergence is said whole;
+  - a real service's answer to a sync, and its report of a deletion, say the ledger's words apart from their own, the other lines whole;
+  - a retention pass's report is said in parts, each line whole in the language it is read in.
+- `Retention.Tests/PeerRetentionTests`: a granted pass's line of a peer it converged names the set as a part of its own.
+- `Hosts.Tests/NoticeWordsTests`: a granted run's line, its parts joined, is the line it was.
+- `Api.Tests/ContractAdditiveFieldsTests`: the three fields' wire names, with none read from a pre-1.125 frame.
+- `Web.Tests/RetentionApplyCeremonyTests` and `Web.Tests/SnapshotDeletionCeremonyTests`: the console's host relays the parts.
+- `Web.DomTests/MaintenanceActionsPseudoLocalisedDomTests` checks every report that draws these lines:
+  - a line quoting a ledger's words marks the quote with its language, and the line's own words are not marked;
+  - a line from a service before 1.125 is marked whole as of a language not known;
+  - in a pseudo-localised browser, lines said whole in its language carry no mark.
+- **The red** was the build, against a sentence said within another, an answer's lines, and the three results' parts that did not exist.
+- 40 mutants each put back a fault, and every one failed a test:
+  - the words before or after the parts within saying no language, an empty part within kept, or the parts within taking the sentence's language;
+  - a place said twice parted at its first, or a sentence not parted said in the sentence's language;
+  - a line said whole saying no language, a line not its parts joined, or lines in parts added whole;
+  - a pair unavailable, failing or not served said whole, its ledger's words quoted in the request's language, a pair in sync saying no language, or a pair named without its destination;
+  - a sync's or a retention pass's parts not sent, or a granted pass's peer line said whole;
+  - a destination not converged said whole or quoted in the request's language, a state's name quoted in it, a missing row or a convergence saying no language, or a peer said as a destination;
+  - a deletion's convergence lines said whole, or its parts or its preview's not sent;
+  - the contract not bumped, and a retention pass's or a deletion's parts not relayed;
+  - a line drawn from no parts or from the first line's, an older service's line taken as the page's words;
+  - each report drawn as before: the sync of every pair and of one, the dry run, the apply, the deletion's preview, and the deletion done and pending.
+
 ## Status history
 
 | Date | Status | Note |
@@ -495,3 +558,4 @@ ADR-0237 §4's last step, the page taking its words' language, waits on this: on
 | 2026-12 | Accepted (partly built) | [Amendment 6](#amendment-6-2026-12--a-log-records-words-are-marked-as-said-in-english-and-what-fills-them-as-of-a-language-not-known): §5 built for the log. A record's template is the log's own words, in English, and what fills its holes and its exception's message name no language. A record says its template's words apart from what fills them (contract 1.122), and the page marks the words as said in English and the rest as of a language not known; a record from an older service is marked whole. Held by `Diagnostics.Tests/LogRecordPartsTests`, `Hosts.Tests/DiagnosticsCommandTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.Tests/DiagnosticsRelayTests` and `Web.DomTests/DiagnosticsPseudoLocalisedDomTests`; 19 of 19 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 7](#amendment-7-2026-12--a-destinations-ledger-keeps-the-language-its-words-were-said-in): §5 built for what a destination's ledger keeps. The ledger keeps the language why a pair's last sync did not succeed and what its last drill could not do were said in (ledger schema 18), and a row names the language of its detail, the ledger's or the reader's, and of its drill's words (contract 1.123). The page marks each with it, or as of a language not known where it names none. Held by `Application.Tests/DestinationWordsLanguageTests`, `Hosts.Tests/RecoveryDrillTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/DestinationRowPseudoLocalisedDomTests`; 29 of 29 mutants killed |
 | 2026-12 | Accepted (partly built) | [Amendment 8](#amendment-8-2026-12--a-sets-warnings-say-the-words-they-quote-apart-from-their-own): §5 built for a set's warnings. A warning is said in its parts (contract 1.124): the service's words in the request's language, and a destination's detail it quotes in the language the detail was kept with. A sentence that cannot be parted from its quote is one part of no language. The page marks each part, or a warning from an older service whole as of a language not known. Held by `Domain.Tests/SaidPartTests`, `Application.Tests/SetWarningsLanguageTests`, `Hosts.Tests/RecoveryDrillTests`, `Api.Tests/ContractAdditiveFieldsTests` and `Web.DomTests/DestinationRowPseudoLocalisedDomTests`; 28 of 28 mutants killed |
+| 2026-12 | Accepted (built) | [Amendment 9](#amendment-9-2026-12--a-syncs-answer-and-a-reports-lines-say-the-ledgers-words-apart-from-their-own): §5 built for an answer's lines, and with it the whole record. A sync's, a retention pass's and a deletion's answer say each line in its parts (contract 1.125): the service's words in the request's language, and why a pair did not sync or converge in the language its ledger kept it with; a state with no words is quoted by its name, of no language. The page marks each part, or a line from an older service whole as of a language not known. Held by `Domain.Tests/SaidPartTests`, `Domain.Tests/SaidLinesTests`, `Hosts.Tests/LedgerQuotesLanguageTests`, `Retention.Tests/PeerRetentionTests`, `Api.Tests/ContractAdditiveFieldsTests`, `Web.Tests/RetentionApplyCeremonyTests`, `Web.Tests/SnapshotDeletionCeremonyTests` and `Web.DomTests/MaintenanceActionsPseudoLocalisedDomTests`; 40 of 40 mutants killed |

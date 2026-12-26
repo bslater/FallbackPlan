@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FallbackPlan.Api;
 using FallbackPlan.Api.Transport;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Configuration;
 using FallbackPlan.Repository.Crypto;
 
@@ -15,7 +16,9 @@ namespace FallbackPlan.Web.Tests;
 /// service's recipient key and sends only the sealed envelope with the
 /// <c>delete_snapshots</c> command. The browser's session is resumed first,
 /// so the deletion is recorded as the person's. A passphrase that does not
-/// open the set is refused here, and the service is sent nothing.
+/// open the set is refused here, and the service is sent nothing. The
+/// deletion's report reaches the page in its lines' parts, each with its
+/// language, as the service said them (NFR-UX-002, ADR-0238 Amendment 9).
 /// </summary>
 [TestClass]
 public sealed class SnapshotDeletionCeremonyTests
@@ -50,6 +53,10 @@ public sealed class SnapshotDeletionCeremonyTests
             Assert.AreEqual(Snapshot, outcome.GetProperty("snapshotId").GetString());
             Assert.AreEqual("pending", outcome.GetProperty("state").GetString());
             Assert.AreEqual("usb", outcome.GetProperty("awaiting")[0].GetString());
+            Assert.AreEqual("photos: deletion requested (fake)", body.RootElement.GetProperty("lines")[0].GetString());
+            var quoted = body.RootElement.GetProperty("lineParts")[0][1];
+            Assert.AreEqual("(fake)", quoted.GetProperty("text").GetString());
+            Assert.AreEqual("qps-ploc", quoted.GetProperty("language").GetString());
         }
 
         var received = harness.Clients.Client.Received;
@@ -158,7 +165,8 @@ public sealed class SnapshotDeletionCeremonyTests
             DeleteSnapshotsCommand delete => new DeleteSnapshotsResult(
                 delete.SetId, Applied: true,
                 [.. delete.SnapshotIds.Select(id => new SnapshotDeletionOutcome(id, "pending", ["usb"]))],
-                ["photos: deletion requested (fake)"]),
+                ["photos: deletion requested (fake)"],
+                [[new SaidPart("photos: deletion requested ", "en"), new SaidPart("(fake)", "qps-ploc")]]),
             _ => new AcknowledgedResult(),
         };
     }
