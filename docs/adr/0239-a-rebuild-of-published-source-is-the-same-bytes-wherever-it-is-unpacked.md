@@ -5,7 +5,7 @@
 **Requirements:** NFR-REL-008 (the recovery tool buildable from published source, the build verified reproducible), NFR-SUP-003 (an independent rebuild produces identical artifacts)
 **Related:** [ADR-0021](0021-consume-bodu-via-committed-package-feed.md) (the tree builds from its source archive, which the `archive-build` job holds), [ADR-0014](0014-format-versioning-and-stability.md) (a recovery tool for every supported format), [architecture 08 §5](../architecture/08-restore-and-recovery.md#5-emergency-recovery)
 
-**Built:** a build with `ContinuousIntegrationBuild` set maps the tree's root to `/_/` where source control does not name it, from a `SourceRoot` item in `Directory.Build.props` for a tree with no `.git`. `ArchitectureTests/ReproducibleBuildTests` copies the tree as its source archive to two paths of different length and depth, builds the recovery tool from each, and holds every file of the two outputs to the same bytes. It runs wherever the suite runs: on Linux, macOS and Windows in the build matrix, in the source-archive job and in the locale job.
+**Built:** a build with `ContinuousIntegrationBuild` set maps the tree's root to `/_/` where source control does not name it, from a `SourceRoot` item in `Directory.Build.props` for a tree with no `.git`. `ArchitectureTests/ReproducibleBuildTests` copies the tree as its source archive to two paths of different length and depth, builds the recovery tool from each, and holds every file of the two outputs to the same bytes. It runs wherever the suite runs: on Linux, macOS and Windows in the build matrix, in the source-archive job and in the locale job. Since [Amendment 1](#amendment-1-2026-12--every-program-under-src-is-rebuilt-in-the-source-archive-job), the source-archive job also rebuilds every project under `src` from two copies and holds all of their files to the same bytes.
 
 ---
 
@@ -61,8 +61,37 @@ The archive is not a corner case. It is the shape [ADR-0021](0021-consume-bodu-v
 - **Downloadable artifacts for every release** (NFR-REL-008's other half), and **signed ones** (NFR-SUP-003's other half). Both are the release pipeline's, and there is none.
 - **The service and the command line** are built under the same rule, but no test rebuilds them. The recovery tool is what NFR-REL-008 names, and its closure is the one a clean machine needs.
 
+  > **Built 2026-12 ([Amendment 1](#amendment-1-2026-12--every-program-under-src-is-rebuilt-in-the-source-archive-job)).** Every project under `src` is rebuilt from two copies and held to the same bytes, on Linux, in the source-archive job.
+
+## Amendment 1 (2026-12) — every program under src is rebuilt, in the source-archive job
+
+A release ships more than the recovery tool. It ships the service, the command line, the console's host and the snapshot helper too. Each is built under the same rule as the recovery tool, but this record held only the recovery tool's build.
+
+**What was found.** Every project under `src` was built from each of two copies of the tree, in one build a copy. Every file each project's build wrote matched: 883 files, from all 27 projects. Nothing was changed.
+
+**The test.** `ArchitectureTests/ReproducibleBuildTests` gains a second test.
+- It copies the tree as its archive holds it, to the same two paths as the first test.
+- It builds every project under `src` from each copy in one build, with `ContinuousIntegrationBuild` and locked restore. A project added later is held without being named.
+- It holds every file under each project's `bin/Release` to the same bytes as the file the same project wrote in the other copy.
+
+Every project is listed in the build, not just the programs. A build of a solution builds a project the solution does not list in that project's own default configuration. A solution of the five programs alone would build their libraries for Debug, copy them beside the programs, and compare builds that no release ships.
+
+**What fails it.**
+- `Deterministic` turned off for the service alone: the second test fails, naming the service's assembly, its symbols and its pseudo-localised resources, and the recovery tool's test passes.
+- `Deterministic` turned off in Release alone for the S3 store, a library outside the recovery tool's closure: the second test fails, naming its files beside each program that carries it, and the recovery tool's test passes.
+
+**Where it runs.** Only where `FALLBACKPLAN_REBUILD_TESTS` is 1, which the source-archive job sets; everywhere else it reports as skipped, by `ArchitectureTests/RebuildConditionAttribute`.
+- Its two builds take about two minutes of every processor a runner has.
+- In the build matrix those minutes would be taken from the suites the matrix waits on, and macOS's run is already the longest.
+- The source-archive job runs the whole suite in about ten minutes against macOS's thirty, so it has the room. It is also the one job that builds from an archive.
+
+The recovery tool's test still runs everywhere, so the rebuild on Windows and macOS is held for the closure a clean machine needs. The other programs' rebuild is held on Linux.
+
+**What remains.** The release pipeline's two halves, as before.
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A build with `ContinuousIntegrationBuild` maps the tree's root to `/_/` from a `SourceRoot` in `Directory.Build.props` where no `.git` names it, so the recovery tool built from its source archive at two paths is the same bytes, as from a clone it already was; `ArchitectureTests/ReproducibleBuildTests` holds it on every platform |
+| 2026-12 | Accepted (built; amended) | [Amendment 1](#amendment-1-2026-12--every-program-under-src-is-rebuilt-in-the-source-archive-job): every project under `src` is rebuilt in Release from two copies in one build a copy, and all 883 files the 27 projects wrote are held to the same bytes, in the source-archive job, where `FALLBACKPLAN_REBUILD_TESTS` is 1 |

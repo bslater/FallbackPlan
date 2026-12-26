@@ -387,8 +387,13 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           global-json-file: global.json
+      # The archive is also where every project under src is rebuilt from
+      # two copies and held to the same bytes (ADR-0239 Amendment 1): two
+      # builds of the whole tree, which this job alone pays for.
       - name: Build and test from a git archive of the tree
         shell: bash
+        env:
+          FALLBACKPLAN_REBUILD_TESTS: "1"
         run: |
           set -euo pipefail
           tmp=$(mktemp -d)
