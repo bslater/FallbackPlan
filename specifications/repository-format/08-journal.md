@@ -137,6 +137,8 @@ A collector MUST:
 
 The last rule matters. An unparseable intent means the collector is older than the writer, or the record is damaged. Both call for the conservative reading: failing to collect wastes space, and collecting wrongly loses data.
 
+> **2026-12.** No collector deletes a journal record. A retired one still accounts for its own number and for the blob numbers it named (§2), so the index loader would report a gap where it was, and each writer's newest key is a witness of how far that writer had got. What could let a retired record go is an open question ([Q36](../../docs/open-questions.md#q36--what-lets-a-retired-journal-record-go)).
+
 ## 9 Leases
 
 `/leases/<scope>/<lease-id>` holds advisory coordination records so two collectors do not duplicate work.
