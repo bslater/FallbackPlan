@@ -1,6 +1,6 @@
 # ADR-0031 — Exception messages are resources, one resx per assembly
 
-**Status:** Accepted · **Date:** 2026-08 · **Satisfies:** [NFR-UX-002](../requirements/non-functional.md)
+**Status:** Accepted (built) · **Date:** 2026-08 · **Satisfies:** [NFR-UX-002](../requirements/non-functional.md)
 
 ---
 
@@ -4008,6 +4008,41 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 
 - **What no run reaches yet**: the web console.
   > **Begun 2026-12** ([ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md)): the console's page says its words from `Page.resx` in the language the browser asks for, and a run in a browser asking for the pseudo culture reads its shell; its views remain.
+  > **Done 2026-12** ([Amendment 111](#amendment-111-2026-12--the-pseudo-localised-run-reaches-the-web-console-and-nothing-is-owed)): every part of the page is said from its words and read in a browser asking for the pseudo culture, and the console's host says its own words in the page's language. Nothing is owed, and this record is built.
+
+## Amendment 111 (2026-12) — the pseudo-localised run reaches the web console, and nothing is owed
+
+**What was found.** Since [Amendment 110](#amendment-110-2026-12--the-pseudo-localised-run-reaches-the-agents-mail), the one surface this record names as what no run reaches is the web console. Two records have since reached it.
+
+- [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) moved every part of the console's page to words of its own, `Page.resx`, given in the language the browser asks for. It walked each part in a browser asking for the pseudo culture as it moved, the shell first and removing a set last, and the page is now declared in its words' language.
+- [ADR-0238](0238-a-request-is-answered-in-the-language-its-caller-reads.md) has the console's host say its own words, and ask the service each command, in the language it gives the page (§3).
+
+So the console is read, and nothing is left that this record says is owed.
+
+**Decision.**
+
+- **The web console is read in the pseudo culture.** Each of the console's 27 walks in a browser asking for it reads what its part says through `TestSupport/PseudoLocalisedReading`. The command line's, the service's, the agent's and the mail's runs read their words the same way. Each walk holds that its part cuts no word short and holds no English the page wrote. `Web.DomTests/ShellPseudoLocalisedDomTests` reads the shell, and `Web.DomTests/SetRemovalPseudoLocalisedDomTests` reads the last part to move.
+- **The host's own words are in the page's language.** `Web.Tests/ConsoleLanguageTests` holds that the host says its own words, and asks the service each command, in the language it gives the page.
+- **Nothing is owed.**
+  - Every project's words test holds it to owing none, `ArchitectureTests/WebWordsTests` the console among them.
+  - Every run reads its words and owes none: `Cli.Tests/PseudoLocalisedRunTests`, `Hosts.Tests/ServicePseudoLocalisedRunTests`, `Hosts.Tests/AgentPseudoLocalisedRunTests` and `Hosts.Tests/MailPseudoLocalisedRunTests`, and the console's walks.
+- **This record is built.** Its decision, one resx per assembly with every message a resource, holds for every project. Every surface the product speaks through is read in the pseudo culture.
+
+**What moved.**
+
+- No resource moved here.
+- There are 2 910 messages in all. That is one more than Amendment 110 counted: the agent's word for a job resumed, which [ADR-0238 Amendment 3](0238-a-request-is-answered-in-the-language-its-caller-reads.md#amendment-3-2026-12--a-jobs-detail-keeps-the-language-it-was-said-in) added.
+- The page's 1 580 words are `Page.resx`'s, and ADR-0237 counts them.
+
+**What holds it.**
+
+- No test is new. The tests each amendment built hold the record, and the ones named above hold its last item.
+- The red was each walk's own, as ADR-0237's amendments record it: the part said in the code's English before it moved.
+
+**What remains.** Nothing.
+
+- A translation of the words into a language a person reads is not this record's.
+- [NFR-UX-002](../requirements/non-functional.md) asks for two things: that the product's words be externalised, and that the pseudo-localisation build render them without truncation or concatenation defects. Both now hold.
 
 ## Status history
 
@@ -4126,3 +4161,4 @@ The service spells a role in a helper of its own, so the agent's listing had no 
 | 2026-12 | Accepted | Amendment 109: a pairing's role is listed as the verbs spell it, held by `Protocol.Tests/PeerRoleSpellingTests` and `Hosts.Tests/AgentPairingVerbsTests`; the agent's run lists two pairings and owes nothing |
 | 2026-12 | Accepted | Amendment 110: the pseudo-localised run reaches the agent's mail, `Hosts.Tests/MailPseudoLocalisedRunTests` reading the mail sent and the notice of a send refused or unable to connect; they owe nothing |
 | 2026-12 | Noted | [ADR-0237](0237-the-consoles-words-reach-the-browser-in-its-language.md) begins the web console: its page's words are a resx of their own, given in the language the browser asks for, and `Web.DomTests/ShellPseudoLocalisedDomTests` reads its shell in the pseudo culture; its views remain |
+| 2026-12 | Accepted (built) | [Amendment 111](#amendment-111-2026-12--the-pseudo-localised-run-reaches-the-web-console-and-nothing-is-owed): the pseudo-localised run reaches the web console. Its 27 walks in a browser asking for the pseudo culture read each part of the page through `TestSupport/PseudoLocalisedReading`, and `Web.Tests/ConsoleLanguageTests` holds the host's own words to the page's language. Every project and every run owes nothing; 2 910 messages. The record is built |
