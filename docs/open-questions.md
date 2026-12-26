@@ -660,6 +660,8 @@ Nothing deletes a journal record. A backup writes its write intent before its fi
 
 Every retention pass reads every one of them. So do a person's deletion of a snapshot, a check and a catalogue rebuild. The reader lists `journal/`, then fetches, opens and verifies each record in turn. A scratch measurement read 2 002 records from a local path in 280 to 350 ms. Through a store, each record is a request of its own, made after the one before. At 30 ms a request, the same journal costs a minute. A set backed up every hour writes 17 520 records a year, which is about nine minutes a pass at that latency. The pass holds all of them in memory while it plans. A small backup's record is 240 to 340 bytes, and an intent grows by 17 bytes for each blob it names. After a key rotation, each record is tried at every generation above its own before its own. Three generations on, the same read took 916 ms.
 
+> **Since (2026-12):** a read fetches eight records at a time ([ADR-0241](adr/0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md)). Through a 30 ms round trip, 400 records read in 1.66 s rather than 13.0 s, so the year above costs about 73 s a pass. What a pass reads is unchanged, and so is the question.
+
 A record cannot simply be deleted once its intent is retired, for three reasons:
 
 - **It accounts for its own number.** A writer's records and its index deltas share one gapless sequence. The index loader reports a number nothing accounts for as damage once it is eight generations old ([specification 07 §4](../specifications/repository-format/07-index.md#4-sequence-gaps-and-void-deltas)). A journal record accounts for its own number, and a checkpoint for its own and those of the deltas it carries, nothing else.
