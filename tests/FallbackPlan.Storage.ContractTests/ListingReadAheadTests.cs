@@ -221,6 +221,41 @@ public sealed class ListingReadAheadTests : IDisposable
     }
 
     [TestMethod]
+    public async Task AFetchGivenAByteBudget_IsHeldToItsListedBytes_AndOneLargerIsFetchedAlone()
+    {
+        var store = FillSized(count: 12, size: index => index == 5 ? 150 : 40);
+        var watched = new RunningStore(store, SizedKey(5));
+
+        var fetched = new List<string>();
+        await foreach (var key in ListingReadAhead.FetchAsync(
+            store.ListAsync(Sized, ListOptions.Default, CancellationToken.None),
+            async (entry, token) =>
+            {
+                using var read = await watched.OpenReadAsync(entry.Key, range: null, token);
+                return entry.Key.Value;
+            },
+            ListingReadAhead.DefaultInFlight,
+            bytesInFlight: 100,
+            release: null,
+            CancellationToken.None))
+        {
+            fetched.Add(key);
+        }
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 12).Select(SizedKey).ToArray(), fetched.ToArray());
+        Assert.AreEqual(2, watched.PeakRunning, "two of 40 bytes fit in 100, and a third does not");
+        Assert.IsTrue(watched.LargeReadAlone, "one larger than the budget is fetched with nothing beside it");
+    }
+
+    [TestMethod]
+    public void AFetchGivenABudgetBelowOneByte_IsRefused_AsItIsAskedFor() =>
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => ListingReadAhead.FetchAsync(
+                Fill().ListAsync(Prefix, ListOptions.Default, CancellationToken.None),
+                (entry, _) => Task.FromResult(entry), ListingReadAhead.DefaultInFlight, bytesInFlight: 0,
+                release: null, CancellationToken.None));
+
+    [TestMethod]
     public void ABudgetBelowOneByte_IsRefused_AsTheReadIsAskedFor() =>
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             () => ListingReadAhead.ReadAsync(

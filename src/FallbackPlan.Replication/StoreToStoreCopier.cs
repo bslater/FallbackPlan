@@ -142,6 +142,12 @@ public sealed record ConvergeOutcome(
 /// checkpoint to keep — the same resumption story peer replication proved
 /// (peer-protocol 03 §5).
 /// </para>
+/// <para>
+/// Up to eight puts of a phase are held at once (ADR-0244), and a phase's
+/// puts are all answered before the next phase's first is sent: a pass that
+/// stops leaves the objects of one phase with gaps among them rather than a
+/// prefix of them, and none of a later phase. Nothing reads a phase's order.
+/// </para>
 /// </remarks>
 public static class StoreToStoreCopier
 {
@@ -269,31 +275,10 @@ public static class StoreToStoreCopier
             // none and are answered one at a time.
             await using var held = HeldUnder(destination, phase, cancellationToken);
 
-            await foreach (var entry in PhaseListing(source, phase, cancellationToken).ConfigureAwait(false))
+            await foreach (var (entry, put) in PutsAsync(
+                source, destination, LackedAsync(phase, held, cancellationToken), log, cancellationToken).ConfigureAwait(false))
             {
-                if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
-                {
-                    continue;
-                }
-
-                owedBytes += entry.Length;
-
-                if (await HoldsAsync(destination, held, entry.Key, cancellationToken).ConfigureAwait(false))
-                {
-                    alreadyHeld++;
-                    heldBytes += entry.Length;
-                    progress?.Report(new CopyProgress(heldBytes, owedBytes));
-                    holds?.Invoke(entry.Key.Value);
-                    continue;
-                }
-
-                if (Withheld(phase, entry.Key, withholds, name, log))
-                {
-                    continue;
-                }
-
-                if (await PutFromAsync(source, destination, entry.Key, log, cancellationToken).ConfigureAwait(false)
-                    is not { } put)
+                if (put is null)
                 {
                     continue;
                 }
@@ -320,6 +305,40 @@ public static class StoreToStoreCopier
         Log.ReplicationComplete(log, name, new LogLabel("copy"), copied, alreadyHeld, deleted: 0);
 
         return new CopyOutcome(copied, alreadyHeld);
+
+        // What of a phase the destination lacks and is sent. It runs ahead of
+        // the answers by as many puts as are in flight, so a key already held
+        // is counted and told as it is listed.
+        async IAsyncEnumerable<ObjectEntry> LackedAsync(
+            string phase, InStepListing? held, [EnumeratorCancellation] CancellationToken token)
+        {
+            await foreach (var entry in PhaseListing(source, phase, token).ConfigureAwait(false))
+            {
+                if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
+                {
+                    continue;
+                }
+
+                owedBytes += entry.Length;
+
+                if (await HoldsAsync(destination, held, entry.Key, token).ConfigureAwait(false))
+                {
+                    alreadyHeld++;
+                    heldBytes += entry.Length;
+                    progress?.Report(new CopyProgress(heldBytes, owedBytes));
+                    holds?.Invoke(entry.Key.Value);
+                    continue;
+                }
+
+                if (Withheld(phase, entry.Key, withholds, name, log))
+                {
+                    continue;
+                }
+
+                token.ThrowIfCancellationRequested();
+                yield return entry;
+            }
+        }
     }
 
     /// <summary>
@@ -410,38 +429,10 @@ public static class StoreToStoreCopier
 
             await using var held = HeldUnder(destination, phase, cancellationToken);
 
-            await foreach (var entry in PhaseListing(source, phase, cancellationToken).ConfigureAwait(false))
+            await foreach (var (entry, put) in PutsAsync(
+                source, destination, LackedAsync(index, held, cancellationToken), log, cancellationToken).ConfigureAwait(false))
             {
-                if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
-                {
-                    continue;
-                }
-
-                if (!keeps(entry.Key.Value))
-                {
-                    drops[index] = drops[index]
-                        || await HoldsAsync(destination, held, entry.Key, cancellationToken).ConfigureAwait(false);
-                    continue;
-                }
-
-                owedBytes += entry.Length;
-
-                if (await HoldsAsync(destination, held, entry.Key, cancellationToken).ConfigureAwait(false))
-                {
-                    alreadyHeld++;
-                    heldBytes += entry.Length;
-                    progress?.Report(new CopyProgress(heldBytes, owedBytes));
-                    holds?.Invoke(entry.Key.Value);
-                    continue;
-                }
-
-                if (Withheld(phase, entry.Key, withholds, name, log))
-                {
-                    continue;
-                }
-
-                if (await PutFromAsync(source, destination, entry.Key, log, cancellationToken).ConfigureAwait(false)
-                    is not { } put)
+                if (put is null)
                 {
                     continue;
                 }
@@ -612,6 +603,48 @@ public static class StoreToStoreCopier
         return new ConvergeOutcome(
             copied, alreadyHeld, deleted, spared, refused, refusedBytes, retained, retainedBytes,
             softDeleted, softDeletedBytes, heldBack, heldBackBytes);
+
+        // What of a phase the policy keeps, the destination lacks and is
+        // sent, as CopyAsync reads it; a key the policy drops only marks
+        // whether the destination holds one to let go.
+        async IAsyncEnumerable<ObjectEntry> LackedAsync(
+            int index, InStepListing? held, [EnumeratorCancellation] CancellationToken token)
+        {
+            var phase = PhasePrefixes[index];
+            await foreach (var entry in PhaseListing(source, phase, token).ConfigureAwait(false))
+            {
+                if (StagingOnly(entry.Key.Value) || !InPhase(entry.Key.Value, phase))
+                {
+                    continue;
+                }
+
+                if (!keeps(entry.Key.Value))
+                {
+                    drops[index] = drops[index]
+                        || await HoldsAsync(destination, held, entry.Key, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                owedBytes += entry.Length;
+
+                if (await HoldsAsync(destination, held, entry.Key, token).ConfigureAwait(false))
+                {
+                    alreadyHeld++;
+                    heldBytes += entry.Length;
+                    progress?.Report(new CopyProgress(heldBytes, owedBytes));
+                    holds?.Invoke(entry.Key.Value);
+                    continue;
+                }
+
+                if (Withheld(phase, entry.Key, withholds, name, log))
+                {
+                    continue;
+                }
+
+                token.ThrowIfCancellationRequested();
+                yield return entry;
+            }
+        }
     }
 
     /// <summary>
@@ -643,6 +676,29 @@ public static class StoreToStoreCopier
     private static bool IsRefusal(Exception exception) =>
         exception is UnauthorizedAccessException
         || (exception is IOException && exception is not StoreUnavailableException);
+
+    /// <summary>
+    /// Puts each entry <paramref name="lacked"/> yields and hands back each
+    /// answer in listing order (ADR-0244). Up to eight puts are held at once,
+    /// within the largest blob's length of listed bytes, and one listed larger
+    /// is sent with nothing beside it. The enumeration ends only once every put
+    /// is answered, so a phase is all answered before the next is sent, and a
+    /// pass that stops leaves no put running.
+    /// </summary>
+    private static IAsyncEnumerable<(ObjectEntry Entry, PutResult? Put)> PutsAsync(
+        IObjectStore source,
+        IObjectStore destination,
+        IAsyncEnumerable<ObjectEntry> lacked,
+        ILogger log,
+        CancellationToken cancellationToken) =>
+        ListingReadAhead.FetchAsync(
+            lacked,
+            async (entry, token) =>
+                (entry, await PutFromAsync(source, destination, entry.Key, log, token).ConfigureAwait(false)),
+            ListingReadAhead.DefaultInFlight,
+            Domain.FormatLimits.MaxBlobSize,
+            release: null,
+            cancellationToken);
 
     /// <summary>
     /// Copies one listed object, or answers null for a delta the source

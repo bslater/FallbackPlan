@@ -19,12 +19,16 @@ public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : 
 {
     private readonly Gauge _reads = new();
     private readonly Gauge _deletes = new();
+    private readonly Gauge _puts = new();
 
     /// <summary>The most reads that were held at once.</summary>
     public int PeakReadsHeld => _reads.Peak;
 
     /// <summary>The most deletes that were held at once.</summary>
     public int PeakDeletesHeld => _deletes.Peak;
+
+    /// <summary>The most puts that were held at once.</summary>
+    public int PeakPutsHeld => _puts.Peak;
 
     /// <inheritdoc />
     public StoreCapabilities Capabilities => inner.Capabilities;
@@ -50,7 +54,7 @@ public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : 
         PutConditions conditions,
         CancellationToken cancellationToken)
     {
-        await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
+        await HoldAsync(_puts, cancellationToken).ConfigureAwait(false);
         return await inner.PutAsync(key, openContent, conditions, cancellationToken).ConfigureAwait(false);
     }
 
