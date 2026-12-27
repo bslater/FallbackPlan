@@ -258,37 +258,45 @@ public static class ReplicaVerifier
         passed += sealedKeys.Count;
         var compared = new List<string>();
 
+        // The rest are compared with the source, eight samples at a time,
+        // each counted at both copies of its range, and tallied in the order
+        // named. A key that names no object has no ground truth to read.
+        var toCompare = new Dictionary<ObjectKey, VerificationSample>();
+        var entries = new List<ObjectEntry>();
         foreach (var sample in samples)
         {
-            if (sealedKeys.Contains(sample.Key) || failed.Contains(sample.Key) || archived.Contains(sample.Key))
+            if (sealedKeys.Contains(sample.Key) || failed.Contains(sample.Key) || archived.Contains(sample.Key)
+                || !ObjectKey.TryParse(sample.Key, out var key))
             {
                 continue;
             }
 
-            var expected = await RangeReader.ReadAsync(source, sample, cancellationToken).ConfigureAwait(false);
-            if (expected is null)
-            {
-                continue;
-            }
+            toCompare[key] = sample;
+            entries.Add(new ObjectEntry(key, 2L * sample.Length, key.Value));
+        }
 
-            var (actual, archivedThere) = ObjectKey.TryParse(sample.Key, out var key)
-                ? await RangeReader.ReadOrArchivedAsync(replica, key, sample.Offset, sample.Length, cancellationToken)
-                    .ConfigureAwait(false)
-                : (null, false);
-            if (archivedThere)
+        await foreach (var (sample, verdict) in ListingReadAhead.FetchAsync(
+            entries.ToAsyncEnumerable(),
+            (entry, token) => CompareAsync(source, replica, entry.Key, toCompare[entry.Key], token),
+            ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight,
+            release: null,
+            cancellationToken).ConfigureAwait(false))
+        {
+            switch (verdict)
             {
-                archived.Add(sample.Key);
-                continue;
-            }
-
-            if (actual is not null && expected.AsSpan().SequenceEqual(actual))
-            {
-                passed++;
-                compared.Add(sample.Key);
-            }
-            else
-            {
-                failed.Add(sample.Key);
+                case Comparison.Matched:
+                    passed++;
+                    compared.Add(sample.Key);
+                    break;
+                case Comparison.Differed:
+                    failed.Add(sample.Key);
+                    break;
+                case Comparison.Archived:
+                    archived.Add(sample.Key);
+                    break;
+                default:
+                    break;
             }
         }
 
@@ -600,6 +608,37 @@ public static class ReplicaVerifier
             root.Span, preimageLength, (int)leafIndex, given.Leaf.Span, given.Path)
             ? DigestVerdict.Proved
             : DigestVerdict.Failed;
+    }
+
+    /// <summary>
+    /// Reads one sample's range at the source and, once it has answered, at
+    /// the replica, and says how the two compare. A range the source cannot
+    /// read is no ground truth, and its replica is not asked.
+    /// </summary>
+    private static async Task<(VerificationSample Sample, Comparison Verdict)> CompareAsync(
+        IObjectStore source, IObjectStore replica, ObjectKey key, VerificationSample sample,
+        CancellationToken cancellationToken)
+    {
+        var (expected, _) = await RangeReader.ReadOrArchivedAsync(
+            source, key, sample.Offset, sample.Length, cancellationToken).ConfigureAwait(false);
+        if (expected is null)
+        {
+            return (sample, Comparison.Unread);
+        }
+
+        var (actual, archivedThere) = await RangeReader.ReadOrArchivedAsync(
+            replica, key, sample.Offset, sample.Length, cancellationToken).ConfigureAwait(false);
+        return (sample, archivedThere ? Comparison.Archived
+            : actual is not null && expected.AsSpan().SequenceEqual(actual) ? Comparison.Matched
+            : Comparison.Differed);
+    }
+
+    private enum Comparison
+    {
+        Unread,
+        Matched,
+        Differed,
+        Archived,
     }
 
     private enum DigestVerdict

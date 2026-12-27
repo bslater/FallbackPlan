@@ -5,6 +5,8 @@
 **Requirements:** keeps FR-VER-001 (each blob is still proved by bytes read back from the destination, against a tag the destination never held), NFR-PERF-001 (the record reads held at once hold no more than 16 MiB between them)
 **Related:** [ADR-0199](0199-a-backup-is-proven-at-each-destination-it-lands-at.md) (the new backup's blobs a pass proves), [ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md) (the window the records are read through, its byte budget since [Amendment 5](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object), and the blobs' opens since [Amendment 7](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time)), [architecture 09 §5.3](../architecture/09-replication-and-peers.md#53-sampling-policy) (what a pass samples)
 
+> **Amendment 1 (2026-12):** the comparison half compares eight samples at a time as well. See [Amendment 1](#amendment-1-2026-12--a-read-backs-comparison-compares-eight-samples-at-a-time).
+
 **Built:**
 - The proof: `Replication/ReplicaVerifier`. It reads the record it proves each blob by for up to eight blobs at once, within 16 MiB, and tallies each in the order the blobs were named. The chunk and digest tiers stay one blob at a time, in that order.
 - The tests: `Replication.Tests/ReadBackProofAheadTests`.
@@ -13,6 +15,7 @@
   - Two blobs whose records fail are named in the order the blobs were named, though the later one's read answers first.
   - The digest tier spends its budget on the sealed blobs in the order named.
   - A record read that fails fails the proof and leaves no read running.
+- Since Amendment 1, the comparison half: `Replication/ReplicaVerifier` compares up to eight samples with the source at once, within 16 MiB counting both copies of each range, reads a sample's replica only once its source has answered, and tallies each in the order named. Held by `Replication.Tests/ReadBackComparisonAheadTests`.
 
 ---
 
@@ -56,6 +59,48 @@ Both ask the caller's catalogue for what the writer signed. That catalogue is on
 
 - A read-back's comparison half reads each sample it has left, at the source and at the destination, one after another ([architecture 09 §5.3](../architecture/09-replication-and-peers.md#53-sampling-policy)).
 
+  > **2026-12, later.** It compares eight samples at a time since [Amendment 1](#amendment-1-2026-12--a-read-backs-comparison-compares-eight-samples-at-a-time).
+
+## Amendment 1 (2026-12) — a read-back's comparison compares eight samples at a time
+
+**Context.** What remained above. The samples the tag proof does not reach are compared byte for byte with the source: the metadata objects of the rotating sample, the newest backup's own record, and every sample where no repository is handed in. Each is a read of its range at the source and then one at the destination. One sample after another, that was two round trips a sample. Through a 30 ms round trip at each side, sixteen samples took 1 024 to 1 036 ms, measured three times.
+
+**Decision.**
+
+1. **Eight samples at a time.** The comparison reads its samples through `ListingReadAhead`, eight at once.
+2. **No more than 16 MiB at once.** Each sample is counted at twice its range's length, since it holds the range from each side until they are compared. A range is at most 4 KiB as the sampler draws it, but the verifier takes whatever range it is given.
+3. **The source first.** A sample's destination is read only once its source has answered. A range the source cannot read is no ground truth, and asks nothing of the destination, as before.
+4. **Tallied in the order named.** Each sample is counted passed, failed or archived in the order the samples were named, whichever answered first.
+5. **A pass that stops leaves no read running.** The comparison returns only once every read it started is answered, cancelled or not.
+
+**Consequences.**
+
+- Through the same round trips, sixteen samples take 125 to 132 ms, measured three times.
+- A destination that states a larger rotating sample ([ADR-0035 Amendment 4](0035-destination-fitness.md#amendment-4-2026-11--a-destinations-rotating-sample-is-a-setting)) pays two round trips for every eight samples rather than for each one.
+- The requests are unchanged: one read at each side a sample. A store sees up to eight ranges read at once.
+
+**Alternatives considered.**
+
+- **Read both sides of a sample at once.** It would save a round trip for every eight samples. It would also read the destination for a range the source cannot vouch for. A destination that failed that read could fail a pass that the source had nothing to say about.
+
+**Tests.** `Replication.Tests/ReadBackComparisonAheadTests`:
+
+- Through stores with a round trip, the comparison holds eight samples' reads at once at each side and passes every one in the order named.
+- Ranges of 3 MiB are compared two at a time.
+- Two damaged samples are named failed in the order named, though the later one's read answers first.
+- A sample the source cannot read is passed over without its destination being asked. This is a guard: it passed before and after.
+- A cancelled comparison leaves no read running at either side.
+
+Four of the five were red before the change. Five mutants were tried, and each turned at least one test red:
+
+| Mutant | Tests red |
+|---|---|
+| one sample at a time | 4 |
+| no byte budget | 2 |
+| each sample counted at one copy of its range | 1 |
+| the destination read beside the source | 1 |
+| failures tallied as they answer | 1 |
+
 ---
 
 ## Status history
@@ -63,3 +108,4 @@ Both ask the caller's catalogue for what the writer signed. That catalogue is on
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A read-back's proof, `Replication/ReplicaVerifier`, reads the records it proves blobs by eight at a time through `Storage.Abstractions/ListingReadAhead`, within 16 MiB, and tallies each in the order the blobs were named; the chunk and digest tiers stay one blob at a time. Through a 30 ms round trip, a proof of 64 blobs takes 1 277 to 1 285 ms rather than 3 072 to 3 219 ms |
+| 2026-12 | Amendment 1 | The comparison half, `Replication/ReplicaVerifier`, compares up to eight samples with the source at once through `Storage.Abstractions/ListingReadAhead`, within 16 MiB counting both copies of each range, reads a sample's destination only once its source has answered, and tallies each in the order named. Through a 30 ms round trip at each side, sixteen samples take 125 to 132 ms rather than 1 024 to 1 036 ms |
