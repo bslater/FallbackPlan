@@ -31,7 +31,7 @@ public static class ListingReadAhead
 
     /// <summary>
     /// Lists <paramref name="prefix"/> and reads each object it names, as
-    /// <see cref="FetchAsync{T}"/> fetches.
+    /// <see cref="FetchAsync{T}(IAsyncEnumerable{ObjectEntry}, Func{ObjectEntry, CancellationToken, Task{T}}, int, Action{T}?, CancellationToken)"/> fetches.
     /// </summary>
     /// <param name="store">The store to list and read.</param>
     /// <param name="prefix">The prefix to list.</param>
@@ -48,7 +48,7 @@ public static class ListingReadAhead
 
     /// <summary>
     /// Reads each object <paramref name="listing"/> names, as
-    /// <see cref="FetchAsync{T}"/> fetches: a listing the reader has already
+    /// <see cref="FetchAsync{T}(IAsyncEnumerable{ObjectEntry}, Func{ObjectEntry, CancellationToken, Task{T}}, int, Action{T}?, CancellationToken)"/> fetches: a listing the reader has already
     /// narrowed to the objects it wants (ADR-0243).
     /// </summary>
     /// <param name="store">The store to read.</param>
@@ -120,6 +120,40 @@ public static class ListingReadAhead
         ArgumentNullException.ThrowIfNull(fetch);
         ArgumentOutOfRangeException.ThrowIfLessThan(inFlight, 1);
         return FetchAheadAsync(listing, fetch, inFlight, bytesInFlight: null, release, cancellationToken);
+    }
+
+    /// <summary>
+    /// Fetches something for each entry <paramref name="listing"/> yields, as
+    /// the overload without a budget does, where each fetch holds its whole
+    /// object, as a copy does: a fetch starts only while fewer than
+    /// <paramref name="inFlight"/> are held and its entry's listed length fits
+    /// beside theirs within <paramref name="bytesInFlight"/>. One larger is
+    /// fetched with nothing beside it (ADR-0244).
+    /// </summary>
+    /// <typeparam name="T">What a fetch returns.</typeparam>
+    /// <param name="listing">The entries, in the order they are to be taken.</param>
+    /// <param name="fetch">Fetches for one entry; cancelled when the enumeration ends early.</param>
+    /// <param name="inFlight">How many fetches are held at once; at least one.</param>
+    /// <param name="bytesInFlight">How many listed bytes are held at once; at least one.</param>
+    /// <param name="release">Releases a value fetched and never taken; null when none needs it.</param>
+    /// <param name="cancellationToken">Cancels the listing and every fetch.</param>
+    /// <returns>Each entry's value, in listing order.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="inFlight"/> or <paramref name="bytesInFlight"/> is less than one.
+    /// </exception>
+    public static IAsyncEnumerable<T> FetchAsync<T>(
+        IAsyncEnumerable<ObjectEntry> listing,
+        Func<ObjectEntry, CancellationToken, Task<T>> fetch,
+        int inFlight,
+        long bytesInFlight,
+        Action<T>? release,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(listing);
+        ArgumentNullException.ThrowIfNull(fetch);
+        ArgumentOutOfRangeException.ThrowIfLessThan(inFlight, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(bytesInFlight, 1);
+        return FetchAheadAsync(listing, fetch, inFlight, bytesInFlight, release, cancellationToken);
     }
 
     // With a byte budget, each fetch is counted at its entry's listed length,
