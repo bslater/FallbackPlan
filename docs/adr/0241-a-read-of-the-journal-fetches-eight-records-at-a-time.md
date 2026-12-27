@@ -12,6 +12,8 @@
   - A record whose fetch comes back after the seven listed behind it is still read in its place.
   - A read eight wide returns what a read one wide returns: the same records, the same count of unparseable ones and the same findings. The journal read holds a record that is not one and a record that fails authentication.
 
+> **Amendment 1 (2026-12):** the window is no longer the journal reader's own. `Storage.Abstractions/ListingReadAhead` holds it, and the snapshot survey and its read of deletion requests fetch through it too ([Amendment 1](#amendment-1-2026-12--the-survey-fetches-eight-at-a-time-through-the-same-window)).
+
 ---
 
 ## Context
@@ -51,6 +53,35 @@ A read that is cancelled, or whose fetch fails, starts no more fetches. It cance
 - [Q36](../open-questions.md#q36--what-lets-a-retired-journal-record-go): what lets a retired record go.
 - After a key rotation, each record is tried at every generation above its own before its own ([specification 08 §2](../../specifications/repository-format/08-journal.md#2-record-framing)). Three generations on, a local read of 2 002 records took 916 ms rather than 280 to 350. A record's framing states the generation it was sealed at, which a reader could try first.
 
+## Amendment 1 (2026-12) — the survey fetches eight at a time, through the same window
+
+The journal is not the only thing every pass lists and reads whole. Every retention pass and every deletion first surveys the set's snapshots (`Retention/StagingMark`). It reads each person's request to delete a snapshot, under `tombstones/` (`Retention/SnapshotDeletion`), and then every snapshot record under `snapshots/`. Both read one object after another. A set keeps a snapshot record for each snapshot it holds, so at 30 ms a round trip a set holding 1 000 snapshots waited 30 s a pass on the survey alone.
+
+**The decision.**
+- The window this record built for the journal is now `Storage.Abstractions/ListingReadAhead`, for whatever lists a prefix and reads every object whole.
+- It behaves as the journal reader's did:
+  - Fetches start as their keys are listed, up to eight at once by default.
+  - Each object comes back in the order the store listed it.
+  - An object the store no longer holds comes back with no content.
+  - A reader that stops early, or a fetch that fails, cancels the fetches still in flight and waits for them.
+- `JournalReader` reads through it at `RecordsInFlight`, eight unless told otherwise. So do the survey's snapshot records and its read of requests, at eight.
+- The survey still decodes, verifies and records each object in listing order. It finds the same snapshots, the same requests and the same undecodable records, named in the same order.
+
+**What it costs.** One set of 12 snapshots and 10 requests was surveyed through a store with a 30 ms round trip, twice each way. The survey took 192 to 196 ms where it took 766 to 769 ms. Of that, the request read took 95 to 96 ms where it took 351 ms. On a local path both are under 10 ms either way. A survey holds at most eight records' bytes at once beyond what it returns, a few hundred bytes to a few kilobytes each.
+
+**Built:**
+- The window: `Storage.Abstractions/ListingReadAhead`, with the journal reader's own window removed from `Repository.Index/Journal/JournalStore`.
+- The readers: `Retention/StagingMark` (snapshot records) and `Retention/SnapshotDeletion` (requests). Both decode through `Retention/StagingSweep`, whose tombstone decoding is now separate from its fetch.
+- The tests:
+  - `Storage.ContractTests/ListingReadAheadTests`: objects come back in listing order though a later fetch returns first. As many fetches are held as the reader is given, eight by default. An object gone before its fetch comes back with no content. A reader that stops early cancels the fetches it did not take and leaves none running, as does a fetch that fails. A width below one is refused.
+  - `Retention.Tests/SurveyReadAheadTests`: a survey holds eight request reads and eight snapshot-record reads at once through stores with a round trip, each counted apart. A record that will not open, and one that fails authentication, are named in listing order, and the rest are surveyed as before.
+  - Nine mutants each turn at least one of these tests red, or the journal's own: one at a time, uncapped, the tail returned in reverse, no cancel, no wait, an unchecked width, a default of seven, and each survey read one wide.
+
+**What remains.**
+- The sweep's own read of every tombstone, on a pass that deletes, still reads one at a time. Its grant check reads only until the first tombstone that opens, so reading ahead there would fetch objects it never uses.
+- The catalogue rebuild's projector still reads snapshot records one at a time. It reads each snapshot's trees after its record, and those reads, not the records, are most of its wait.
+- Placement hint parts and identity packs are read once each and kept in the catalogue (ADR-0240 Amendment 2, ADR-0090 Amendment 1), so a pass reads only those written since the last.
+
 ---
 
 ## Status history
@@ -58,3 +89,4 @@ A read that is cancelled, or whose fetch fails, starts no more fetches. It cance
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A read of the journal fetches up to eight records at once and opens each in listing order; through a 30 ms round trip, 400 records read in 1.66 s rather than 13.0 s |
+| 2026-12 | Amendment 1 | The window is `Storage.Abstractions/ListingReadAhead`, shared with the snapshot survey and its read of deletion requests, eight at a time in listing order; through a 30 ms round trip, a survey of 12 snapshots and 10 requests took 192 to 196 ms rather than 766 to 769 ms |

@@ -851,6 +851,17 @@ public static class StagingSweep
             bytes = memory.ToArray();
         }
 
+        return DecodeTombstone(repository, bytes);
+    }
+
+    /// <summary>
+    /// Decodes a tombstone record's <paramref name="bytes"/>, signature
+    /// unchecked, with the key generation it was sealed under; null when it
+    /// will not open or decode.
+    /// </summary>
+    internal static (DecodedTombstone Tombstone, KeyGeneration Generation)? DecodeTombstone(
+        OpenedRepository repository, byte[] bytes)
+    {
         try
         {
             var record = StandaloneRecordFraming.Parse(bytes);

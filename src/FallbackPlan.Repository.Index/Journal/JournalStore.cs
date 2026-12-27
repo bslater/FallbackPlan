@@ -1,6 +1,5 @@
 using Bodu;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
@@ -158,7 +157,7 @@ public sealed class JournalReader : IDisposable
     private readonly RepositoryId _repositoryId;
     private readonly RepositoryWriteCredential _credential;
     private readonly ObjectIdDeriver _objectIdDeriver;
-    private readonly int _recordsInFlight = 8;
+    private readonly int _recordsInFlight = ListingReadAhead.DefaultInFlight;
 
     /// <summary>Creates a reader.</summary>
     public JournalReader(IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential)
@@ -197,7 +196,8 @@ public sealed class JournalReader : IDisposable
         var findings = new List<DamageFinding>();
         var unparseable = 0;
 
-        await foreach (var (entry, fetched) in FetchAheadAsync(cancellationToken).ConfigureAwait(false))
+        await foreach (var (entry, fetched) in ListingReadAhead.ReadAsync(
+            _store, ObjectPrefix.Parse("journal/"), RecordsInFlight, cancellationToken).ConfigureAwait(false))
         {
             if (fetched is not { } bytes)
             {
@@ -274,55 +274,4 @@ public sealed class JournalReader : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _objectIdDeriver.Dispose();
-
-    /// <summary>
-    /// Each listed record's bytes, in listing order, with up to
-    /// <see cref="RecordsInFlight"/> being fetched at once; null where the
-    /// store no longer holds the record. A consumer that stops early leaves
-    /// those it had not taken fetched and dropped.
-    /// </summary>
-    private async IAsyncEnumerable<(ObjectEntry Entry, byte[]? Bytes)> FetchAheadAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var pending = new Queue<(ObjectEntry Entry, Task<byte[]?> Bytes)>();
-        try
-        {
-            await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("journal/"), ListOptions.Default, cancellationToken)
-                .ConfigureAwait(false))
-            {
-                pending.Enqueue((entry, FetchAsync(entry.Key, ahead.Token)));
-                if (pending.Count == RecordsInFlight)
-                {
-                    var (next, bytes) = pending.Dequeue();
-                    yield return (next, await bytes.ConfigureAwait(false));
-                }
-            }
-
-            while (pending.Count > 0)
-            {
-                var (next, bytes) = pending.Dequeue();
-                yield return (next, await bytes.ConfigureAwait(false));
-            }
-        }
-        finally
-        {
-            await ahead.CancelAsync().ConfigureAwait(false);
-            await ((Task)Task.WhenAll(pending.Select(fetch => fetch.Bytes)))
-                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        }
-    }
-
-    private async Task<byte[]?> FetchAsync(ObjectKey key, CancellationToken cancellationToken)
-    {
-        using var read = await _store.OpenReadAsync(key, range: null, cancellationToken).ConfigureAwait(false);
-        if (read.Outcome != OpenReadOutcome.Found)
-        {
-            return null;
-        }
-
-        using var memory = new MemoryStream();
-        await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
-        return memory.ToArray();
-    }
 }

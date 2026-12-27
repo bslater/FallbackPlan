@@ -205,12 +205,14 @@ public static class SnapshotDeletion
         ThrowHelper.ThrowIfNull(repository);
 
         var requests = new Dictionary<ObjectId, ulong>();
-        await foreach (var entry in store.ListAsync(
-            ObjectPrefix.Parse($"tombstones/{(byte)ObjectType.SnapshotManifest:x2}/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        await foreach (var (_, content) in ListingReadAhead.ReadAsync(
+            store,
+            ObjectPrefix.Parse($"tombstones/{(byte)ObjectType.SnapshotManifest:x2}/"),
+            ListingReadAhead.DefaultInFlight,
+            cancellationToken).ConfigureAwait(false))
         {
-            if (await StagingSweep.ReadTombstoneAsync(store, repository, entry.Key, cancellationToken).ConfigureAwait(false)
-                    is not { } read
+            if (content is null
+                || StagingSweep.DecodeTombstone(repository, content) is not { } read
                 || read.Tombstone.Value.Reason != TombstoneReason.Requested
                 || !Verifies(repository, read.Tombstone, read.Generation))
             {
