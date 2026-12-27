@@ -12,6 +12,8 @@
 > **Amendment 3 (2026-12):** an index load reads eight deltas and eight checkpoints at a time, through the same window. See [Amendment 3](#amendment-3-2026-12--an-index-load-reads-eight-deltas-and-eight-checkpoints-at-a-time).
 >
 > **Amendment 4 (2026-12):** a delta retirer reads eight checkpoints and eight deltas at a time, through the same window. See [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time).
+>
+> **Amendment 5 (2026-12):** what the window reads whole, it holds to 16 MiB of listed bytes at once, the largest metadata object. See [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -27,6 +29,7 @@
 - Since Amendment 2, the snapshots a catalogue rebuild projects and a survey counts: `Repository/CatalogueProjector` and `Agent/FanOut` read eight snapshots at once and take each in listing order. Held by `Repository.Tests/EndToEnd/SnapshotReadAheadTests`.
 - Since Amendment 3, the index plane a catalogue rebuild loads: `Repository.Index/IndexLoader` reads eight deltas, and eight checkpoints, at once and opens each in listing order. Held by `Repository.Tests/Index/IndexLoadReadAheadTests`.
 - Since Amendment 4, the checkpoints and deltas a retirement judges: `Repository.Index/DeltaRetirer` reads eight checkpoints, and eight settled deltas at their keys, at once and judges each in listing order. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
+- Since Amendment 5, the window holds what it reads whole to a budget of listed bytes, the largest metadata object unless told otherwise, and reads one larger than the budget alone. Held by `Storage.ContractTests/ListingReadAheadTests`.
 
 ---
 
@@ -160,6 +163,8 @@ A checkpoint is published once 64 deltas are uncovered, so a load can read up to
 - The reads are unchanged. A destination sees up to eight at once.
 - A load over the set's own metadata store, as at open, reads on the machine, where the reads cost almost nothing either way.
 
+> **2026-12, later.** A load holds no more than 16 MiB of listed bytes at once since [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object).
+
 **What remains.** Two other readers of the index plane still read one object at a time. The checkpointer runs after a backup, over the set's own metadata store. The delta retirer judges a replica's deltas, over a destination or a peer.
 
 > **2026-12, later.** The delta retirer reads eight at a time since [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time). The checkpointer still reads one at a time.
@@ -198,10 +203,43 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 - The deletes: 64 of them through the same round trip take about 2 s.
 - The window bounds how many objects it holds at once, not their bytes. A bound on the bytes listed in flight would cap the memory of every reader through it.
 
+> **2026-12, later.** The window holds no more than 16 MiB of listed bytes at once since [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object), so a retirer after a restart holds what it held reading one checkpoint at a time.
+
 **Tests.** `Repository.Tests/Index/RetirementReadAheadTests`:
 
 - Through a store with a round trip, opening the checkpoints holds eight reads at once. A judgement holds eight delta reads at once.
 - A delta read last is judged in its place, and so is a checkpoint read last: the retirable deltas come in the order a judgement over the same store, unheld, gives.
+
+---
+
+## Amendment 5 (2026-12) — the window holds no more listed bytes than the largest metadata object
+
+**Context.** The window bounds how many fetches it holds at once, eight unless told otherwise, but not their bytes. What it reads whole is always a metadata object: a journal record, a tombstone, a snapshot, a delta or a checkpoint. Each may be up to 16 MiB.
+
+- Read one at a time, a reader held at most one of them.
+- Through the window it could hold eight, up to 128 MiB, beside whatever it keeps.
+- That was likeliest in a retirer after a restart, which drops each checkpoint once it has noted what it carries ([Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time)).
+
+**Decision.**
+
+1. **A whole read is held to a budget of listed bytes.** A read starts while fewer than eight are held and its listed length fits beside theirs. The budget is 16 MiB unless a reader is told otherwise. That is the largest metadata object, so the window never holds more than the largest single read did.
+2. **One larger than the budget is read alone.** It starts once every read before it has been taken, and nothing starts beside it until it is taken. A listed length above the budget counts as the budget.
+3. **A fetch of less than the whole object is held to the count alone.** A footer read takes a few kilobytes of a blob listed at 128 MiB, so the listed length says nothing about what the fetch holds.
+4. **Each object is still taken in listing order.**
+
+**Consequences.**
+
+- Most metadata objects are a few kilobytes, and those still go eight at a time. Every width test of the amendments above holds unchanged.
+- Checkpoints near the limit go one or two at a time. At 100 Mbit/s a read of 16 MiB takes over a second, beside which a 30 ms round trip is small.
+- A read is counted at the length the store listed. An object that holds more than its listing says is still read whole, as it was.
+- Every reader of whole objects through the window holds to it: the journal, the survey and a deletion's requests, the recovery tool's snapshots, a catalogue projection, a publication survey, a forensic rebuild, `restore-file`'s lookup, an index load and a retirer.
+
+**Tests.** `Storage.ContractTests/ListingReadAheadTests`:
+
+- Under a 100-byte budget, whole reads of 40 bytes go two at a time. One of 150 bytes is read with nothing beside it, and the reads go two at a time again after it. Each is taken in listing order.
+- Objects listed at 6 MiB go two at a time under the default, which is the largest metadata object.
+- A fetch of one byte from objects listed at 64 MiB still holds eight at once.
+- A budget below one byte is refused.
 
 ---
 
@@ -214,3 +252,4 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 | 2026-12 | Amendment 2 | A catalogue projection and a publication survey read eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, taking each in listing order; through a 30 ms round trip, 10 snapshots project in 102 to 169 ms rather than 372 to 433 ms, and survey in 95 to 98 ms rather than 354 to 356 ms |
 | 2026-12 | Amendment 3 | An index load reads eight deltas and eight checkpoints at a time through `Storage.Abstractions/ListingReadAhead`, opening each in listing order; through a 30 ms round trip, 40 deltas load in 237 to 317 ms rather than 1 345 to 1 441 ms, and 12 checkpoints in 139 to 143 ms rather than 451 to 459 ms |
 | 2026-12 | Amendment 4 | A delta retirer reads eight checkpoints and eight settled deltas at a time through `Storage.Abstractions/ListingReadAhead`, judging each in listing order, and deletes one at a time; through a 30 ms round trip, a judgement of 64 settled deltas takes 402 to 432 ms rather than 2 236 to 2 257 ms |
+| 2026-12 | Amendment 5 | What `Storage.Abstractions/ListingReadAhead` reads whole it holds to 16 MiB of listed bytes at once, the largest metadata object, reading one larger alone; a fetch of less than the whole object is held to the count alone |

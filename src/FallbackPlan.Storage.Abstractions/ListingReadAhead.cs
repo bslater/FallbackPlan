@@ -23,6 +23,13 @@ public static class ListingReadAhead
     public const int DefaultInFlight = 8;
 
     /// <summary>
+    /// How many listed bytes of whole reads are held at once unless a reader
+    /// is told otherwise: the largest metadata object, so a window never holds
+    /// more than the largest single read did (ADR-0242 Amendment 5).
+    /// </summary>
+    public const long DefaultBytesInFlight = FallbackPlan.Domain.FormatLimits.MaxMetadataObjectSize;
+
+    /// <summary>
     /// Lists <paramref name="prefix"/> and reads each object it names, as
     /// <see cref="FetchAsync{T}"/> fetches.
     /// </summary>
@@ -51,13 +58,37 @@ public static class ListingReadAhead
     /// <returns>Each listed object in listing order, with what it held.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="inFlight"/> is less than one.</exception>
     public static IAsyncEnumerable<ListedObject> ReadAsync(
-        IObjectStore store, IAsyncEnumerable<ObjectEntry> listing, int inFlight, CancellationToken cancellationToken)
+        IObjectStore store, IAsyncEnumerable<ObjectEntry> listing, int inFlight, CancellationToken cancellationToken) =>
+        ReadAsync(store, listing, inFlight, DefaultBytesInFlight, cancellationToken);
+
+    /// <summary>
+    /// Reads each object <paramref name="listing"/> names whole, holding no
+    /// more of their listed bytes at once than <paramref name="bytesInFlight"/>:
+    /// a read starts while fewer than <paramref name="inFlight"/> are held and
+    /// its listed length fits beside theirs, and one larger than the budget is
+    /// read with nothing beside it.
+    /// </summary>
+    /// <param name="store">The store to read.</param>
+    /// <param name="listing">The entries to read, in the order they are to be taken.</param>
+    /// <param name="inFlight">How many reads are held at once; at least one.</param>
+    /// <param name="bytesInFlight">How many listed bytes are held at once; at least one.</param>
+    /// <param name="cancellationToken">Cancels the listing and every read.</param>
+    /// <returns>Each listed object in listing order, with what it held.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="inFlight"/> or <paramref name="bytesInFlight"/> is less than one.
+    /// </exception>
+    public static IAsyncEnumerable<ListedObject> ReadAsync(
+        IObjectStore store, IAsyncEnumerable<ObjectEntry> listing, int inFlight, long bytesInFlight, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
-        return FetchAsync(
+        ArgumentNullException.ThrowIfNull(listing);
+        ArgumentOutOfRangeException.ThrowIfLessThan(inFlight, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(bytesInFlight, 1);
+        return FetchAheadAsync(
             listing,
             async (entry, token) => new ListedObject(entry, await ReadWholeAsync(store, entry.Key, token).ConfigureAwait(false)),
             inFlight,
+            bytesInFlight,
             release: null,
             cancellationToken);
     }
@@ -88,32 +119,42 @@ public static class ListingReadAhead
         ArgumentNullException.ThrowIfNull(listing);
         ArgumentNullException.ThrowIfNull(fetch);
         ArgumentOutOfRangeException.ThrowIfLessThan(inFlight, 1);
-        return FetchAheadAsync(listing, fetch, inFlight, release, cancellationToken);
+        return FetchAheadAsync(listing, fetch, inFlight, bytesInFlight: null, release, cancellationToken);
     }
 
+    // With a byte budget, each fetch is counted at its entry's listed length,
+    // which is what a whole read holds; a fetch of less than the whole
+    // object, such as a blob's footer, is held to the count alone.
     private static async IAsyncEnumerable<T> FetchAheadAsync<T>(
         IAsyncEnumerable<ObjectEntry> listing,
         Func<ObjectEntry, CancellationToken, Task<T>> fetch,
         int inFlight,
+        long? bytesInFlight,
         Action<T>? release,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var ahead = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var pending = new Queue<Task<T>>();
+        var pending = new Queue<(Task<T> Fetch, long Bytes)>();
+        var held = 0L;
         try
         {
             await foreach (var entry in listing.WithCancellation(cancellationToken).ConfigureAwait(false))
             {
-                pending.Enqueue(fetch(entry, ahead.Token));
-                if (pending.Count == inFlight)
+                var bytes = bytesInFlight is { } budget ? Math.Min(Math.Max(0, entry.Length), budget) : 0;
+                while (pending.Count == inFlight || (pending.Count > 0 && held + bytes > bytesInFlight))
                 {
-                    yield return await pending.Dequeue().ConfigureAwait(false);
+                    var (fetched, fetchedBytes) = pending.Dequeue();
+                    held -= fetchedBytes;
+                    yield return await fetched.ConfigureAwait(false);
                 }
+
+                pending.Enqueue((fetch(entry, ahead.Token), bytes));
+                held += bytes;
             }
 
             while (pending.Count > 0)
             {
-                yield return await pending.Dequeue().ConfigureAwait(false);
+                yield return await pending.Dequeue().Fetch.ConfigureAwait(false);
             }
         }
         finally
@@ -121,10 +162,10 @@ public static class ListingReadAhead
             // A fetch still running would hold the store's stream open after
             // the reader believes it is done with the store.
             await ahead.CancelAsync().ConfigureAwait(false);
-            await ((Task)Task.WhenAll(pending)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await ((Task)Task.WhenAll(pending.Select(waiting => waiting.Fetch))).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             if (release is not null)
             {
-                foreach (var fetched in pending.Where(fetched => fetched.IsCompletedSuccessfully))
+                foreach (var (fetched, _) in pending.Where(waiting => waiting.Fetch.IsCompletedSuccessfully))
                 {
                     release(fetched.Result);
                 }

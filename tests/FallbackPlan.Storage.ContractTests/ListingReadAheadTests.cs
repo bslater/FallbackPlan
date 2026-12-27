@@ -10,7 +10,10 @@ namespace FallbackPlan.Storage.ContractTests;
 /// NFR-PERF-001), and whatever else a reader fetches for each listed object
 /// it fetches the same way, releasing what it fetched and never took
 /// (ADR-0242). Through an object store each fetch is a round trip, so a
-/// reader that waited for each in turn waited on every round trip.
+/// reader that waited for each in turn waited on every round trip. What it
+/// reads whole it holds to a budget of listed bytes, the largest metadata
+/// object unless told otherwise, so it never holds more at once than the
+/// largest single read did (ADR-0242 Amendment 5).
 /// </summary>
 /// <remarks>
 /// How many are fetched at once is counted by the most reads a store with a
@@ -159,6 +162,72 @@ public sealed class ListingReadAheadTests : IDisposable
     }
 
     [TestMethod]
+    public async Task WholeReads_HoldNoMoreListedBytesThanTheyAreGiven_AndOneLargerIsReadAlone()
+    {
+        var store = FillSized(count: 12, size: index => index == 5 ? 150 : 40);
+        var watched = new RunningStore(store, SizedKey(5));
+
+        var read = new List<string>();
+        await foreach (var listed in ListingReadAhead.ReadAsync(
+            watched, store.ListAsync(Sized, ListOptions.Default, CancellationToken.None),
+            ListingReadAhead.DefaultInFlight, bytesInFlight: 100, CancellationToken.None))
+        {
+            Assert.HasCount(listed.Entry.Key.Value == SizedKey(5) ? 150 : 40, listed.Content!);
+            read.Add(listed.Entry.Key.Value);
+        }
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 12).Select(SizedKey).ToArray(), read.ToArray());
+        Assert.AreEqual(2, watched.PeakRunning, "two of 40 bytes fit in 100, and a third does not");
+        Assert.IsTrue(watched.LargeReadAlone, "one larger than the budget is read with nothing beside it");
+        Assert.AreEqual(2, watched.PeakRunningAfterLarge, "and once it is taken, two at a time again");
+    }
+
+    [TestMethod]
+    public async Task WholeReads_HoldTheLargestMetadataObjectOfListedBytes_UnlessToldOtherwise()
+    {
+        var latent = new LatentObjectStore(Fill(), TimeSpan.FromMilliseconds(100));
+        var claimed = new ClaimedLengthStore(latent, 6 * 1024 * 1024);
+
+        Assert.AreEqual(Objects, await CountAsync(claimed, ListingReadAhead.DefaultInFlight));
+
+        Assert.AreEqual(FallbackPlan.Domain.FormatLimits.MaxMetadataObjectSize, ListingReadAhead.DefaultBytesInFlight);
+        Assert.AreEqual(2, latent.PeakReadsHeld, "two listed at 6 MiB fit in 16 MiB, and a third does not");
+    }
+
+    [TestMethod]
+    public async Task AFetchOfLessThanTheWholeObject_IsNotHeldToItsListedBytes()
+    {
+        var latent = new LatentObjectStore(Fill(), TimeSpan.FromMilliseconds(100));
+        var claimed = new ClaimedLengthStore(latent, 64 * 1024 * 1024);
+
+        var count = 0;
+        await foreach (var outcome in ListingReadAhead.FetchAsync(
+            claimed.ListAsync(Prefix, ListOptions.Default, CancellationToken.None),
+            async (entry, token) =>
+            {
+                using var read = await claimed.OpenReadAsync(entry.Key, new ObjectRange(0, 1), token);
+                return read.Outcome;
+            },
+            ListingReadAhead.DefaultInFlight,
+            release: null,
+            CancellationToken.None))
+        {
+            Assert.AreEqual(OpenReadOutcome.Found, outcome);
+            count++;
+        }
+
+        Assert.AreEqual(Objects, count);
+        Assert.AreEqual(8, latent.PeakReadsHeld);
+    }
+
+    [TestMethod]
+    public void ABudgetBelowOneByte_IsRefused_AsTheReadIsAskedFor() =>
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+            () => ListingReadAhead.ReadAsync(
+                Fill(), Fill().ListAsync(Prefix, ListOptions.Default, CancellationToken.None),
+                ListingReadAhead.DefaultInFlight, bytesInFlight: 0, CancellationToken.None));
+
+    [TestMethod]
     public void AWidthBelowOne_IsRefused_AsTheReadIsAskedFor() =>
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(
             () => ListingReadAhead.ReadAsync(Fill(), Prefix, inFlight: 0, CancellationToken.None));
@@ -175,7 +244,11 @@ public sealed class ListingReadAheadTests : IDisposable
         }
     }
 
+    private static readonly ObjectPrefix Sized = ObjectPrefix.Parse("sized/");
+
     private static string Key(int index) => $"listed/{index:D3}";
+
+    private static string SizedKey(int index) => $"sized/{index:D3}";
 
     private static string Body(int index) => $"object {index}";
 
@@ -204,6 +277,114 @@ public sealed class ListingReadAheadTests : IDisposable
         }
 
         return new LocalFileSystemObjectStore(Path.Combine(_root, "store"));
+    }
+
+    private LocalFileSystemObjectStore FillSized(int count, Func<int, int> size)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "store", "sized"));
+        for (var index = 0; index < count; index++)
+        {
+            File.WriteAllBytes(Path.Combine(_root, "store", SizedKey(index)), new byte[size(index)]);
+        }
+
+        return new LocalFileSystemObjectStore(Path.Combine(_root, "store"));
+    }
+
+    /// <summary>Lists every object at the length it is given, whatever it holds.</summary>
+    private sealed class ClaimedLengthStore(IObjectStore inner, long claimed) : IObjectStore
+    {
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
+            inner.OpenReadAsync(key, range, cancellationToken);
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key,
+            Func<CancellationToken, ValueTask<Stream>> openContent,
+            PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken).Select(entry => entry with { Length = claimed });
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+
+    /// <summary>
+    /// Holds each read 100 ms, counts the most running at once, before and
+    /// after the read of <c>large</c>, and whether that read ran with no other
+    /// beside it.
+    /// </summary>
+    private sealed class RunningStore(IObjectStore inner, string large) : ReadingStore(inner)
+    {
+        private int _running;
+        private int _peak;
+        private int _peakAfterLarge;
+        private volatile bool _largeSeen;
+        private volatile bool _largeRunning;
+        private volatile bool _besideLarge;
+        private volatile bool _largeStartedAlone;
+
+        public int PeakRunning => Volatile.Read(ref _peak);
+
+        public int PeakRunningAfterLarge => Volatile.Read(ref _peakAfterLarge);
+
+        public bool LargeReadAlone => _largeStartedAlone && !_besideLarge;
+
+        public override async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            var running = Interlocked.Increment(ref _running);
+            InterlockedMax(ref _peak, running);
+            if (key.Value == large)
+            {
+                _largeStartedAlone = running == 1;
+                _largeRunning = true;
+                _largeSeen = true;
+            }
+            else if (_largeRunning)
+            {
+                _besideLarge = true;
+            }
+            else if (_largeSeen)
+            {
+                InterlockedMax(ref _peakAfterLarge, running);
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+                return await Inner.OpenReadAsync(key, range, cancellationToken);
+            }
+            finally
+            {
+                if (key.Value == large)
+                {
+                    _largeRunning = false;
+                }
+
+                Interlocked.Decrement(ref _running);
+            }
+        }
+
+        private static void InterlockedMax(ref int target, int value)
+        {
+            var seen = Volatile.Read(ref target);
+            while (value > seen)
+            {
+                var previous = Interlocked.CompareExchange(ref target, value, seen);
+                if (previous == seen)
+                {
+                    return;
+                }
+
+                seen = previous;
+            }
+        }
     }
 
     /// <summary>Passes everything on but reads, which a subclass answers.</summary>
