@@ -315,6 +315,8 @@ Listing remains a useful accelerator for finding a recent checkpoint quickly. It
 
 > **2026-12 ([ADR-0242 Amendment 3](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-3-2026-12--an-index-load-reads-eight-deltas-and-eight-checkpoints-at-a-time)).** A load reads eight deltas, and eight checkpoints, at a time, and opens each in the order the store listed it. Of two checkpoints carrying one delta, the first listed still gives the copy applied.
 
+> **2026-12 ([ADR-0242 Amendment 4](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time)).** A retirer reads eight checkpoints, and eight settled deltas at their keys, at a time, and judges each in listing order. It deletes one at a time.
+
 ### 7.3 Compaction
 
 Checkpoint compaction is bounded, resumable, and cancellable. Prior checkpoints are retained for a configurable safety window. Compaction never invalidates a prior generation — a reader mid-operation against generation *n* continues to work while *n+1* is published.

@@ -143,13 +143,13 @@ public sealed class DeltaRetirer : IDisposable
             return DeltaJudgement.None;
         }
 
-        var present = new Dictionary<DeltaId, ObjectKey>();
+        var present = new Dictionary<DeltaId, ObjectEntry>();
         await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("index/delta/"), ListOptions.Default, cancellationToken)
             .ConfigureAwait(false))
         {
             if (MetadataStoreKeys.TryParseIndexDelta(entry.Key, out var deltaId) && admit?.Invoke(deltaId) != false)
             {
-                present.TryAdd(deltaId, entry.Key);
+                present.TryAdd(deltaId, entry);
             }
         }
 
@@ -161,7 +161,7 @@ public sealed class DeltaRetirer : IDisposable
         var carriers = await CarriersAsync([.. present.Keys], cancellationToken).ConfigureAwait(false);
 
         var journalHeads = new Dictionary<WriterId, ulong>();
-        var retirable = new List<RetirableDelta>();
+        var settledCopies = new List<(DeltaId DeltaId, ObjectEntry Entry, List<ReadOnlyMemory<byte>> Copies)>();
         var unsettled = 0;
 
         foreach (var (deltaId, copies) in carriers)
@@ -187,14 +187,24 @@ public sealed class DeltaRetirer : IDisposable
                 continue;
             }
 
-            var key = present[deltaId];
-            var atKey = await _loader.TryFetchAsync(key, cancellationToken).ConfigureAwait(false);
+            settledCopies.Add((deltaId, present[deltaId], settled));
+        }
+
+        // Each settled delta is read at its key eight at once and judged in
+        // the order its carriers were (ADR-0242 Amendment 4).
+        var retirable = new List<RetirableDelta>();
+        var index = 0;
+        await foreach (var (entry, atKey) in ListingReadAhead.ReadAsync(
+            _store, settledCopies.Select(candidate => candidate.Entry).ToAsyncEnumerable(),
+            ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
+        {
+            var (deltaId, _, settled) = settledCopies[index++];
             if (atKey is null || !settled.Any(copy => copy.Span.SequenceEqual(atKey)))
             {
                 continue;
             }
 
-            retirable.Add(new RetirableDelta(deltaId, key));
+            retirable.Add(new RetirableDelta(deltaId, entry.Key));
         }
 
         return new DeltaJudgement(retirable, unsettled);
@@ -227,15 +237,13 @@ public sealed class DeltaRetirer : IDisposable
         var findings = new List<DamageFinding>();
         var carriers = new Dictionary<DeltaId, List<(ObjectKey, WriterId, ulong, ReadOnlyMemory<byte>)>>();
 
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("index/checkpoint/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        // Eight are read at once and each is opened in listing order, which
+        // is the order the deltas they carry are judged in.
+        var unknownOrCarrying = _store.ListAsync(ObjectPrefix.Parse("index/checkpoint/"), ListOptions.Default, cancellationToken)
+            .Where(entry => !Coverage.TryGetCarried(entry.Key, out var known) || known.Any(wanted.Contains));
+        await foreach (var (entry, bytes) in ListingReadAhead.ReadAsync(
+            _store, unknownOrCarrying, ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
         {
-            if (Coverage.TryGetCarried(entry.Key, out var known) && !known.Any(wanted.Contains))
-            {
-                continue;
-            }
-
-            var bytes = await _loader.TryFetchAsync(entry.Key, cancellationToken).ConfigureAwait(false);
             if (bytes is null)
             {
                 continue;
