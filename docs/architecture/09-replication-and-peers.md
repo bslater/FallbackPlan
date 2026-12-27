@@ -130,7 +130,11 @@ A convergence's drop half deletes the same way, eight of a phase at a time
 in reverse phase order, each phase's deletes answered before the next phase
 down is listed, so a refused delete still holds back every phase beneath it
 ([ADR-0244 Amendment 1](../adr/0244-a-sync-sends-eight-puts-of-a-phase-at-a-time.md#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time)):
-64 objects let go in 449 to 498 ms where they took 2 253 to 2 286.
+64 objects let go in 449 to 498 ms where they took 2 253 to 2 286. A
+copy-back, which heals a set's metadata store from a destination and adopts
+an archive, keeps the same order and puts the same way
+([ADR-0244 Amendment 2](../adr/0244-a-sync-sends-eight-puts-of-a-phase-at-a-time.md#amendment-2-2026-12--a-copy-back-puts-eight-objects-of-a-phase-at-a-time)):
+64 objects in 326 to 341 ms where they took 2 082 to 2 109.
 
 ### 1.2 What an interruption costs
 

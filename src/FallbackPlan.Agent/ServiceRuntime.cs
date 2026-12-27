@@ -1132,6 +1132,8 @@ public sealed class ServiceRuntime : IAsyncDisposable
     /// place without the blobs it references, and an archive never lists
     /// history it cannot restore (FR-GC-009,
     /// [ADR-0062 Amendment 2](../../docs/adr/0062-the-destination-is-the-rollback-witness.md)).
+    /// Up to eight puts of a phase are sent at once, and a phase's puts are
+    /// all answered before the next phase's are sent (ADR-0244 Amendment 2).
     /// Tombstones and leases are the writer's own and never travel.
     /// </summary>
     /// <param name="from">The destination's copy, the newer one.</param>
@@ -1176,9 +1178,10 @@ public sealed class ServiceRuntime : IAsyncDisposable
         for (var index = 0; index < phases.Length; index++)
         {
             var retired = false;
-            foreach (var entry in phases[index])
+            await foreach (var (entry, put) in CopyBackPhaseAsync(
+                from, to, phases[index].ToAsyncEnumerable(), cancellationToken).ConfigureAwait(false))
             {
-                if (await CopyBackOneAsync(from, to, entry.Key, cancellationToken).ConfigureAwait(false) is not { } put)
+                if (put is null)
                 {
                     retired = true;
                 }
@@ -1195,12 +1198,16 @@ public sealed class ServiceRuntime : IAsyncDisposable
             // follows the index, so no manifest arrives ahead of its entries.
             if (retired)
             {
-                await foreach (var entry in from.ListAsync(
-                    Storage.Abstractions.ObjectPrefix.Parse("index/checkpoint/"),
-                    Storage.Abstractions.ListOptions.Default, cancellationToken).ConfigureAwait(false))
+                await foreach (var (entry, put) in CopyBackPhaseAsync(
+                    from,
+                    to,
+                    from.ListAsync(
+                        Storage.Abstractions.ObjectPrefix.Parse("index/checkpoint/"),
+                        Storage.Abstractions.ListOptions.Default,
+                        cancellationToken),
+                    cancellationToken).ConfigureAwait(false))
                 {
-                    if (await CopyBackOneAsync(from, to, entry.Key, cancellationToken).ConfigureAwait(false)
-                        is { Outcome: Storage.Abstractions.PutOutcome.Created })
+                    if (put is { Outcome: Storage.Abstractions.PutOutcome.Created })
                     {
                         objects++;
                         bytes += entry.Length;
@@ -1211,6 +1218,24 @@ public sealed class ServiceRuntime : IAsyncDisposable
 
         return new CopiedBack(objects, bytes);
     }
+
+    // Up to eight puts at once, within the largest blob's length of listed
+    // bytes, each answered in listing order. The enumeration ends only once
+    // every put it sent is answered, so a phase is whole before the next is
+    // sent, and a copy that fails or is cancelled leaves no put running.
+    private static IAsyncEnumerable<(Storage.Abstractions.ObjectEntry Entry, Storage.Abstractions.PutResult? Put)> CopyBackPhaseAsync(
+        Storage.Abstractions.IObjectStore from,
+        Storage.Abstractions.IObjectStore to,
+        IAsyncEnumerable<Storage.Abstractions.ObjectEntry> listed,
+        CancellationToken cancellationToken) =>
+        ListingReadAhead.FetchAsync(
+            listed,
+            async (entry, token) =>
+                (entry, await CopyBackOneAsync(from, to, entry.Key, token).ConfigureAwait(false)),
+            ListingReadAhead.DefaultInFlight,
+            FormatLimits.MaxBlobSize,
+            release: null,
+            cancellationToken);
 
     // One object, if-absent; null for a delta gone since it was listed, which
     // its source retired. Anything else gone is a store losing what it listed.
