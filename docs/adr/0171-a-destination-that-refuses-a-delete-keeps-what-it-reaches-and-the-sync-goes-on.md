@@ -5,6 +5,8 @@
 **Requirements:** FR-GC-010 (amended: a delete a destination does not carry out is reported, holds back what lies beneath it, and does not fail the sync), FR-GC-006 (its rule for the staging sweep, now held at a destination too)
 **Related:** [ADR-0034](0034-hub-and-spoke-destinations.md) §4 (retention at a destination is hub-planned deletion), [ADR-0009 Amendment 8](0009-garbage-collection-safety.md#amendment-8-2026-10--a-backup-builds-on-more-than-its-intent-names) (a snapshot whose delete was refused keeps the blobs it reaches, at the staging sweep), the [prior-art review](../review/2026-08-prior-art-learnings.md)'s T-12
 
+> **Amendment 7 (2026-12):** a delete through a set's ship sink is sent to every destination at once, and answered once each has answered. See [Amendment 7](#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once).
+
 **Built:**
 - The converge: `Replication/StoreToStoreCopier` counts a delete the destination did not carry out as refused and does not fail on it. Once any delete in a phase is refused, the rest of that phase runs and no deeper phase is dropped that pass. A store that is busy or unreachable still fails the pass.
 - The notice: `Agent/FanOut` raises one that names the destination, the set and the count. It is resolved by the next pass that refuses nothing.
@@ -131,6 +133,9 @@ The S3-compatible test server answers a delete in a bucket that keeps versions a
 
 The review's T-12 left one item at the sink: a delete through a direct-ship set's sink reports Deleted when any one destination deleted. Read against `Agent/DestinationShipSink`, that is true and is not a hazard:
 - **The order.** The sink deletes at every destination it can reach, priority first, and at the metadata store last.
+
+  > **Amendment 7:** the destinations are now asked at once, not priority first. The metadata store is still asked last, once every destination has answered. See [Amendment 7](#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once).
+
 - **A refusal propagates.** A destination that refuses throws. The delete then fails rather than reading as done, at whatever point the refusal came, and the staging sweep defers it as Amendment 1 counts.
 - **What was refused stays listed,** so the next pass condemns it again. A metadata object stays in the metadata store, which is deleted last. A blob stays in the union the sink lists, which includes what each destination holds.
 - **Deleted is true wherever it is said.** It is said only when no destination refused, and a destination that answers "not found" holds nothing.
@@ -246,6 +251,53 @@ Amendment 1 had the staging sweep count and size each delete its store refused, 
 
 Eight mutants were killed: the bytes not added, the count or the bytes left off the outcome, a data blob's or a metadata blob's length dropped, the clause always on the line, the line's figure taken from the deferrals, and the finding's figure taken from the count.
 
+## Amendment 7 (2026-12) — a sink's delete is sent to every destination at once
+
+**Requirements:** keeps FR-GC-010 (a delete a destination refuses is not done, and what it refused stays listed for the next pass)
+
+### Context
+
+Amendment 3 read the sink's delete as it stood: every destination it can reach, priority first, then the metadata store. Every delete a pass makes through a direct-ship set's store goes this way, the staging sweep's and its collectors' among them. So each delete waited out a round trip at the first destination, then another at the next. The sweep and the collectors send eight deletes at once ([ADR-0247](0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md) and its Amendments 1 and 2), and each of those still asked its destinations one after another.
+
+Nothing orders one destination's delete after another's. What Amendment 3 holds is about the metadata store: it goes last, so what a destination refused stays listed. A destination's delete removes only that destination's copy, and none of them reads what another holds.
+
+Through a 30 ms hold on each delete at each of two local destinations, six objects a run left, deleted one after another through the sink, took 386 to 393 ms, measured three times.
+
+### Decision
+
+**1. Every destination is asked at once.** `Agent/DestinationShipSink` sends the delete to each destination it can reach, each in a task of its own, so a store that throws before it first waits still leaves every other destination asked.
+
+**2. The delete is answered once every destination has.** It is Deleted if any destination, or a copy here, deleted. A destination's refusal fails it only once every other has answered, and the refusal thrown is that of the first destination by priority that refused.
+
+**3. The metadata store is still asked last.** It is asked only once every destination has answered, and not at all when one refused, so a refused object stays listed, as Amendment 3 holds. A metadata blob's copy here is still deleted first.
+
+The same six deletes took 195 to 204 ms, measured three times.
+
+### Consequences
+
+- A delete costs the slowest destination's round trip, not the sum of all of them.
+- A delete that one destination refuses has still been carried out at every other. Before, a destination of lower priority than the refusing one was never asked. Its copy is gone a pass sooner, and the object stays listed through the refusing destination and the metadata store all the same.
+- A store a sink deletes through is asked deletes from several tasks at once. Each was already asked puts that way, during a run.
+
+### What this does not do
+
+- **Ask the destinations a length at once.** A sweep asks the sink whether a blob is still there before it deletes it. That read still asks one destination at a time, by priority, until one holds the blob. A blob still there is answered by the first.
+
+**Built:** `Agent/DestinationShipSink`. The tests, in `Hosts.Tests/SinkDeleteAheadTests`, through a set with two local destinations:
+- a delete of a snapshot and of a blob is held at both destinations at once, and is Deleted at both and at the metadata store;
+- with one destination answering at once and the other after 500 ms, the delete is not answered until the slower one has deleted;
+- the first destination by priority refusing at once still fails the delete, only after the other has deleted, and the object stays listed with the metadata store keeping the snapshot.
+
+`Hosts.Tests/DirectShipTests` still holds Amendment 3, its comment and one message reworded.
+
+| Mutant | Tests red |
+|---|---|
+| one destination after another | 2 |
+| answered at the first destination's answer | 4 (two in `Hosts.Tests/DirectShipTests`) |
+| each destination asked outside a task of its own | 1 |
+| the metadata store asked beside the destinations | 2 (one in `Hosts.Tests/DirectShipTests`) |
+| the destinations' answers dropped | 3 (one in `Hosts.Tests/DirectShipTests`) |
+
 ## Status history
 
 | Date | Status | Note |
@@ -257,3 +309,4 @@ Eight mutants were killed: the bytes not added, the count or the bytes left off 
 | 2026-10 | Amended | Amendment 4: a delete an Azure Blob account keeps under soft delete is told apart by the delete's own answer, counted with its bytes from the convergence's listing, and logged, and raises no notice, because the account releases it by itself. One with versioning on gives no sign and is not told apart. `Storage.Abstractions/StoreResults`; `Storage.AzureBlob/AzureBlobObjectStore`; `Replication/StoreToStoreCopier`; `Storage.ContractTests/AzureBlobObjectStoreTests`; `Hosts.Tests/AzureBlobDestinationTests` |
 | 2026-12 | Amended | [Amendment 5](#amendment-5-2026-12--what-a-refusal-holds-back-beneath-it-is-sized): a refusing pass walks the phases it holds back, counts what it would have deleted there and sizes it by the destination's listing; event 3007 and the notice state the figures. `Replication/StoreToStoreCopier`, `Replication/Log`, `Agent/FanOut`; `Replication.Tests/ConvergeRefusalTests`, `Hosts.Tests/ObjectStoreDestinationTests` |
 | 2026-12 | Amended | [Amendment 6](#amendment-6-2026-12--the-staging-sweep-sizes-what-it-holds-behind-a-standing-snapshot): the staging sweep counts and sizes the blobs it holds behind a snapshot whose delete did not happen, from the look it already takes, on its "swept:" line and in its finding. `Retention/StagingSweep`, `Retention/RetentionRunner`; `Retention.Tests/SweepFailureTests` |
+| 2026-12 | Amended | [Amendment 7](#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once): a delete through a set's ship sink is sent to every destination at once, each in a task of its own, and answered once each has answered; the metadata store is still asked last, and not when a destination refused. Through a 30 ms hold on each delete at two destinations, six deletes took 195 to 204 ms rather than 386 to 393 ms. `Agent/DestinationShipSink`; `Hosts.Tests/SinkDeleteAheadTests`, `Hosts.Tests/DirectShipTests` |

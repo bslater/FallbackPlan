@@ -209,7 +209,10 @@ else's disk ([ADR-0067](../adr/0067-the-keyless-compactor.md)).
 > A direct-ship set's sweep deletes through the ship sink, at every local
 > path it reaches and at the metadata store last. A destination that refuses
 > fails that delete rather than letting it read as done, and what it refused
-> stays listed, so the next pass condemns it again.
+> stays listed, so the next pass condemns it again. Since
+> [ADR-0171 Amendment 7](../adr/0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once)
+> the sink asks every destination at once, and the metadata store only once
+> each has answered.
 >
 > **Built 2026-10 ([ADR-0171 Amendment 4](../adr/0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md#amendment-4-2026-10--a-delete-an-account-keeps-under-soft-delete-is-counted-and-noticed-nowhere)).**
 > An Azure Blob account under soft delete, as a new one is by default,

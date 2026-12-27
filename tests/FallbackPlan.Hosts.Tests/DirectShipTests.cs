@@ -1168,12 +1168,12 @@ public sealed class DirectShipTests : IDisposable
     [TestMethod]
     public async Task ASinkDeleteOneDestinationRefuses_AfterAnotherDeleted_IsNotDone_AndTheNextDeleteFinishesIt()
     {
-        // The sink deletes at each destination it can reach, priority first,
-        // and at the metadata store last. vault-a is first, so it has
-        // deleted by the time vault-b refuses. Whatever a destination
-        // refuses has to read as not done, and the object has to stay
-        // listed, so the next pass condemns it again: a metadata object by
-        // the planning copy, a blob by the union of what the destinations
+        // The sink asks every destination it can reach at once, and the
+        // metadata store only once each has answered, so vault-a has deleted
+        // by the time the delete fails on vault-b's refusal. Whatever a
+        // destination refuses has to read as not done, and the object has to
+        // stay listed, so the next pass condemns it again: a metadata object
+        // by the planning copy, a blob by the union of what the destinations
         // hold (prior-art review T-12).
         Directory.CreateDirectory(VaultA);
         Directory.CreateDirectory(VaultB);
@@ -1216,7 +1216,7 @@ public sealed class DirectShipTests : IDisposable
             await Assert.ThrowsExactlyAsync<IOException>(
                 async () => await sink.DeleteAsync(key, DeleteConditions.None, Timeout));
 
-            Assert.IsFalse(await HoldsAsync(replicaA, key), $"vault-a, first, deleted {key}");
+            Assert.IsFalse(await HoldsAsync(replicaA, key), $"vault-a deleted {key}");
             Assert.IsTrue(await HoldsAsync(replicaB, key), $"vault-b refused {key}, and keeps it");
             Assert.Contains(
                 key.Value, (await KeysAsync(sink, key.Value[..key.Value.IndexOf('/', StringComparison.Ordinal)] + "/"))
