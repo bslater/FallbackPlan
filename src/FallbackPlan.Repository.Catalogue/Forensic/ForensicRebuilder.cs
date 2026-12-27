@@ -849,112 +849,158 @@ public sealed class ForensicRebuilder : IDisposable
         }
 
         var matched = false;
-
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        var snapshots = ObjectPrefix.Parse("snapshots/");
+        if (wanted is { } named)
         {
-            byte[] bytes;
-            using (var read = await _store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false))
+            // A snapshot is filed under a key ending in its identifier (01
+            // §2), so the keys that name the target are read first, and the
+            // rest only when none of them holds it: a key is never evidence
+            // of what is under it (ADR-0243).
+            await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+                _store,
+                _store.ListAsync(snapshots, ListOptions.Default, cancellationToken)
+                    .Where(listed => MetadataStoreKeys.NamesSnapshot(listed.Key, named.Span)),
+                ListingReadAhead.DefaultInFlight,
+                cancellationToken).ConfigureAwait(false))
             {
-                if (read.Outcome != OpenReadOutcome.Found)
-                {
-                    continue;
-                }
-
-                using var memory = new MemoryStream();
-                await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
-                bytes = memory.ToArray();
+                matched |= content is { } bytes
+                    && await ProjectSnapshotAsync(entry.Key, bytes, wanted, catalogue, scan, confined, findings, cancellationToken)
+                        .ConfigureAwait(false);
             }
 
-            DecodedSnapshot decoded;
-            try
+            if (!matched)
             {
-                var record = StandaloneRecordFraming.Parse(bytes);
-                var metadataKey = _credential.DeriveMetadataKey(record.KeyGeneration);
-                try
+                await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+                    _store,
+                    _store.ListAsync(snapshots, ListOptions.Default, cancellationToken)
+                        .Where(listed => !MetadataStoreKeys.NamesSnapshot(listed.Key, named.Span)),
+                    ListingReadAhead.DefaultInFlight,
+                    cancellationToken).ConfigureAwait(false))
                 {
-                    if (!StandaloneRecordCipher.TryOpen(record, _repositoryId, metadataKey, out var plaintext))
-                    {
-                        var finding = new DamageFinding(
-                            DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotNotAuthenticated(entry.Key));
-                        findings.Add(finding);
-                        catalogue.RecordFinding(finding);
-                        continue;
-                    }
-
-                    decoded = SnapshotManifestCodec.Decode(plaintext);
-                }
-                finally
-                {
-                    System.Security.Cryptography.CryptographicOperations.ZeroMemory(metadataKey);
+                    matched |= content is { } bytes
+                        && await ProjectSnapshotAsync(entry.Key, bytes, wanted, catalogue, scan, confined, findings, cancellationToken)
+                            .ConfigureAwait(false);
                 }
             }
-            catch (FormatException exception)
+        }
+        else
+        {
+            await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+                _store, snapshots, ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
             {
-                var finding = new DamageFinding(
-                    DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotUnreadable(entry.Key, exception.Message));
-                findings.Add(finding);
-                catalogue.RecordFinding(finding);
-                continue;
+                if (content is { } bytes)
+                {
+                    await ProjectSnapshotAsync(entry.Key, bytes, wanted, catalogue, scan, confined, findings, cancellationToken)
+                        .ConfigureAwait(false);
+                }
             }
-
-            if (wanted is { } id && !decoded.Manifest.SnapshotId.Span.SequenceEqual(id.Span))
-            {
-                continue;
-            }
-
-            matched = true;
-
-            // Project the snapshot row — with the signature's verdict — so
-            // the rebuilt catalogue answers `snapshots` (schema v2).
-            int signatureState;
-            using (var signer = RepositorySigner.Create(
-                _credential, new KeyGeneration((uint)decoded.Manifest.PublicationGeneration)))
-            {
-                signatureState = signer.Verify(decoded.SignedBytes.Span, decoded.Signature.Span) ? 1 : 2;
-            }
-
-            var snapshotObjectId = _objectIdDeriver.Derive(ObjectType.SnapshotManifest, ContentHasher.Hash(
-                SnapshotManifestCodec.Encode(decoded.Manifest, decoded.Signature.Span)));
-            catalogue.RecordSnapshot(
-                decoded.Manifest.SnapshotId.Span,
-                decoded.Manifest.DeviceId.Span,
-                decoded.Manifest.BackupSetId.Span,
-                snapshotObjectId,
-                decoded.Manifest.RootTree,
-                decoded.Manifest.PublicationGeneration,
-                decoded.Manifest.CaptureStatus,
-                signatureState,
-                decoded.Manifest.CaptureCompletedAt,
-                decoded.Manifest.ConsistencyMethod,
-                decoded.Manifest.ObservedClockSkewMs);
-
-            // What the snapshot is made of besides its files, as the capture
-            // records it, so damage to one of its own records can be traced
-            // to it from a catalogue rebuilt from blobs alone (FR-VER-005).
-            List<ObjectId> structure = [snapshotObjectId, decoded.Manifest.PolicyManifest];
-            if (decoded.Manifest.ErrorManifest is { } errors)
-            {
-                structure.Add(errors);
-            }
-
-            // Walk root tree → subdirectories → file versions → segments
-            // through the metadata records the scan found, projecting the
-            // paths. Each folder, and the access time it states, goes in after
-            // the row and the folders that reach it (ADR-0151, ADR-0153).
-            // Each version the walk reads is a row and its contents, kept in
-            // the scan until the end (ADR-0218); the folders and findings go
-            // into one batch, which commits every few thousand versions.
-            using (catalogue.Batch(committed: () => scan.WalkCommitted(findings.Settled)))
-            {
-                await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, scan, confined, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            catalogue.RecordSnapshotStructure(decoded.Manifest.SnapshotId.Span, structure);
         }
 
         return wanted is null || (matched && (confined is null || confined.Reached));
+    }
+
+    /// <summary>
+    /// Decodes the snapshot read from <paramref name="key"/> and, where it is
+    /// the one <paramref name="wanted"/> names or none is named, projects it
+    /// and walks its tree.
+    /// </summary>
+    /// <returns>Whether it was projected.</returns>
+    private async ValueTask<bool> ProjectSnapshotAsync(
+        ObjectKey key,
+        byte[] bytes,
+        ReadOnlyMemory<byte>? wanted,
+        Catalogue catalogue,
+        ForensicScan scan,
+        PathTarget? confined,
+        HeldFindings findings,
+        CancellationToken cancellationToken)
+    {
+
+        DecodedSnapshot decoded;
+        try
+        {
+            var record = StandaloneRecordFraming.Parse(bytes);
+            var metadataKey = _credential.DeriveMetadataKey(record.KeyGeneration);
+            try
+            {
+                if (!StandaloneRecordCipher.TryOpen(record, _repositoryId, metadataKey, out var plaintext))
+                {
+                    var finding = new DamageFinding(
+                        DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotNotAuthenticated(key));
+                    findings.Add(finding);
+                    catalogue.RecordFinding(finding);
+                    return false;
+                }
+
+                decoded = SnapshotManifestCodec.Decode(plaintext);
+            }
+            finally
+            {
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(metadataKey);
+            }
+        }
+        catch (FormatException exception)
+        {
+            var finding = new DamageFinding(
+                DamageKind.CorruptRecord, Strings.FormatForensicRebuilder_SnapshotUnreadable(key, exception.Message));
+            findings.Add(finding);
+            catalogue.RecordFinding(finding);
+            return false;
+        }
+
+        if (wanted is { } id && !decoded.Manifest.SnapshotId.Span.SequenceEqual(id.Span))
+        {
+            return false;
+        }
+
+        // Project the snapshot row — with the signature's verdict — so
+        // the rebuilt catalogue answers `snapshots` (schema v2).
+        int signatureState;
+        using (var signer = RepositorySigner.Create(
+            _credential, new KeyGeneration((uint)decoded.Manifest.PublicationGeneration)))
+        {
+            signatureState = signer.Verify(decoded.SignedBytes.Span, decoded.Signature.Span) ? 1 : 2;
+        }
+
+        var snapshotObjectId = _objectIdDeriver.Derive(ObjectType.SnapshotManifest, ContentHasher.Hash(
+            SnapshotManifestCodec.Encode(decoded.Manifest, decoded.Signature.Span)));
+        catalogue.RecordSnapshot(
+            decoded.Manifest.SnapshotId.Span,
+            decoded.Manifest.DeviceId.Span,
+            decoded.Manifest.BackupSetId.Span,
+            snapshotObjectId,
+            decoded.Manifest.RootTree,
+            decoded.Manifest.PublicationGeneration,
+            decoded.Manifest.CaptureStatus,
+            signatureState,
+            decoded.Manifest.CaptureCompletedAt,
+            decoded.Manifest.ConsistencyMethod,
+            decoded.Manifest.ObservedClockSkewMs);
+
+        // What the snapshot is made of besides its files, as the capture
+        // records it, so damage to one of its own records can be traced
+        // to it from a catalogue rebuilt from blobs alone (FR-VER-005).
+        List<ObjectId> structure = [snapshotObjectId, decoded.Manifest.PolicyManifest];
+        if (decoded.Manifest.ErrorManifest is { } errors)
+        {
+            structure.Add(errors);
+        }
+
+        // Walk root tree → subdirectories → file versions → segments
+        // through the metadata records the scan found, projecting the
+        // paths. Each folder, and the access time it states, goes in after
+        // the row and the folders that reach it (ADR-0151, ADR-0153).
+        // Each version the walk reads is a row and its contents, kept in
+        // the scan until the end (ADR-0218); the folders and findings go
+        // into one batch, which commits every few thousand versions.
+        using (catalogue.Batch(committed: () => scan.WalkCommitted(findings.Settled)))
+        {
+            await WalkTreeAsync(decoded.Manifest.RootTree, prefix: string.Empty, findings, catalogue, scan, confined, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        catalogue.RecordSnapshotStructure(decoded.Manifest.SnapshotId.Span, structure);
+        return true;
     }
 
     /// <summary>

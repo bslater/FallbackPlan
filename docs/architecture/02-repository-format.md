@@ -468,6 +468,15 @@ For this to be practical:
   > ([ADR-0240 Amendment 2](../adr/0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone),
   > [07 §3.5](07-retention-and-gc.md#35-placement-hints)), so a rebuild
   > reads only parts that can still lead it somewhere.
+  >
+  > **2026-12, the snapshots.** A snapshot or path target reads the
+  > snapshot it names and no other
+  > ([ADR-0243](../adr/0243-a-targeted-forensic-rebuild-reads-the-snapshot-its-target-names.md)).
+  > A snapshot is filed under a key ending in its identifier, so the
+  > rebuild reads the keys that name its target, and every other snapshot
+  > only when none of them holds it. Until then it read every snapshot in
+  > the repository, one round trip each, to keep one. A whole rebuild reads
+  > its snapshots eight at a time.
 - conflicts and duplicate mappings are retained as forensic findings, never silently resolved.
 
 ### 8.3 Rebuild never repairs

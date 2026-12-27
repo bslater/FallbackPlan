@@ -1603,6 +1603,17 @@ Three things this does not say:
 
 ---
 
+> **2026-12, the snapshots a file target reads.** This benchmark targets a
+> record, which reads no snapshot. A file target also reads its snapshot to
+> walk from it, and until
+> [ADR-0243](adr/0243-a-targeted-forensic-rebuild-reads-the-snapshot-its-target-names.md) it read
+> every snapshot in the repository, one round trip each, to keep that one.
+> None of the figures above counted them. With the hint they were the
+> larger part: a thousand snapshots through 30 ms is half a minute. A
+> target now reads the snapshot its key names. Through 30 ms, a file
+> target in 10 snapshots rebuilds in 585 to 697 ms where it took 868 to
+> 976 ms (`Repository.Tests/EndToEnd/ForensicSnapshotReadTests`).
+
 ## 8. A whole-snapshot restore of many small files
 
 *2026-12-04.* No requirement states how fast a snapshot of many small files
