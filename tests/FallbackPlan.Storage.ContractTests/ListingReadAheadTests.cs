@@ -7,7 +7,9 @@ namespace FallbackPlan.Storage.ContractTests;
 /// <summary>
 /// What a reader lists and reads whole, it fetches several objects at a time
 /// and takes back in the order the store listed them (ADR-0241 Amendment 1;
-/// NFR-PERF-001). Through an object store each fetch is a round trip, so a
+/// NFR-PERF-001), and whatever else a reader fetches for each listed object
+/// it fetches the same way, releasing what it fetched and never took
+/// (ADR-0242). Through an object store each fetch is a round trip, so a
 /// reader that waited for each in turn waited on every round trip.
 /// </summary>
 /// <remarks>
@@ -111,6 +113,49 @@ public sealed class ListingReadAheadTests : IDisposable
         });
 
         Assert.AreEqual(0, store.Running, "a fetch outlived the read");
+    }
+
+    [TestMethod]
+    public async Task AFetchedValueTheReaderDidNotTake_IsReleased_AndOneItTookIsNot()
+    {
+        var released = new List<int>();
+
+        await foreach (var taken in ListingReadAhead.FetchAsync(
+            Fill().ListAsync(Prefix, ListOptions.Default, CancellationToken.None),
+            (entry, _) => Task.FromResult(int.Parse(entry.Key.Value["listed/".Length..], System.Globalization.CultureInfo.InvariantCulture)),
+            ListingReadAhead.DefaultInFlight,
+            value => released.Add(value),
+            CancellationToken.None))
+        {
+            Assert.AreEqual(0, taken);
+            break;
+        }
+
+        CollectionAssert.AreEqual(Enumerable.Range(1, 7).ToArray(), released.ToArray());
+    }
+
+    [TestMethod]
+    public async Task AFetchThatFails_ReleasesTheValuesFetchedBehindIt()
+    {
+        var released = new List<int>();
+
+        await Assert.ThrowsExactlyAsync<IOException>(async () =>
+        {
+            await foreach (var _ in ListingReadAhead.FetchAsync(
+                Fill().ListAsync(Prefix, ListOptions.Default, CancellationToken.None),
+                (entry, _) =>
+                {
+                    var index = int.Parse(entry.Key.Value["listed/".Length..], System.Globalization.CultureInfo.InvariantCulture);
+                    return index == 0 ? Task.FromException<int>(new IOException("the first fetch failed")) : Task.FromResult(index);
+                },
+                ListingReadAhead.DefaultInFlight,
+                value => released.Add(value),
+                CancellationToken.None))
+            {
+            }
+        });
+
+        CollectionAssert.AreEqual(Enumerable.Range(1, 7).ToArray(), released.ToArray());
     }
 
     [TestMethod]

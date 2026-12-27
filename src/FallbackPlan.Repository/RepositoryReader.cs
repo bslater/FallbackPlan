@@ -81,6 +81,7 @@ public sealed class RepositoryReader : IDisposable
     private readonly List<SkippedBlob> _skipped = [];
     private readonly Dictionary<ObjectId, (BlobReader Reader, RecordTableEntry Entry)> _records = [];
     private readonly ILogger _logger;
+    private readonly int _footersInFlight = ListingReadAhead.DefaultInFlight;
 
     // Several reads at once (ADR-0230 §4): what the reader holds for the
     // run — the framings, the blobs located, the runs held ahead, the
@@ -201,6 +202,22 @@ public sealed class RepositoryReader : IDisposable
         }
     }
 
+    /// <summary>
+    /// How many blobs a full load opens at once (ADR-0242). Each open is
+    /// three reads, one after another, to the store, and every retention
+    /// pass, whole restore and check opens every blob. Blobs are admitted one
+    /// at a time in the order the store lists them, whatever this is.
+    /// </summary>
+    public int FootersInFlight
+    {
+        get => _footersInFlight;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _footersInFlight = value;
+        }
+    }
+
     /// <summary>Every record-table entry across the loaded blobs.</summary>
     public IEnumerable<RecordTableEntry> AllRecords => _blobReaders.SelectMany(reader => reader.RecordTable);
 
@@ -243,39 +260,23 @@ public sealed class RepositoryReader : IDisposable
     /// <returns>The number of blobs opened, skips excluded.</returns>
     public async ValueTask<int> LoadBlobsAsync(CancellationToken cancellationToken)
     {
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        // Admitted in listing order whatever order the opens come back in:
+        // a record two blobs hold is served by the first admitted.
+        await foreach (var (reader, refused) in ListingReadAhead.FetchAsync(
+            _store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken),
+            OpenListedAsync,
+            FootersInFlight,
+            opened => opened.Reader?.Dispose(),
+            cancellationToken).ConfigureAwait(false))
         {
-            BlobReader reader;
-            try
+            if (reader is null)
             {
-                reader = await BlobReader.OpenAsync(
-                    _store,
-                    entry.Key,
-                    entry.Length,
-                    _repositoryId,
-                    _keys.DeriveClassKey,
-                    _objectIdDeriver,
-                    cancellationToken,
-                    _sealedContentKeyOpener,
-                    _logger).ConfigureAwait(false);
-            }
-            catch (BlobFormatException exception)
-            {
-                // Damage, scoped to the blob it is in. An IOException is not
-                // caught here on purpose: a transient store fault is not a
-                // damage finding, and treating it as one would silently
-                // narrow the loaded world on a flaky connection.
-                Log.BlobSkipped(_logger, entry.Key, exception.Message);
-                Skip(new SkippedBlob(entry.Key, exception.Message));
-                continue;
-            }
-            catch (StoreObjectArchivedException exception)
-            {
-                // Neither damage nor a passing fault: the store serves
-                // nothing of it until a person rehydrates it, so it is
-                // skipped as what it is, and the rest is loaded.
-                Skip(new SkippedBlob(entry.Key, exception.Message, Archived: true));
+                if (!refused!.Archived)
+                {
+                    Log.BlobSkipped(_logger, refused.Key, refused.Reason);
+                }
+
+                Skip(refused);
                 continue;
             }
 
@@ -292,6 +293,39 @@ public sealed class RepositoryReader : IDisposable
         Log.BlobsLoaded(_logger, opened, _repositoryId, skipped);
 
         return opened;
+    }
+
+    private async Task<(BlobReader? Reader, SkippedBlob? Skipped)> OpenListedAsync(
+        ObjectEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await BlobReader.OpenAsync(
+                _store,
+                entry.Key,
+                entry.Length,
+                _repositoryId,
+                _keys.DeriveClassKey,
+                _objectIdDeriver,
+                cancellationToken,
+                _sealedContentKeyOpener,
+                _logger).ConfigureAwait(false), null);
+        }
+        catch (BlobFormatException exception)
+        {
+            // Damage, scoped to the blob it is in. An IOException is not
+            // caught here on purpose: a transient store fault is not a
+            // damage finding, and treating it as one would silently narrow
+            // the loaded world on a flaky connection.
+            return (null, new SkippedBlob(entry.Key, exception.Message));
+        }
+        catch (StoreObjectArchivedException exception)
+        {
+            // Neither damage nor a passing fault: the store serves nothing of
+            // it until a person rehydrates it, so it is skipped as what it
+            // is, and the rest is loaded.
+            return (null, new SkippedBlob(entry.Key, exception.Message, Archived: true));
+        }
     }
 
     /// <summary>
