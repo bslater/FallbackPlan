@@ -141,6 +141,8 @@ idempotent and each safe to repeat after a failure:
    `index/checkpoint/<gen>/<id>`, `journal/<writer>/<seq>`,
    `snapshots/<device>/<set>/<snapshot>`), so nothing newer can be
    overwritten by something older, and a copy interrupted halfway resumes.
+
+   > **2026-12.** The copy puts eight objects of a phase at a time, each phase whole before the next ([ADR-0244 Amendment 2](0244-a-sync-sends-eight-puts-of-a-phase-at-a-time.md#amendment-2-2026-12--a-copy-back-puts-eight-objects-of-a-phase-at-a-time)). What it copies, and in what order, is unchanged.
 2. **The catalogue is rebuilt in place** over the runtime's live handle,
    reading the index plane and the metadata blobs from the replica. Every
    write the rebuild makes is an upsert or an insert-or-ignore, so it adds
@@ -429,6 +431,7 @@ with a file longer than one chunk, byte for byte against the peer's copy.
 
 | Date | Status | Note |
 |------|--------|------|
+| 2026-12 | Noted | [ADR-0244 Amendment 2](0244-a-sync-sends-eight-puts-of-a-phase-at-a-time.md#amendment-2-2026-12--a-copy-back-puts-eight-objects-of-a-phase-at-a-time): §3 step 1's copy puts eight objects of a phase at a time, each phase whole before the next |
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 17](0233-every-set-ships-straight-to-its-destinations.md#amendment-17-2026-12--every-archive-ships-straight-and-the-staging-branches-go): Amendment 2's staging heal is withdrawn, since no set stages; `Agent/ServiceRuntime` heals every set by copying the destination's metadata into its metadata store. |
 | 2026-12 | Amended | [ADR-0008 Amendment 7](0008-index-generations-and-checkpoints.md#amendment-7-2026-12--a-checkpoints-prefix-is-read-once-at-each-destination): a checkpoint's prefix is read once at each destination while the service holds the archive open, and a peer's pass dials no session for one already read there (`Repository.Index/CheckpointPrefixes`, `Agent/ArchiveHandle`, `Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`, `Hosts.Tests/DirectoryRollbackTests`) |
 | 2026-12 | Amended | [ADR-0008 Amendment 6](0008-index-generations-and-checkpoints.md#amendment-6-2026-12--a-peer-counts-the-checkpoints-the-archive-lacks): a peer's witness counts, beside its journal keys, the number each of this writer's checkpoints drew where the inventory names the checkpoint and the archive lacks it, read over the retrieval session after the push (`Agent/FanOut`, `Hosts.Tests/PeerRollbackTests`) |

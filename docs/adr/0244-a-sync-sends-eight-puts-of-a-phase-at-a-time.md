@@ -7,6 +7,8 @@
 
 > **Amendment 1 (2026-12):** a convergence's drop half deletes eight objects of a phase at a time as well. See [Amendment 1](#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time).
 
+> **Amendment 2 (2026-12):** a copy-back, which heals a set's metadata store from a destination and adopts an archive, puts eight objects of a phase at a time too. See [Amendment 2](#amendment-2-2026-12--a-copy-back-puts-eight-objects-of-a-phase-at-a-time).
+
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead` fetches with a byte budget, for a fetch that holds its whole object.
 - The copier: `Replication/StoreToStoreCopier`.
@@ -21,6 +23,7 @@
   - A put that fails, and a pass that is cancelled, leave no put running, and a cancelled pass sends no further put.
 - `Storage.ContractTests/ListingReadAheadTests` holds a fetch to the byte budget it is given.
 - Since Amendment 1, the drop half: `Replication/StoreToStoreCopier` sends up to eight deletes of a phase at once, counts and logs each answer in listing order, and lists the next phase down only once every delete of the one above is answered. Held by `Replication.Tests/CopierDeleteAheadTests`.
+- Since Amendment 2, the copy-back: `Agent/ServiceRuntime` sends up to eight puts of a phase at once, within the same 512 MiB of listed bytes, and sends the next phase only once every put of the one before is answered. Held by `Hosts.Tests/CopyBackAheadTests`.
 
 ---
 
@@ -62,6 +65,9 @@ What the copy order guarantees is about phases, not about the order inside one. 
   > **2026-12, later.** It deletes eight objects of a phase at a time since [Amendment 1](#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time).
 
 - A sync to a peer runs the peer exchange ([peer-protocol 03](../../specifications/peer-protocol/03-replication.md)), not this copier, and is not changed here.
+- A copy-back, the same order run from a destination into a set's metadata store ([ADR-0062](0062-the-destination-is-the-rollback-witness.md) §3), still puts one object at a time.
+
+  > **2026-12, latest.** It puts eight objects of a phase at a time since [Amendment 2](#amendment-2-2026-12--a-copy-back-puts-eight-objects-of-a-phase-at-a-time).
 
 ---
 
@@ -94,6 +100,46 @@ The drop half's order is the push half's reversed, snapshots first and blobs las
 - A delete that fails leaves none running and drops nothing beneath.
 - A cancelled convergence sends no further delete and leaves none running.
 
+## Amendment 2 (2026-12) — a copy-back puts eight objects of a phase at a time
+
+**Context.** A copy-back copies what a destination holds and a set's metadata store lacks. It heals a set's metadata store from the destination that witnessed a rollback ([ADR-0062](0062-the-destination-is-the-rollback-witness.md) §3). Adopting an archive ([ADR-0061](0061-adopt-a-destinations-archives.md)) and migrating staging ([ADR-0046](0046-direct-to-destination-publication.md)) run the same copy from other sources. It keeps this copier's order: the descriptor, the blobs it admits, the journal, the index, everything else, and the snapshots last. So an interrupted copy-back leaves no snapshot in place without what it references (FR-GC-009).
+
+Within a phase it put each object and waited for the answer before it looked at the next. Through a destination with a round trip, healing a set or adopting an archive waited out one round trip for every journal record, index object and snapshot the destination held.
+
+**Decision.**
+
+1. **Eight puts of a phase at a time.** A copy-back sends a phase's puts through `ListingReadAhead`, eight at once, within the copier's 512 MiB of listed bytes. Adoption from an object store admits a set's folder-tree blobs, which are blobs.
+2. **A phase ends when its puts are answered.** The next phase is sent only once every put of the one before is answered. When a delta in the index phase is found retired, the checkpoints listed again after it are copied the same way, before the next phase.
+3. **What is counted is unchanged.** A put that creates an object counts it and its listed length. A key the metadata store already holds is not counted.
+4. **A copy-back that stops leaves no put running.** An object gone when read, other than a retired delta, still fails the copy-back. It fails once the puts listed before it are answered. A cancelled copy-back sends no further put. Either way it returns only once every put it sent is answered.
+
+**Consequences.**
+
+- Through a 30 ms round trip at the destination, a copy-back of 64 objects takes 326 to 341 ms, where it took 2 082 to 2 109 ms. Each figure was measured three times. The objects were the descriptor, 24 journal records, 24 index deltas, 7 hints and 8 snapshots, of 4 KiB each.
+- A copy-back that stops part way through a phase can leave gaps among that phase's objects rather than a prefix of them. Every put is if-absent. The next copy-back lists the destination whole and fills the gaps, and a later phase is not begun.
+- A copy-back that fails may land up to seven puts it sent beside the one that failed. They are not in its figures, and the next copy-back finds them held.
+- The metadata store is a local path, which takes concurrent puts of distinct keys.
+
+**Tests.** `Hosts.Tests/CopyBackAheadTests`:
+
+- A copy-back holds eight puts at once.
+- No put of a later phase is sent until every put of the earlier phases is answered.
+- The puts hold no more than 512 MiB of listed bytes, so two listed at 200 MiB go together and a third waits.
+- What the metadata store holds is not counted.
+- An object gone when read fails the copy-back with no put left running and no later phase sent.
+- A cancelled copy-back leaves no put running and sends no later phase.
+
+Before the change, the first and third were red. Four mutants each turn at least one red:
+
+| Mutant | Tests red |
+|---|---|
+| one put at a time | 2 |
+| no byte budget | 1 |
+| every phase sent through one window | 1 |
+| every answer counted | 1 |
+
+The existing copy-back tests in `Hosts.Tests/DeltaRetirementServiceTests` still pass: a delta retired under the copy is skipped and the checkpoint published since is copied, and any other object that vanishes fails it.
+
 ---
 
 ## Status history
@@ -102,3 +148,4 @@ The drop half's order is the push half's reversed, snapshots first and blobs las
 |------|--------|------|
 | 2026-12 | Accepted (built) | A copy's and a convergence's push halves send up to eight puts of a phase at once through `Storage.Abstractions/ListingReadAhead`, within 512 MiB of listed bytes, count and tell each answer in listing order, and finish a phase's puts before the next phase is listed; held by `Replication.Tests/CopierPutAheadTests` |
 | 2026-12 | Amendment 1 | A convergence's drop half sends up to eight deletes of a phase at once through `Storage.Abstractions/ListingReadAhead`, counts and logs each answer in listing order, and lists the next phase down only once every delete above is answered, so a refusal still holds back every phase beneath it; held by `Replication.Tests/CopierDeleteAheadTests` |
+| 2026-12 | Amendment 2 | A copy-back sends up to eight puts of a phase at once through `Storage.Abstractions/ListingReadAhead`, within 512 MiB of listed bytes, and sends the next phase only once every put of the one before is answered; through a 30 ms round trip, 64 objects in 326 to 341 ms rather than 2 082 to 2 109 ms; held by `Hosts.Tests/CopyBackAheadTests` |
