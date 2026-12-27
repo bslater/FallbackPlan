@@ -14,6 +14,8 @@
 > **Amendment 4 (2026-12):** a delta retirer reads eight checkpoints and eight deltas at a time, through the same window. See [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time).
 >
 > **Amendment 5 (2026-12):** what the window reads whole, it holds to 16 MiB of listed bytes at once, the largest metadata object. See [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object).
+>
+> **Amendment 6 (2026-12):** a delta retirer deletes eight deltas at a time, and reports what it retired in the order it judged it. See [Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -29,6 +31,7 @@
 - Since Amendment 2, the snapshots a catalogue rebuild projects and a survey counts: `Repository/CatalogueProjector` and `Agent/FanOut` read eight snapshots at once and take each in listing order. Held by `Repository.Tests/EndToEnd/SnapshotReadAheadTests`.
 - Since Amendment 3, the index plane a catalogue rebuild loads: `Repository.Index/IndexLoader` reads eight deltas, and eight checkpoints, at once and opens each in listing order. Held by `Repository.Tests/Index/IndexLoadReadAheadTests`.
 - Since Amendment 4, the checkpoints and deltas a retirement judges: `Repository.Index/DeltaRetirer` reads eight checkpoints, and eight settled deltas at their keys, at once and judges each in listing order. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
+- Since Amendment 6, the deletes a retirement makes: `Repository.Index/DeltaRetirer` sends up to eight at once, reports what it retired in the order it judged it, and returns only once every delete it sent is answered. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
 - Since Amendment 5, the window holds what it reads whole to a budget of listed bytes, the largest metadata object unless told otherwise, and reads one larger than the budget alone. Held by `Storage.ContractTests/ListingReadAheadTests`.
 
 ---
@@ -192,6 +195,8 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 2. **Each is judged in listing order.** The checkpoints are opened in listing order, which is the order the deltas they carry are judged in. Each delta is judged in that order too, so the retirable deltas, and the order they are deleted in, are what a judgement one at a time names.
 3. **The deletes stay one at a time.** Each is a request that changes the store, and a failed one ends the pass where it stands.
 
+   > **2026-12, later.** Superseded by [Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time): a retirer sends up to eight deletes at once. A failed one ends the pass once those sent beside it are answered.
+
 **Consequences.**
 
 - Through the 30 ms round trip, the judgement of 64 settled deltas takes 402 to 432 ms, and opening the 12 checkpoints 102 ms, each measured twice.
@@ -204,6 +209,8 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 - The window bounds how many objects it holds at once, not their bytes. A bound on the bytes listed in flight would cap the memory of every reader through it.
 
 > **2026-12, later.** The window holds no more than 16 MiB of listed bytes at once since [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object), so a retirer after a restart holds what it held reading one checkpoint at a time.
+>
+> **2026-12, later.** A retirer deletes eight at a time since [Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time). The 64 deletes take about 250 ms through the same round trip.
 
 **Tests.** `Repository.Tests/Index/RetirementReadAheadTests`:
 
@@ -241,6 +248,37 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 - A fetch of one byte from objects listed at 64 MiB still holds eight at once.
 - A budget below one byte is refused.
 
+## Amendment 6 (2026-12) — a delta retirer deletes eight deltas at a time
+
+**Context.** Since [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time) a retirer reads eight checkpoints, and eight settled deltas, at a time. It still deleted the deltas it judged retirable one at a time, and through a 30 ms round trip 64 deletes took about 2 s, longer than the judgement before them. Every sync and every direct-ship run retires at the replica it wrote.
+
+Amendment 4 kept the deletes one at a time because each changes the store, and a failed one ended the pass where it stood. Neither reason binds:
+
+- Every delete a pass sends is of a delta that a settled checkpoint at the same store carries. No delete depends on another, and a reader racing them recovers whichever lands first: it lists the deltas before the checkpoints, and looks among the checkpoints for a listed delta that is gone (07 §5.2).
+- Nothing reads where a failed pass stopped. Its caller notes that retirement was deferred, and the next pass judges again from what the store holds.
+
+**Decision.**
+
+1. **Up to eight deletes are sent at once.** They are sent in the order the deltas were judged.
+2. **What was retired is reported in the order it was judged.** A delete that finds the key already gone, because another pass deleted it first, is not reported, as before.
+3. **A pass that fails or is cancelled sends no further delete.** Before, a cancelled pass stopped only if the store gave up the delete it was sending.
+4. **A pass returns only once every delete it sent is answered.** A delete already sent is not taken back, and none reaches the store after the pass has ended.
+
+**Consequences.**
+
+- Through the 30 ms round trip, a retirement of 64 settled deltas takes 653 to 679 ms rather than 2 479 to 2 494 ms, each measured twice. The deletes in it take about 250 ms rather than about 2 s.
+- A destination sees up to eight deletes at once from a retirer, as it sees up to eight reads.
+- A pass that fails may still have deleted up to seven deltas sent beside the failed one. Each was judged retirable. The pass reports none of them, as a failed pass reports nothing, and the next pass does not find them.
+
+**What remains.** A direct-ship run retires at each destination it reached one after another.
+
+**Tests.** `Repository.Tests/Index/RetirementReadAheadTests`:
+
+- Through a store with a round trip, a retirement holds eight deletes at once and deletes every settled delta.
+- A delete answered last is reported in its place: what was retired comes in the order it was judged.
+- A delta another pass deleted first is not reported as retired.
+- A delete that fails leaves no delete running once the pass has thrown. So does a cancelled pass, which sends no delete after it is cancelled.
+
 ---
 
 ## Status history
@@ -253,3 +291,4 @@ Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled delt
 | 2026-12 | Amendment 3 | An index load reads eight deltas and eight checkpoints at a time through `Storage.Abstractions/ListingReadAhead`, opening each in listing order; through a 30 ms round trip, 40 deltas load in 237 to 317 ms rather than 1 345 to 1 441 ms, and 12 checkpoints in 139 to 143 ms rather than 451 to 459 ms |
 | 2026-12 | Amendment 4 | A delta retirer reads eight checkpoints and eight settled deltas at a time through `Storage.Abstractions/ListingReadAhead`, judging each in listing order, and deletes one at a time; through a 30 ms round trip, a judgement of 64 settled deltas takes 402 to 432 ms rather than 2 236 to 2 257 ms |
 | 2026-12 | Amendment 5 | What `Storage.Abstractions/ListingReadAhead` reads whole it holds to 16 MiB of listed bytes at once, the largest metadata object, reading one larger alone; a fetch of less than the whole object is held to the count alone |
+| 2026-12 | Amendment 6 | A delta retirer, `Repository.Index/DeltaRetirer`, deletes up to eight settled deltas at once and reports what it retired in the order it judged it; through a 30 ms round trip, a retirement of 64 settled deltas takes 653 to 679 ms rather than 2 479 to 2 494 ms. Amendment 4's decision 3 carries a scoped note |

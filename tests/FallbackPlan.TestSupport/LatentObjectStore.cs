@@ -17,11 +17,15 @@ namespace FallbackPlan.TestSupport;
 /// <param name="roundTrip">How long each request waits before it is passed on.</param>
 public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : IObjectStore
 {
-    private int _readsHeld;
-    private int _peakReadsHeld;
+    private readonly Gauge _reads = new();
+    private readonly Gauge _deletes = new();
 
     /// <summary>The most reads that were held at once.</summary>
-    public int PeakReadsHeld => Volatile.Read(ref _peakReadsHeld);
+    public int PeakReadsHeld => _reads.Peak;
+
+    /// <summary>The most deletes that were held at once.</summary>
+    public int PeakDeletesHeld => _deletes.Peak;
+
     /// <inheritdoc />
     public StoreCapabilities Capabilities => inner.Capabilities;
 
@@ -35,22 +39,7 @@ public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : 
     /// <inheritdoc />
     public async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
     {
-        var held = Interlocked.Increment(ref _readsHeld);
-        int peak;
-        while (held > (peak = Volatile.Read(ref _peakReadsHeld))
-            && Interlocked.CompareExchange(ref _peakReadsHeld, held, peak) != peak)
-        {
-        }
-
-        try
-        {
-            await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            Interlocked.Decrement(ref _readsHeld);
-        }
-
+        await HoldAsync(_reads, cancellationToken).ConfigureAwait(false);
         return await inner.OpenReadAsync(key, range, cancellationToken).ConfigureAwait(false);
     }
 
@@ -81,7 +70,41 @@ public sealed class LatentObjectStore(IObjectStore inner, TimeSpan roundTrip) : 
     /// <inheritdoc />
     public async ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken)
     {
-        await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
+        await HoldAsync(_deletes, cancellationToken).ConfigureAwait(false);
         return await inner.DeleteAsync(key, conditions, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task HoldAsync(Gauge gauge, CancellationToken cancellationToken)
+    {
+        gauge.Enter();
+        try
+        {
+            await Task.Delay(roundTrip, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gauge.Leave();
+        }
+    }
+
+    /// <summary>How many requests of one kind are held now, and the most that were at once.</summary>
+    private sealed class Gauge
+    {
+        private int _held;
+        private int _peak;
+
+        public int Peak => Volatile.Read(ref _peak);
+
+        public void Enter()
+        {
+            var held = Interlocked.Increment(ref _held);
+            int peak;
+            while (held > (peak = Volatile.Read(ref _peak))
+                && Interlocked.CompareExchange(ref _peak, held, peak) != peak)
+            {
+            }
+        }
+
+        public void Leave() => Interlocked.Decrement(ref _held);
     }
 }

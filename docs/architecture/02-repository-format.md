@@ -315,7 +315,9 @@ Listing remains a useful accelerator for finding a recent checkpoint quickly. It
 
 > **2026-12 ([ADR-0242 Amendment 3](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-3-2026-12--an-index-load-reads-eight-deltas-and-eight-checkpoints-at-a-time)).** A load reads eight deltas, and eight checkpoints, at a time, and opens each in the order the store listed it. Of two checkpoints carrying one delta, the first listed still gives the copy applied.
 
-> **2026-12 ([ADR-0242 Amendment 4](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time)).** A retirer reads eight checkpoints, and eight settled deltas at their keys, at a time, and judges each in listing order. It deletes one at a time.
+> **2026-12 ([ADR-0242 Amendment 4](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time)).** A retirer reads eight checkpoints, and eight settled deltas at their keys, at a time, and judges each in listing order.
+>
+> **2026-12 ([ADR-0242 Amendment 6](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time)).** It deletes eight at a time too, and reports what it retired in the order it judged it.
 
 ### 7.3 Compaction
 
