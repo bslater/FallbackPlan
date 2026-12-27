@@ -523,14 +523,15 @@ public static class BackupRunner
             // A direct-ship run has written its own journal record to each
             // destination it reached, so the checkpoint just settled here is
             // settled there too. The sync after it skips, because the run left
-            // the pair level, so the run retires there itself.
+            // the pair level, so the run retires there itself. Each destination
+            // judges from what it holds alone, so none waits on another, and a
+            // retirement deferred at one leaves the others to finish theirs.
             if (retirement.Retired.Count > 0)
             {
-                foreach (var (name, store) in archive.ShipSink.DirectDestinationsThisRun)
-                {
-                    await FanOut.RetireAtReplicaAsync(runtime, set, name, archive, store, cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                await Task.WhenAll(archive.ShipSink.DirectDestinationsThisRun.Select(destination =>
+                        FanOut.RetireAtReplicaAsync(
+                            runtime, set, destination.Name, archive, destination.Store, cancellationToken).AsTask()))
+                    .ConfigureAwait(false);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
