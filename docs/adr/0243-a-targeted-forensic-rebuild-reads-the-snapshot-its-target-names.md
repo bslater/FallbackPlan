@@ -5,6 +5,8 @@
 **Requirements:** amends NFR-PERF-015 (time to the first restored file: a file target now reads the one snapshot it names, where it read every snapshot); keeps FR-MAN-010 (a target not there is reported not found) and FR-ARCH-006 (the rebuild still trusts only what authenticates)
 **Related:** [ADR-0240](0240-a-backup-publishes-where-it-put-what-it-made.md) (the placement hint, which made the snapshots the larger cost), [ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md) (the window a whole rebuild now reads its snapshots through), [specification 01 §2](../../specifications/repository-format/01-object-layout.md) (where a snapshot is filed), [architecture 02 §8.2](../architecture/02-repository-format.md#82-forensic-rebuild)
 
+> **Amendment 1 (2026-12):** the command line's `restore-file --snapshot` finds the snapshot it names the same way. See [Amendment 1](#amendment-1-2026-12--restore-file-reads-the-snapshot-it-names).
+
 **Built:**
 - The key: `Repository.Packing/MetadataStoreKeys` says whether a key is where a snapshot with a given identifier is filed.
 - The window: `Storage.Abstractions/ListingReadAhead` reads a listing the reader has already narrowed.
@@ -16,6 +18,7 @@
   - A target filed under a key that does not name it, with its own key holding another snapshot, is found among the rest.
   - A target no snapshot holds reads every snapshot and is not found.
   - A whole rebuild reads eight snapshots at once and projects every one.
+- Since Amendment 1, the command line: `Cli/CliApplication` finds the snapshot `restore-file --snapshot` names among the keys that name it first, and the rest only when none holds it. Held by `Cli.Tests/RestoreFileSnapshotLookupTests`.
 
 ---
 
@@ -53,6 +56,33 @@ A snapshot is filed at `snapshots/<device-id>/<backup-set-id>/<snapshot-id>` ([s
 
   > **2026-12, later.** The catalogue projector and the publication survey read eight snapshots at a time since [ADR-0242 Amendment 2](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-2-2026-12--a-catalogue-projection-and-a-publication-survey-read-eight-snapshots-at-a-time). The command line's snapshot lookup, and the survey of sequences the service reads from its own metadata store, still read one at a time.
 
+  > **2026-12, latest.** The command line's lookup reads the snapshot it names since [Amendment 1](#amendment-1-2026-12--restore-file-reads-the-snapshot-it-names). The survey of sequences still reads one at a time; it reads only the set's own metadata store on the machine.
+
+---
+
+## Amendment 1 (2026-12) — restore-file reads the snapshot it names
+
+**Context.** `restore-file --snapshot <id>` restores the one file of the snapshot it names. To find that snapshot, it listed `snapshots/` and read and opened each object in turn until it met the one whose identifier matched. That cost a read, and a decryption, for every snapshot listed before it: half the repository on average. For each one that would not authenticate, it warned that the object had failed authentication, though the person had asked for another snapshot. The repository it reads is the path `--repo` names: a disk, or a share mounted from elsewhere, where each read is a round trip.
+
+**Decision.**
+
+1. **It reads the keys that name the snapshot first**, as a targeted rebuild does (decision 1 above). If none of them holds it, it reads the rest, eight at a time through `ListingReadAhead`, in listing order, and stops at the first that holds it.
+2. **The key is never evidence**, as decision 2 holds. A snapshot filed under a key that does not name it is found among the rest, and a snapshot nothing holds is still not found.
+3. **It warns only of what it reads.** A snapshot that will not open is still warned of when the lookup reads it. A snapshot filed where its key says is the first read, so nothing listed before it is read or warned of.
+4. **The rest wait.** No other snapshot is read while one its key names might still be the answer.
+
+**Consequences.**
+
+- A restore of a snapshot filed under its own key reads that one snapshot, wherever the repository lists it.
+- A snapshot that will not open is no longer warned of when the restore is for another one.
+- When the rest are read, up to seven past the snapshot found may be read and discarded. Their warnings are not given, because the lookup stops reading at the match.
+
+**Tests.** `Cli.Tests/RestoreFileSnapshotLookupTests`:
+
+- With the snapshot listed first tampered so it will not open, a restore of the second gives the second's file and says nothing of the first.
+- A snapshot moved under a key that names no snapshot is found and restored.
+- A snapshot no key holds is not found, and nothing is written.
+
 ---
 
 ## Status history
@@ -61,3 +91,4 @@ A snapshot is filed at `snapshots/<device-id>/<backup-set-id>/<snapshot-id>` ([s
 |------|--------|------|
 | 2026-12 | Accepted (built) | A snapshot or file target reads the snapshot keys that name it, and the rest only when none holds it; a whole rebuild reads its snapshots eight at a time through `Storage.Abstractions/ListingReadAhead`. Through a 30 ms round trip, a file target in 10 snapshots rebuilds in 585 to 697 ms rather than 868 to 976 ms |
 | 2026-12 | Note | What remains notes that the catalogue projector and the publication survey read eight snapshots at a time since ADR-0242 Amendment 2 |
+| 2026-12 | Amendment 1 | `restore-file --snapshot` reads the snapshot keys that name its snapshot, and the rest only when none holds it, through `Storage.Abstractions/ListingReadAhead`; it no longer warns of a snapshot it was not asked for. What remains gains a scoped note |
