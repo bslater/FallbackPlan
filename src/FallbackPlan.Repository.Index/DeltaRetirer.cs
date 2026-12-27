@@ -101,6 +101,12 @@ public sealed class DeltaRetirer : IDisposable
     public CheckpointCoverage Coverage { get; init; } = new();
 
     /// <summary>Retires every admitted delta the store's settled checkpoints carry.</summary>
+    /// <remarks>
+    /// Up to eight deletes are sent at once (ADR-0242 Amendment 6), and what
+    /// was retired is reported in the order it was judged. A pass that fails
+    /// or is cancelled sends no further delete, and returns only once every
+    /// delete it sent has been answered.
+    /// </remarks>
     /// <param name="admit">Which deltas may go; null admits every one.</param>
     /// <param name="cancellationToken">Cancels the pass; a delta already deleted stays retired.</param>
     public async ValueTask<DeltaRetirement> RetireAsync(Func<DeltaId, bool>? admit, CancellationToken cancellationToken)
@@ -108,13 +114,30 @@ public sealed class DeltaRetirer : IDisposable
         var judged = await JudgeAsync(admit, cancellationToken).ConfigureAwait(false);
 
         var retired = new List<DeltaId>();
-        foreach (var (deltaId, key) in judged.Retirable)
+        var pending = new Queue<(DeltaId DeltaId, Task<DeleteResult> Delete)>();
+        try
         {
-            var deleted = await _store.DeleteAsync(key, DeleteConditions.None, cancellationToken).ConfigureAwait(false);
-            if (deleted.Outcome == DeleteOutcome.Deleted)
+            foreach (var (deltaId, key) in judged.Retirable)
             {
-                retired.Add(deltaId);
+                if (pending.Count == ListingReadAhead.DefaultInFlight)
+                {
+                    await TakeAsync(pending.Dequeue(), retired).ConfigureAwait(false);
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                pending.Enqueue((deltaId, _store.DeleteAsync(key, DeleteConditions.None, cancellationToken).AsTask()));
             }
+
+            while (pending.Count > 0)
+            {
+                await TakeAsync(pending.Dequeue(), retired).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            // A delete still running would reach the store after its caller
+            // believes the pass is done with it.
+            await ((Task)Task.WhenAll(pending.Select(waiting => waiting.Delete))).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
 
         if (retired.Count > 0 || judged.Unsettled > 0)
@@ -123,6 +146,14 @@ public sealed class DeltaRetirer : IDisposable
         }
 
         return new DeltaRetirement(retired, judged.Unsettled);
+    }
+
+    private static async Task TakeAsync((DeltaId DeltaId, Task<DeleteResult> Delete) sent, List<DeltaId> retired)
+    {
+        if ((await sent.Delete.ConfigureAwait(false)).Outcome == DeleteOutcome.Deleted)
+        {
+            retired.Add(sent.DeltaId);
+        }
     }
 
     /// <summary>
