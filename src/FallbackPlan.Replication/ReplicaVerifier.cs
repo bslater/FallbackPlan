@@ -436,7 +436,11 @@ public static class ReplicaVerifier
             (skipped.Archived ? archived : failed).Add(skipped.Key.Value);
         }
 
-        var budget = digestByteBudget;
+        // One record per blob, chosen at random rather than always the
+        // first: rot is rarely at the front, and a fixed choice is a choice a
+        // damaged replica could survive for ever.
+        var chosen = new Dictionary<ObjectKey, (BlobId BlobId, ObjectId Record)>();
+        var toRead = new List<ObjectEntry>();
         foreach (var (storeKey, blobId, records) in reader.Blobs)
         {
             if (records.Count == 0)
@@ -444,13 +448,33 @@ public static class ReplicaVerifier
                 continue;
             }
 
-            // One record per blob, chosen at random rather than always the
-            // first: rot is rarely at the front, and a fixed choice is a
-            // choice a damaged replica could survive for ever.
             var record = records[System.Random.Shared.Next(records.Count)];
-            var read = await reader.ReadSegmentAsync(record.ObjectId, cancellationToken).ConfigureAwait(false);
+            chosen[storeKey] = (blobId, record.ObjectId);
+            var held = Math.Max(record.StoredLength, (long)Math.Min(record.LogicalLength, long.MaxValue));
+            toRead.Add(new ObjectEntry(storeKey, held, storeKey.Value));
+        }
 
-            switch (read.Outcome)
+        // The records are read eight at a time, each counted at the larger
+        // of its stored and opened lengths, and tallied in the order the
+        // blobs were admitted. The chunk and digest tiers stay here, one
+        // blob after another: the digest tier spends a budget in that order,
+        // and both ask the caller's catalogue, which answers one question at
+        // a time.
+        var budget = digestByteBudget;
+        await foreach (var (storeKey, blobId, outcome) in ListingReadAhead.FetchAsync(
+            toRead.ToAsyncEnumerable(),
+            async (entry, token) =>
+            {
+                var (id, record) = chosen[entry.Key];
+                var read = await reader.ReadSegmentAsync(record, token).ConfigureAwait(false);
+                return (entry.Key, id, read.Outcome);
+            },
+            ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight,
+            release: null,
+            cancellationToken).ConfigureAwait(false))
+        {
+            switch (outcome)
             {
                 case Repository.Packing.RecordReadOutcome.Ok:
                     proved.Add(storeKey.Value);
