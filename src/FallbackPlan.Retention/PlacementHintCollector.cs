@@ -74,43 +74,52 @@ public static class PlacementHintCollector
         ThrowHelper.ThrowIfNull(parts);
         ThrowHelper.ThrowIfNull(remains);
 
-        var collected = 0;
+        // A part the catalogue knows is judged from it, with nothing read.
+        // The rest are read eight at a time, and the catalogue, one
+        // connection, is asked and told only here, in the order listed.
+        var known = new Dictionary<ObjectKey, IReadOnlyList<BlobId>?>();
         foreach (var part in parts)
         {
-            var key = part.Key.Value;
-            var blobs = catalogue?.PlacementPartBlobs(key);
+            known[part.Key] = catalogue?.PlacementPartBlobs(part.Key.Value);
+        }
+
+        var collectable = new List<ObjectKey>();
+        await foreach (var (part, blobs, read) in ListingReadAhead.FetchAsync(
+            parts.Select(part => known[part.Key] is null ? part : part with { Length = 0 }).ToAsyncEnumerable(),
+            async (entry, token) => known[entry.Key] is { } blobs
+                ? (entry, blobs, false)
+                : (entry, await ReadAsync(store, repository, entry, token).ConfigureAwait(false), true),
+            ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight,
+            release: null,
+            cancellationToken).ConfigureAwait(false))
+        {
             if (blobs is null)
             {
-                blobs = await ReadAsync(store, repository, part, cancellationToken).ConfigureAwait(false);
-                if (blobs is null)
-                {
-                    continue;
-                }
-
-                catalogue?.RecordPlacementPart(key, blobs);
-            }
-
-            if (blobs.Any(remains))
-            {
                 continue;
             }
 
-            DeleteResult deleted;
-            try
+            if (read)
             {
-                deleted = await store.DeleteAsync(part.Key, DeleteConditions.None, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // Any fault type, as the sweep's: a part left costs a later
-                // rebuild one read, and the next pass tries it again.
-                continue;
+                catalogue?.RecordPlacementPart(part.Key.Value, blobs);
             }
 
-            if (deleted.Outcome is DeleteOutcome.Deleted or DeleteOutcome.NotFound)
+            if (!blobs.Any(remains))
             {
-                catalogue?.ForgetPlacementPart(key);
-                collected += deleted.Outcome == DeleteOutcome.Deleted ? 1 : 0;
+                collectable.Add(part.Key);
+            }
+        }
+
+        // A part whose delete fails costs a later rebuild one read, and the
+        // next pass tries it again.
+        var collected = 0;
+        await foreach (var (key, outcome) in CollectorDeletes.DeleteAsync(store, collectable, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            if (outcome is DeleteOutcome.Deleted or DeleteOutcome.NotFound)
+            {
+                catalogue?.ForgetPlacementPart(key.Value);
+                collected += outcome == DeleteOutcome.Deleted ? 1 : 0;
             }
         }
 

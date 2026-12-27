@@ -308,6 +308,8 @@ An installation from before the packs published a per-file hint ([specification 
 
 A pass that deletes, and is beside no backup, lists `hints/identity/` before it reads the journal, as it lists the packs (§3.6). After the sweep it deletes each hint whose snapshot is gone and whose span holds no snapshot still listed. All of that is in the key, so no hint is read ([ADR-0090 Amendment 2](../adr/0090-a-backups-hints-are-one-pack.md#amendment-2-2026-12--a-per-file-hint-goes-once-no-snapshot-still-listed-is-answered-by-it), FR-GC-017).
 
+The three collectors of §3.5 to §3.7 read eight parts or packs at a time, then delete eight of what they judged at a time, the catalogue asked and told as each answer is taken in the order listed ([ADR-0247 Amendment 1](../adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md#amendment-1-2026-12--a-pass-collects-eight-hints-packs-and-parts-at-a-time)).
+
 ### 3.8 The journal
 
 Nothing collects the journal. Every intent, extension, retirement and audit record a writer publishes stays, and a pass reads all of them before it plans (§3.4). It lists `journal/` and fetches eight records at a time, then opens and verifies each in the order the store listed it, so what it learns is what a read one at a time would learn ([ADR-0241](../adr/0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md)). Each record's signature is tried first at the generation its framing was sealed at, so a read after a key rotation costs what one before it does ([ADR-0246](../adr/0246-a-journal-read-verifies-each-record-at-the-generation-it-was-sealed-at-first.md)). A backup adds two, an intent and its retirement, and one more for each further 64 blobs it names.
