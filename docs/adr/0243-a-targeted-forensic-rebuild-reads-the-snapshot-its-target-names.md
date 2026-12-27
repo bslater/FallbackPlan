@@ -51,6 +51,8 @@ A snapshot is filed at `snapshots/<device-id>/<backup-set-id>/<snapshot-id>` ([s
 
 - The catalogue projector, the command line's snapshot lookup and the service's snapshot surveys still read every snapshot one at a time. Each reads every snapshot for its own reason, and most read the local staging archive.
 
+  > **2026-12, later.** The catalogue projector and the publication survey read eight snapshots at a time since [ADR-0242 Amendment 2](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-2-2026-12--a-catalogue-projection-and-a-publication-survey-read-eight-snapshots-at-a-time). The command line's snapshot lookup, and the survey of sequences the service reads from its own metadata store, still read one at a time.
+
 ---
 
 ## Status history
@@ -58,3 +60,4 @@ A snapshot is filed at `snapshots/<device-id>/<backup-set-id>/<snapshot-id>` ([s
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A snapshot or file target reads the snapshot keys that name it, and the rest only when none holds it; a whole rebuild reads its snapshots eight at a time through `Storage.Abstractions/ListingReadAhead`. Through a 30 ms round trip, a file target in 10 snapshots rebuilds in 585 to 697 ms rather than 868 to 976 ms |
+| 2026-12 | Note | What remains notes that the catalogue projector and the publication survey read eight snapshots at a time since ADR-0242 Amendment 2 |

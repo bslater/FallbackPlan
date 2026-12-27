@@ -6,6 +6,8 @@
 **Related:** [ADR-0241](0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md) (the window this widens to any fetch), [architecture 02 §8.2](../architecture/02-repository-format.md#82-forensic-rebuild) (the footer scan, which already opens eight at a time), [architecture 05 §5](../architecture/05-storage-providers.md#5-request-economics) (what a request costs), [ADR-0041](0041-guided-restore-and-peer-retrieval.md) (the targeted load, which this does not change)
 
 > **Amendment 1 (2026-12):** the recovery tool opens eight blobs and reads eight snapshots at a time, through the same window. See [Amendment 1](#amendment-1-2026-12--the-recovery-tool-opens-eight-blobs-and-reads-eight-snapshots-at-a-time).
+>
+> **Amendment 2 (2026-12):** a catalogue projection and a publication survey read eight snapshots at a time, through the same window. See [Amendment 2](#amendment-2-2026-12--a-catalogue-projection-and-a-publication-survey-read-eight-snapshots-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -18,6 +20,7 @@
     - A width below one is refused, and eight is the default.
   - `Storage.ContractTests/ListingReadAheadTests`: a value fetched and never taken is released, whether the reader stopped early or a fetch before it failed, and a value the reader took is not.
 - Since Amendment 1, the recovery tool: `Recovery/RecoverySession` opens eight blobs at once and admits or notes each in listing order, and reads eight snapshots at once. Held by `Repository.Tests/EndToEnd/RecoveryReadAheadTests`.
+- Since Amendment 2, the snapshots a catalogue rebuild projects and a survey counts: `Repository/CatalogueProjector` and `Agent/FanOut` read eight snapshots at once and take each in listing order. Held by `Repository.Tests/EndToEnd/SnapshotReadAheadTests`.
 
 ---
 
@@ -97,9 +100,42 @@ The forensic scan already opens eight footers at once ([architecture 02 §8.2](.
 
 ---
 
+## Amendment 2 (2026-12) — a catalogue projection and a publication survey read eight snapshots at a time
+
+**Context.** Two readers still listed `snapshots/` and read one snapshot, one round trip apiece, before asking for the next.
+
+- **The catalogue projection.** A catalogue rebuilt over a replica projects every snapshot it finds there: for a restore source or a drill, a heal from a destination, or an adoption. It runs straight after the full load above, which already opens eight blobs at once.
+- **The publication survey.** It reads each snapshot's cleartext counter: for every archive that discovery finds on a destination, and again before an adoption.
+
+On a destination a round trip away, each of those reads waited out its own round trip. Through 30 ms, in a repository of 10 snapshots, the projection's snapshot reads took 372 to 433 ms and the survey 354 to 356 ms.
+
+**Decision.**
+
+1. **Both read through the window.** Each reads eight snapshots at once through `ListingReadAhead.ReadAsync`.
+2. **Each snapshot is taken in listing order.**
+   - The projection depends on that order. Of two snapshots that share a folder, the first listed reads it and the second takes it as held ([ADR-0151](0151-the-catalogue-keeps-a-folders-entries-once-under-its-tree.md) Amendment 1). The findings it records come in that order too.
+   - The survey names the first listed of two snapshots with the highest counter, as it did.
+3. **Nothing else changes.** A snapshot listed and gone by the time it is read is skipped, and the survey still counts it.
+
+**Consequences.**
+
+- Through the 30 ms round trip, the projection's snapshot reads take 102 to 169 ms, and the survey takes 95 to 98 ms, each measured twice.
+- The trees a projection walks are read through the reader, record by record, as before. They are not measured here.
+- Nothing changes where the survey runs after each pass. There it reads the set's own metadata store on the machine, where the reads cost almost nothing either way.
+- The reads are unchanged. A destination sees up to eight at once.
+
+**Tests.** `Repository.Tests/EndToEnd/SnapshotReadAheadTests`:
+
+- Through a store with a round trip, a projection holds eight snapshot reads at once and projects every snapshot. A survey does the same and finds the newest.
+- Two snapshots that will not authenticate are recorded in listing order, though the first listed is read last.
+- Of the newest snapshot and a copy filed under the key listed next, the survey names the first listed, though that one is read last.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A full load opens up to eight blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in listing order; through a 30 ms round trip, 14 blobs load in 221 to 227 ms rather than 1 376 to 1 407 ms |
 | 2026-12 | Amendment 1 | The recovery tool opens eight blobs and reads eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, admitting its blobs in listing order; through a 30 ms round trip, 32 blobs load in 425 to 448 ms rather than 3 104 to 3 121 ms. The Context's count of the tool among the full load's callers is corrected where it stands |
+| 2026-12 | Amendment 2 | A catalogue projection and a publication survey read eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, taking each in listing order; through a 30 ms round trip, 10 snapshots project in 102 to 169 ms rather than 372 to 433 ms, and survey in 95 to 98 ms rather than 354 to 356 ms |
