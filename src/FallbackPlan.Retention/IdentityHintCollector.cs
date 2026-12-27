@@ -97,29 +97,24 @@ internal static class IdentityHintCollector
             ? left.SourceKey.CompareTo(right.SourceKey)
             : left.CapturedAt.CompareTo(right.CapturedAt));
 
-        var collected = 0;
+        var collectable = new List<ObjectKey>();
         for (var index = 0; index < ordered.Count; index++)
         {
             var hint = ordered[index];
-            if (listedSnapshots.Contains(Hex(hint.SnapshotId))
-                || Answers(times, hint.CapturedAt, NextCapturedAt(ordered, index)))
+            if (!listedSnapshots.Contains(Hex(hint.SnapshotId))
+                && !Answers(times, hint.CapturedAt, NextCapturedAt(ordered, index)))
             {
-                continue;
+                collectable.Add(KeyOf(hint));
             }
+        }
 
-            DeleteResult deleted;
-            try
-            {
-                deleted = await store.DeleteAsync(KeyOf(hint), DeleteConditions.None, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // Any fault type, as the sweep's: a hint left answers for a
-                // snapshot no longer listed, and the next pass tries it again.
-                continue;
-            }
-
-            collected += deleted.Outcome == DeleteOutcome.Deleted ? 1 : 0;
+        // A hint whose delete fails answers for a snapshot no longer listed,
+        // and the next pass tries it again.
+        var collected = 0;
+        await foreach (var (_, outcome) in CollectorDeletes.DeleteAsync(store, collectable, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            collected += outcome == DeleteOutcome.Deleted ? 1 : 0;
         }
 
         return collected;

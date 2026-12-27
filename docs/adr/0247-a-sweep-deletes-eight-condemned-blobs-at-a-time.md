@@ -5,12 +5,15 @@
 **Requirements:** keeps FR-GC-006 (a blob is deleted only after its tombstone, its grace and its revalidation, and a snapshot whose delete failed still holds back the blobs it reaches), keeps FR-GC-003 (beside a backup in flight no blob is deleted)
 **Related:** [ADR-0009 Amendment 8](0009-garbage-collection-safety.md#amendment-8-2026-10--a-backup-builds-on-more-than-its-intent-names) (snapshots before blobs, and a refused snapshot's hold), [ADR-0046](0046-direct-to-destination-publication.md) (the ship sink a sweep's deletes go through), [ADR-0241](0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md) (the window), [ADR-0242 Amendment 6](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time) and [ADR-0244 Amendment 1](0244-a-sync-sends-eight-puts-of-a-phase-at-a-time.md#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time) (the other deletes sent eight at a time), [specification 11 §3.2](../../specifications/repository-format/11-lifecycle-objects.md#32-what-a-collector-must-do-before-deleting) (what a collector must do before deleting)
 
+> **Amendment 1 (2026-12):** the collectors beside the sweep read and delete eight hints, packs and parts at a time as well. See [Amendment 1](#amendment-1-2026-12--a-pass-collects-eight-hints-packs-and-parts-at-a-time).
+
 **Built:**
 - The sweep: `Retention/StagingSweep`. Its blob half judges up to eight condemned blobs at once, each probed and then deleted, and tells what each found in the order its tombstone was listed. The snapshot half before it, and its read of every tombstone, are unchanged.
 - The tests: `Retention.Tests/SweepDeleteAheadTests`.
   - Through a store that holds each blob delete, a sweep holds eight at once, and every blob it sent a delete for goes.
   - Blob deletes the store refuses, answered later the earlier each was asked, are named in the order their tombstones are listed, and each counts once as deferred.
   - A sweep cancelled while its first delete is held throws, and leaves no delete running.
+- Since Amendment 1, the collectors beside the sweep: `Retention/PlacementHintCollector`, `Retention/IdentityPackCollector` and `Retention/IdentityHintCollector` read up to eight parts or packs at once, then delete up to eight of what they judged at once through `Retention/CollectorDeletes`. Held by `Retention.Tests/CollectorDeleteAheadTests`.
 
 ---
 
@@ -59,6 +62,53 @@ The delta retirer and a sync's convergence already send their deletes eight at a
 
 - A sweep's snapshot deletes still go one at a time.
 
+## Amendment 1 (2026-12) — a pass collects eight hints, packs and parts at a time
+
+**Context.** After its sweep, a pass that deletes collects three kinds of hint object:
+
+- each placement hint part none of whose blobs is stored, reading each part the catalogue does not already know ([ADR-0240 Amendment 2](0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-2-2026-12--a-part-goes-once-every-blob-it-names-is-gone));
+- beside no backup, each identity pack whose snapshot is gone and none of whose versions is held, reading each pack whose kept witness is no longer held ([ADR-0090](0090-a-backups-hints-are-one-pack.md) Amendment 1);
+- beside no backup, each per-file identity hint no listed snapshot is answered by, judged from its key alone (ADR-0090 Amendment 2).
+
+Each was read and then deleted, one object after another, through the set's store. A delete there goes to every destination in turn, and a read to the first that holds the object. A pass that let go a dozen snapshots, or that met an archive whose older installation left a hint for every file it backed up, waited out a round trip for each. Through a 30 ms round trip, a pass collecting twelve of each kind spent 2 007 to 2 038 ms on them, measured three times.
+
+**Decision.**
+
+1. **Eight reads at a time.** A collector reads the parts or packs it must read through `ListingReadAhead`, eight at once, within the window's 16 MiB. A part the catalogue knows, and a pack whose kept witness is still held, is judged with nothing read, as before.
+2. **Then eight deletes at a time.** Once every object of its kind is judged, a collector deletes what it judged collectable eight at once, through one helper the three share, `Retention/CollectorDeletes`.
+3. **The catalogue asked and told in one place.** The catalogue is one connection, which answers one question at a time. A collector asks it before the window and records what a read found, or forgets what a delete took, only as each answer is taken, in the order listed.
+4. **Counted as before.** A delete the store fails leaves its object for the next pass and is not counted. An object already gone is forgotten by the catalogue and not counted.
+5. **A pass that stops leaves nothing running.** Each window returns only once every read or delete it sent has been answered.
+
+**Consequences.**
+
+- Through the same round trip, the same pass spends 330 to 334 ms on its hint objects, and takes 994 to 1 022 ms in all rather than 2 684 to 2 815 ms, each measured three times.
+- What a pass collects is unchanged: every object is judged against the same listing and the same mark as before, and the judging is done before any delete is sent.
+- The requests are unchanged: one read for each object that needs one, one delete for each collected. A store sees up to eight at once. Through a peer they wait their turn in its client.
+- A pass cut part way may have sent up to eight deletes of a kind. What it did not delete is judged again by the next pass, as for a pass cut after one.
+
+**Alternatives considered.**
+
+- **Delete each object as soon as it is judged, in the same window as the reads.** The catalogue would be told of a delete while other reads are still in flight, which is no harm, but each judgement would then hold a read's bytes until its delete answered.
+- **One window across the three kinds.** They are judged against different things, the packs and hints only beside no backup, and the parts against a blob listing the sweep has narrowed. Each is small enough that a window of its own costs at most one round trip more.
+
+**Tests.** `Retention.Tests/CollectorDeleteAheadTests`, over two backups and a dozen of each kind for a pass to collect:
+
+- A pass holds eight part reads, eight pack reads, and eight deletes of each kind at once, and collects all thirty-six. It was red before the change, at one part read at a time.
+- A delete the store fails, one of each kind, leaves its object and is not counted, while the rest go.
+- A pass cancelled at its first held delete throws, and leaves no read or delete running.
+
+Six mutants each turn a test red:
+
+| Mutant | Tests red |
+|---|---|
+| deletes one at a time | 1 |
+| part reads one at a time | 1 |
+| pack reads one at a time | 1 |
+| every hint delete counted | 1 |
+| a part the catalogue knows read anyway | 1 (`Retention.Tests/PlacementHintCollectionTests`) |
+| a pack's held witness ignored | 1 (`Retention.Tests/IdentityPackCollectionTests`) |
+
 ---
 
 ## Status history
@@ -66,3 +116,4 @@ The delta retirer and a sync's convergence already send their deletes eight at a
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A sweep judges and deletes up to eight condemned blobs at once and tells what each found in the order its tombstone was listed; through a 30 ms round trip, nine blobs took 160 to 168 ms rather than 708 to 724 ms |
+| 2026-12 | Amendment 1 | The collectors beside the sweep, `Retention/PlacementHintCollector`, `Retention/IdentityPackCollector` and `Retention/IdentityHintCollector`, read up to eight parts or packs at once through `Storage.Abstractions/ListingReadAhead`, then delete up to eight of what they judged at once through `Retention/CollectorDeletes`; through a 30 ms round trip, twelve of each kind took 330 to 334 ms rather than 2 007 to 2 038 ms |

@@ -84,7 +84,11 @@ public static class IdentityPackCollector
         ThrowHelper.ThrowIfNull(listedSnapshots);
         ThrowHelper.ThrowIfNull(held);
 
-        var collected = 0;
+        // A pack whose witness the catalogue keeps, still held, is judged
+        // from it with nothing read. The rest are read eight at a time, and
+        // the catalogue, one connection, is asked and told only here, in the
+        // order listed.
+        var unread = new List<ObjectEntry>();
         foreach (var pack in packs)
         {
             var key = pack.Key.Value;
@@ -98,7 +102,19 @@ public static class IdentityPackCollector
                 continue;
             }
 
-            if (await ReadAsync(store, repository, pack, cancellationToken).ConfigureAwait(false) is not { } versions)
+            unread.Add(pack);
+        }
+
+        var collectable = new List<ObjectKey>();
+        await foreach (var (pack, versions) in ListingReadAhead.FetchAsync(
+            unread.ToAsyncEnumerable(),
+            async (entry, token) => (entry, await ReadAsync(store, repository, entry, token).ConfigureAwait(false)),
+            ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight,
+            release: null,
+            cancellationToken).ConfigureAwait(false))
+        {
+            if (versions is null)
             {
                 continue;
             }
@@ -106,26 +122,23 @@ public static class IdentityPackCollector
             var stillHeld = versions.Where(held).Take(1).ToList();
             if (stillHeld.Count > 0)
             {
-                catalogue?.RecordIdentityPackWitness(key, stillHeld[0]);
+                catalogue?.RecordIdentityPackWitness(pack.Key.Value, stillHeld[0]);
                 continue;
             }
 
-            DeleteResult deleted;
-            try
-            {
-                deleted = await store.DeleteAsync(pack.Key, DeleteConditions.None, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                // Any fault type, as the sweep's: a pack left costs a later
-                // rebuild one read, and the next pass tries it again.
-                continue;
-            }
+            collectable.Add(pack.Key);
+        }
 
-            if (deleted.Outcome is DeleteOutcome.Deleted or DeleteOutcome.NotFound)
+        // A pack whose delete fails costs a later rebuild one read, and the
+        // next pass tries it again.
+        var collected = 0;
+        await foreach (var (key, outcome) in CollectorDeletes.DeleteAsync(store, collectable, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            if (outcome is DeleteOutcome.Deleted or DeleteOutcome.NotFound)
             {
-                catalogue?.ForgetIdentityPackWitness(key);
-                collected += deleted.Outcome == DeleteOutcome.Deleted ? 1 : 0;
+                catalogue?.ForgetIdentityPackWitness(key.Value);
+                collected += outcome == DeleteOutcome.Deleted ? 1 : 0;
             }
         }
 
