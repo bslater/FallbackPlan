@@ -202,7 +202,9 @@ public static class StagingSweep
     /// Snapshots go before blobs, and a snapshot whose delete was refused
     /// holds back the blobs it reaches (ADR-0009 Amendment 8). It is still
     /// listed, so it must still restore until its own delete succeeds; the
-    /// blobs it alone reached go on the pass after it does.
+    /// blobs it alone reached go on the pass after it does. Blobs are judged
+    /// and deleted eight at a time, and what each finds is told in the order
+    /// its tombstone was listed ([ADR-0247](../../docs/adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md)).
     /// </remarks>
     /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
@@ -355,78 +357,61 @@ public static class StagingSweep
         var held = 0;
         var heldForStanding = 0;
         var heldForStandingBytes = 0L;
-        HashSet<BlobId>? reachedByStanding = null;
-        var standingUnwalkable = false;
-        foreach (var (key, tombstone) in blobTombstones)
+        if (holdBlobs)
         {
-            if (holdBlobs)
-            {
-                held++;
-                continue;
-            }
-
-            var blobId = BlobId.FromBytes(tombstone.Value.ObjectId.Span);
-            var dataKey = BlobStoreKeys.ForBlob(BlobClass.Data, deriver.Derive(blobId));
-            var metaKey = BlobStoreKeys.ForBlob(BlobClass.Metadata, deriver.Derive(blobId));
-
-            var (present, length) = await LengthOfAsync(store, dataKey, cancellationToken).ConfigureAwait(false)
-                    is { } dataLength
-                ? ((ObjectKey?)dataKey, dataLength)
-                : await LengthOfAsync(store, metaKey, cancellationToken).ConfigureAwait(false) is { } metaLength
-                    ? (metaKey, metaLength)
-                    : (null, 0L);
-
-            if (present is null)
-            {
-                // The object is gone. The tombstone stays until the
-                // generation passes its eligibility, counted from there
-                // because nothing records when the delete happened, and is
-                // never cleared by the pass that deleted the object (11 §3.2).
-                if (currentPublicationSequence >= tombstone.Value.EligibleGeneration + 1
-                    && await TryDeleteAsync(store, key, Condemned.Tombstone, key.ToString(), findings, cancellationToken)
-                        .ConfigureAwait(false) == Removal.Deleted)
+            held = blobTombstones.Count;
+        }
+        else
+        {
+            // Each blob's keys are derived here, in listing order, so the
+            // deriver is never asked from two judgements at once.
+            var judged = blobTombstones.ToDictionary(
+                item => item.Key,
+                item =>
                 {
-                    cleared++;
-                }
+                    var blobId = BlobId.FromBytes(item.Tombstone.Value.ObjectId.Span);
+                    return new CondemnedBlob(
+                        item.Key,
+                        item.Tombstone,
+                        blobId,
+                        BlobStoreKeys.ForBlob(BlobClass.Data, deriver.Derive(blobId)),
+                        BlobStoreKeys.ForBlob(BlobClass.Metadata, deriver.Derive(blobId)));
+                });
+            var context = new BlobJudgement(
+                store,
+                currentPublicationSequence,
+                freshPlan.Deletable ? condemnedBlobs : null,
+                requestsOnly,
+                standing.Count == 0
+                    ? null
+                    : new Lazy<Task<(HashSet<BlobId>? Reached, bool Unknown)>>(
+                        () => ReachedByAsync(reader, standing, cancellationToken).AsTask()));
 
-                continue;
-            }
-
-            if (!freshPlan.Deletable || !condemnedBlobs.Contains(blobId))
+            await foreach (var outcome in ListingReadAhead.FetchAsync(
+                blobTombstones.Select(item => new ObjectEntry(item.Key, 0, item.Key.Value)).ToAsyncEnumerable(),
+                (entry, token) => SweepBlobAsync(context, judged[entry.Key], token),
+                ListingReadAhead.DefaultInFlight,
+                release: null,
+                cancellationToken).ConfigureAwait(false))
             {
-                if (requestsOnly)
+                findings.AddRange(outcome.Findings);
+                deferrals.Add(outcome.Deferrals);
+                switch (outcome.Verdict)
                 {
-                    // Condemned by a pass under the set's own policy, and
-                    // reached by a snapshot only that policy expires.
-                    continue;
+                    case BlobVerdict.TombstoneCleared:
+                        cleared++;
+                        break;
+
+                    case BlobVerdict.Deleted:
+                        deleted++;
+                        deletedBlobs.Add(outcome.BlobId);
+                        break;
+
+                    case BlobVerdict.HeldForStanding:
+                        heldForStanding++;
+                        heldForStandingBytes += outcome.Length;
+                        break;
                 }
-
-                // Revalidation disagrees with the tombstone: a snapshot
-                // published since the decision reaches this blob, or the
-                // fresh world is vetoed. Damage finding; never delete
-                // (11 §3.2 step 3).
-                findings.Add(Strings.FormatStagingSweep_BlobStillReachable(blobId));
-                continue;
-            }
-
-            if (standing.Count > 0 && reachedByStanding is null && !standingUnwalkable)
-            {
-                (reachedByStanding, standingUnwalkable) = await ReachedByAsync(reader, standing, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            if (standingUnwalkable || reachedByStanding?.Contains(blobId) == true)
-            {
-                heldForStanding++;
-                heldForStandingBytes += length;
-                continue;
-            }
-
-            if (await TryDeleteAsync(store, present.Value, Condemned.Blob, blobId.ToString(), findings, cancellationToken, deferrals)
-                .ConfigureAwait(false) == Removal.Deleted)
-            {
-                deleted++;
-                deletedBlobs.Add(blobId);
             }
         }
 
@@ -449,6 +434,112 @@ public static class StagingSweep
             Deferred = deferrals.Count,
             DeferredBytes = deferrals.Bytes,
         };
+    }
+
+    /// <summary>
+    /// Judges one condemned blob's tombstone and acts on it: clears a
+    /// tombstone whose blob is gone and whose grace has passed, holds a blob a
+    /// standing snapshot reaches, and deletes the rest. Up to eight are judged
+    /// at once, so what each finds is gathered here and told by the
+    /// caller in the order the tombstones were listed.
+    /// </summary>
+    private static async Task<SweptBlob> SweepBlobAsync(
+        BlobJudgement context, CondemnedBlob blob, CancellationToken cancellationToken)
+    {
+        var findings = new List<string>();
+        var deferrals = new Deferrals();
+        var store = context.Store;
+
+        var (present, length) = await LengthOfAsync(store, blob.DataKey, cancellationToken).ConfigureAwait(false)
+                is { } dataLength
+            ? ((ObjectKey?)blob.DataKey, dataLength)
+            : await LengthOfAsync(store, blob.MetaKey, cancellationToken).ConfigureAwait(false) is { } metaLength
+                ? (blob.MetaKey, metaLength)
+                : (null, 0L);
+
+        if (present is null)
+        {
+            // The object is gone. The tombstone stays until the generation
+            // passes its eligibility, counted from there because nothing
+            // records when the delete happened, and is never cleared by the
+            // pass that deleted the object (11 §3.2).
+            var cleared = context.CurrentPublicationSequence >= blob.Tombstone.Value.EligibleGeneration + 1
+                && await TryDeleteAsync(
+                    store, blob.TombstoneKey, Condemned.Tombstone, blob.TombstoneKey.ToString(), findings, cancellationToken)
+                    .ConfigureAwait(false) == Removal.Deleted;
+            return new SweptBlob(blob.BlobId, cleared ? BlobVerdict.TombstoneCleared : BlobVerdict.None, 0, findings, deferrals);
+        }
+
+        if (context.CondemnedBlobs?.Contains(blob.BlobId) != true)
+        {
+            // Under requests alone, a blob condemned by a pass under the
+            // set's own policy, reached by a snapshot only that policy
+            // expires. Otherwise revalidation disagrees with the tombstone: a
+            // snapshot published since the decision reaches this blob, or the
+            // fresh world is vetoed. Damage finding; never delete (11 §3.2
+            // step 3).
+            if (!context.RequestsOnly)
+            {
+                findings.Add(Strings.FormatStagingSweep_BlobStillReachable(blob.BlobId));
+            }
+
+            return new SweptBlob(blob.BlobId, BlobVerdict.None, 0, findings, deferrals);
+        }
+
+        if (context.ReachedByStanding is { } reach)
+        {
+            // Awaited whole, not given up on this judgement's token: the walk
+            // runs on the sweep's own token, and a sweep returns only once
+            // every judgement it sent has, so the walk never outlives it.
+            var (reached, unknown) = await reach.Value.ConfigureAwait(false);
+            if (unknown || reached?.Contains(blob.BlobId) == true)
+            {
+                return new SweptBlob(blob.BlobId, BlobVerdict.HeldForStanding, length, findings, deferrals);
+            }
+        }
+
+        var removal = await TryDeleteAsync(
+            store, present.Value, Condemned.Blob, blob.BlobId.ToString(), findings, cancellationToken, deferrals)
+            .ConfigureAwait(false);
+        return new SweptBlob(
+            blob.BlobId, removal == Removal.Deleted ? BlobVerdict.Deleted : BlobVerdict.None, length, findings, deferrals);
+    }
+
+    /// <summary>A blob tombstone a sweep will judge, with the two keys its blob may be stored under.</summary>
+    private sealed record CondemnedBlob(
+        ObjectKey TombstoneKey, DecodedTombstone Tombstone, BlobId BlobId, ObjectKey DataKey, ObjectKey MetaKey);
+
+    /// <summary>
+    /// What every blob judgement in one sweep shares.
+    /// <paramref name="CondemnedBlobs"/> is null where the fresh plan is
+    /// vetoed, which condemns nothing, and <paramref name="ReachedByStanding"/>
+    /// null where no snapshot's delete stood.
+    /// </summary>
+    private sealed record BlobJudgement(
+        IObjectStore Store,
+        ulong CurrentPublicationSequence,
+        HashSet<BlobId>? CondemnedBlobs,
+        bool RequestsOnly,
+        Lazy<Task<(HashSet<BlobId>? Reached, bool Unknown)>>? ReachedByStanding);
+
+    /// <summary>What judging one blob's tombstone came to, and what it found on the way.</summary>
+    private sealed record SweptBlob(
+        BlobId BlobId, BlobVerdict Verdict, long Length, List<string> Findings, Deferrals Deferrals);
+
+    /// <summary>What a blob judgement did.</summary>
+    private enum BlobVerdict
+    {
+        /// <summary>Nothing it counts: left for a later pass, or found and told.</summary>
+        None,
+
+        /// <summary>The blob was gone, and its tombstone's grace had passed, so the tombstone went.</summary>
+        TombstoneCleared,
+
+        /// <summary>The blob went.</summary>
+        Deleted,
+
+        /// <summary>A snapshot whose delete stood reaches the blob, or might, so it stays with it.</summary>
+        HeldForStanding,
     }
 
     /// <summary>
@@ -486,6 +577,13 @@ public static class StagingSweep
         public int Count { get; private set; }
 
         public long Bytes { get; private set; }
+
+        /// <summary>Adds what one blob judgement counted.</summary>
+        public void Add(Deferrals other)
+        {
+            Count += other.Count;
+            Bytes += other.Bytes;
+        }
 
         /// <summary>
         /// Counts one object that stands, at the length the store gives it
