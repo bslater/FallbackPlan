@@ -297,6 +297,10 @@ deletes through every destination in turn, and a throw would take the sweep
 down. The truthful answer leaves the object listed, re-condemned on the next
 pass, and carried out by the instruction that is entitled to carry it.
 
+> **[ADR-0171 Amendment 7](0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once) (2026-12):**
+> the sink now asks every destination at once rather than in turn. A throw
+> still fails the delete, once every other destination has answered.
+
 ## Consequences
 
 **Positive**
@@ -503,3 +507,4 @@ digest, which only an older build writes, and no test stands one up.
 | 2026-12 | Noted | [Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed) opened: a peer holding a set's only copy is counted owed the set's records, index and journal and no blob, because a sync's push sums what this machine lists and a set that ships straight lists no blob a peer alone holds. The figure says the peer holds everything it is owed, and understates how much. Pinned by `Hosts.Tests/PeerReplicationTests`, now shipping straight |
 | 2026-12 | Noted | [Q33](../open-questions.md#q33--what-does-a-run-report-when-its-only-peer-refuses-at-the-close) closed as option (c), as built: the maintainer kept §7's behaviour. A run whose only peer refuses at the close stands, and the ledger records the peer failed. §7 and Amendment 1 noted; nothing built |
 | 2026-12 | Noted | [Q34](../open-questions.md#q34--how-does-this-machine-count-what-a-peer-holding-a-sets-only-copy-is-owed) closed by [ADR-0088 Amendment 2](0088-a-backups-percentage-is-what-it-has-backed-up.md#amendment-2-2026-12--how-far-behind-a-destination-is-is-the-files-not-backed-up-there): how far behind a destination is, is the newest backup's files it does not hold whole, which the ledger already counts for a peer holding a set's only copy as for any other. The bytes held of owed stay a detail, and for such a peer still count no blob |
+| 2026-12 | Noted | [ADR-0171 Amendment 7](0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md#amendment-7-2026-12--a-sinks-delete-is-sent-to-every-destination-at-once): the ship sink asks every destination at once rather than in turn, so a peer is asked a delete beside the set's other destinations; a throw still fails the delete once every other has answered |

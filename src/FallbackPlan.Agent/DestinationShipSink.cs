@@ -1072,12 +1072,15 @@ public sealed class DestinationShipSink : IObjectStore
             deleted |= copy.Outcome == DeleteOutcome.Deleted;
         }
 
-        foreach (var shipment in ReadOrder())
-        {
-            var outcome = await shipment.Store.DeleteAsync(key, conditions, cancellationToken)
-                .ConfigureAwait(false);
-            deleted |= outcome.Outcome == DeleteOutcome.Deleted;
-        }
+        // Every destination at once, none of them waiting on another. Each is
+        // asked in a task of its own, so a store that throws before its first
+        // await still leaves every other destination asked. A refusal fails
+        // the delete only once all have answered, and the metadata store is
+        // not asked then, so what was refused stays listed.
+        var outcomes = await Task.WhenAll(ReadOrder().Select(async shipment =>
+                await shipment.Store.DeleteAsync(key, conditions, cancellationToken).ConfigureAwait(false)))
+            .ConfigureAwait(false);
+        deleted |= outcomes.Any(outcome => outcome.Outcome == DeleteOutcome.Deleted);
 
         if (!IsBlobKey(key.Value))
         {
