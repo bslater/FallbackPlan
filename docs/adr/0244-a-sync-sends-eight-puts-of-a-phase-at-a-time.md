@@ -5,6 +5,8 @@
 **Requirements:** keeps FR-REP-003 (a pass that stops leaves a lagging but valid replica, and the next goes on from what the destination holds), NFR-PERF-016 (a pass still lists each store once a side and puts only what it carries) and NFR-PERF-001 (the puts held at once hold no more listed bytes than the largest blob)
 **Related:** [ADR-0012 Amendment 2](0012-storage-provider-contract.md#amendment-2-2026-08--the-contract-is-also-the-fan-out-seam) (the copy order a sync keeps), [ADR-0056](0056-incremental-reconciliation.md) (what a pass lists), [ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md) (the window the puts are sent through, and its byte budget since [Amendment 5](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object)), [ADR-0198 Amendment 3](0198-a-sync-copies-only-from-a-source-that-holds-the-newest-backup-whole.md#amendment-3-2026-11--a-copy-that-leaves-a-destination-short-sends-it-no-record-of-that-backup) (a record held back is asked about once every blob has been offered), [architecture 09 §1.1](../architecture/09-replication-and-peers.md#11-what-a-pass-costs)
 
+> **Amendment 1 (2026-12):** a convergence's drop half deletes eight objects of a phase at a time as well. See [Amendment 1](#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time).
+
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead` fetches with a byte budget, for a fetch that holds its whole object.
 - The copier: `Replication/StoreToStoreCopier`.
@@ -18,6 +20,7 @@
   - The puts hold no more listed bytes than the largest blob, and one listed larger is sent alone.
   - A put that fails, and a pass that is cancelled, leave no put running, and a cancelled pass sends no further put.
 - `Storage.ContractTests/ListingReadAheadTests` holds a fetch to the byte budget it is given.
+- Since Amendment 1, the drop half: `Replication/StoreToStoreCopier` sends up to eight deletes of a phase at once, counts and logs each answer in listing order, and lists the next phase down only once every delete of the one above is answered. Held by `Replication.Tests/CopierDeleteAheadTests`.
 
 ---
 
@@ -55,7 +58,41 @@ What the copy order guarantees is about phases, not about the order inside one. 
 ## What remains
 
 - A convergence's drop half still deletes one object at a time, in reverse phase order.
+
+  > **2026-12, later.** It deletes eight objects of a phase at a time since [Amendment 1](#amendment-1-2026-12--a-convergence-deletes-eight-objects-of-a-phase-at-a-time).
+
 - A sync to a peer runs the peer exchange ([peer-protocol 03](../../specifications/peer-protocol/03-replication.md)), not this copier, and is not changed here.
+
+---
+
+## Amendment 1 (2026-12) — a convergence deletes eight objects of a phase at a time
+
+**Context.** What remained above: a convergence's drop half deleted each object its policy released, and waited for the answer before it looked at the next. A retention change that released a year of snapshots, and the blobs only they reached, cost a round trip for every object let go.
+
+The drop half's order is the push half's reversed, snapshots first and blobs last. So a destination stopped part way through a convergence lists no snapshot whose objects are gone ([ADR-0012 Amendment 2](0012-storage-provider-contract.md#amendment-2-2026-08--the-contract-is-also-the-fan-out-seam)). A refused delete holds back every phase beneath it in that pass, so the replica still restores every snapshot it lists ([ADR-0171](0171-a-destination-that-refuses-a-delete-keeps-what-it-reaches-and-the-sync-goes-on.md), FR-GC-006). Both rules are about phases, as the push half's order is.
+
+**Decision.**
+
+1. **Eight deletes of a phase at a time.** The drop half sends a phase's deletes through `ListingReadAhead`, eight at once. A delete carries no bytes, so the window holds them to the count alone.
+2. **A phase ends when its deletes are answered.** The next phase down is listed only once every delete of the one above is answered. So a refusal is known before anything beneath it is listed, and it still holds back every phase beneath it, however late in its phase it is answered.
+3. **Answers in listing order.** Each delete's answer is counted and logged in the order the destination listed the object, as before. A spare, and a key held back beneath a refusal, are counted as they are listed. Where a delete is refused, or answered with nothing found, the length the destination still holds is read as part of that delete.
+4. **A pass that stops leaves no delete running.** A delete that fails for any reason but a refusal fails the pass once the deletes listed before it are answered. A cancelled pass sends no further delete. Either way the pass returns only once every delete it sent is answered.
+
+**Consequences.**
+
+- Through a 30 ms round trip, a convergence that lets go 64 objects takes 449 to 498 ms, where it took 2 253 to 2 286 ms, measured twice. The objects were 8 snapshots, 16 index deltas and 40 blobs.
+- A pass that stops part way through a phase can leave gaps among what it meant to delete there, rather than a run of it. What the phase still holds is reached by nothing a phase above still lists, because those went first. The next pass lists the phase again and deletes the rest.
+- A pass whose delete fails may complete up to seven deletes it sent beside it. They are not in the pass's figures, and the next pass does not list them.
+- A destination is asked to take eight deletes at once. A local path, an S3 bucket and an Azure container each take concurrent deletes of distinct keys.
+
+**Tests.** `Replication.Tests/CopierDeleteAheadTests`:
+
+- A convergence holds eight deletes at once through a store with a round trip.
+- No delete of an earlier phase is sent until every delete of the later phases is answered.
+- A refusal answered last in its phase still holds back every phase beneath it.
+- Refusals answered out of order are logged in listing order.
+- A delete that fails leaves none running and drops nothing beneath.
+- A cancelled convergence sends no further delete and leaves none running.
 
 ---
 
@@ -64,3 +101,4 @@ What the copy order guarantees is about phases, not about the order inside one. 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A copy's and a convergence's push halves send up to eight puts of a phase at once through `Storage.Abstractions/ListingReadAhead`, within 512 MiB of listed bytes, count and tell each answer in listing order, and finish a phase's puts before the next phase is listed; held by `Replication.Tests/CopierPutAheadTests` |
+| 2026-12 | Amendment 1 | A convergence's drop half sends up to eight deletes of a phase at once through `Storage.Abstractions/ListingReadAhead`, counts and logs each answer in listing order, and lists the next phase down only once every delete above is answered, so a refusal still holds back every phase beneath it; held by `Replication.Tests/CopierDeleteAheadTests` |

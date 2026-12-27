@@ -147,6 +147,9 @@ public sealed record ConvergeOutcome(
 /// puts are all answered before the next phase's first is sent: a pass that
 /// stops leaves the objects of one phase with gaps among them rather than a
 /// prefix of them, and none of a later phase. Nothing reads a phase's order.
+/// A convergence's deletes go the same way, eight of a phase at a time in
+/// reverse phase order (Amendment 1), so a refusal is answered before any
+/// phase beneath it is listed.
 /// </para>
 /// </remarks>
 public static class StoreToStoreCopier
@@ -509,61 +512,32 @@ public static class StoreToStoreCopier
             // drop reads the destination alone.
             await using var listed = new InStepListing(source, phase, cancellationToken);
 
-            await foreach (var present in PhaseListing(destination, phase, cancellationToken).ConfigureAwait(false))
+            await foreach (var answer in ListingReadAhead.FetchAsync(
+                DoomedAsync(phase, listed, cancellationToken),
+                (present, token) => DeleteFromAsync(destination, present, token),
+                ListingReadAhead.DefaultInFlight,
+                release: null,
+                cancellationToken).ConfigureAwait(false))
             {
-                // With its length: a store that soft-deletes says nothing of
-                // how many bytes it keeps, and the object cannot be asked once
-                // it is gone, so the figure is what the listing gave.
-                var key = present.Key.Value;
-                var listedLength = present.Length;
-
-                // Identity never goes, whatever the filter says — a replica
-                // without its descriptor is not a repository at all. And
-                // nothing goes that the source does not list: a key only the
-                // destination holds may be an object's last copy.
-                if (!InPhase(key, phase) || key is "repository-format" || keeps(key)
-                    || !await listed.ListsAsync(key).ConfigureAwait(false))
-                {
-                    continue;
-                }
-
-                // The spare: dropped by this destination's policy, still owed
-                // to a sibling. Counted apart from the refused deletes because
-                // it is a choice, not a store answering no.
-                if (spares?.Invoke(key) ?? false)
-                {
-                    spared++;
-                    continue;
-                }
-
-                if (heldBackFrom is not null)
-                {
-                    heldBack++;
-                    heldBackBytes += listedLength;
-                    continue;
-                }
-
-                DeleteResult outcome;
-                try
-                {
-                    outcome = await destination.DeleteAsync(
-                        ObjectKey.Parse(key), DeleteConditions.None, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception exception) when (IsRefusal(exception))
+                if (answer.Refusal is { } refusal)
                 {
                     refused++;
-                    refusedBytes += await HeldLengthAsync(destination, key, cancellationToken).ConfigureAwait(false);
-                    Log.ConvergeDeleteRefusedByStore(log, name, ObjectKey.Parse(key), exception);
+                    refusedBytes += answer.HeldLength;
+                    Log.ConvergeDeleteRefusedByStore(log, name, answer.Present.Key, refusal);
                     continue;
                 }
 
+                var outcome = answer.Outcome!;
                 if (outcome.Outcome == DeleteOutcome.Deleted)
                 {
                     deleted++;
                     if (outcome.SoftDeleted)
                     {
+                        // A store that soft-deletes says nothing of how many
+                        // bytes it keeps, and the object cannot be asked once
+                        // it is gone, so the figure is what the listing gave.
                         softDeleted++;
-                        softDeletedBytes += outcome.RetainedBytes ?? listedLength;
+                        softDeletedBytes += outcome.RetainedBytes ?? answer.Present.Length;
                     }
                     else if (outcome.RetainedBytes is { } kept)
                     {
@@ -577,8 +551,8 @@ public static class StoreToStoreCopier
                     // nothing has not shown the object gone, and it is
                     // counted with the refusals.
                     refused++;
-                    refusedBytes += await HeldLengthAsync(destination, key, cancellationToken).ConfigureAwait(false);
-                    Log.ConvergeDeleteRefused(log, name, ObjectKey.Parse(key), outcome.Outcome);
+                    refusedBytes += answer.HeldLength;
+                    Log.ConvergeDeleteRefused(log, name, answer.Present.Key, outcome.Outcome);
                 }
             }
         }
@@ -645,6 +619,87 @@ public static class StoreToStoreCopier
                 yield return entry;
             }
         }
+
+        // What of a phase the policy releases, the source lists and the pass
+        // deletes. It runs ahead of the answers by as many deletes as are in
+        // flight, so a spare and a key held back are counted as they are
+        // listed. A refusal among this phase's deletes holds back only the
+        // phases beneath it, which are listed once every delete here is
+        // answered.
+        async IAsyncEnumerable<ObjectEntry> DoomedAsync(
+            string phase, InStepListing listed, [EnumeratorCancellation] CancellationToken token)
+        {
+            await foreach (var present in PhaseListing(destination, phase, token).ConfigureAwait(false))
+            {
+                var key = present.Key.Value;
+
+                // Identity never goes, whatever the filter says — a replica
+                // without its descriptor is not a repository at all. And
+                // nothing goes that the source does not list: a key only the
+                // destination holds may be an object's last copy.
+                if (!InPhase(key, phase) || key is "repository-format" || keeps(key)
+                    || !await listed.ListsAsync(key).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
+                // The spare: dropped by this destination's policy, still owed
+                // to a sibling. Counted apart from the refused deletes because
+                // it is a choice, not a store answering no.
+                if (spares?.Invoke(key) ?? false)
+                {
+                    spared++;
+                    continue;
+                }
+
+                if (heldBackFrom is not null)
+                {
+                    heldBack++;
+                    heldBackBytes += present.Length;
+                    continue;
+                }
+
+                token.ThrowIfCancellationRequested();
+                yield return present;
+            }
+        }
+    }
+
+    /// <summary>
+    /// What a convergence's delete of one listed object came to: the store's
+    /// answer, or the refusal it threw in its place, and how many bytes the
+    /// destination still holds where it did not delete.
+    /// </summary>
+    private readonly record struct DeleteAnswer(
+        ObjectEntry Present, DeleteResult? Outcome, Exception? Refusal, long HeldLength);
+
+    /// <summary>
+    /// Deletes one listed object from <paramref name="destination"/>, one of up
+    /// to eight a phase holds at once (ADR-0244 Amendment 1). A refusal is
+    /// answered rather than thrown, and the length still held is read only
+    /// where the object was not deleted.
+    /// </summary>
+    private static async Task<DeleteAnswer> DeleteFromAsync(
+        IObjectStore destination, ObjectEntry present, CancellationToken cancellationToken)
+    {
+        DeleteResult outcome;
+        try
+        {
+            outcome = await destination.DeleteAsync(present.Key, DeleteConditions.None, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception exception) when (IsRefusal(exception))
+        {
+            return new DeleteAnswer(
+                present, null, exception,
+                await HeldLengthAsync(destination, present.Key.Value, cancellationToken).ConfigureAwait(false));
+        }
+
+        return outcome.Outcome == DeleteOutcome.Deleted
+            ? new DeleteAnswer(present, outcome, null, 0)
+            : new DeleteAnswer(
+                present, outcome, null,
+                await HeldLengthAsync(destination, present.Key.Value, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>
