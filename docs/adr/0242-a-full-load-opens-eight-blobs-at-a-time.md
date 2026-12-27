@@ -8,6 +8,8 @@
 > **Amendment 1 (2026-12):** the recovery tool opens eight blobs and reads eight snapshots at a time, through the same window. See [Amendment 1](#amendment-1-2026-12--the-recovery-tool-opens-eight-blobs-and-reads-eight-snapshots-at-a-time).
 >
 > **Amendment 2 (2026-12):** a catalogue projection and a publication survey read eight snapshots at a time, through the same window. See [Amendment 2](#amendment-2-2026-12--a-catalogue-projection-and-a-publication-survey-read-eight-snapshots-at-a-time).
+>
+> **Amendment 3 (2026-12):** an index load reads eight deltas and eight checkpoints at a time, through the same window. See [Amendment 3](#amendment-3-2026-12--an-index-load-reads-eight-deltas-and-eight-checkpoints-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -21,6 +23,7 @@
   - `Storage.ContractTests/ListingReadAheadTests`: a value fetched and never taken is released, whether the reader stopped early or a fetch before it failed, and a value the reader took is not.
 - Since Amendment 1, the recovery tool: `Recovery/RecoverySession` opens eight blobs at once and admits or notes each in listing order, and reads eight snapshots at once. Held by `Repository.Tests/EndToEnd/RecoveryReadAheadTests`.
 - Since Amendment 2, the snapshots a catalogue rebuild projects and a survey counts: `Repository/CatalogueProjector` and `Agent/FanOut` read eight snapshots at once and take each in listing order. Held by `Repository.Tests/EndToEnd/SnapshotReadAheadTests`.
+- Since Amendment 3, the index plane a catalogue rebuild loads: `Repository.Index/IndexLoader` reads eight deltas, and eight checkpoints, at once and opens each in listing order. Held by `Repository.Tests/Index/IndexLoadReadAheadTests`.
 
 ---
 
@@ -132,6 +135,38 @@ On a destination a round trip away, each of those reads waited out its own round
 
 ---
 
+## Amendment 3 (2026-12) — an index load reads eight deltas and eight checkpoints at a time
+
+**Context.** A catalogue rebuilt over a replica loads the replica's index plane before it projects the snapshots: for a restore source or a drill, a heal from a destination, or an adoption. The load lists the deltas, then lists and reads every checkpoint, then reads each delta no checkpoint carries. It read each of those objects, one round trip apiece, before asking for the next.
+
+A checkpoint is published once 64 deltas are uncovered, so a load can read up to 63 deltas beside every checkpoint. Through a 30 ms round trip, 40 deltas loaded in 1 345 to 1 441 ms, and 12 checkpoints in 451 to 459 ms.
+
+**Decision.**
+
+1. **Both read through the window.** The deltas no checkpoint carries, and the checkpoints, are read eight at once through `ListingReadAhead.ReadAsync`.
+2. **Each object is opened in listing order.**
+   - What a load finds wrong is reported in that order.
+   - Of two checkpoints carrying one delta, the first listed gives the copy that is applied, as before.
+   - A checkpoint is marked seen as it is listed, so the second listing, which looks for the carrier of a delta found gone, still reads only the checkpoints that are new.
+3. **Nothing else changes.** A delta no checkpoint carries is still read from its key, and a carried one is not. A delta or checkpoint listed and gone by the time it is read is answered as before.
+
+**Consequences.**
+
+- Through the 30 ms round trip, 40 deltas load in 237 to 317 ms, and 12 checkpoints in 139 to 143 ms, each measured twice.
+- A checkpoint may be as large as a metadata object, 16 MiB. A load holds up to eight objects' bytes at once rather than one. Every delta and checkpoint it opens stays in the state it returns, so the window holds early only what the load would hold by its end.
+- The reads are unchanged. A destination sees up to eight at once.
+- A load over the set's own metadata store, as at open, reads on the machine, where the reads cost almost nothing either way.
+
+**What remains.** Two other readers of the index plane still read one object at a time. The checkpointer runs after a backup, over the set's own metadata store. The delta retirer judges a replica's deltas, over a destination or a peer.
+
+**Tests.** `Repository.Tests/Index/IndexLoadReadAheadTests`:
+
+- Through a store with a round trip, a load holds eight delta reads at once and loads every delta. A load holds eight checkpoint reads at once and loads every checkpoint and the deltas they carry.
+- Two deltas that will not authenticate are reported in listing order, though the first listed is read last.
+- Two checkpoints that will not authenticate are reported in listing order, though the first listed is read last, and the deltas they carried are read from their own keys.
+
+---
+
 ## Status history
 
 | Date | Status | Note |
@@ -139,3 +174,4 @@ On a destination a round trip away, each of those reads waited out its own round
 | 2026-12 | Accepted (built) | A full load opens up to eight blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in listing order; through a 30 ms round trip, 14 blobs load in 221 to 227 ms rather than 1 376 to 1 407 ms |
 | 2026-12 | Amendment 1 | The recovery tool opens eight blobs and reads eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, admitting its blobs in listing order; through a 30 ms round trip, 32 blobs load in 425 to 448 ms rather than 3 104 to 3 121 ms. The Context's count of the tool among the full load's callers is corrected where it stands |
 | 2026-12 | Amendment 2 | A catalogue projection and a publication survey read eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, taking each in listing order; through a 30 ms round trip, 10 snapshots project in 102 to 169 ms rather than 372 to 433 ms, and survey in 95 to 98 ms rather than 354 to 356 ms |
+| 2026-12 | Amendment 3 | An index load reads eight deltas and eight checkpoints at a time through `Storage.Abstractions/ListingReadAhead`, opening each in listing order; through a 30 ms round trip, 40 deltas load in 237 to 317 ms rather than 1 345 to 1 441 ms, and 12 checkpoints in 139 to 143 ms rather than 451 to 459 ms |

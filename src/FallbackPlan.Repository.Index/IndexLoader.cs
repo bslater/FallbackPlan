@@ -217,27 +217,29 @@ public sealed class IndexLoader : IDisposable
         // listing after it shows the carrier; one it returns is either still
         // at its key when fetched or found gone, which the second checkpoint
         // listing below answers.
-        var listed = new List<ObjectKey>();
+        var listed = new List<ObjectEntry>();
         await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("index/delta/"), ListOptions.Default, cancellationToken)
             .ConfigureAwait(false))
         {
-            listed.Add(entry.Key);
+            listed.Add(entry);
         }
 
         await ReadCheckpointsAsync(checkpointsSeen, checkpoints, checkpointCounters, carried, findings, cancellationToken)
             .ConfigureAwait(false);
 
+        // The deltas no checkpoint carries are read eight at once and opened
+        // in listing order, so what is found wrong is reported in that order
+        // (ADR-0242 Amendment 3).
+        var uncarried = listed
+            .Where(entry => !MetadataStoreKeys.TryParseIndexDelta(entry.Key, out var carriedId) || !carried.ContainsKey(carriedId))
+            .ToAsyncEnumerable();
         var vanished = new List<ObjectKey>();
         var readFromKey = new HashSet<DeltaId>();
-        foreach (var key in listed)
+        await foreach (var (entry, bytes) in ListingReadAhead.ReadAsync(
+            _store, uncarried, ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
         {
+            var key = entry.Key;
             var named = MetadataStoreKeys.TryParseIndexDelta(key, out var deltaId);
-            if (named && carried.ContainsKey(deltaId))
-            {
-                continue;
-            }
-
-            var bytes = await TryFetchAsync(key, cancellationToken).ConfigureAwait(false);
             if (bytes is null)
             {
                 vanished.Add(key);
@@ -480,16 +482,20 @@ public sealed class IndexLoader : IDisposable
         List<DamageFinding> findings,
         CancellationToken cancellationToken)
     {
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("index/checkpoint/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        // Eight are read at once and each is opened in listing order: of two
+        // checkpoints carrying a delta, the first listed gives its copy.
+        var unseen = _store.ListAsync(ObjectPrefix.Parse("index/checkpoint/"), ListOptions.Default, cancellationToken)
+            .Where(entry => seen.Add(entry.Key));
+        await foreach (var (entry, bytes) in ListingReadAhead.ReadAsync(
+            _store, unseen, ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
         {
-            if (!seen.Add(entry.Key))
+            if (bytes is null)
             {
+                findings.Add(VanishedFinding(entry.Key));
                 continue;
             }
 
-            var bytes = await FetchAsync(entry.Key, findings, cancellationToken).ConfigureAwait(false);
-            if (bytes is null || OpenCheckpoint(entry.Key, bytes, findings) is not { } opened)
+            if (OpenCheckpoint(entry.Key, bytes, findings) is not { } opened)
             {
                 continue;
             }
