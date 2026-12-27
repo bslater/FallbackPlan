@@ -1085,43 +1085,54 @@ public static class CliApplication
             {
                 var wanted = Convert.FromHexString(snapshotHex);
 
-                await foreach (var entry in session.Store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
-                    .ConfigureAwait(false))
+                // The keys that name the snapshot are read first, and the rest
+                // only once none of them holds it: a key is never evidence of
+                // what is under it (ADR-0243 Amendment 1).
+                IAsyncEnumerable<ObjectEntry> Listed(bool named) => session.Store
+                    .ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
+                    .Where(listed => (wanted.Length == 16 && MetadataStoreKeys.NamesSnapshot(listed.Key, wanted)) == named);
+
+                foreach (var named in (bool[])[true, false])
                 {
-                    using var openRead = await session.Store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false);
-                    using var buffer = new MemoryStream();
-                    await openRead.Content!.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-
-                    var record = StandaloneRecordFraming.Parse(buffer.ToArray());
-                    var metadataKey = session.Repository.Keys.DeriveClassKey(BlobClass.Metadata, record.KeyGeneration);
-                    if (!StandaloneRecordCipher.TryOpen(record, session.Repository.RepositoryId, metadataKey, out var plaintext))
+                    await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+                        session.Store, Listed(named), ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
                     {
-                        error.WriteLine(Strings.FormatCliApplication_SnapshotFailedAuthentication(entry.Key.Value));
-                        continue;
-                    }
+                        if (content is null)
+                        {
+                            continue;
+                        }
 
-                    var decoded = SnapshotManifestCodec.Decode(plaintext);
-                    if (!decoded.Manifest.SnapshotId.Span.SequenceEqual(wanted))
-                    {
-                        continue;
-                    }
+                        var record = StandaloneRecordFraming.Parse(content);
+                        var metadataKey = session.Repository.Keys.DeriveClassKey(BlobClass.Metadata, record.KeyGeneration);
+                        if (!StandaloneRecordCipher.TryOpen(record, session.Repository.RepositoryId, metadataKey, out var plaintext))
+                        {
+                            error.WriteLine(Strings.FormatCliApplication_SnapshotFailedAuthentication(entry.Key.Value));
+                            continue;
+                        }
 
-                    var treeRead = await reader.ReadSegmentAsync(decoded.Manifest.RootTree, cancellationToken).ConfigureAwait(false);
-                    if (treeRead.Outcome != RecordReadOutcome.Ok)
-                    {
-                        throw new CliFailureException(Strings.FormatCliApplication_SnapshotSRootTreeFailed(treeRead.Outcome));
-                    }
+                        var decoded = SnapshotManifestCodec.Decode(plaintext);
+                        if (!decoded.Manifest.SnapshotId.Span.SequenceEqual(wanted))
+                        {
+                            continue;
+                        }
 
-                    // The file is the head's, so the head names its ACL's
-                    // accounts, as a reader of the manifest holding an entry
-                    // takes them (specification 06 §5.1).
-                    var tree = TreeManifestCodec.Decode(treeRead.Plaintext!);
-                    var file = tree.Entries.FirstOrDefault(treeEntry => treeEntry.EntryKind == EntryKind.File)
-                        ?? throw new CliFailureException(Strings.CliApplication_SnapshotSTreeHoldsNo);
-                    return (
-                        file.ObjectId,
-                        decoded.Manifest.DeviceId.Span.SequenceEqual(session.DeviceId),
-                        FolderAccountNames.Of(tree.AccountNames ?? []));
+                        var treeRead = await reader.ReadSegmentAsync(decoded.Manifest.RootTree, cancellationToken).ConfigureAwait(false);
+                        if (treeRead.Outcome != RecordReadOutcome.Ok)
+                        {
+                            throw new CliFailureException(Strings.FormatCliApplication_SnapshotSRootTreeFailed(treeRead.Outcome));
+                        }
+
+                        // The file is the head's, so the head names its ACL's
+                        // accounts, as a reader of the manifest holding an entry
+                        // takes them (specification 06 §5.1).
+                        var tree = TreeManifestCodec.Decode(treeRead.Plaintext!);
+                        var file = tree.Entries.FirstOrDefault(treeEntry => treeEntry.EntryKind == EntryKind.File)
+                            ?? throw new CliFailureException(Strings.CliApplication_SnapshotSTreeHoldsNo);
+                        return (
+                            file.ObjectId,
+                            decoded.Manifest.DeviceId.Span.SequenceEqual(session.DeviceId),
+                            FolderAccountNames.Of(tree.AccountNames ?? []));
+                    }
                 }
 
                 throw new CliFailureException(Strings.FormatCliApplication_NoSnapshotExistsRepository(snapshotHex));
