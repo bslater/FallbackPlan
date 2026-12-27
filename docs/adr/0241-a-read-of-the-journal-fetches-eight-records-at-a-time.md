@@ -42,6 +42,8 @@ A read that is cancelled, or whose fetch fails, starts no more fetches. It cance
 - Nothing changes on a local path, where a fetch is a file read.
 - Opening and verifying stay one at a time, in listing order. They cost about 0.15 ms a record, and the object-identifier deriver they use is not safe to share across threads.
 
+> **Corrected 2026-12 ([ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md)):** the deriver is safe to share. It hashes with the static HMAC over a key it only reads, and the forensic scan already shares one across the footers it opens at once. Opening and verifying stay one at a time all the same, since what a collector counts and in what order is what a read one at a time gives, and they are a small part of the read.
+
 ## Alternatives considered
 
 - **Open and verify inside each fetch.** It would spread the reader's own work, which is a small part of the read, and would need a deriver for each fetch.
@@ -90,3 +92,4 @@ The journal is not the only thing every pass lists and reads whole. Every retent
 |------|--------|------|
 | 2026-12 | Accepted (built) | A read of the journal fetches up to eight records at once and opens each in listing order; through a 30 ms round trip, 400 records read in 1.66 s rather than 13.0 s |
 | 2026-12 | Amendment 1 | The window is `Storage.Abstractions/ListingReadAhead`, shared with the snapshot survey and its read of deletion requests, eight at a time in listing order; through a 30 ms round trip, a survey of 12 snapshots and 10 requests took 192 to 196 ms rather than 766 to 769 ms |
+| 2026-12 | Noted | The Consequences note that the object-identifier deriver is not safe to share across threads was wrong, and is corrected where it stands ([ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md)); what was decided is unchanged |
