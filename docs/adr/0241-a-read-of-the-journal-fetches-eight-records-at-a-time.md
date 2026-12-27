@@ -55,6 +55,8 @@ A read that is cancelled, or whose fetch fails, starts no more fetches. It cance
 - [Q36](../open-questions.md#q36--what-lets-a-retired-journal-record-go): what lets a retired record go.
 - After a key rotation, each record is tried at every generation above its own before its own ([specification 08 §2](../../specifications/repository-format/08-journal.md#2-record-framing)). Three generations on, a local read of 2 002 records took 916 ms rather than 280 to 350. A record's framing states the generation it was sealed at, which a reader could try first.
 
+  > **2026-12, later.** Each record is tried first at the generation its framing was sealed at since [ADR-0246](0246-a-journal-read-verifies-each-record-at-the-generation-it-was-sealed-at-first.md). Three generations on, the read costs what one at generation 0 does.
+
 ## Amendment 1 (2026-12) — the survey fetches eight at a time, through the same window
 
 The journal is not the only thing every pass lists and reads whole. Every retention pass and every deletion first surveys the set's snapshots (`Retention/StagingMark`). It reads each person's request to delete a snapshot, under `tombstones/` (`Retention/SnapshotDeletion`), and then every snapshot record under `snapshots/`. Both read one object after another. A set keeps a snapshot record for each snapshot it holds, so at 30 ms a round trip a set holding 1 000 snapshots waited 30 s a pass on the survey alone.
@@ -93,3 +95,4 @@ The journal is not the only thing every pass lists and reads whole. Every retent
 | 2026-12 | Accepted (built) | A read of the journal fetches up to eight records at once and opens each in listing order; through a 30 ms round trip, 400 records read in 1.66 s rather than 13.0 s |
 | 2026-12 | Amendment 1 | The window is `Storage.Abstractions/ListingReadAhead`, shared with the snapshot survey and its read of deletion requests, eight at a time in listing order; through a 30 ms round trip, a survey of 12 snapshots and 10 requests took 192 to 196 ms rather than 766 to 769 ms |
 | 2026-12 | Noted | The Consequences note that the object-identifier deriver is not safe to share across threads was wrong, and is corrected where it stands ([ADR-0242](0242-a-full-load-opens-eight-blobs-at-a-time.md)); what was decided is unchanged |
+| 2026-12 | Scoped note | What remains: each record's signature is tried first at the generation its framing was sealed at since [ADR-0246](0246-a-journal-read-verifies-each-record-at-the-generation-it-was-sealed-at-first.md) |

@@ -662,6 +662,8 @@ Every retention pass reads every one of them. So do a person's deletion of a sna
 
 > **Since (2026-12):** a read fetches eight records at a time ([ADR-0241](adr/0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md)). Through a 30 ms round trip, 400 records read in 1.66 s rather than 13.0 s, so the year above costs about 73 s a pass. What a pass reads is unchanged, and so is the question.
 
+> **Since (2026-12, later):** each record is tried first at the generation its framing was sealed at ([ADR-0246](adr/0246-a-journal-read-verifies-each-record-at-the-generation-it-was-sealed-at-first.md)), so a read after a key rotation costs what one before it does. What a pass reads is unchanged.
+
 A record cannot simply be deleted once its intent is retired, for three reasons:
 
 - **It accounts for its own number.** A writer's records and its index deltas share one gapless sequence. The index loader reports a number nothing accounts for as damage once it is eight generations old ([specification 07 §4](../specifications/repository-format/07-index.md#4-sequence-gaps-and-void-deltas)). A journal record accounts for its own number, and a checkpoint for its own and those of the deltas it carries, nothing else.

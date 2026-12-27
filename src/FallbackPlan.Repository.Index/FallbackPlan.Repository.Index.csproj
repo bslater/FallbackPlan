@@ -8,6 +8,12 @@
     <ProjectReference Include="..\FallbackPlan.Storage.Abstractions\FallbackPlan.Storage.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- What a journal read's signature checks cost (ADR-0246), which the
+         suite holding a read to one try a record counts. -->
+    <InternalsVisibleTo Include="FallbackPlan.Repository.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>

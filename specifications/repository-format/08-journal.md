@@ -37,6 +37,8 @@ Journal records are metadata records ([04](04-record.md)) stored as standalone o
 
 > **Erratum (phase 0).** "The repository's current generation" (§7 condition 1) is never defined in this specification. [ADR-0022](../../docs/adr/0022-standalone-metadata-records-and-index-identifiers.md) §Decision 5 defines it: the highest generation directory observed under `/index/…` — a lower bound that can only delay expiry, never hasten it. (The key bundle's two recorded generations, which the definition also took into account, went with format 1; a repository opens at generation zero and only the index moves it.)
 
+> **Implementation note (2026-12).** Which generation key 6 is tried at first is the reader's. This implementation tries first the generation the record's standalone framing was sealed at ([ADR-0022](../../docs/adr/0022-standalone-metadata-records-and-index-identifiers.md) Decision 1), when that is at or below the current generation, since its writer signs at the generation it seals at. It then descends from the current generation, skipping that one. Each generation's key verifies only its own signatures, so it accepts exactly the records the descent accepts ([ADR-0246](../../docs/adr/0246-a-journal-read-verifies-each-record-at-the-generation-it-was-sealed-at-first.md)).
+
 ## 3 Write intent
 
 `record_kind = 1`.
