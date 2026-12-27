@@ -27,6 +27,20 @@ public static class MetadataStoreKeys
     }
 
     /// <summary>
+    /// Whether <paramref name="key"/> is where a standalone snapshot with
+    /// <paramref name="snapshotId"/> is filed: under <c>snapshots/</c>, its
+    /// last segment the identifier (specification 01 §2). A key names where
+    /// a snapshot should be, never what the object under it is.
+    /// </summary>
+    public static bool NamesSnapshot(ObjectKey key, ReadOnlySpan<byte> snapshotId)
+    {
+        Require16(snapshotId, nameof(snapshotId));
+        var value = key.Value;
+        return value.StartsWith("snapshots/", StringComparison.Ordinal)
+            && value.EndsWith("/" + Base32.Encode(snapshotId.ToArray()), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// A source-identity hint's key:
     /// <c>hints/identity/&lt;shard&gt;/&lt;source-key&gt;/&lt;captured-at&gt;/&lt;snapshot&gt;</c>
     /// (specification 06 §11).

@@ -36,8 +36,26 @@ public static class ListingReadAhead
         IObjectStore store, ObjectPrefix prefix, int inFlight, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(store);
+        return ReadAsync(store, store.ListAsync(prefix, ListOptions.Default, cancellationToken), inFlight, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads each object <paramref name="listing"/> names, as
+    /// <see cref="FetchAsync{T}"/> fetches: a listing the reader has already
+    /// narrowed to the objects it wants (ADR-0243).
+    /// </summary>
+    /// <param name="store">The store to read.</param>
+    /// <param name="listing">The entries to read, in the order they are to be taken.</param>
+    /// <param name="inFlight">How many reads are held at once; at least one.</param>
+    /// <param name="cancellationToken">Cancels the listing and every read.</param>
+    /// <returns>Each listed object in listing order, with what it held.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="inFlight"/> is less than one.</exception>
+    public static IAsyncEnumerable<ListedObject> ReadAsync(
+        IObjectStore store, IAsyncEnumerable<ObjectEntry> listing, int inFlight, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(store);
         return FetchAsync(
-            store.ListAsync(prefix, ListOptions.Default, cancellationToken),
+            listing,
             async (entry, token) => new ListedObject(entry, await ReadWholeAsync(store, entry.Key, token).ConfigureAwait(false)),
             inFlight,
             release: null,
