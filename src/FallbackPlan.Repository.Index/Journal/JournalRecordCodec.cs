@@ -63,7 +63,8 @@ public static class JournalRecordCodec
     /// record carries no generation field, so the signing key of each
     /// generation from <paramref name="maxGeneration"/> down to zero is
     /// tried, and the first that verifies wins. Generations are few,
-    /// monotonic, and enumerable from the key bundle.
+    /// monotonic, and enumerable from the key bundle. A read of many records
+    /// verifies them through one <see cref="JournalSignatureCheck"/>.
     /// </summary>
     /// <returns>The generation that verified, or null when none did.</returns>
     public static uint? VerifyByDescent(
@@ -74,16 +75,8 @@ public static class JournalRecordCodec
     {
         ThrowHelper.ThrowIfNull(credential);
 
-        for (var generation = (long)maxGeneration; generation >= 0; generation--)
-        {
-            using var signer = RepositorySigner.Create(credential, new KeyGeneration((uint)generation));
-            if (signer.Verify(signedBytes, signature))
-            {
-                return (uint)generation;
-            }
-        }
-
-        return null;
+        using var check = new JournalSignatureCheck(credential, maxGeneration);
+        return check.Verify(signedBytes, signature, sealedAt: null);
     }
 
     private static void Validate(JournalRecord record)

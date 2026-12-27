@@ -187,7 +187,18 @@ public sealed class JournalReader : IDisposable
         }
     }
 
-    /// <summary>Loads every journal record, counting the unparseable separately.</summary>
+    /// <summary>How many signature verifications the last read tried (ADR-0246).</summary>
+    internal int SignaturesTried { get; private set; }
+
+    /// <summary>How many generations' signing keys the last read derived (ADR-0246).</summary>
+    internal int SigningKeysDerived { get; private set; }
+
+    /// <summary>
+    /// Loads every journal record, counting the unparseable separately. Each
+    /// record's signature is tried first at the generation its framing was
+    /// sealed at, and each generation's signing key is derived once a read
+    /// (ADR-0246).
+    /// </summary>
     public async ValueTask<(IReadOnlyList<JournalRecord> Records, int Unparseable, IReadOnlyList<DamageFinding> Findings)> LoadAsync(
         uint maxGeneration,
         CancellationToken cancellationToken)
@@ -195,6 +206,7 @@ public sealed class JournalReader : IDisposable
         var records = new List<JournalRecord>();
         var findings = new List<DamageFinding>();
         var unparseable = 0;
+        using var signatures = new JournalSignatureCheck(_credential, maxGeneration);
 
         await foreach (var (entry, fetched) in ListingReadAhead.ReadAsync(
             _store, ObjectPrefix.Parse("journal/"), RecordsInFlight, cancellationToken).ConfigureAwait(false))
@@ -245,8 +257,7 @@ public sealed class JournalReader : IDisposable
 
                 var decoded = JournalRecordCodec.Decode(plaintext);
 
-                if (JournalRecordCodec.VerifyByDescent(
-                    decoded.SignedBytes.Span, decoded.Signature.Span, _credential, maxGeneration) is null)
+                if (signatures.Verify(decoded.SignedBytes.Span, decoded.Signature.Span, record.KeyGeneration) is null)
                 {
                     unparseable++;
                     findings.Add(new DamageFinding(
@@ -269,6 +280,8 @@ public sealed class JournalReader : IDisposable
             }
         }
 
+        SignaturesTried = signatures.Attempts;
+        SigningKeysDerived = signatures.KeysDerived;
         return (records, unparseable, findings);
     }
 
