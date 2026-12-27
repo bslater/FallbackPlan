@@ -18,6 +18,8 @@
 > **Amendment 6 (2026-12):** a delta retirer deletes eight deltas at a time, and reports what it retired in the order it judged it. See [Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time).
 >
 > **Amendment 7 (2026-12):** the targeted load opens eight named blobs at a time too, and admits or skips each in the order it was named. See [Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time).
+>
+> **Amendment 8 (2026-12):** a direct-ship run retires at every destination it wrote at once, rather than at one after another. See [Amendment 8](#amendment-8-2026-12--a-direct-ship-run-retires-at-every-destination-it-wrote-at-once).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -279,6 +281,8 @@ Amendment 4 kept the deletes one at a time because each changes the store, and a
 
 **What remains.** A direct-ship run retires at each destination it reached one after another.
 
+> **2026-12, later.** It retires at every destination it wrote at once since [Amendment 8](#amendment-8-2026-12--a-direct-ship-run-retires-at-every-destination-it-wrote-at-once).
+
 **Tests.** `Repository.Tests/Index/RetirementReadAheadTests`:
 
 - Through a store with a round trip, a retirement holds eight deletes at once and deletes every settled delta.
@@ -323,6 +327,40 @@ Through a 30 ms round trip, 13 named blobs took 1 679 to 1 711 ms to load. A res
 
 A load that drops the dispose of a blob opened and never admitted still passes. Disposal only zeroes key material, which no test can read. The window's own release is held by `Storage.ContractTests/ListingReadAheadTests`.
 
+## Amendment 8 (2026-12) — a direct-ship run retires at every destination it wrote at once
+
+**Context.** A direct-ship run writes its own journal record to each destination it reaches. So the checkpoint it has just settled in the set's metadata store is settled there too. The sync after the run skips, because the run left each pair level, so the run retires at those destinations itself ([ADR-0098](0098-a-store-retires-what-its-own-checkpoints-carry.md)). It retired at the first destination, then at the next. Each retirement lists that destination's checkpoints and journal, opens what it has not read, reads each settled delta and deletes it. Every one of those requests is a round trip through that destination alone, and the run waited out each destination's in turn. Through a 30 ms round trip, a run that wrote two destinations spent 403 to 413 ms between its last put and its last retirement delete, each measured three times.
+
+**Decision.**
+
+1. **Every destination at once.** `Agent/BackupRunner` starts the retirement at every destination the run wrote together, and waits until each has answered. Each judges from what it holds, as before, and nothing it judges depends on another destination.
+2. **A retirement deferred at one destination is deferred there alone.** A destination whose retirement fails keeps its deltas until a later run, as before. The others finish theirs.
+3. **Nothing written is shared.** Each retirement has a retirer of its own. The checkpoint coverage they share takes a lock on every read and write of it, and the credential is only read.
+
+**Consequences.**
+
+- Through the same round trip, the same run spends 212 to 229 ms between its last put and its last retirement delete, each measured three times. A run's retirement now takes as long as its slowest destination's, rather than the sum of them all.
+- What a run retires, and where, is unchanged. So are the requests. Each destination still sees at most eight at once from its own retirer ([Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time)).
+- The run holds the set gate until every retirement has answered, as it held it until the last one had.
+
+**Alternatives considered.**
+
+- **List the plane once for every destination.** Each retirement still lists the deltas the set's metadata store holds, so that it retires only what the store has let go. That listing is of the hub's own disk. Sharing it would save one local listing a destination, at the cost of every retirement agreeing on when it was read.
+
+**Tests.** `Hosts.Tests/DirectShipRetirementAheadTests`. A set ships straight to two local paths, and its third run settles the checkpoint its second wrote.
+
+- Each delta delete a destination is asked is held, and both destinations hold one at once. It was red before the change, at one destination at a time. Every carried delta goes, from the metadata store and from both destinations.
+- A destination whose deletes fail at once keeps every carried delta. The other, whose deletes are each held for 500 ms, still retires all of them before the run ends.
+
+Each mutant turns a test red:
+
+| Mutant | Tests red |
+|---|---|
+| one destination after another | 1 |
+| the retirements not awaited | 5 (three in `Hosts.Tests/DeltaRetirementServiceTests`) |
+| only the first retirement to answer awaited | 1 |
+| the first destination only | 3 (one in `Hosts.Tests/DeltaRetirementServiceTests`) |
+
 ---
 
 ## Status history
@@ -337,3 +375,4 @@ A load that drops the dispose of a blob opened and never admitted still passes. 
 | 2026-12 | Amendment 5 | What `Storage.Abstractions/ListingReadAhead` reads whole it holds to 16 MiB of listed bytes at once, the largest metadata object, reading one larger alone; a fetch of less than the whole object is held to the count alone |
 | 2026-12 | Amendment 6 | A delta retirer, `Repository.Index/DeltaRetirer`, deletes up to eight settled deltas at once and reports what it retired in the order it judged it; through a 30 ms round trip, a retirement of 64 settled deltas takes 653 to 679 ms rather than 2 479 to 2 494 ms. Amendment 4's decision 3 carries a scoped note |
 | 2026-12 | Amendment 7 | The targeted load, `Repository/RepositoryReader` given blob keys, opens up to eight named blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in the order named; through a 30 ms round trip, 13 blobs load in 256 to 268 ms rather than 1 679 to 1 711 ms. The Alternatives and What remains carry scoped notes |
+| 2026-12 | Amendment 8 | A direct-ship run, `Agent/BackupRunner`, retires at every destination it wrote at once, each judging from what it holds; through a 30 ms round trip, two destinations retire in 212 to 229 ms rather than 403 to 413 ms. Amendment 6's What remains carries a scoped note |

@@ -207,5 +207,6 @@ peer did before this amendment.
 
 | Date | Status | Note |
 |---|---|---|
+| 2026-12 | Accepted (related) | [ADR-0242 Amendment 8](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-8-2026-12--a-direct-ship-run-retires-at-every-destination-it-wrote-at-once): a direct-ship run retires at every destination it wrote at once, each judging from what it holds. `Agent/BackupRunner` |
 | 2026-10 | Accepted; built (amended) | [Amendment 1](#amendment-1-2026-10--a-peer-retires-under-a-persons-grant): a peer retires too, under a person's grant. The hub judges the peer's replica over retrieval by §1's rule and names what passes in the signed drop list (`Repository.Index/DeltaRetirer` judgement, `Agent/FanOut`, `Agent/ReplicationInitiator`; `Hosts.Tests/PeerDeltaRetirementTests`) |
 | 2026-10 | Accepted; built | A store retires the deltas its own settled checkpoints carry, at staging, a metadata store, a local path and an object store, and a reader lists deltas first and looks again for one gone (`Repository.Index/DeltaRetirer`, `Repository.Index/IndexLoader`, `Agent/BackupRunner`, `Agent/FanOut`). Peers keep every delta. Recorded in [ADR-0008 Amendment 3](0008-index-generations-and-checkpoints.md#amendment-3-2026-10--a-store-retires-what-its-own-checkpoints-carry) |
