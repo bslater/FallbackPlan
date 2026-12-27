@@ -353,26 +353,27 @@ public sealed class RecoverySession : IDisposable
     /// Opens every blob through its recovery footer and indexes records by
     /// object identifier — the index-free read path (specification 05 §4).
     /// A damaged blob is skipped with a note; corruption is local (04 §7).
+    /// Eight blobs are opened at once and each is admitted in the order the
+    /// store lists it, as a repository reader's full load admits them
+    /// (ADR-0242 Amendment 1).
     /// </summary>
     public async ValueTask<(int Blobs, IReadOnlyList<RecoveryNote> Notes)> LoadBlobsAsync(CancellationToken cancellationToken)
     {
         var notes = new List<RecoveryNote>();
         var blobs = 0;
 
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        // Admitted in listing order whatever order the opens come back in:
+        // a record two blobs hold is restored from the first admitted.
+        await foreach (var (reader, skipped) in ListingReadAhead.FetchAsync(
+            _store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken),
+            OpenListedAsync,
+            ListingReadAhead.DefaultInFlight,
+            opened => opened.Reader?.Dispose(),
+            cancellationToken).ConfigureAwait(false))
         {
-            BlobReader reader;
-            try
+            if (reader is null)
             {
-                reader = await BlobReader.OpenAsync(
-                    _store, entry.Key, entry.Length, RepositoryId, DeriveClassKey, _objectIdDeriver, cancellationToken,
-                    _sealedContentKeyOpener)
-                    .ConfigureAwait(false);
-            }
-            catch (BlobFormatException exception)
-            {
-                notes.Add(new RecoveryNote(RecoveryNoteKind.BlobSkipped, Blob: entry.Key, Detail: exception.Message));
+                notes.Add(skipped!);
                 continue;
             }
 
@@ -387,9 +388,26 @@ public sealed class RecoverySession : IDisposable
         return (blobs, notes);
     }
 
+    private async Task<(BlobReader? Reader, RecoveryNote? Skipped)> OpenListedAsync(
+        ObjectEntry entry, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await BlobReader.OpenAsync(
+                _store, entry.Key, entry.Length, RepositoryId, DeriveClassKey, _objectIdDeriver, cancellationToken,
+                _sealedContentKeyOpener)
+                .ConfigureAwait(false), null);
+        }
+        catch (BlobFormatException exception)
+        {
+            return (null, new RecoveryNote(RecoveryNoteKind.BlobSkipped, Blob: entry.Key, Detail: exception.Message));
+        }
+    }
+
     /// <summary>
     /// Lists every discoverable snapshot with its signature verdict, newest
-    /// first by its own capture time and then by identifier.
+    /// first by its own capture time and then by identifier. Eight are read
+    /// at once (ADR-0242 Amendment 1).
     /// </summary>
     /// <remarks>
     /// Sorted here rather than taken from the store: a store lists keys in
@@ -403,20 +421,13 @@ public sealed class RecoverySession : IDisposable
     {
         var snapshots = new List<RecoveredSnapshot>();
 
-        await foreach (var entry in _store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
+        await foreach (var (_, content) in ListingReadAhead.ReadAsync(
+            _store, ObjectPrefix.Parse("snapshots/"), ListingReadAhead.DefaultInFlight, cancellationToken)
             .ConfigureAwait(false))
         {
-            byte[] bytes;
-            using (var read = await _store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false))
+            if (content is not { } bytes)
             {
-                if (read.Outcome != OpenReadOutcome.Found)
-                {
-                    continue;
-                }
-
-                using var memory = new MemoryStream();
-                await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
-                bytes = memory.ToArray();
+                continue;
             }
 
             var record = StandaloneRecordFraming.Parse(bytes);
