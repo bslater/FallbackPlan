@@ -1,5 +1,6 @@
 using FallbackPlan.Agent;
 using FallbackPlan.Application;
+using FallbackPlan.Domain;
 using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
 using FallbackPlan.Storage.Abstractions;
@@ -9,11 +10,11 @@ using FallbackPlan.TestSupport;
 namespace FallbackPlan.Retention.Tests;
 
 /// <summary>
-/// A sweep judges and deletes eight condemned blobs at a time (ADR-0247),
-/// and what a pass deletes and defers is as FR-GC-006 says it: what it finds
-/// and counts is told in the order its tombstones are listed, as a sweep one
-/// blob at a time would tell it, and a sweep that stops leaves no delete
-/// running.
+/// A sweep judges and deletes eight condemned snapshots at a time, then eight
+/// condemned blobs at a time (ADR-0247 and its Amendment 2), and what a pass
+/// deletes and defers is as FR-GC-006 says it: what it finds and counts is
+/// told in the order its tombstones are listed, as a sweep one object at a
+/// time would tell it, and a sweep that stops leaves no delete running.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,20 +22,25 @@ namespace FallbackPlan.Retention.Tests;
 /// blob after another. Through a set's ship sink the length is asked of the
 /// destinations and the delete is sent to each of them in turn, so a pass
 /// that let go a year of snapshots waited out several round trips for every
-/// blob they alone reached.
+/// blob they alone reached. Its snapshots went the same way, one delete
+/// sent to each destination after another.
 /// </para>
 /// <para>
-/// The world is seven daily backups, each with a file of its own content
+/// The world is eleven daily backups, each with a file of its own content
 /// large enough that the day's snapshot alone reaches a data blob. A pass
-/// after the sixth tombstones the five that expire and their blobs, and the
-/// seventh backup runs their grace out, so the measured pass has more
-/// condemned blobs to delete than fit in its window.
+/// after the tenth tombstones the nine that expire and their blobs, and the
+/// eleventh backup runs their grace out, so the measured pass has more
+/// condemned snapshots, and more condemned blobs, than fit in its window.
+/// The measured pass keeps the newest two snapshots rather than one, so it
+/// condemns nothing the last backup pushed out: every tombstone it lists is
+/// one it acts on, and none waits in its window, not yet eligible, in a
+/// place a delete could have had.
 /// </para>
 /// </remarks>
 [TestClass]
 public sealed class SweepDeleteAheadTests : IDisposable
 {
-    private const int Days = 7;
+    private const int Days = 11;
     private const string PassphraseText = "sweep-delete-ahead-passphrase!!!";
     private static readonly string SetId = new('b', 32);
     private static readonly DateTimeOffset Day1 = new(2026, 8, 1, 10, 0, 0, TimeSpan.Zero);
@@ -83,6 +89,8 @@ public sealed class SweepDeleteAheadTests : IDisposable
 
     private static RetentionConfiguration Policy => new() { KeepDaily = 1, MinGenerations = 1 };
 
+    private static RetentionConfiguration MeasuredPolicy => Policy with { MinGenerations = 2 };
+
     private string ArchivesRoot => Path.Combine(_root, "archives");
 
     private string RepoPath => Directory.GetDirectories(Path.Combine(_root, "vault")).Single();
@@ -99,7 +107,7 @@ public sealed class SweepDeleteAheadTests : IDisposable
     public async Task ASweep_DeletesEightCondemnedBlobsAtOnce_ThroughAStoreWithARoundTrip()
     {
         await ArmedAtSweepAsync();
-        var gauge = new BlobDeleteGauge(SetStore, _ => TimeSpan.FromMilliseconds(100));
+        var gauge = new DeleteGauge(SetStore, "blobs/", _ => TimeSpan.FromMilliseconds(100));
 
         var report = await RunAsync(gauge, CancellationToken.None);
 
@@ -117,7 +125,7 @@ public sealed class SweepDeleteAheadTests : IDisposable
 
         // Each delete is answered sooner than the one asked before it, so a
         // sweep that told each answer as it came would tell them backwards.
-        var gauge = new BlobDeleteGauge(refusing, asked => TimeSpan.FromMilliseconds(40 * (8 - (asked % 8))));
+        var gauge = new DeleteGauge(refusing, "blobs/", asked => TimeSpan.FromMilliseconds(40 * (8 - (asked % 8))));
 
         var report = await RunAsync(gauge, CancellationToken.None);
 
@@ -136,11 +144,73 @@ public sealed class SweepDeleteAheadTests : IDisposable
     {
         await ArmedAtSweepAsync();
         using var cancellation = new CancellationTokenSource();
-        var gauge = new BlobDeleteGauge(SetStore, _ => TimeSpan.FromMilliseconds(200), onFirst: cancellation.Cancel);
+        var gauge = new DeleteGauge(SetStore, "blobs/", _ => TimeSpan.FromMilliseconds(200), onFirst: cancellation.Cancel);
 
         _ = await Assert.ThrowsAsync<OperationCanceledException>(async () => await RunAsync(gauge, cancellation.Token));
 
         Assert.AreEqual(0, gauge.Held, "every delete sent is answered before the sweep returns");
+    }
+
+    [TestMethod]
+    public async Task ASweep_DeletesEightCondemnedSnapshotsAtOnce_ThroughAStoreWithARoundTrip()
+    {
+        await ArmedAtSweepAsync();
+        var gauge = new DeleteGauge(SetStore, "snapshots/", _ => TimeSpan.FromMilliseconds(100));
+
+        var report = await RunAsync(gauge, CancellationToken.None);
+
+        Assert.IsGreaterThan(8, gauge.Asked, "the premise: more condemned snapshots than the window holds");
+        Assert.AreEqual(8, gauge.Peak);
+        Assert.AreEqual(gauge.Asked, report.Swept!.DeletedSnapshots.Count, "every snapshot the sweep sent a delete for went");
+    }
+
+    [TestMethod]
+    public async Task WhatASweepFindsOfItsSnapshots_IsToldInTheOrderTheirTombstonesAreListed_HoweverTheirDeletesAreAnswered()
+    {
+        await ArmedAtSweepAsync();
+        var listed = await SnapshotsInTombstoneOrderAsync();
+        var refusing = new DeleteFaultingObjectStore(SetStore);
+        refusing.ArmRefuse(key => key.StartsWith("snapshots/", StringComparison.Ordinal));
+        var gauge = new DeleteGauge(refusing, "snapshots/", asked => TimeSpan.FromMilliseconds(40 * (8 - (asked % 8))));
+
+        var report = await RunAsync(gauge, CancellationToken.None);
+
+        var refused = report.Swept!.Findings
+            .Where(finding => finding.StartsWith("deferred: snapshot ", StringComparison.Ordinal))
+            .Select(finding => finding["deferred: snapshot ".Length..][..12])
+            .ToList();
+        Assert.IsGreaterThan(8, refused.Count, "the premise: more refusals than the window holds");
+        CollectionAssert.AreEqual(listed.Where(refused.Contains).ToList(), refused);
+        Assert.AreEqual(refused.Count, report.Swept.Deferred, "each refusal is counted once, and nothing else is deferred");
+        Assert.IsEmpty(report.Swept.DeletedBlobs, "a refused snapshot holds back every blob it reaches");
+    }
+
+    [TestMethod]
+    public async Task ACancelledSweep_LeavesNoSnapshotDeleteRunning()
+    {
+        await ArmedAtSweepAsync();
+        using var cancellation = new CancellationTokenSource();
+        var gauge = new DeleteGauge(SetStore, "snapshots/", _ => TimeSpan.FromMilliseconds(200), onFirst: cancellation.Cancel);
+
+        _ = await Assert.ThrowsAsync<OperationCanceledException>(async () => await RunAsync(gauge, cancellation.Token));
+
+        Assert.AreEqual(0, gauge.Held, "every delete sent is answered before the sweep returns");
+    }
+
+    [TestMethod]
+    public async Task TheTombstonesOfSnapshotsThatWent_AreClearedEightAtOnce_ThroughAStoreWithARoundTrip()
+    {
+        await ArmedAtSweepAsync();
+        var measured = await RunAsync(SetStore, CancellationToken.None);
+        Assert.AreEqual(Days - 2, measured.Swept!.DeletedSnapshots.Count, "the premise: every tombstoned snapshot goes");
+
+        // The backup before the measured pass took the grace clock a
+        // generation past the tombstones' grace, so the next pass clears them.
+        var gauge = new DeleteGauge(SetStore, "tombstones/04/", _ => TimeSpan.FromMilliseconds(100));
+        await RunAsync(gauge, CancellationToken.None);
+
+        Assert.AreEqual(Days - 2, gauge.Asked, "every gone snapshot's tombstone is cleared");
+        Assert.AreEqual(8, gauge.Peak);
     }
 
     public void Dispose()
@@ -173,7 +243,7 @@ public sealed class SweepDeleteAheadTests : IDisposable
             await BackUpAsync(day);
         }
 
-        var tombstoned = await RunAsync(SetStore, CancellationToken.None, Day1.AddDays(Days - 2).AddHours(1));
+        var tombstoned = await RunAsync(SetStore, CancellationToken.None, Day1.AddDays(Days - 2).AddHours(1), Policy);
         Assert.AreEqual(0, tombstoned.Swept!.Deleted, "the grace cannot have run yet");
 
         await BackUpAsync(Days - 1);
@@ -187,22 +257,43 @@ public sealed class SweepDeleteAheadTests : IDisposable
         Assert.AreEqual(1, result.Ran, string.Join("; ", result.Sets.Select(set => $"{set.Outcome}:{set.Detail}")));
     }
 
-    private async Task<RetentionReport> RunAsync(IObjectStore store, CancellationToken cancellationToken, DateTimeOffset? now = null)
+    /// <summary>
+    /// The first twelve hex digits of each listed snapshot's identity, in the
+    /// order its tombstone's key sorts: the order a sweep lists them in.
+    /// </summary>
+    private async Task<List<string>> SnapshotsInTombstoneOrderAsync()
+    {
+        using var opened = await WriteOnlyInstallation.OpenAsync(
+            new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
+        var survey = await SetStore.OpenForAsync(
+            () => StagingMark.SurveyAsync(SetStore, opened.Repository, CancellationToken.None));
+        return survey.Snapshots
+            .OrderBy(
+                snapshot => TombstoneKeys.For((byte)ObjectType.SnapshotManifest, snapshot.ManifestObjectId.ToArray()).Value,
+                StringComparer.Ordinal)
+            .Select(snapshot => snapshot.Fact.SnapshotId[..12])
+            .ToList();
+    }
+
+    private async Task<RetentionReport> RunAsync(
+        IObjectStore store, CancellationToken cancellationToken, DateTimeOffset? now = null, RetentionConfiguration? policy = null)
     {
         using var opened = await WriteOnlyInstallation.OpenAsync(
             new LocalFileSystemObjectStore(RepoPath), PassphraseText, CancellationToken.None);
         var sync = DestinationSyncStore.Open(StateDirectory);
         return await SetStore.OpenForAsync(() => RetentionRunner.RunAsync(
-            store, opened.Repository, Policy, [new SetDestinationReference { Ref = "vault" }],
+            store, opened.Repository, policy ?? MeasuredPolicy, [new SetDestinationReference { Ref = "vault" }],
             name => sync.Find(SetId, name), Writer, apply: true,
             (ulong)(now ?? MeasuredPassAt).ToUnixTimeMilliseconds(), cancellationToken, reclaim: opened.Reclaim));
     }
 
     /// <summary>
-    /// Holds each blob delete a time chosen by how many were asked before it,
-    /// and counts how many are held at once.
+    /// Holds each delete of a key under <paramref name="prefix"/> a time
+    /// chosen by how many were asked before it, and counts how many are held
+    /// at once.
     /// </summary>
-    private sealed class BlobDeleteGauge(IObjectStore inner, Func<int, TimeSpan> hold, Action? onFirst = null) : IObjectStore
+    private sealed class DeleteGauge(IObjectStore inner, string prefix, Func<int, TimeSpan> hold, Action? onFirst = null)
+        : IObjectStore
     {
         private readonly Lock _gate = new();
         private int _asked;
@@ -262,7 +353,7 @@ public sealed class SweepDeleteAheadTests : IDisposable
 
         public async ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken)
         {
-            if (!key.Value.StartsWith("blobs/", StringComparison.Ordinal))
+            if (!key.Value.StartsWith(prefix, StringComparison.Ordinal))
             {
                 return await inner.DeleteAsync(key, conditions, cancellationToken).ConfigureAwait(false);
             }

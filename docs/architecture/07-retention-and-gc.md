@@ -107,7 +107,7 @@ Step 13 is bounded in a second sense: **one object's refusal never stops the wal
 
 A refused **snapshot** defers one thing more: the condemned blobs it reaches. The snapshot is still listed, so it must still restore, and a blob it needs going first would leave a listed snapshot that nothing can bring back. The sweep therefore tries every snapshot before any blob, walks the ones that stand, and keeps what they reach until they go; a walk that fails keeps every blob. Step 10 writes in the same order, snapshots first, so a pass cut between the two never leaves blobs a grace ahead of the snapshot that reaches them.
 
-The blobs are judged eight at a time, each probed through the set's store and then deleted, and what each finds is told in the order its tombstone was listed ([ADR-0247](../adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md)). The standing snapshots are walked once, before any condemned blob that is still there goes.
+The tombstones are opened and judged eight at a time, each deleting the snapshot it names, and every one has answered before the first blob is judged ([ADR-0247 Amendment 2](../adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md#amendment-2-2026-12--a-sweep-deletes-eight-condemned-snapshots-at-a-time)). The blobs are judged eight at a time, each probed through the set's store and then deleted, and what each finds is told in the order its tombstone was listed ([ADR-0247](../adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md)). The standing snapshots are walked once, before any condemned blob that is still there goes.
 
 ### 3.0 The collector is a writer
 
