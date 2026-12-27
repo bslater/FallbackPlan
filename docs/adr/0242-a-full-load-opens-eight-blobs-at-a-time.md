@@ -10,6 +10,8 @@
 > **Amendment 2 (2026-12):** a catalogue projection and a publication survey read eight snapshots at a time, through the same window. See [Amendment 2](#amendment-2-2026-12--a-catalogue-projection-and-a-publication-survey-read-eight-snapshots-at-a-time).
 >
 > **Amendment 3 (2026-12):** an index load reads eight deltas and eight checkpoints at a time, through the same window. See [Amendment 3](#amendment-3-2026-12--an-index-load-reads-eight-deltas-and-eight-checkpoints-at-a-time).
+>
+> **Amendment 4 (2026-12):** a delta retirer reads eight checkpoints and eight deltas at a time, through the same window. See [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -24,6 +26,7 @@
 - Since Amendment 1, the recovery tool: `Recovery/RecoverySession` opens eight blobs at once and admits or notes each in listing order, and reads eight snapshots at once. Held by `Repository.Tests/EndToEnd/RecoveryReadAheadTests`.
 - Since Amendment 2, the snapshots a catalogue rebuild projects and a survey counts: `Repository/CatalogueProjector` and `Agent/FanOut` read eight snapshots at once and take each in listing order. Held by `Repository.Tests/EndToEnd/SnapshotReadAheadTests`.
 - Since Amendment 3, the index plane a catalogue rebuild loads: `Repository.Index/IndexLoader` reads eight deltas, and eight checkpoints, at once and opens each in listing order. Held by `Repository.Tests/Index/IndexLoadReadAheadTests`.
+- Since Amendment 4, the checkpoints and deltas a retirement judges: `Repository.Index/DeltaRetirer` reads eight checkpoints, and eight settled deltas at their keys, at once and judges each in listing order. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
 
 ---
 
@@ -159,11 +162,46 @@ A checkpoint is published once 64 deltas are uncovered, so a load can read up to
 
 **What remains.** Two other readers of the index plane still read one object at a time. The checkpointer runs after a backup, over the set's own metadata store. The delta retirer judges a replica's deltas, over a destination or a peer.
 
+> **2026-12, later.** The delta retirer reads eight at a time since [Amendment 4](#amendment-4-2026-12--a-delta-retirer-reads-eight-checkpoints-and-eight-deltas-at-a-time). The checkpointer still reads one at a time.
+
 **Tests.** `Repository.Tests/Index/IndexLoadReadAheadTests`:
 
 - Through a store with a round trip, a load holds eight delta reads at once and loads every delta. A load holds eight checkpoint reads at once and loads every checkpoint and the deltas they carry.
 - Two deltas that will not authenticate are reported in listing order, though the first listed is read last.
 - Two checkpoints that will not authenticate are reported in listing order, though the first listed is read last, and the deltas they carried are read from their own keys.
+
+---
+
+## Amendment 4 (2026-12) — a delta retirer reads eight checkpoints and eight deltas at a time
+
+**Context.** A delta retirer judges which deltas a store may let go. It runs over the set's own plane after a backup, and at each replica after a sync or a direct-ship run, over a destination or a peer. It reads two kinds of object, each one round trip apiece before asking for the next:
+
+- **Checkpoints.** It opens each checkpoint it has not read before, and each it knows carries a delta still at its key. After a restart, at a replica no backup has filled the coverage for, that is every checkpoint.
+- **Deltas.** It reads each settled delta at its key, to compare it with the copy its checkpoint carries. Once a checkpoint settles, that can be 64 deltas.
+
+Through a 30 ms round trip, a judgement of a checkpoint carrying 64 settled deltas took 2 236 to 2 257 ms. Opening 12 checkpoints, as a retirer with nothing in its coverage does, took 416 to 417 ms.
+
+**Decision.**
+
+1. **Both read through the window.** The checkpoints, and the settled deltas at their keys, are read eight at once through `ListingReadAhead.ReadAsync`.
+2. **Each is judged in listing order.** The checkpoints are opened in listing order, which is the order the deltas they carry are judged in. Each delta is judged in that order too, so the retirable deltas, and the order they are deleted in, are what a judgement one at a time names.
+3. **The deletes stay one at a time.** Each is a request that changes the store, and a failed one ends the pass where it stands.
+
+**Consequences.**
+
+- Through the 30 ms round trip, the judgement of 64 settled deltas takes 402 to 432 ms, and opening the 12 checkpoints 102 ms, each measured twice.
+- A peer answers its retrieval session's requests one at a time, so the reads queue there as they did.
+- A checkpoint may be 16 MiB. A retirer now holds up to eight checkpoints' bytes at once rather than one. It keeps what it read of a checkpoint only where the checkpoint carries a delta it judges, so one carrying none is held only while it is read. After a restart that is at most 128 MiB at once, bounded by the window and by the size of a metadata object rather than by the repository (NFR-PERF-001).
+
+**What remains.**
+
+- The deletes: 64 of them through the same round trip take about 2 s.
+- The window bounds how many objects it holds at once, not their bytes. A bound on the bytes listed in flight would cap the memory of every reader through it.
+
+**Tests.** `Repository.Tests/Index/RetirementReadAheadTests`:
+
+- Through a store with a round trip, opening the checkpoints holds eight reads at once. A judgement holds eight delta reads at once.
+- A delta read last is judged in its place, and so is a checkpoint read last: the retirable deltas come in the order a judgement over the same store, unheld, gives.
 
 ---
 
@@ -175,3 +213,4 @@ A checkpoint is published once 64 deltas are uncovered, so a load can read up to
 | 2026-12 | Amendment 1 | The recovery tool opens eight blobs and reads eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, admitting its blobs in listing order; through a 30 ms round trip, 32 blobs load in 425 to 448 ms rather than 3 104 to 3 121 ms. The Context's count of the tool among the full load's callers is corrected where it stands |
 | 2026-12 | Amendment 2 | A catalogue projection and a publication survey read eight snapshots at a time through `Storage.Abstractions/ListingReadAhead`, taking each in listing order; through a 30 ms round trip, 10 snapshots project in 102 to 169 ms rather than 372 to 433 ms, and survey in 95 to 98 ms rather than 354 to 356 ms |
 | 2026-12 | Amendment 3 | An index load reads eight deltas and eight checkpoints at a time through `Storage.Abstractions/ListingReadAhead`, opening each in listing order; through a 30 ms round trip, 40 deltas load in 237 to 317 ms rather than 1 345 to 1 441 ms, and 12 checkpoints in 139 to 143 ms rather than 451 to 459 ms |
+| 2026-12 | Amendment 4 | A delta retirer reads eight checkpoints and eight settled deltas at a time through `Storage.Abstractions/ListingReadAhead`, judging each in listing order, and deletes one at a time; through a 30 ms round trip, a judgement of 64 settled deltas takes 402 to 432 ms rather than 2 236 to 2 257 ms |
