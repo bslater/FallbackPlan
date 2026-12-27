@@ -1102,23 +1102,24 @@ public static class FanOut
         var highest = 0UL;
         string? newestKey = null;
         var objects = 0;
-        await foreach (var entry in store.ListAsync(
+        // Eight are read at once and each is taken in listing order, so of
+        // two with the highest counter the first listed is named
+        // (ADR-0242 Amendment 2).
+        await foreach (var (entry, content) in Storage.Abstractions.ListingReadAhead.ReadAsync(
+            store,
             Storage.Abstractions.ObjectPrefix.Parse("snapshots/"),
-            Storage.Abstractions.ListOptions.Default, cancellationToken).ConfigureAwait(false))
+            Storage.Abstractions.ListingReadAhead.DefaultInFlight,
+            cancellationToken).ConfigureAwait(false))
         {
             objects++;
-            using var read = await store.OpenReadAsync(entry.Key, range: null, cancellationToken)
-                .ConfigureAwait(false);
-            if (read.Outcome != Storage.Abstractions.OpenReadOutcome.Found)
+            if (content is null)
             {
                 continue;
             }
 
-            using var memory = new MemoryStream();
-            await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
             try
             {
-                var counter = Repository.Format.Records.StandaloneRecordFraming.Parse(memory.ToArray()).Counter;
+                var counter = Repository.Format.Records.StandaloneRecordFraming.Parse(content).Counter;
                 if (newestKey is null || counter > highest)
                 {
                     highest = Math.Max(highest, counter);

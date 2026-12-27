@@ -75,20 +75,16 @@ public sealed class CatalogueProjector
         // can see them now fills them in (ADR-0151 Amendment 1).
         var whole = new HashSet<ObjectId>();
 
-        await foreach (var entry in store.ListAsync(ObjectPrefix.Parse("snapshots/"), ListOptions.Default, cancellationToken)
-            .ConfigureAwait(false))
+        // Eight snapshots are read at once and each is projected in the
+        // order the store lists it: which of two snapshots reads a folder
+        // they share, and which takes it as held, follows that order
+        // (ADR-0242 Amendment 2).
+        await foreach (var (entry, content) in ListingReadAhead.ReadAsync(
+            store, ObjectPrefix.Parse("snapshots/"), ListingReadAhead.DefaultInFlight, cancellationToken).ConfigureAwait(false))
         {
-            byte[] bytes;
-            using (var read = await store.OpenReadAsync(entry.Key, range: null, cancellationToken).ConfigureAwait(false))
+            if (content is not { } bytes)
             {
-                if (read.Outcome != OpenReadOutcome.Found)
-                {
-                    continue;
-                }
-
-                using var memory = new MemoryStream();
-                await read.Content!.CopyToAsync(memory, cancellationToken).ConfigureAwait(false);
-                bytes = memory.ToArray();
+                continue;
             }
 
             var record = StandaloneRecordFraming.Parse(bytes);
