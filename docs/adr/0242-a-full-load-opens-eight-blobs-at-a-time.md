@@ -16,6 +16,8 @@
 > **Amendment 5 (2026-12):** what the window reads whole, it holds to 16 MiB of listed bytes at once, the largest metadata object. See [Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object).
 >
 > **Amendment 6 (2026-12):** a delta retirer deletes eight deltas at a time, and reports what it retired in the order it judged it. See [Amendment 6](#amendment-6-2026-12--a-delta-retirer-deletes-eight-deltas-at-a-time).
+>
+> **Amendment 7 (2026-12):** the targeted load opens eight named blobs at a time too, and admits or skips each in the order it was named. See [Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -33,6 +35,7 @@
 - Since Amendment 4, the checkpoints and deltas a retirement judges: `Repository.Index/DeltaRetirer` reads eight checkpoints, and eight settled deltas at their keys, at once and judges each in listing order. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
 - Since Amendment 6, the deletes a retirement makes: `Repository.Index/DeltaRetirer` sends up to eight at once, reports what it retired in the order it judged it, and returns only once every delete it sent is answered. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
 - Since Amendment 5, the window holds what it reads whole to a budget of listed bytes, the largest metadata object unless told otherwise, and reads one larger than the budget alone. Held by `Storage.ContractTests/ListingReadAheadTests`.
+- Since Amendment 7, the targeted load: `Repository/RepositoryReader` asks the metadata of up to `FootersInFlight` named blobs at once, opens each, and admits or skips each in the order it was named. Held by `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`.
 
 ---
 
@@ -75,12 +78,16 @@ The forensic scan already opens eight footers at once ([architecture 02 §8.2](.
 
 - **Admit each blob as its open comes back.** It would save no time, since the window already waits on the slowest of eight. And it would let a record two blobs hold be served from whichever answered first, so a restore or a check would differ from one run to the next.
 - **Open the targeted load several at a time too.** The targeted load ([ADR-0041](0041-guided-restore-and-peer-retrieval.md)) asks for each named blob's metadata before opening it, so it does not start from a listing. Its main caller reads through a peer, whose client serialises its requests in any case. It stays as it is.
+
+  > **2026-12, later.** Reversed by [Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time). The targeted load's callers read through object stores as well as peers, and it opens eight named blobs at a time.
 - **Fold the forensic scan's window into this one.** The scan reads its hinted parts and its listing through two loops and resumes from a checkpoint. Moving it is a refactor with nothing to gain at present.
 
 ## What remains
 
 - The targeted load, as above.
 - The forensic scan keeps its own window, as above.
+
+> **2026-12, later.** The targeted load opens through the window since [Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time).
 
 ---
 
@@ -279,6 +286,43 @@ Amendment 4 kept the deletes one at a time because each changes the store, and a
 - A delta another pass deleted first is not reported as retired.
 - A delete that fails leaves no delete running once the pass has thrown. So does a cancelled pass, which sends no delete after it is cancelled.
 
+## Amendment 7 (2026-12) — a targeted load opens eight named blobs at a time
+
+**Context.** The targeted load ([ADR-0041](0041-guided-restore-and-peer-retrieval.md)) opens only the blobs it is named. For each blob it asks the store's metadata, which says whether the store holds the blob, how long it is and whether it is archived. Then it opens the blob through its footer. That is four round trips a blob, and it made them one blob at a time.
+
+The Alternatives above kept it so because its main caller read through a peer. That is no longer so:
+
+- `Agent/CatalogueRebuild` opens every metadata blob through it to rebuild a catalogue for a restore source, an adoption, or a heal from a destination. Each of those may read an object store.
+- `Replication/ReplicaVerifier` opens the blobs its sampled records are in, after a sync to a local path or an object store.
+
+Through a 30 ms round trip, 13 named blobs took 1 679 to 1 711 ms to load. A restore source of 500 metadata blobs would wait about a minute before its catalogue was rebuilt.
+
+**Decision.**
+
+1. **The targeted load opens through the window.** `RepositoryReader.LoadBlobsAsync`, given blob keys, works on up to `FootersInFlight` blobs at once, as the full load does. For each it asks the metadata and then opens the blob.
+   - A blob's length is not known until its metadata answers. So an open is held to the count alone, as the full load's is ([Amendment 5](#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object)).
+2. **Order is the order named.** Each blob is admitted or skipped in the order the caller named it, whichever open answered first, for the reason decision 3 gives. That order need not be the store's listing order.
+   - A blob the store does not hold or holds archived is skipped, as before. So is a blob that will not open.
+   - A store fault still fails the load once every open in flight has answered. A blob opened and never admitted is disposed.
+
+**Consequences.**
+
+- Through the 30 ms round trip, the 13 blobs load in 256 to 268 ms rather than 1 679 to 1 711 ms, each measured three times.
+- A catalogue rebuilt from an object store gains, whether for a restore source, an adoption or a heal. So does a replica's proof after a sync.
+- Through a peer, the opens wait their turn in its client, one request at a time, as they did.
+- The requests are unchanged: four a blob. A store sees up to eight blobs opened at once, as it does from the full load.
+
+**What remains.** A replica's proof reads one record of each blob it opened, one blob after another.
+
+**Tests.** `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`:
+
+- Through a store with a round trip, a targeted load holds eight reads at once, and a load one wide holds one.
+- A blob is named before its copy, which lists before it, and its reads are held until the copy's have begun. It still serves every record the two share, as a load one at a time does.
+- Two blobs that will not open and one the store does not hold are skipped in the order named. The rest load as a load one at a time loads them.
+- A read that fails fails the load and leaves no read running.
+
+A load that drops the dispose of a blob opened and never admitted still passes. Disposal only zeroes key material, which no test can read. The window's own release is held by `Storage.ContractTests/ListingReadAheadTests`.
+
 ---
 
 ## Status history
@@ -292,3 +336,4 @@ Amendment 4 kept the deletes one at a time because each changes the store, and a
 | 2026-12 | Amendment 4 | A delta retirer reads eight checkpoints and eight settled deltas at a time through `Storage.Abstractions/ListingReadAhead`, judging each in listing order, and deletes one at a time; through a 30 ms round trip, a judgement of 64 settled deltas takes 402 to 432 ms rather than 2 236 to 2 257 ms |
 | 2026-12 | Amendment 5 | What `Storage.Abstractions/ListingReadAhead` reads whole it holds to 16 MiB of listed bytes at once, the largest metadata object, reading one larger alone; a fetch of less than the whole object is held to the count alone |
 | 2026-12 | Amendment 6 | A delta retirer, `Repository.Index/DeltaRetirer`, deletes up to eight settled deltas at once and reports what it retired in the order it judged it; through a 30 ms round trip, a retirement of 64 settled deltas takes 653 to 679 ms rather than 2 479 to 2 494 ms. Amendment 4's decision 3 carries a scoped note |
+| 2026-12 | Amendment 7 | The targeted load, `Repository/RepositoryReader` given blob keys, opens up to eight named blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in the order named; through a 30 ms round trip, 13 blobs load in 256 to 268 ms rather than 1 679 to 1 711 ms. The Alternatives and What remains carry scoped notes |

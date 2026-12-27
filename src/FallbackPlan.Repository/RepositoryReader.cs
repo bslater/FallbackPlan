@@ -203,10 +203,12 @@ public sealed class RepositoryReader : IDisposable
     }
 
     /// <summary>
-    /// How many blobs a full load opens at once (ADR-0242). Each open is
-    /// three reads, one after another, to the store, and every retention
-    /// pass, whole restore and check opens every blob. Blobs are admitted one
-    /// at a time in the order the store lists them, whatever this is.
+    /// How many blobs a load opens at once (ADR-0242). Each open is three
+    /// reads, one after another, to the store, and every retention pass,
+    /// whole restore and check opens every blob; a targeted load asks each
+    /// blob's metadata first (Amendment 7). Blobs are admitted one at a time
+    /// in the order the store lists them, or the order they were named,
+    /// whatever this is.
     /// </summary>
     public int FootersInFlight
     {
@@ -336,7 +338,9 @@ public sealed class RepositoryReader : IDisposable
     /// plan probe computes exactly that) hands it here instead. Skips and
     /// duplicate handling are identical to the full load; a named blob that
     /// is absent lands in <see cref="SkippedBlobs"/>, and its records read as
-    /// missing downstream — loudly, as always.
+    /// missing downstream — loudly, as always. It opens as many at once as
+    /// the full load does, and admits and skips them in the order named
+    /// (ADR-0242 Amendment 7).
     /// </summary>
     /// <returns>The number of blobs opened, skips excluded.</returns>
     public async ValueTask<int> LoadBlobsAsync(
@@ -344,44 +348,21 @@ public sealed class RepositoryReader : IDisposable
     {
         ThrowHelper.ThrowIfNull(blobStoreKeys);
 
+        // Admitted in the order named whatever order the opens come back in,
+        // as the full load admits in listing order. Each key goes to the
+        // window as an entry of no listed length: a named blob's length is
+        // learnt from its metadata, and the opens are held to the count.
         var opened = 0;
-        foreach (var key in blobStoreKeys)
+        await foreach (var (reader, skipped) in ListingReadAhead.FetchAsync(
+            blobStoreKeys.Select(key => new ObjectEntry(key, 0, key.Value)).ToAsyncEnumerable(),
+            OpenNamedAsync,
+            FootersInFlight,
+            named => named.Reader?.Dispose(),
+            cancellationToken).ConfigureAwait(false))
         {
-            var metadata = await _store.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
-            if (metadata.Metadata is not { } found)
+            if (reader is null)
             {
-                Skip(new SkippedBlob(key, Strings.RepositoryReader_BlobNotHeld));
-                continue;
-            }
-
-            if (found.Archived)
-            {
-                Skip(new SkippedBlob(key, Strings.RepositoryReader_BlobArchived, Archived: true));
-                continue;
-            }
-
-            BlobReader reader;
-            try
-            {
-                reader = await BlobReader.OpenAsync(
-                    _store,
-                    key,
-                    found.Length,
-                    _repositoryId,
-                    _keys.DeriveClassKey,
-                    _objectIdDeriver,
-                    cancellationToken,
-                    _sealedContentKeyOpener,
-                    _logger).ConfigureAwait(false);
-            }
-            catch (BlobFormatException exception)
-            {
-                Skip(new SkippedBlob(key, exception.Message));
-                continue;
-            }
-            catch (StoreObjectArchivedException exception)
-            {
-                Skip(new SkippedBlob(key, exception.Message, Archived: true));
+                Skip(skipped!);
                 continue;
             }
 
@@ -390,6 +371,23 @@ public sealed class RepositoryReader : IDisposable
         }
 
         return opened;
+    }
+
+    private async Task<(BlobReader? Reader, SkippedBlob? Skipped)> OpenNamedAsync(
+        ObjectEntry named, CancellationToken cancellationToken)
+    {
+        var metadata = await _store.GetMetadataAsync(named.Key, cancellationToken).ConfigureAwait(false);
+        if (metadata.Metadata is not { } found)
+        {
+            return (null, new SkippedBlob(named.Key, Strings.RepositoryReader_BlobNotHeld));
+        }
+
+        if (found.Archived)
+        {
+            return (null, new SkippedBlob(named.Key, Strings.RepositoryReader_BlobArchived, Archived: true));
+        }
+
+        return await OpenListedAsync(named with { Length = found.Length }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Records a blob that will not be read.</summary>
