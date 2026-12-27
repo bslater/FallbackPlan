@@ -134,6 +134,7 @@ Six mutants each turn a test red:
 - Through the same round trip, the same pass spends 103 to 110 ms on its snapshot deletes, and takes 2 617 to 2 674 ms in all, each measured three times.
 - What a pass deletes, holds and finds is unchanged. Every verdict is against the same fresh plan, survey and grace clock as before.
 - The requests are unchanged: one read of each tombstone, and one delete for each condemned snapshot and each tombstone cleared. A snapshot whose delete was refused is still asked its length once. A store sees up to eight at once. Through a peer they wait their turn in its client.
+- A fault a test arms on the first snapshot delete it is asked must claim that delete in one step. Two deletes asked together could otherwise each find none refused yet, and both be refused. `Retention.Tests/SweepFailureTests` claims it so.
 - A judgement that sends nothing, for a tombstone whose grace has not run, keeps its place in the window until those listed before it have been taken. A pass whose tombstones are mostly not yet due has fewer than eight deletes in flight.
 - A pass cut part way may have sent up to eight snapshot deletes. Each tombstone stays until a later pass clears it, so the next pass finds its snapshot gone or deletes it, as for a pass cut after one delete.
 

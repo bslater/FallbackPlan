@@ -148,7 +148,8 @@ public sealed class SweepFailureTests : IDisposable
         var faulting = await ArmedAtSweepAsync(bulky: true);
         var dayOf = await DaysBySnapshotAsync(faulting.Inner);
         string? refused = null;
-        faulting.Store.ArmThrow(key => key.StartsWith("snapshots/", StringComparison.Ordinal) && (refused ??= key) == key);
+        faulting.Store.ArmThrow(key => key.StartsWith("snapshots/", StringComparison.Ordinal)
+            && (Interlocked.CompareExchange(ref refused, key, null) ?? key) == key);
 
         var report = await RunAsync(faulting.Store, apply: true, now: Day1.AddDays(3).AddHours(1));
         Assert.IsNotNull(refused, "the premise: a snapshot delete was refused");
@@ -558,12 +559,15 @@ public sealed class SweepFailureTests : IDisposable
     /// Refuses the first snapshot delete the sweep asks for and no other. With
     /// every snapshot refused, the blobs each one reaches are held back with
     /// it and the pass has nothing left to do, which would prove nothing about
-    /// whether it got past a refusal.
+    /// whether it got past a refusal. A sweep sends its snapshot deletes
+    /// eight at once, so the first is claimed in one step: two deletes that
+    /// each found none refused yet would otherwise both be refused.
     /// </summary>
     private static Func<string, bool> FirstSnapshotOnly()
     {
         string? refused = null;
-        return key => key.StartsWith("snapshots/", StringComparison.Ordinal) && (refused ??= key) == key;
+        return key => key.StartsWith("snapshots/", StringComparison.Ordinal)
+            && (Interlocked.CompareExchange(ref refused, key, null) ?? key) == key;
     }
 
     private WriterId Writer => WriterId.FromBytes(LocalState.LoadOrCreate(StateDirectory).WriterId);
