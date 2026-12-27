@@ -399,18 +399,35 @@ public sealed class DestinationShipSink : IObjectStore
         // Seeding is per destination under the same drop rule as every later
         // put: one unwritable destination is dropped and named, never the
         // reason a capture with a healthy sibling refuses (ADR-0046 §3).
+        // Every destination is seeded at once, and a refusal is that
+        // destination's alone: it waits for the rest and fails none of them.
+        // They are admitted in priority order whichever answered first, since
+        // the first copy of each blob goes to the first admitted (ADR-0047).
+        var byPriority = inScope.OrderByDescending(candidate => candidate.Priority).ToList();
+        var seeds = await Task.WhenAll(byPriority.Select(async shipment =>
+            {
+                try
+                {
+                    await SeedDescriptorAsync(shipment, cancellationToken).ConfigureAwait(false);
+                    return null;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    return exception;
+                }
+            }))
+            .ConfigureAwait(false);
         var seeded = new List<Shipment>();
-        foreach (var shipment in inScope.OrderByDescending(candidate => candidate.Priority))
+        for (var i = 0; i < byPriority.Count; i++)
         {
-            try
+            if (seeds[i] is { } refusal)
             {
-                await SeedDescriptorAsync(shipment, cancellationToken).ConfigureAwait(false);
-                seeded.Add(shipment);
+                Log.ShipDestinationDropped(_log, new LogLabel(byPriority[i].Name), refusal.Message);
+                dropped[byPriority[i].Name] = Dropped(byPriority[i].Name, refusal, set, nowUnixMilliseconds);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            else
             {
-                Log.ShipDestinationDropped(_log, new LogLabel(shipment.Name), exception.Message);
-                dropped[shipment.Name] = Dropped(shipment.Name, exception, set, nowUnixMilliseconds);
+                seeded.Add(byPriority[i]);
             }
         }
 

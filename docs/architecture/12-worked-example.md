@@ -59,6 +59,8 @@ Before the engine sees a byte, the service (`BackupRunner`) does five things, in
 
 > **2026-12 ([ADR-0233 Amendment 16](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says)).** The flag no longer decides. Every set opens its metadata store wrapped in the ship sink, whatever the file says of it, and a staging archive an older build left is migrated at the set's first open. A scheduled run with nothing in scope is skipped, not failed; a person's run is refused ([Amendment 2](../adr/0233-every-set-ships-straight-to-its-destinations.md#amendment-2-2026-12--3-is-built)).
 
+> **2026-12 ([ADR-0046 Amendment 4](../adr/0046-direct-to-destination-publication.md#amendment-4-2026-12--a-run-seeds-every-destination-at-once)).** Before it writes anything, the sink makes sure every destination in scope holds the repository's descriptor, all of them at once. One it cannot seed is dropped and named, and the rest are written in priority order whichever answered first.
+
 **The baseline.** An incremental takes the set's newest catalogue snapshot as the prior; a **full** run takes none, making the snapshot both parentless and reuse-free by construction.
 
 **The rules, compiled once.** Include and exclude rules (rules-v1, [06 §7.1 in the format spec](../../specifications/repository-format/06-manifests.md#71-rule-dialect-rules-v1)) compile against the source's case sensitivity; an invalid rule refuses the run permanently — a human must fix it, retrying cannot.

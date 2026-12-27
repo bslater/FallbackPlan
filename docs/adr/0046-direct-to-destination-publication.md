@@ -74,6 +74,8 @@ blob key), the rename-manifest optimisation, and collision read-backs.
 
    > **2026-11 ([Amendment 3](#amendment-3-2026-11--a-blob-the-store-will-not-take-fails-the-run-at-once-never-a-file)).** It failed only once it had read the whole source, having taken each refused blob for a file's own failure. It now fails at once.
 
+   > **2026-12 ([Amendment 4](#amendment-4-2026-12--a-run-seeds-every-destination-at-once)).** A run in scope at several destinations seeds each one at once before it writes anything there, and a destination whose seed fails is dropped by the same rule without waiting on the others.
+
 4. **No reachable destination refuses the capture.** The owner's accepted
    consequence of holding no local copy: with every destination away there
    is nowhere to write, and the run says so (a recoverable failure the next
@@ -301,6 +303,49 @@ A direct-ship set whose only destination was a FAT32 drive met this ([ADR-0012 A
   - does the same where every file is changing under the reader;
   - and where the blobs it refuses are metadata blobs.
 
+## Amendment 4 (2026-12) — a run seeds every destination at once
+
+**Requirements:** keeps FR-DEST-013 and FR-DEST-015 (a destination a run cannot write is dropped and named, and the run goes on to the rest)
+
+### Context
+
+Before a run writes anything at a destination, it makes sure the destination holds the repository's descriptor. That is one look, and a put where the descriptor is missing ([ADR-0042](0042-write-only-repositories.md) §1). The 2026-08 hardened round put each seed under the drop rule: a destination whose seed fails is dropped and named, and the run goes on to the others.
+
+The run seeded each destination in turn, by priority. So every run waited out a round trip at the first destination, then at the next, before it wrote anything. A set that writes through two buckets paid two round trips before its first blob. Nothing a destination's seed does depends on another's.
+
+Through a 30 ms hold on each destination's look for the descriptor, at two local destinations, the seeding took 67 to 71 ms, measured three times.
+
+### Decision
+
+**1. Every destination in scope is seeded at once.** `Agent/DestinationShipSink` seeds them all and waits for every one.
+
+**2. A refusal is that destination's alone.** A seed that fails, as before, with an I/O or access failure, drops its destination and names it in the ledger and the log. It waits for the rest and fails none of them. Any other failure still fails the run.
+
+**3. The destinations are admitted in priority order, whichever answered first.** The first copy of each blob goes to the first admitted destination before the rest ([ADR-0047](0047-backup-pool-and-priorities.md)'s ordering promise), so the order is the destinations' priority and not their seeds'.
+
+The same seeding took 31 to 36 ms.
+
+### What this does not do
+
+- **Open the destinations at once.** A peer is opened by dialling it, which can take several round trips, and the run still dials one peer after another. Opening a peer may also adopt its narrowed terms into the pairing grants this machine keeps, and two peers opened at once would each save their own copy of those.
+- **Close the peers at once.** A run that ends tells each peer it is done and reads its acknowledgement, one peer after another, within one 30-second bound for them all.
+
+**Built:** `Agent/DestinationShipSink`. The tests, in `Hosts.Tests/RunSeedAheadTests`, through a set with two local destinations, the one of higher priority named second in the set:
+- a run holds both destinations' looks for the descriptor at once, and both destinations hold the descriptor and the run's snapshot;
+- with the higher-priority destination answering its seed 400 ms after the other, the first copy of each blob still lands there before the other destination is sent it;
+- the higher-priority destination refusing its seed from the call itself is dropped and recorded failed, in the refusal's words, while the other, answering 400 ms later, receives the run.
+
+The first fails against the code before this amendment; the second and third held then and hold now.
+
+| Mutant | Tests red |
+|---|---|
+| one destination after another | 1 |
+| admitted in the order the seeds answered | 1 |
+| admitted in the set's order, not by priority | 1 |
+| a refusal fails the run | 1 |
+| a refused destination still admitted | 1 |
+| a refusal not recorded | 1 |
+
 ## Status history
 
 | Date | Status | Note |
@@ -328,3 +373,4 @@ A direct-ship set whose only destination was a FAT32 drive met this ([ADR-0012 A
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 5](0233-every-set-ships-straight-to-its-destinations.md#amendment-5-2026-12--a-peers-and-a-stores-holdings-count-towards-the-drain): Amendment 2's retirement check counts what an object store lists and, at a pass, what a peer declared at the end of the pass's own push to it; the command, which makes no push, refuses a set naming a peer (`Agent/StagingRetirement`) |
 | 2026-12 | Amended (related) | [ADR-0233 Amendment 16](0233-every-set-ships-straight-to-its-destinations.md#amendment-16-2026-12--a-set-ships-straight-whatever-the-file-says): the storage shape on the descriptor no longer decides anything. `Agent/ServiceRuntime` opens every set as direct-ship, and `Agent/ServiceCommandHandler` refuses `direct_ship` false on any save, lists every set as true, and writes every set it saves as direct-ship. The 2026-08 flip (refused mid-run, the cached handle evicted, the seeding catch-up queued at once) is gone, since no save changes a set's shape. |
 | 2026-12 | Built | With [ADR-0233](0233-every-set-ships-straight-to-its-destinations.md) built, no set stages: a staging set an older build left is converted and drained, and the staging path no set reaches is removed. What kept this record partly built, a peer-only set defaulting to staging by [ADR-0058](0058-peer-write-adapter.md) §9, is gone. `Agent/StagingConversion`, `Agent/StagingRetirement` |
+| 2026-12 | Amended | [Amendment 4](#amendment-4-2026-12--a-run-seeds-every-destination-at-once): a run seeds the descriptor at every destination in scope at once, drops one whose seed fails without waiting on the others, and admits them in priority order whichever answered first. Through a 30 ms hold on each look at two destinations, the seeding took 31 to 36 ms rather than 67 to 71 ms. `Agent/DestinationShipSink`; `Hosts.Tests/RunSeedAheadTests` |
