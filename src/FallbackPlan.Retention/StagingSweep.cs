@@ -202,9 +202,11 @@ public static class StagingSweep
     /// Snapshots go before blobs, and a snapshot whose delete was refused
     /// holds back the blobs it reaches (ADR-0009 Amendment 8). It is still
     /// listed, so it must still restore until its own delete succeeds; the
-    /// blobs it alone reached go on the pass after it does. Blobs are judged
-    /// and deleted eight at a time, and what each finds is told in the order
-    /// its tombstone was listed ([ADR-0247](../../docs/adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md)).
+    /// blobs it alone reached go on the pass after it does. Tombstones are
+    /// opened and judged, and their snapshots deleted, eight at a time; then
+    /// the blobs, eight at a time. What each finds is told in the order its
+    /// tombstone was listed ([ADR-0247](../../docs/adr/0247-a-sweep-deletes-eight-condemned-blobs-at-a-time.md)
+    /// and its Amendment 2).
     /// </remarks>
     /// <param name="store">The set's archive's store.</param>
     /// <param name="repository">The opened archive.</param>
@@ -271,87 +273,54 @@ public static class StagingSweep
 
         // Blob tombstones wait until every snapshot has been tried, so the
         // blobs a refused snapshot still reaches are known before any goes.
+        // Each tombstone is opened, judged and acted on in a judgement of its
+        // own, up to eight at once, and what each found is taken here in the
+        // order the tombstones are listed; the blob half starts only once
+        // every judgement has answered.
         var blobTombstones = new List<(ObjectKey Key, DecodedTombstone Tombstone)>();
         var standing = new List<SurveyedSnapshot>();
+        var judgement = new TombstoneJudgement(
+            store,
+            repository,
+            reclaim,
+            currentPublicationSequence,
+            snapshotsByObjectId,
+            freshPlan.Deletable ? condemnedSnapshots : null,
+            requestsOnly);
 
-        await foreach (var entry in store.ListAsync(
-            ObjectPrefix.Parse("tombstones/"), ListOptions.Default, cancellationToken).ConfigureAwait(false))
+        await foreach (var swept in ListingReadAhead.FetchAsync(
+            store.ListAsync(ObjectPrefix.Parse("tombstones/"), ListOptions.Default, cancellationToken),
+            (entry, token) => SweepTombstoneAsync(judgement, entry.Key, token),
+            ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight,
+            release: null,
+            cancellationToken).ConfigureAwait(false))
         {
-            var opened = await OpenTombstoneAsync(store, repository, entry.Key, cancellationToken, reclaim).ConfigureAwait(false);
-            if (opened is not { } tombstone)
+            findings.AddRange(swept.Findings);
+            deferrals.Add(swept.Deferrals);
+            switch (swept.Verdict)
             {
-                findings.Add(Strings.FormatStagingSweep_TombstoneUnverified(entry.Key));
-                continue;
+                case TombstoneVerdict.NotYet:
+                    notYet++;
+                    break;
+
+                case TombstoneVerdict.OfABlob:
+                    blobTombstones.Add((swept.Key, swept.Tombstone!));
+                    break;
+
+                case TombstoneVerdict.TombstoneCleared:
+                    cleared++;
+                    break;
+
+                case TombstoneVerdict.SnapshotDeleted:
+                    deleted++;
+                    deletedSnapshots.Add(swept.Snapshot!.Fact);
+                    break;
+
+                case TombstoneVerdict.SnapshotStands:
+                    standing.Add(swept.Snapshot!);
+                    break;
             }
-
-            if (currentPublicationSequence < tombstone.Value.EligibleGeneration)
-            {
-                notYet++;
-                continue;
-            }
-
-            if (tombstone.Value.ObjectTypeCode == Tombstone.BlobTypeCode)
-            {
-                blobTombstones.Add((entry.Key, tombstone));
-                continue;
-            }
-
-            if (tombstone.Value.ObjectTypeCode == (byte)ObjectType.SnapshotManifest)
-            {
-                var objectId = ObjectId.FromBytes(tombstone.Value.ObjectId.Span);
-                if (!snapshotsByObjectId.TryGetValue(objectId, out var snapshot))
-                {
-                    if (currentPublicationSequence >= tombstone.Value.EligibleGeneration + 1
-                        && await TryDeleteAsync(
-                            store, entry.Key, Condemned.Tombstone, entry.Key.ToString(), findings, cancellationToken)
-                            .ConfigureAwait(false) == Removal.Deleted)
-                    {
-                        cleared++;
-                    }
-
-                    continue;
-                }
-
-                if (!freshPlan.Deletable || !condemnedSnapshots.Contains(snapshot.StoreKey))
-                {
-                    // A person's request is never protected again: the planner
-                    // expires it every pass, so one the plan does not condemn
-                    // is one the gate holds for a copy not yet converged, and
-                    // the plan's held line names it (FR-GC-013).
-                    if (freshPlan.Deletable && tombstone.Value.Reason == TombstoneReason.Requested)
-                    {
-                        continue;
-                    }
-
-                    if (requestsOnly)
-                    {
-                        // An expiry's tombstone: the next ordinary pass judges it.
-                        continue;
-                    }
-
-                    findings.Add(Strings.FormatStagingSweep_SnapshotProtectedAgain(snapshot.Fact.SnapshotId[..12]));
-                    continue;
-                }
-
-                switch (await TryDeleteAsync(
-                    store, snapshot.StoreKey, Condemned.Snapshot, snapshot.Fact.SnapshotId[..12], findings, cancellationToken,
-                    deferrals)
-                    .ConfigureAwait(false))
-                {
-                    case Removal.Deleted:
-                        deleted++;
-                        deletedSnapshots.Add(snapshot.Fact);
-                        break;
-
-                    case Removal.Stands:
-                        standing.Add(snapshot);
-                        break;
-                }
-
-                continue;
-            }
-
-            findings.Add(Strings.FormatStagingSweep_TombstoneOfAnotherType(entry.Key));
         }
 
         var held = 0;
@@ -434,6 +403,134 @@ public static class StagingSweep
             Deferred = deferrals.Count,
             DeferredBytes = deferrals.Bytes,
         };
+    }
+
+    /// <summary>
+    /// Opens one tombstone and judges it: counts one whose grace has not run,
+    /// hands a blob's back for the blob half, clears one whose snapshot is
+    /// gone and whose grace has passed, and deletes a snapshot the fresh plan
+    /// still condemns. Up to eight are judged at once, so what each finds is
+    /// gathered here and told by the caller in the order the tombstones were
+    /// listed.
+    /// </summary>
+    private static async Task<SweptTombstone> SweepTombstoneAsync(
+        TombstoneJudgement context, ObjectKey key, CancellationToken cancellationToken)
+    {
+        var findings = new List<string>();
+        var deferrals = new Deferrals();
+        var store = context.Store;
+
+        var opened = await OpenTombstoneAsync(store, context.Repository, key, cancellationToken, context.Reclaim)
+            .ConfigureAwait(false);
+        if (opened is not { } tombstone)
+        {
+            findings.Add(Strings.FormatStagingSweep_TombstoneUnverified(key));
+            return new SweptTombstone(key, TombstoneVerdict.None, null, null, findings, deferrals);
+        }
+
+        if (context.CurrentPublicationSequence < tombstone.Value.EligibleGeneration)
+        {
+            return new SweptTombstone(key, TombstoneVerdict.NotYet, tombstone, null, findings, deferrals);
+        }
+
+        if (tombstone.Value.ObjectTypeCode == Tombstone.BlobTypeCode)
+        {
+            return new SweptTombstone(key, TombstoneVerdict.OfABlob, tombstone, null, findings, deferrals);
+        }
+
+        if (tombstone.Value.ObjectTypeCode != (byte)ObjectType.SnapshotManifest)
+        {
+            findings.Add(Strings.FormatStagingSweep_TombstoneOfAnotherType(key));
+            return new SweptTombstone(key, TombstoneVerdict.None, tombstone, null, findings, deferrals);
+        }
+
+        var objectId = ObjectId.FromBytes(tombstone.Value.ObjectId.Span);
+        if (!context.SnapshotsByObjectId.TryGetValue(objectId, out var snapshot))
+        {
+            var cleared = context.CurrentPublicationSequence >= tombstone.Value.EligibleGeneration + 1
+                && await TryDeleteAsync(store, key, Condemned.Tombstone, key.ToString(), findings, cancellationToken)
+                    .ConfigureAwait(false) == Removal.Deleted;
+            return new SweptTombstone(
+                key, cleared ? TombstoneVerdict.TombstoneCleared : TombstoneVerdict.None, tombstone, null, findings, deferrals);
+        }
+
+        if (context.CondemnedSnapshots?.Contains(snapshot.StoreKey) != true)
+        {
+            // A person's request is never protected again: the planner
+            // expires it every pass, so one the plan does not condemn is one
+            // the gate holds for a copy not yet converged, and the plan's held
+            // line names it (FR-GC-013). Under requests alone, an expiry's
+            // tombstone is left for the next ordinary pass to judge.
+            var heldOrLeft = (context.CondemnedSnapshots is not null && tombstone.Value.Reason == TombstoneReason.Requested)
+                || context.RequestsOnly;
+            if (!heldOrLeft)
+            {
+                findings.Add(Strings.FormatStagingSweep_SnapshotProtectedAgain(snapshot.Fact.SnapshotId[..12]));
+            }
+
+            return new SweptTombstone(key, TombstoneVerdict.None, tombstone, snapshot, findings, deferrals);
+        }
+
+        var removal = await TryDeleteAsync(
+            store, snapshot.StoreKey, Condemned.Snapshot, snapshot.Fact.SnapshotId[..12], findings, cancellationToken,
+            deferrals)
+            .ConfigureAwait(false);
+        var verdict = removal switch
+        {
+            Removal.Deleted => TombstoneVerdict.SnapshotDeleted,
+            Removal.Stands => TombstoneVerdict.SnapshotStands,
+            _ => TombstoneVerdict.None,
+        };
+        return new SweptTombstone(key, verdict, tombstone, snapshot, findings, deferrals);
+    }
+
+    /// <summary>
+    /// What every tombstone judgement in one sweep shares.
+    /// <paramref name="CondemnedSnapshots"/> is null where the fresh plan is
+    /// vetoed, which condemns nothing.
+    /// </summary>
+    private sealed record TombstoneJudgement(
+        IObjectStore Store,
+        OpenedRepository Repository,
+        ReclaimAuthority? Reclaim,
+        ulong CurrentPublicationSequence,
+        Dictionary<ObjectId, SurveyedSnapshot> SnapshotsByObjectId,
+        HashSet<ObjectKey>? CondemnedSnapshots,
+        bool RequestsOnly);
+
+    /// <summary>
+    /// What judging one tombstone came to, and what it found on the way:
+    /// the tombstone where it opened, and the listed snapshot it names, if
+    /// any.
+    /// </summary>
+    private sealed record SweptTombstone(
+        ObjectKey Key,
+        TombstoneVerdict Verdict,
+        DecodedTombstone? Tombstone,
+        SurveyedSnapshot? Snapshot,
+        List<string> Findings,
+        Deferrals Deferrals);
+
+    /// <summary>What a tombstone judgement did.</summary>
+    private enum TombstoneVerdict
+    {
+        /// <summary>Nothing it counts: left for a later pass, or found and told.</summary>
+        None,
+
+        /// <summary>Its grace has not run.</summary>
+        NotYet,
+
+        /// <summary>It names a blob, which the blob half judges once every snapshot has answered.</summary>
+        OfABlob,
+
+        /// <summary>Its snapshot was gone, and its grace had passed, so the tombstone went.</summary>
+        TombstoneCleared,
+
+        /// <summary>The snapshot it names went.</summary>
+        SnapshotDeleted,
+
+        /// <summary>The snapshot it names is condemned, but its delete was refused, so it still stands.</summary>
+        SnapshotStands,
     }
 
     /// <summary>
@@ -578,7 +675,7 @@ public static class StagingSweep
 
         public long Bytes { get; private set; }
 
-        /// <summary>Adds what one blob judgement counted.</summary>
+        /// <summary>Adds what one tombstone or blob judgement counted.</summary>
         public void Add(Deferrals other)
         {
             Count += other.Count;
