@@ -48,7 +48,8 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             var oneWide = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
             var one = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, oneWide, Repo, keys, held: null, manifestsInFlight: 1,
-                manifestBytesInFlight: ListingReadAhead.DefaultBytesInFlight, CancellationToken.None);
+                manifestBytesInFlight: ListingReadAhead.DefaultBytesInFlight,
+                blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             var eightWide = new LatentObjectStore(store, TimeSpan.FromMilliseconds(30));
             var eight = await RestoreBlobSet.ResolveAsync(catalogue, plan, eightWide, Repo, keys, CancellationToken.None);
@@ -75,12 +76,14 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             var three = new LatentObjectStore(store, TimeSpan.FromMilliseconds(30));
             var withinThree = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, three, Repo, keys, held: null, manifestsInFlight: 8,
-                manifestBytesInFlight: 3 * largest, CancellationToken.None);
+                manifestBytesInFlight: 3 * largest,
+                blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             var single = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
             var withinOne = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, single, Repo, keys, held: null, manifestsInFlight: 8,
-                manifestBytesInFlight: 1, CancellationToken.None);
+                manifestBytesInFlight: 1,
+                blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             Assert.AreEqual(3, three.PeakReadsHeld, "three manifests fit the budget; a fourth does not");
             Assert.AreEqual(1, single.PeakReadsHeld, "a manifest larger than the budget is read alone");

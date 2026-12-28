@@ -6,6 +6,8 @@
 **Related:** [ADR-0068](0068-the-catalogue-directed-restore-read.md) (the run's read, which the plan comes before), [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) (the run's read ahead), [ADR-0075 Amendment 1](0075-a-restore-reads-around-damage.md#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it) (the plan's view of the set's copies), [ADR-0241](0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md) and [ADR-0242 Amendment 5](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object) (the numbers the plan's batches keep)
 
 > **Amendment 1 (2026-12):** the plan asks for each blob it probes once, under the key of the class its record is kept in first. See [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key).
+>
+> **Amendment 2 (2026-12):** the plan asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any of them. See [Amendment 2](#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time).
 
 **Built:**
 - The plan's reachability pass: `Restore/RestoreBlobSet`. It reads up to eight of its manifests at once, within the largest metadata object's bytes, and judges each in plan order.
@@ -16,6 +18,7 @@
   - A plan whose manifests sit in more metadata blobs than it keeps open still reads the file whose blob its batch pushed out while reading it.
   - A manifest read the store refuses fails the plan, and only once every other read of its batch has answered.
 - Since Amendment 1, the same pass asks for each blob it probes once: under its data key first for a segment, under its metadata key first for anything else, and a metadata blob it found is opened at the length it was given. Held by `Repository.Tests/PlanBlobProbeTests`.
+- Since Amendment 2, it asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file, and the view over the set's copies takes several of those questions at once. Held by `Repository.Tests/PlanProbeAheadTests`.
 
 ---
 
@@ -96,6 +99,8 @@ Through a 30 ms round trip, a plan of 16 files of 200 KiB each, whose segments s
 - The run's reader asks for every blob under its data key first, then its metadata key, whatever record it wants from it. It remembers where each blob is, so a metadata blob it reads from costs it one round trip more, once. A snapshot's manifests sit in a few metadata blobs, so that is a few round trips a run.
 - The plan still asks for each new blob in turn, as it measures each file in order.
 
+  > **Amendment 2:** the blobs a batch's files keep their segments in are now asked for up to eight at once. A large file's reference runs, and a file's alternate streams, are still asked for in turn.
+
 **Tests.** `Repository.Tests/PlanBlobProbeTests`, over 24 small files whose segments sit in a data blob and whose manifests sit in a metadata blob:
 
 - The plan asks for each blob once, and only under a key it is kept under. It was red before the change: the data blob was asked for under its metadata key first, and the metadata blob was asked for twice.
@@ -113,9 +118,55 @@ Six mutants each turn a test red:
 | a manifest's blob asked again before it opens | 1 |
 | the probed length never passed | 1 |
 
+## Amendment 2 (2026-12) — a restore plan asks for eight new blobs at a time
+
+**Context.** The plan judges each file by measuring it in its order, and asks for each segment's blob as the measure reaches it. Amendment 1 made each blob cost one round trip, but the plan still asked for each new blob in turn. A large file's segments sit in many blobs, and a snapshot of large files in many more, so a plan through an object store still waited one round trip for every data blob the run would read, one after another.
+
+Through a 30 ms round trip, a plan of 16 files of 768 KiB each, whose segments sit in 48 data blobs, took 1 791 to 1 886 ms. With half of those blobs held only by one other copy, it took 2 590 to 2 597 ms. Each was measured three times.
+
+**Decision.**
+
+1. **The batch's blobs asked before it is judged.** Once a batch's manifests are read, the plan collects the blobs its files' segments are kept in that no file before them named. It asks for up to eight of them at once, under their data key first (Amendment 1), and writes down what each answer found.
+2. **Judged in plan order, from what was found.** Each file is then measured, judged and its reads counted in plan order, as before. A segment's blob is looked up in what was written down. Nothing a plan names, counts or orders depends on which answer came first.
+3. **Several questions at once at the set's copies.** The plan's view over the set's copies takes several questions at once. What it writes down about which copy holds a key is guarded, and a copy is opened once, however many questions reach it while it opens.
+
+**Consequences.**
+
+- Through the same round trip, the same plan takes 478 to 575 ms, and 640 to 651 ms with the other copy. Each was measured three times. Both plans name the same 49 blobs and no file missing, and the copy serves the same 24 blobs, as before.
+- A file the plan names missing may have had blobs asked for that its measure no longer reached once a segment was lost. That costs requests, not a different answer.
+- What a plan says is unchanged: what is missing and archived, the facts it takes, the blobs it names and the bytes it counts as read.
+
+**Alternatives considered.**
+
+- **The window across batches.** Asking for the next batch's blobs while this one is judged saves more, but the next batch's manifests are not read until this one is judged. Reading them sooner holds two batches' manifests at once.
+- **A file's blobs asked while it is measured.** One file's segments are often in a few blobs, so a window per file stays mostly empty. A batch holds up to eight files.
+
+**What remains.**
+
+- A large file whose segments are named by reference runs ([ADR-0202](0202-format-8-a-large-files-references-are-written-in-runs.md)) has its runs read, and each run's segments' blobs asked for, in turn as the file is measured. Only files of more than 262 144 pieces have runs.
+- A file's alternate streams are asked for in turn after the file is measured.
+
+**Tests.** `Repository.Tests/PlanProbeAheadTests`, over eight files of 768 KiB of random bytes, whose segments sit in more data blobs than a window holds:
+
+- Through a store holding each data blob's question, the plan holds eight questions at once and no more, and asks for each blob once. It says what a plan asking one blob at a time says.
+- With every third data blob gone, and each run of eight questions answered last first, the plan names the files that lost a blob, in plan order, as a plan reading one manifest and asking one blob at a time does.
+- With half the data blobs held only by another copy, the plan names no file missing, and the copy serves each of those blobs. It is opened once, though the first two blobs the store does not hold reach it together and its open works before it first yields.
+
+Six mutants each turn a test red. Before the change the plan asked for one blob at a time, which the first mutant restores:
+
+| Mutant | Tests red |
+|---|---|
+| no blob asked ahead | 3 |
+| one blob at a time always | 3 |
+| every new blob at once | 1 |
+| a blob already found asked again | 2 |
+| answers written down against the wrong blobs | 1 |
+| a copy opened unguarded | 1 |
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A restore plan's reachability pass reads up to eight of its manifests at once, within the largest metadata object's bytes, each batch found in plan order before it is read and judged in plan order once it is. Through a 30 ms round trip, 65 manifests took 611 to 625 ms rather than 2 401 to 2 410 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanReadAheadTests` |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key): the plan asks for each blob it probes once, under its class's key first, the other key second, and opens a metadata blob it found at the length it was given. Through a 30 ms round trip, a plan over 13 data blobs asked 14 times rather than 28 and took 745 to 752 ms rather than 1 199 to 1 222 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanBlobProbeTests` |
+| 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time): the plan asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file in plan order, and the view over the set's copies takes several questions at once. Through a 30 ms round trip, a plan over 48 data blobs took 478 to 575 ms rather than 1 791 to 1 886 ms. `Restore/RestoreBlobSet`; `Restore/FirstHolderStore`; `Repository.Tests/PlanProbeAheadTests` |
