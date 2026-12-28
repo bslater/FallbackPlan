@@ -1,3 +1,4 @@
+using FallbackPlan.Domain.Identifiers;
 using FallbackPlan.Repository;
 using FallbackPlan.Repository.Catalogue;
 using FallbackPlan.Repository.Index;
@@ -57,7 +58,10 @@ internal static class CatalogueRebuild
     /// <param name="store">The repository, or a replica of it.</param>
     /// <param name="repository">The opened repository.</param>
     /// <param name="cataloguePath">Where the catalogue file lives.</param>
-    /// <param name="reader">A reader already loaded with the metadata blobs.</param>
+    /// <param name="reader">
+    /// A reader already loaded with the metadata blobs; it reads through the
+    /// returned catalogue's locations afterwards, so it must not outlive it.
+    /// </param>
     /// <param name="warnings">Where rebuild findings are appended.</param>
     /// <param name="cancellationToken">Cancels the rebuild.</param>
     internal static async ValueTask<CatalogueDb> OpenRebuiltAsync(
@@ -100,7 +104,11 @@ internal static class CatalogueRebuild
     /// <param name="catalogue">The open catalogue to rebuild into.</param>
     /// <param name="store">The repository, or a replica of it.</param>
     /// <param name="repository">The opened repository.</param>
-    /// <param name="reader">A reader already loaded with the metadata blobs.</param>
+    /// <param name="reader">
+    /// A reader already loaded with the metadata blobs; it reads through
+    /// <paramref name="catalogue"/>'s locations afterwards, so it must not
+    /// outlive it.
+    /// </param>
     /// <param name="warnings">Where rebuild findings are appended.</param>
     /// <param name="cancellationToken">Cancels the rebuild.</param>
     /// <returns>What the manifest projection recorded, and what it could not see.</returns>
@@ -132,6 +140,11 @@ internal static class CatalogueRebuild
                 isSequenceAccountedAsync: accounting.IsAccountedAsync, cancellationToken)
             .ConfigureAwait(false);
 
+        // The locations just rebuilt are what let the projection fetch a
+        // folder's records together (ADR-0251); a record they misplace
+        // is still read through its blob's footer. The reader asks the
+        // catalogue from here on, so it must not outlive it.
+        reader.UseLocationSource(LocationsOfLoadedRecords(catalogue, reader));
         var projected = await CatalogueProjector.ProjectAsync(
             catalogue, reader, store, repository.RepositoryId, repository.Keys,
             repository.Credential, cancellationToken).ConfigureAwait(false);
@@ -143,5 +156,28 @@ internal static class CatalogueRebuild
         }
 
         return projected;
+    }
+
+    /// <summary>
+    /// Where <paramref name="catalogue"/> places each record, for a record it
+    /// places in a blob <paramref name="reader"/> loaded, and nowhere for any
+    /// other.
+    /// </summary>
+    /// <remarks>
+    /// A blob the load did not open is one the copy does not hold, or will
+    /// not read. The index can place a record in such a blob while a loaded
+    /// footer lists it in another: a record a later publication wrote again,
+    /// into a blob the copy lost. Such a record reads through the footers as
+    /// it would with no locations, the same read and the same finding, rather
+    /// than asking the store for the missing blob at each record placed
+    /// there. The loaded set is taken when this is called, so the reader must
+    /// be loaded first.
+    /// </remarks>
+    internal static Func<ObjectId, ResolvedLocation?> LocationsOfLoadedRecords(CatalogueDb catalogue, RepositoryReader reader)
+    {
+        var loaded = reader.Blobs.Select(blob => blob.BlobId).ToHashSet();
+        return objectId => catalogue.ResolveLocation(objectId) is { } location && loaded.Contains(location.BlobId)
+            ? location
+            : null;
     }
 }
