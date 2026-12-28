@@ -127,6 +127,12 @@ public sealed record ReplicaSweepResult(
 /// a segment once did, made a circuit over a store cost the square of the
 /// archive in requests.
 /// </para>
+/// <para>
+/// A segment checks up to eight of its blobs at once and tallies them in key
+/// order, so it reads, finds and stops where a segment checking one blob at a
+/// time would, and ends its byte budget at the same blob
+/// (ADR-0249 Amendment 1).
+/// </para>
 /// </remarks>
 public static class ReplicaSweep
 {
@@ -182,7 +188,7 @@ public static class ReplicaSweep
     /// <param name="budget">The most blobs to examine; must be positive.</param>
     /// <param name="byteBudget">The most bytes to read before stopping at a blob boundary; must be positive.</param>
     /// <param name="cancellationToken">Cancels the segment; the cursor is not advanced.</param>
-    public static async ValueTask<ReplicaSweepResult> RunAsync(
+    public static ValueTask<ReplicaSweepResult> RunAsync(
         RepositoryId repositoryId,
         RepositoryKeySet keys,
         IObjectStore replica,
@@ -190,6 +196,22 @@ public static class ReplicaSweep
         string? cursor,
         int budget,
         long byteBudget,
+        CancellationToken cancellationToken) =>
+        RunAsync(repositoryId, keys, replica, source, cursor, budget, byteBudget, ListingReadAhead.DefaultInFlight, cancellationToken);
+
+    /// <summary>
+    /// Examines the next <paramref name="budget"/> blobs after
+    /// <paramref name="cursor"/>, at most <paramref name="inFlight"/> at once.
+    /// </summary>
+    internal static async ValueTask<ReplicaSweepResult> RunAsync(
+        RepositoryId repositoryId,
+        RepositoryKeySet keys,
+        IObjectStore replica,
+        IObjectStore? source,
+        string? cursor,
+        int budget,
+        long byteBudget,
+        int inFlight,
         CancellationToken cancellationToken)
     {
         ThrowHelper.ThrowIfNull(keys);
@@ -201,7 +223,7 @@ public static class ReplicaSweep
         // which the listing gives first. One more key, if the store holds
         // one, says the circuit goes on past this segment; the listing stops
         // there rather than read the rest.
-        var candidates = new List<(string Key, long Length)>(budget);
+        var candidates = new List<ObjectEntry>(budget);
         var more = false;
         await foreach (var entry in replica
             .ListAsync(
@@ -216,7 +238,7 @@ public static class ReplicaSweep
                 break;
             }
 
-            candidates.Add((entry.Key.Value, entry.Length));
+            candidates.Add(entry);
         }
 
         if (candidates.Count == 0)
@@ -235,71 +257,98 @@ public static class ReplicaSweep
         using var verifier = new VerifyEngine(repositoryId, keys, replica);
         string? lastExamined = null;
         var examined = 0;
-        var bytesRead = 0L;
 
-        foreach (var (key, length) in candidates)
+        // What the byte budget has spent: the blobs admitted and not passed
+        // over, and their bytes. Blobs are admitted ahead of their answers,
+        // so one still being checked counts as read until it says otherwise.
+        var admitted = 0;
+        var spent = 0L;
+        var refused = -1;
+        IEnumerable<ObjectEntry> Admitted(int from)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (examined > 0 && bytesRead + length > byteBudget)
+            for (var index = from; index < candidates.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (admitted > 0 && spent + candidates[index].Length > byteBudget)
+                {
+                    refused = index;
+                    yield break;
+                }
+
+                admitted++;
+                spent += candidates[index].Length;
+                yield return candidates[index];
+            }
+        }
+
+        var next = 0;
+        while (true)
+        {
+            refused = -1;
+            await foreach (var judged in ListingReadAhead.FetchAsync(
+                    Admitted(next).ToAsyncEnumerable(),
+                    (blob, token) => JudgeAsync(verifier, repositoryId, keys, source, blob, token),
+                    inFlight,
+                    release: null,
+                    cancellationToken)
+                .ConfigureAwait(false))
+            {
+                var key = judged.Blob.Key.Value;
+                if (judged.Archived)
+                {
+                    // Nothing of it was read, so it spends none of the budget.
+                    admitted--;
+                    spent -= judged.Blob.Length;
+                    archived.Add(key);
+                    lastExamined = key;
+                    continue;
+                }
+
+                if (judged.Stall is { } stall)
+                {
+                    // Stopped here, keeping what was read before it: the next
+                    // attempt begins with this blob instead of re-reading the
+                    // run up to it. What was read of the blobs after it is
+                    // not this segment's to say.
+                    return new ReplicaSweepResult(examined, findings, lastExamined ?? cursor, CompletedCircuit: false)
+                    {
+                        DamagedKeys = damaged,
+                        SourceDamagedKeys = sourceDamaged,
+                        SourceFindings = sourceFindings,
+                        ExaminedKeys = read,
+                        ArchivedKeys = archived,
+                        StalledOn = key,
+                        Stall = stall.Message,
+                    };
+                }
+
+                examined++;
+                if (!judged.Result!.Ok)
+                {
+                    findings.Add($"blob {key}: {judged.Result.Detail}");
+                    damaged.Add(key);
+                }
+                else if (judged.SourceDefect is { } defect)
+                {
+                    sourceFindings.Add($"blob {key}: {defect}");
+                    sourceDamaged.Add(key);
+                }
+
+                // Only a blob whose read completed is one this segment read.
+                read.Add(key);
+                lastExamined = key;
+            }
+
+            // Every blob admitted has answered, so what the budget has spent
+            // is what one blob at a time would have spent. The blob refused
+            // while others were still being checked is weighed again, and
+            // read if it fits now.
+            if (refused < 0 || (admitted > 0 && spent + candidates[refused].Length > byteBudget))
             {
                 break;
             }
 
-            examined++;
-            bytesRead += length;
-
-            var storeKey = ObjectKey.Parse(key);
-            BlobVerifyResult result;
-            try
-            {
-                result = await verifier
-                    .VerifyBlobAsync(storeKey, length, VerifyLevel.FooterAndDigest, bindKey: true, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (StoreObjectArchivedException)
-            {
-                // Passed over, not stopped at: the next attempt would meet the
-                // same refusal until a person rehydrates it.
-                examined--;
-                bytesRead -= length;
-                archived.Add(key);
-                lastExamined = key;
-                continue;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // Stopped here, keeping what was read before: the next attempt
-                // begins with this blob instead of re-reading the run up to it.
-                return new ReplicaSweepResult(examined - 1, findings, lastExamined ?? cursor, CompletedCircuit: false)
-                {
-                    DamagedKeys = damaged,
-                    SourceDamagedKeys = sourceDamaged,
-                    SourceFindings = sourceFindings,
-                    ExaminedKeys = read,
-                    ArchivedKeys = archived,
-                    StalledOn = key,
-                    Stall = exception.Message,
-                };
-            }
-
-            if (!result.Ok)
-            {
-                findings.Add($"blob {key}: {result.Detail}");
-                damaged.Add(key);
-            }
-            else if (source is not null
-                && await LengthAtAsync(source, storeKey, cancellationToken).ConfigureAwait(false) is { } sourceLength
-                && sourceLength != length
-                && await UnsoundAtAsync(repositoryId, keys, source, storeKey, cancellationToken).ConfigureAwait(false)
-                    is { } defect)
-            {
-                sourceFindings.Add($"blob {key}: {defect}");
-                sourceDamaged.Add(key);
-            }
-
-            // Only a blob whose read completed is one this segment read.
-            read.Add(key);
-            lastExamined = key;
+            next = refused;
         }
 
         // Every key after the cursor examined means the listing ran out: this
@@ -315,6 +364,52 @@ public static class ReplicaSweep
             ExaminedKeys = read,
             ArchivedKeys = archived,
         };
+    }
+
+    /// <summary>
+    /// Checks one blob of a segment: its digest and the key it is stored
+    /// under, then, when it is sound and a source lists another length for
+    /// it, the source's copy.
+    /// </summary>
+    /// <remarks>
+    /// A refusal is answered rather than thrown, so the segment meets it in
+    /// the blob's turn: an archived blob is passed over and a read that fails
+    /// stops the segment there (ADR-0104; ADR-0035 Amendment 1).
+    /// </remarks>
+    private static async Task<Judged> JudgeAsync(
+        VerifyEngine verifier,
+        RepositoryId repositoryId,
+        RepositoryKeySet keys,
+        IObjectStore? source,
+        ObjectEntry blob,
+        CancellationToken cancellationToken)
+    {
+        BlobVerifyResult result;
+        try
+        {
+            result = await verifier
+                .VerifyBlobAsync(blob.Key, blob.Length, VerifyLevel.FooterAndDigest, bindKey: true, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (StoreObjectArchivedException)
+        {
+            // The next attempt would meet the same refusal until a person
+            // rehydrates it.
+            return new Judged(blob, Archived: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new Judged(blob, Stall: exception);
+        }
+
+        return result.Ok
+            && source is not null
+            && await LengthAtAsync(source, blob.Key, cancellationToken).ConfigureAwait(false) is { } sourceLength
+            && sourceLength != blob.Length
+            && await UnsoundAtAsync(repositoryId, keys, source, blob.Key, cancellationToken).ConfigureAwait(false)
+                is { } defect
+            ? new Judged(blob, result, defect)
+            : new Judged(blob, result);
     }
 
     /// <summary>
@@ -353,4 +448,17 @@ public static class ReplicaSweep
             return null;
         }
     }
+
+    /// <summary>What one blob of a segment said, or why it said nothing.</summary>
+    /// <param name="Blob">The blob, as listed.</param>
+    /// <param name="Result">What checking it established; null when it was not read.</param>
+    /// <param name="SourceDefect">Why the source's copy under its key is not the blob; null when nothing is wrong there.</param>
+    /// <param name="Archived">Whether the store holds it only in an archival tier.</param>
+    /// <param name="Stall">The read that failed; null when none did.</param>
+    private sealed record Judged(
+        ObjectEntry Blob,
+        BlobVerifyResult? Result = null,
+        string? SourceDefect = null,
+        bool Archived = false,
+        Exception? Stall = null);
 }

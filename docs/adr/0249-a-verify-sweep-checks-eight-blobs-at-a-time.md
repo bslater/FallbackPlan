@@ -64,8 +64,61 @@ Through a 30 ms round trip, a sweep of 21 blobs took 2 046 to 2 083 ms at the fi
 | the service's `verify` one blob at a time | 1 |
 | the service's `check` one blob at a time | 1 |
 
+## Amendment 1 (2026-12) — a segment of a replica sweep checks eight blobs at a time
+
+**Built:**
+- `Repository/ReplicaSweep`: a segment of the deep sweep checks up to eight of its blobs at once, through the same window, and tallies each in key order.
+- `Repository/VerifyEngine` builds the deriver that binds a blob to its key when the engine is made, so the eight share one.
+- The tests: `Repository.Tests/ReplicaSweepAheadTests`, through a store that holds each blob's reads.
+  - A segment holds eight blobs at once and no more, and says what a segment of one blob at a time says: the same blobs read, the same findings in key order, the same cursor. That holds with every third blob damaged, and with the answers of each run of eight coming back last first.
+  - A blob that will not read stops the segment at it. The blobs before it stand, a damaged blob after it is not named, and no read is left running.
+  - The byte budget ends a segment where one blob at a time ends it, in two cases. In one, a blob passed over as archived is still being checked when a later blob is weighed. In the other, the first blob is archived, so the next is read whatever its size.
+
+  `Repository.Tests/ReplicaSweepTests` is unchanged and passes.
+
+**Context.** The deep sweep ([ADR-0035](0035-destination-fitness.md) §4 and Amendment 1) re-reads a replica's blobs in segments, resuming from a cursor. A segment does three things for each blob:
+- checks it at the digest level;
+- binds it to its key;
+- asks the set's archive for its length.
+
+It did all three for one blob, then for the next. A segment holds the process's one transfer worker while it reads, so fan-out to every destination waits behind it. Over a replica a round trip away, a segment waited out about five round trips a blob.
+
+**Decisions.**
+
+1. **A segment checks up to eight blobs at once and tallies them in key order.** Each blob's whole judgement runs in the window: its digest and key, then the source's length and, where that differs, the source's copy. The segment reads the answers in the order it listed the blobs. So it reads the same blobs, names the same findings in the same order, and leaves the cursor where a segment of one at a time would.
+2. **A blob that will not read stops the segment in its turn.** The segment answers with what was read before that blob ([ADR-0035](0035-destination-fitness.md) Amendment 1, decision 6). What the window read of the blobs after it is not said, and no read is left running.
+3. **The byte budget is judged as one blob at a time judges it.** A blob is admitted when it is the first the segment reads, or when its length fits what the budget has left. A blob passed over as archived spends none of the budget ([ADR-0104](0104-a-replicas-readers-take-an-archived-object-as-archived.md)).
+   - The window admits blobs before they answer, so it counts a blob still being checked as read.
+   - Where it refuses a blob, it waits for every blob admitted before it and weighs the refused blob again with what they said. If the blob fits now, the segment goes on from it.
+
+   So a segment ends at the blob where a segment of one at a time would end.
+4. **One deriver binds keys for the whole engine.** Binding a blob to its key derives the key its envelope names. The engine built that deriver when it was first needed. Eight verifications at once could each build one, and only one of those would be disposed. It is now built with the engine.
+
+**Consequences.**
+- A segment of 21 blobs was swept three times, and the whole measurement run twice, with a 30 ms round trip at both the replica and the source. Each segment took 509 to 565 ms rather than 3 391 to 3 440 ms.
+- A segment holds at once eight blobs' footers and eight 64 KiB buffers, rather than one of each. The byte budget bounds what a segment reads and is unchanged.
+- A transfer limit and the CPU limit each pace the sweep's reads through one limiter ([ADR-0074](0074-background-byte-rate-limits.md), [ADR-0200](0200-the-background-cpu-limit.md)). So eight reads at once share the same rate.
+- A blob that will not read costs at most the reads of the seven blobs after it, which a retry then reads again.
+
+**Alternatives considered.**
+- **Choosing a segment's blobs before reading any.** The budget would then count every archived blob. A replica whose blobs are archived would be passed over a few blobs a segment rather than a segment's worth at a time.
+- **The sweep the command line and the service share.** It throws a read the store refuses. An archived blob would then end the segment rather than be passed over.
+
+**What remains.**
+- The repairs a segment's findings call for are made after the segment, one blob at a time.
+
+| Mutant | Tests red |
+|---|---|
+| a segment one blob at a time | 3 |
+| no second look at a refused blob | 3 |
+| an archived blob keeps its bytes | 3 |
+| the tally goes on past a stall | 4 |
+| the first blob read weighed like the rest | 1 |
+| the source never asked | 1 |
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A verify sweep checks up to eight of the blobs it lists at once, at any level, and answers each in listing order, for the command line's verify and check and the service's. Through a 30 ms round trip, 21 blobs took 321 to 330 ms rather than 2 046 to 2 083 ms at the first level, and 509 to 514 ms rather than 3 391 to 3 396 ms at the second. `Repository/VerifyEngine`; `Cli/OperationGateway`; `Agent/ServiceCommandHandler`; `Repository.Tests/VerifySweepAheadTests`; `Cli.Tests/DirectVerifySweepAheadTests`; `Hosts.Tests/ServiceVerifySweepAheadTests` |
+| 2026-12 | Amended | Amendment 1: a segment of a replica sweep checks up to eight of its blobs at once and tallies them in key order. It stops at a blob that will not read in that blob's turn, and judges its byte budget as one blob at a time judges it. Through a 30 ms round trip, a segment of 21 blobs took 509 to 565 ms rather than 3 391 to 3 440 ms. `Repository/ReplicaSweep`; `Repository/VerifyEngine`; `Repository.Tests/ReplicaSweepAheadTests` |

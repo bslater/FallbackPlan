@@ -437,6 +437,8 @@ closes and the destination's interval resting between circuits
 ([ADR-0035](../adr/0035-destination-fitness.md) §4 and Amendment 1). A run is
 bounded in blobs and in bytes, because it holds the process's one transfer
 worker while it reads; under a transfer limit it reads about a minute's worth.
+A run checks up to eight of its blobs at once and says what a run of one at a
+time would ([ADR-0249 Amendment 1](../adr/0249-a-verify-sweep-checks-eight-blobs-at-a-time.md#amendment-1-2026-12--a-segment-of-a-replica-sweep-checks-eight-blobs-at-a-time)).
 
 What it finds is **repaired** (FR-VER-007). A copy is proven sound where it
 sits — its digest intact, and its envelope naming the blob its key derives

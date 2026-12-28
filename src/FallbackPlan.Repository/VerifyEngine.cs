@@ -60,7 +60,7 @@ public sealed class VerifyEngine : IDisposable
     private readonly RepositoryKeySet _keys;
     private readonly IObjectStore _store;
     private readonly ObjectIdDeriver _objectIdDeriver;
-    private StoreBlobKeyDeriver? _storeKeys;
+    private readonly StoreBlobKeyDeriver _storeKeys;
 
     /// <summary>Creates an engine.</summary>
     public VerifyEngine(RepositoryId repositoryId, RepositoryKeySet keys, IObjectStore store)
@@ -72,6 +72,10 @@ public sealed class VerifyEngine : IDisposable
         _keys = keys;
         _store = store;
         _objectIdDeriver = new ObjectIdDeriver(keys.ContentIdKey);
+
+        // Built here, not when first needed: verifications binding keys at
+        // once would each build one, and only one would be disposed.
+        _storeKeys = new StoreBlobKeyDeriver(keys.KeyIdKey);
     }
 
     /// <summary>
@@ -378,7 +382,6 @@ public sealed class VerifyEngine : IDisposable
     /// </summary>
     private string? KeyBindingDefect(BlobReader reader, ObjectKey storeKey)
     {
-        _storeKeys ??= new StoreBlobKeyDeriver(_keys.KeyIdKey);
         var named = BlobStoreKeys.ForBlob(reader.Envelope.BlobClass, _storeKeys.Derive(reader.Envelope.BlobId));
         return string.Equals(named.Value, storeKey.Value, StringComparison.Ordinal)
             ? null
@@ -389,6 +392,6 @@ public sealed class VerifyEngine : IDisposable
     public void Dispose()
     {
         _objectIdDeriver.Dispose();
-        _storeKeys?.Dispose();
+        _storeKeys.Dispose();
     }
 }
