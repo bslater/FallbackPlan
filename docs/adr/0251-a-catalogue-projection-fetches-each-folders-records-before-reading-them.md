@@ -54,6 +54,8 @@ In a repository of two snapshots of four folders of twelve small files, the proj
 - **Plan the fetch from the loaded footers, with no location source.** The footers say where every record of a loaded blob is, and they are what the copy holds. But a loaded reader with no location source is how most restores read, and the reader fetches nothing for it. Planning from the footers would change every one of those reads.
 - **The index plane's locations, unqualified.** Decision 3 says what that costs a copy that lost a blob.
 - **Leave out a folder the pass already projected.** It is not read again, so fetching it is wasted. In the measurements it made no difference, even with a budget small enough to evict: its page lay in a run already held, or in one fetched for its neighbours. No test could hold it.
+
+  > **2026-12 ([ADR-0253](0253-a-retention-mark-fetches-each-folders-records-before-reading-them.md) decision 2):** a retention mark leaves out what its walk reached. There a test holds it: under a 4 KiB budget, an older snapshot's walk fetched 1 416 bytes, and 10 049 without it.
 - **Fetch a snapshot's records all at once.** The walk learns what a page names only by reading the page.
 
 ## What remains
