@@ -80,6 +80,7 @@ public sealed class BlobCompactor : IDisposable
     private readonly string _spoolDirectory;
     private readonly ushort _containerVersion;
     private readonly ILogger? _logger;
+    private readonly int _sourcesInFlight = ListingReadAhead.DefaultInFlight;
 
     /// <summary>Creates a compactor over one repository's blobs.</summary>
     /// <param name="repositoryId">The repository whose blobs these are.</param>
@@ -154,6 +155,21 @@ public sealed class BlobCompactor : IDisposable
     internal PrefetchPolicy RunPolicy { get; set; } = PrefetchPolicy.Default;
 
     /// <summary>
+    /// How many candidates are opened at once (ADR-0242 Amendment 9): the one being
+    /// carried and those named after it. They are carried one at a time, in
+    /// the order named, whatever order the opens come back in.
+    /// </summary>
+    internal int SourcesInFlight
+    {
+        get => _sourcesInFlight;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            _sourcesInFlight = value;
+        }
+    }
+
+    /// <summary>
     /// Packs the live records of <paramref name="candidates"/> into as few
     /// blobs as the write profile allows, in the order given.
     /// </summary>
@@ -186,16 +202,22 @@ public sealed class BlobCompactor : IDisposable
         // into the other, it would never open again (04 §4, ADR-0223).
         var open = new Dictionary<ushort, Destination>();
 
+        // The candidates after the one being carried are opened while it is,
+        // and each is carried in its turn: a candidate that will not open is
+        // refused in its turn, and one opened and never carried is released.
+        var sources = candidates.Where(candidate => candidate.Live.Count > 0).ToList();
+        var next = 0;
         try
         {
-            foreach (var candidate in candidates)
+            await foreach (var opened in ListingReadAhead.FetchAsync(
+                sources.Select(source => new ObjectEntry(source.StoreKey, 0, source.StoreKey.Value)).ToAsyncEnumerable(),
+                (entry, token) => OpenSourceAsync(entry.Key, token).AsTask(),
+                SourcesInFlight,
+                unused => unused.Dispose(),
+                cancellationToken).ConfigureAwait(false))
             {
-                if (candidate.Live.Count == 0)
-                {
-                    continue;
-                }
-
-                using var reader = await OpenSourceAsync(candidate, cancellationToken).ConfigureAwait(false);
+                var candidate = sources[next++];
+                using var reader = opened;
                 var stamp = DestinationStamp(reader.Envelope.FormatVersion);
 
                 // One run of the candidate held at a time: the record a run
@@ -323,20 +345,19 @@ public sealed class BlobCompactor : IDisposable
         }
     }
 
-    private async ValueTask<BlobReader> OpenSourceAsync(
-        CompactionSource candidate, CancellationToken cancellationToken)
+    private async ValueTask<BlobReader> OpenSourceAsync(ObjectKey storeKey, CancellationToken cancellationToken)
     {
-        var metadata = await _source.GetMetadataAsync(candidate.StoreKey, cancellationToken).ConfigureAwait(false);
+        var metadata = await _source.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false);
         if (metadata.Metadata is not { } found)
         {
-            throw new BlobFormatException(Strings.FormatBlobCompactor_SourceBlobMissing(candidate.StoreKey));
+            throw new BlobFormatException(Strings.FormatBlobCompactor_SourceBlobMissing(storeKey));
         }
 
         // sealedContentKeyOpener stays null: structure only, which is all a
         // relocation needs and all this type is entitled to.
         return await BlobReader.OpenAsync(
             _source,
-            candidate.StoreKey,
+            storeKey,
             found.Length,
             _repositoryId,
             (blobClass, generation) => ClassKey(blobClass, generation),
@@ -363,18 +384,22 @@ public sealed class BlobCompactor : IDisposable
     /// The class key for one generation, derived once and held for the
     /// compactor's life so a pass over many blobs does not re-derive it per
     /// blob. Zeroed on disposal, since <see cref="RepositoryKeySet"/> hands
-    /// back a fresh array each time and does not own it.
+    /// back a fresh array each time and does not own it. Asked by candidates
+    /// opening at once, so held under a lock.
     /// </summary>
     private byte[] ClassKey(BlobClass blobClass, KeyGeneration generation)
     {
-        if (_structureKeys.TryGetValue(generation.Value, out var held))
+        lock (_structureKeys)
         {
-            return held;
-        }
+            if (_structureKeys.TryGetValue(generation.Value, out var held))
+            {
+                return held;
+            }
 
-        var derived = _keys.DeriveClassKey(blobClass, generation);
-        _structureKeys[generation.Value] = derived;
-        return derived;
+            var derived = _keys.DeriveClassKey(blobClass, generation);
+            _structureKeys[generation.Value] = derived;
+            return derived;
+        }
     }
 
     /// <summary>Releases the content-identifier deriver this compactor owns.</summary>
