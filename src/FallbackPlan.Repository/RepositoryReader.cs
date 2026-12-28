@@ -119,7 +119,7 @@ public sealed class RepositoryReader : IDisposable
     // already have, so the envelope is fetched only when a record will not
     // read as format 3.
     private readonly Dictionary<ObjectKey, BlobReader> _assumed = [];
-    private readonly Dictionary<BlobId, (ObjectKey Key, long Length)> _located = [];
+    private readonly Dictionary<BlobId, (ObjectKey Key, long Length)?> _located = [];
     private readonly Dictionary<ObjectKey, List<BlobRun>> _prefetched = [];
     private readonly Queue<(ObjectKey Key, BlobRun Run)> _prefetchOrder = new();
     private long _held;
@@ -700,7 +700,7 @@ public sealed class RepositoryReader : IDisposable
                         location.EncryptionProfileValue),
                     location.BlobId,
                     location.StoreBlobKey,
-                    _located.TryGetValue(location.BlobId, out var blob) ? blob.Key : null);
+                    _located.TryGetValue(location.BlobId, out var blob) ? blob?.Key : null);
             }
 
             return _records.TryGetValue(objectId, out var loaded)
@@ -1049,6 +1049,13 @@ public sealed class RepositoryReader : IDisposable
     /// memoized, because every record in a blob asks the same question and
     /// the answer costs a metadata call. Null when the store holds neither.
     /// </summary>
+    /// <remarks>
+    /// A blob the store does not hold is remembered as that too, for the
+    /// reader's life, as a copy's answer is. Nothing places a record in a
+    /// blob before the blob is written, so one not held is gone and stays
+    /// gone while this reader reads, and every later record it held is read
+    /// around or failed as not held without asking again (ADR-0252).
+    /// </remarks>
     private async ValueTask<(ObjectKey Key, long Length)?> LocateBlobAsync(
         ResolvedLocation location, CancellationToken cancellationToken)
     {
@@ -1062,22 +1069,24 @@ public sealed class RepositoryReader : IDisposable
 
         var blobKey = location.StoreBlobKey ?? StoreKeyOf(location.BlobId);
 
+        (ObjectKey Key, long Length)? located = null;
         foreach (var blobClass in new[] { BlobClass.Data, BlobClass.Metadata })
         {
             var storeKey = BlobStoreKeys.ForBlob(blobClass, blobKey);
             var metadata = await _store.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false);
             if (metadata.Metadata is { Length: > 0 } found)
             {
-                lock (_gate)
-                {
-                    _located[location.BlobId] = (storeKey, found.Length);
-                }
-
-                return (storeKey, found.Length);
+                located = (storeKey, found.Length);
+                break;
             }
         }
 
-        return null;
+        lock (_gate)
+        {
+            _located[location.BlobId] = located;
+        }
+
+        return located;
     }
 
     /// <summary>The store blob key a blob identifier derives, the deriver made the first time one is asked for.</summary>
@@ -1204,19 +1213,19 @@ public sealed class RepositoryReader : IDisposable
     }
 
     /// <summary>
-    /// Forgets where a blob is once its store no longer holds it, and
-    /// answers whether it did.
+    /// Remembers a blob as one its store does not hold once it no longer
+    /// holds it, and answers whether it did.
     /// </summary>
     /// <remarks>
     /// What a reader learns about a blob it keeps for the run, and a blob can
     /// go during one: the collector sweeping what an expired snapshot alone
     /// reached (ADR-0172). A read of a blob that
     /// has gone fails as one that will not frame, which is how damage fails,
-    /// so only the store can say which it was. With its location forgotten,
-    /// the blob is one the store does not hold: the next record it held asks
-    /// where it is and finds nothing, and is read around or failed as that,
-    /// never filed as damage. Its framing and footer are kept, since a copy
-    /// holds the same bytes at the same offsets.
+    /// so only the store can say which it was. Once gone, the blob is one the
+    /// store does not hold: the next record it held is read around or failed
+    /// as that, without asking again (ADR-0252), and never filed as damage.
+    /// Its framing and footer are kept, since a copy holds the same bytes at
+    /// the same offsets.
     /// </remarks>
     private async ValueTask<bool> ForgetIfGoneAsync(
         BlobId blobId, ObjectKey storeKey, CancellationToken cancellationToken)
@@ -1228,7 +1237,7 @@ public sealed class RepositoryReader : IDisposable
 
         lock (_gate)
         {
-            _located.Remove(blobId);
+            _located[blobId] = null;
         }
 
         return true;

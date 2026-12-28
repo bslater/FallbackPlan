@@ -61,6 +61,8 @@ In a repository of two snapshots of four folders of twelve small files, the proj
 - The reader asks the store for a blob under its data key first, so each metadata blob costs a request that misses.
 - The reader remembers where a blob is, not that its store lacks one. A reader whose location source names a blob its store does not hold asks for it at each record it reads from there. Decision 3 keeps the rebuild clear of that. A restore over a copy that lost a blob is not.
 
+  > **2026-12 ([ADR-0252](0252-a-reader-asks-for-a-blob-its-store-does-not-hold-once.md)):** a reader now remembers a blob its store does not hold, for its life, and asks for it once.
+
 | Mutant | Tests red |
 |---|---|
 | no prefetch | 3 |

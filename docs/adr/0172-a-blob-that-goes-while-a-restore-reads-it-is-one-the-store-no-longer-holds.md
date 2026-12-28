@@ -56,6 +56,8 @@ The reader forgets where the blob is and how long it is. Its framing and footer 
 
 The next record that blob held asks where it is, finds nothing, and is a miss too.
 
+> **2026-12 ([ADR-0252](0252-a-reader-asks-for-a-blob-its-store-does-not-hold-once.md)):** the reader now remembers the blob as one its store does not hold, rather than forgetting it, so the next record it held is a miss without asking again.
+
 ### 3. A blob the store still holds is what it was
 
 Damage stays damage. The blob reader is unchanged. Its other callers, the loader and verification among them, still take a blob that will not frame as damage, which for them it is.
@@ -284,3 +286,4 @@ Under Amendment 6, a restore in direct mode that names no state directory holds 
 | 2026-10 | Amended | Amendment 5: a granted run, a retention apply or a person's deletion, instructs no peer while the service has a restore of the set under way, and says so; the next granted run converges it. `Agent/FanOut`; `Hosts.Tests/PeerConvergenceBesideARestoreTests` |
 | 2026-10 | Amended | Amendment 6: a restore in direct mode holds a marker of its repository in its state directory and, where it named none, in the installation's; the service holds a retention pass, a deletion, a sync's convergence and a peer instruction on such a marker as on its own runs. `Application/RestoresUnderWay`, `Cli/OperationGateway`, `Agent/ServiceRuntime`; `Application.Tests/RestoresUnderWayTests`, `Cli.Tests/DirectRestoreUnderWayTests`, `Hosts.Tests/RetentionBesideARestoreTests`, `Hosts.Tests/ConvergenceBesideARestoreTests`, `Hosts.Tests/PeerConvergenceBesideARestoreTests` |
 | 2026-11 | Amended | Amendment 7: a service on a state directory of its own also holds on a marker of the set's repository in the installation's state directory, found as every path-less process finds it and never made; one it may not read is passed over. `Agent/ServiceRuntime`, `Api/InstallationDefaults`; `Hosts.Tests/RetentionBesideARestoreTests` |
+| 2026-12 | Amended (§2) | A blob that goes is remembered as not held rather than forgotten, so the records after it are misses without asking the store again ([ADR-0252](0252-a-reader-asks-for-a-blob-its-store-does-not-hold-once.md)). `Repository/RepositoryReader`; `Repository.Tests/ReadAroundTests` |
