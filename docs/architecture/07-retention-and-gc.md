@@ -272,6 +272,10 @@ is read with the live records named after it in the same blob, within 8 MiB
 and across gaps of no more than a mebibyte, and each is checked as one read
 alone ([ADR-0256](../adr/0256-a-compaction-reads-each-candidates-live-records-in-runs.md)).
 It had read each live record alone, a round trip apiece.
+It opens up to eight candidates at once, while it carries the first of them,
+and carries each in the order named
+([ADR-0242 Amendment 9](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-9-2026-12--a-compaction-opens-eight-candidates-at-a-time)).
+It had opened each candidate in its turn.
 
 ### 3.4 Beside a backup of the same set
 

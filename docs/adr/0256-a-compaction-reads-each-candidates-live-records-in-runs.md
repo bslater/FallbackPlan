@@ -69,6 +69,8 @@ The restore paths already read a blob's records in runs. The catalogue-directed 
 ## What remains
 
 - A candidate is still opened with three reads of its own, and the candidates are compacted one after another. In the four-candidate shape, 12 of the 16 reads open a candidate.
+
+  > **2026-12 ([ADR-0242 Amendment 9](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-9-2026-12--a-compaction-opens-eight-candidates-at-a-time)).** A compaction now opens up to eight candidates at once, while it carries the first of them. Each is still opened with three reads of its own, and carried in its turn.
 - The records are still carried one after another into the destination blob, which writes to a local spool.
 
 | Mutant | Tests red |
@@ -88,3 +90,4 @@ The restore paths already read a blob's records in runs. The catalogue-directed 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted (built) | A compaction reads a live record in a run with the live records named after it in the same candidate, within 8 MiB and across gaps of no more than a mebibyte, and holds that run while it covers what it carries. Each record is checked as one read alone. A candidate of 64 live records of 128 is read in one run rather than 64 reads, and through a 30 ms round trip compacts in 166 to 176 ms rather than 2 215 to 2 270 ms. `Repository/BlobCompactor`, `Repository.Packing/BlobReader`; `Repository.Tests/CompactionRunTests` |
+| 2026-12 | Accepted (related) | [ADR-0242 Amendment 9](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-9-2026-12--a-compaction-opens-eight-candidates-at-a-time): a compaction opens up to eight candidates at once and carries each in the order named. What remains carries a scoped note |

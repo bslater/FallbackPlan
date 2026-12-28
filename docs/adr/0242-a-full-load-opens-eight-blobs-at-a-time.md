@@ -20,6 +20,8 @@
 > **Amendment 7 (2026-12):** the targeted load opens eight named blobs at a time too, and admits or skips each in the order it was named. See [Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time).
 >
 > **Amendment 8 (2026-12):** a direct-ship run retires at every destination it wrote at once, rather than at one after another. See [Amendment 8](#amendment-8-2026-12--a-direct-ship-run-retires-at-every-destination-it-wrote-at-once).
+>
+> **Amendment 9 (2026-12):** a compaction opens eight candidates at a time, and carries each in the order it was named. See [Amendment 9](#amendment-9-2026-12--a-compaction-opens-eight-candidates-at-a-time).
 
 **Built:**
 - The window: `Storage.Abstractions/ListingReadAhead`, which now fetches whatever a reader asks for each listed object, up to the number it is given at once, and releases each value it fetched and never handed back.
@@ -38,6 +40,7 @@
 - Since Amendment 6, the deletes a retirement makes: `Repository.Index/DeltaRetirer` sends up to eight at once, reports what it retired in the order it judged it, and returns only once every delete it sent is answered. Held by `Repository.Tests/Index/RetirementReadAheadTests`.
 - Since Amendment 5, the window holds what it reads whole to a budget of listed bytes, the largest metadata object unless told otherwise, and reads one larger than the budget alone. Held by `Storage.ContractTests/ListingReadAheadTests`.
 - Since Amendment 7, the targeted load: `Repository/RepositoryReader` asks the metadata of up to `FootersInFlight` named blobs at once, opens each, and admits or skips each in the order it was named. Held by `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`.
+- Since Amendment 9, the compaction: `Repository/BlobCompactor` asks the metadata of up to eight candidates at once, opens each, and carries each in the order it was named. Held by `Repository.Tests/Packing/CompactionReadAheadTests`.
 
 ---
 
@@ -365,6 +368,63 @@ Each mutant turns a test red:
 | only the first retirement to answer awaited | 1 |
 | the first destination only | 3 (one in `Hosts.Tests/DeltaRetirementServiceTests`) |
 
+## Amendment 9 (2026-12) — a compaction opens eight candidates at a time
+
+**Context.** A compaction rewrites the live records of each candidate into fresh blobs ([ADR-0067](0067-the-keyless-compactor.md)). Since [ADR-0256](0256-a-compaction-reads-each-candidates-live-records-in-runs.md) it reads a candidate's live records in runs, but it opens each candidate first, and it opened them one after another. An open asks the store's metadata for the blob's length, then reads the footer's locator, the footer and the envelope: four round trips before the first run. ADR-0256's What remains counted them: in its four-candidate shape, 12 of the 16 reads opened a candidate.
+
+The compaction reads through the set's ship sink, which reads an object store where the set writes through one ([ADR-0196](0196-a-set-whose-only-destinations-are-stores-ships-straight-to-them.md)). A pass takes up to 256 MiB of candidates, which may be a few large blobs or hundreds of small ones. Through a 30 ms round trip, 32 candidates of six records of 1 KiB, every other one live, took 5 153 to 5 184 ms to compact, four fifths of it opening them.
+
+**Decision.**
+
+1. **The compaction opens through the window.** `BlobCompactor.CompactAsync` works on up to eight candidates at once. For each it asks the metadata and then opens the blob, as the targeted load does ([Amendment 7](#amendment-7-2026-12--a-targeted-load-opens-eight-named-blobs-at-a-time)). The candidate being carried is one of the eight, so while it is carried, the seven named after it are opened.
+   - A candidate with nothing live is never opened, as before.
+   - An open is held to the count alone, since a blob's length is not known until its metadata answers.
+2. **Order is the order named.** Each candidate is carried in the order the plan named it, whichever open answered first. The records go into the same destination blobs with the same ordinals, so the output is unchanged, byte for byte.
+   - A candidate the store no longer holds, or that will not open, is refused in its turn, with the message it had. The candidates before it have been carried by then, as before.
+   - A compaction that stops, because a candidate was refused or a record was damaged, leaves no open running. A candidate opened and never carried is disposed.
+3. **The class keys are held under a lock.** The compactor derives each key generation's class key once and holds it for its life. Candidates opening at once ask for those keys together, so the cache is guarded.
+4. **No setting.** `BlobCompactor.SourcesInFlight` is internal. A test sets it to one to open one candidate at a time.
+
+**Consequences.**
+
+- The measurements, for the compaction alone, three times each, through a 30 ms round trip:
+
+  | Shape | Time before → after |
+  |---|---|
+  | four candidates of 128 records of 16 KiB, every other one live | 665–791 → 289–293 ms |
+  | 16 candidates of six records of 1 KiB, every other one live | 2 569–2 605 → 643–656 ms |
+  | 32 such candidates | 5 153–5 184 → 1 150–1 167 ms |
+
+- The requests are unchanged: a metadata ask and three reads to open a candidate, and the same runs. A store sees up to eight requests at once, as it does from a load: seven opens and one run of the candidate being carried.
+- The compactor holds up to eight candidates' footers and keys at once, where it held one. A footer is the candidate's record table, so eight are a small part of the 256 MiB a pass may take, and the run held is still one, of the candidate being carried (NFR-PERF-001).
+
+**Alternatives considered.**
+
+- **Open every candidate at once.** A pass may take hundreds of small candidates. It would hold every footer, and send the store every open together. The window bounds both, at the width every load uses.
+- **Read the next candidate's runs while this one is carried.** The runs would leave as soon as a candidate opened, rather than in its turn. But a run can be 8 MiB, and the compactor would hold one for each candidate in the window: up to 64 MiB where it holds 8.
+
+**What remains.** A candidate's runs are still read in its turn, one candidate after another. In the 32-candidate shape, they are 32 of the 36 round trips the compaction waits for.
+
+**Tests.** `Repository.Tests/Packing/CompactionReadAheadTests`:
+
+- Through a store with a round trip, a compaction of ten candidates holds eight reads at once, and one wide holds one.
+- The first of four candidates is held until the others have been asked for. They are still carried in the order named, and the output is what one wide produces, record for record and byte for byte.
+- Of six candidates, the second and the fifth are gone, and the second is held while the fifth fails. The second is refused, with the message one wide gives.
+- A damaged record in the first of nine candidates stops the compaction while the seven after it are held mid-open. Each of the seven is cancelled, and none is left running.
+- Ten candidates of five key generations, opened at once, produce what one wide produces.
+- A candidate with nothing live is never asked for.
+
+Each mutant turns a test red:
+
+| Mutant | Tests red |
+|---|---|
+| one candidate opened at a time | 3 |
+| carried in the order the opens come back | 5 |
+| the opens not cancelled when the compaction stops | 1 |
+| a candidate with nothing live opened | 1 |
+
+Two changes still pass. A compaction that drops the dispose of a candidate opened and never carried passes, since disposal only zeroes key material, as Amendment 7 found. One that drops the lock on its class keys passes too. It races only when two candidates ask for a generation not yet derived at the same moment, which no test can arrange on demand; the five-generation test runs that path.
+
 ---
 
 ## Status history
@@ -380,3 +440,4 @@ Each mutant turns a test red:
 | 2026-12 | Amendment 6 | A delta retirer, `Repository.Index/DeltaRetirer`, deletes up to eight settled deltas at once and reports what it retired in the order it judged it; through a 30 ms round trip, a retirement of 64 settled deltas takes 653 to 679 ms rather than 2 479 to 2 494 ms. Amendment 4's decision 3 carries a scoped note |
 | 2026-12 | Amendment 7 | The targeted load, `Repository/RepositoryReader` given blob keys, opens up to eight named blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in the order named; through a 30 ms round trip, 13 blobs load in 256 to 268 ms rather than 1 679 to 1 711 ms. The Alternatives and What remains carry scoped notes |
 | 2026-12 | Amendment 8 | A direct-ship run, `Agent/BackupRunner`, retires at every destination it wrote at once, each judging from what it holds; through a 30 ms round trip, two destinations retire in 212 to 229 ms rather than 403 to 413 ms. Amendment 6's What remains carries a scoped note |
+| 2026-12 | Amendment 9 | A compaction, `Repository/BlobCompactor`, opens up to eight candidates at once through `Storage.Abstractions/ListingReadAhead` and carries each in the order named; through a 30 ms round trip, 32 candidates compact in 1 150 to 1 167 ms rather than 5 153 to 5 184 ms. ADR-0256's What remains carries a scoped note |
