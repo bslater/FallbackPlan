@@ -24,7 +24,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// is opened only once every earlier copy has failed, and each copy passed
 /// over is named with what was wrong. With every copy failed, the record still
 /// fails (FR-RST-005), naming each one tried; and a reader given no other
-/// copies reads exactly as it did.
+/// copies reads exactly as it did. A blob the own store does not hold, or
+/// stops holding, is asked for once, however many of its records are read.
 /// </summary>
 /// <remarks>
 /// A copy is found by the record's location, and the location does not
@@ -544,6 +545,102 @@ public sealed class ReadAroundTests : ArchiveTestHarness
         Assert.IsEmpty(probed.ReadFrom);
     }
 
+    [TestMethod]
+    public async Task ABlobItsOwnStoreDoesNotHold_IsAskedForOnce_HoweverManyOfItsRecordsTheRunReads()
+    {
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var lost = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var blob in Directory.GetFiles(Path.Combine(StoreRoot, "blobs", "data"), "*", SearchOption.AllDirectories))
+        {
+            lost.Add(BlobPart(Path.GetRelativePath(StoreRoot, blob).Replace(Path.DirectorySeparatorChar, '/')));
+            File.Delete(blob);
+        }
+
+        var counted = new CountingObjectStore(store);
+        using var reader = new RepositoryReader(Repo, keys, counted, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+
+        var receipt = await RestoreAsync(reader, plan, Path.Combine(SpoolDirectory, "asked-once"));
+
+        Assert.AreEqual(RestoreOutcome.Complete, receipt.Outcome);
+        Assert.IsGreaterThan(lost.Count, reader.ReadAround.Count, "the premise: more records read around than blobs lost");
+        var asked = counted.MetadataKeys.Where(key => lost.Contains(BlobPart(key))).ToList();
+        Assert.IsLessThanOrEqualTo(
+            2 * lost.Count, asked.Count,
+            $"{asked.Count} asks of the own store for {lost.Count} blobs it does not hold, over {reader.ReadAround.Count} records read around");
+        Assert.IsTrue(asked.GroupBy(key => key).All(key => key.Count() == 1), "no key of a blob the store lacks is asked for twice");
+    }
+
+    [TestMethod]
+    public async Task ABlobThatGoesFromItsOwnStoreDuringARun_IsNotAskedForAgain_AtTheRecordsAfter()
+    {
+        // What the collector converging beside a restore leaves (ADR-0172
+        // Amendment 1): the store held the blob when the run first read it.
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var spare = await MirrorAsync(store, SpareRoot);
+        var (_, location) = await FirstSegmentAsync(plan, catalogue, store, keys);
+        var segments = await SegmentsInAsync(plan, catalogue, store, keys, location.BlobId);
+        Assert.IsGreaterThan(2, segments.Count, "the fixture must put three segments or more in one blob");
+        var gone = BlobKey(keys, location, BlobClass.Data);
+
+        var counted = new CountingObjectStore(store);
+        using var reader = new RepositoryReader(Repo, keys, counted, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        reader.UseOtherCopies(Own, [Serve(Sibling, spare)]);
+        var first = await reader.ReadSegmentAsync(segments[0], CancellationToken.None);
+        Assert.AreEqual(RecordReadOutcome.Ok, first.Outcome, first.Detail);
+        Assert.IsEmpty(reader.ReadAround);
+
+        File.Delete(PathOf(StoreRoot, gone));
+        var before = counted.MetadataKeys.Count;
+        foreach (var segment in segments.Skip(1))
+        {
+            var read = await reader.ReadSegmentAsync(segment, CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.Ok, read.Outcome, read.Detail);
+        }
+
+        Assert.HasCount(segments.Count - 1, reader.ReadAround);
+        Assert.IsTrue(
+            reader.ReadAround.All(around => around.PassedOver.All(passed => passed.Fault == CopyFault.NotHeld)),
+            "a blob that went is not held, and never damage");
+        var asked = counted.MetadataKeys.Skip(before).Where(key => BlobPart(key) == BlobPart(gone)).ToList();
+        Assert.IsLessThanOrEqualTo(
+            1, asked.Count,
+            $"{asked.Count} asks of the own store for a blob gone, over {segments.Count - 1} records read after it went");
+    }
+
+    [TestMethod]
+    public async Task WithNoOtherCopies_EachRecordOfABlobItsOwnStoreDoesNotHold_FailsAsNotHeld_AskingOnce()
+    {
+        var (plan, catalogue, store, keys) = await PublishAsync();
+        using var held = keys;
+        using var _ = catalogue;
+        var (_, location) = await FirstSegmentAsync(plan, catalogue, store, keys);
+        var segments = await SegmentsInAsync(plan, catalogue, store, keys, location.BlobId);
+        Assert.IsGreaterThan(2, segments.Count, "the fixture must put three segments or more in one blob");
+        var lost = BlobKey(keys, location, BlobClass.Data);
+        File.Delete(PathOf(StoreRoot, lost));
+
+        var counted = new CountingObjectStore(store);
+        using var reader = new RepositoryReader(Repo, keys, counted, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        foreach (var segment in segments)
+        {
+            var read = await reader.ReadSegmentAsync(segment, CancellationToken.None);
+            Assert.AreEqual(RecordReadOutcome.NotHeld, read.Outcome, read.Detail);
+            Assert.Contains(location.BlobId.ToString(), read.Detail!, StringComparison.Ordinal);
+        }
+
+        var asked = counted.MetadataKeys.Where(key => BlobPart(key) == BlobPart(lost)).ToList();
+        Assert.IsLessThanOrEqualTo(2, asked.Count, $"{asked.Count} asks for one blob over {segments.Count} records");
+    }
+
     private static CopySource Serve(string name, IObjectStore store) =>
         new(name, _ => ValueTask.FromResult<IObjectStore?>(store));
 
@@ -712,6 +809,28 @@ public sealed class ReadAroundTests : ArchiveTestHarness
         Assert.Fail("the fixture must spread its segments across more than one data blob");
         return null!;
     }
+
+    /// <summary>Every segment of the plan's files that the catalogue places in <paramref name="blob"/>, in plan order.</summary>
+    private static async Task<List<ObjectId>> SegmentsInAsync(
+        RestorePlan plan, CatalogueDb catalogue, IObjectStore store, RepositoryKeySet keys, BlobId blob)
+    {
+        using var reader = new RepositoryReader(Repo, keys, store, Authority);
+        reader.UseLocationSource(catalogue.ResolveLocation);
+        var segments = new List<ObjectId>();
+        foreach (var item in plan.Items.Where(entry => entry.Kind == EntryKind.File))
+        {
+            var read = await reader.ReadSegmentAsync(item.ObjectId, CancellationToken.None);
+            segments.AddRange(FileVersionManifestCodec.Decode(read.Plaintext!).SegmentReferences
+                .Select(reference => reference.ObjectId)
+                .Where(segment => catalogue.ResolveLocation(segment) is { } located && located.BlobId.Equals(blob))
+                .Distinct());
+        }
+
+        return segments;
+    }
+
+    /// <summary>What a blob's store key says after its class, the same for either class's key.</summary>
+    private static string BlobPart(string key) => key[(key.IndexOf('/', "blobs/".Length) + 1)..];
 
     private static string BlobKey(RepositoryKeySet keys, Repository.Catalogue.ResolvedLocation location, BlobClass blobClass)
     {

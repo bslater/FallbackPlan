@@ -15,6 +15,8 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 /// </remarks>
 internal sealed class CountingObjectStore(IObjectStore inner) : IObjectStore
 {
+    private readonly List<string> _metadataKeys = [];
+    private readonly Lock _gate = new();
     private int _reads;
     private long _bytesRead;
 
@@ -24,12 +26,31 @@ internal sealed class CountingObjectStore(IObjectStore inner) : IObjectStore
     /// <summary>The bytes every read took from the store between them: what a metered store bills for.</summary>
     public long BytesRead => Interlocked.Read(ref _bytesRead);
 
+    /// <summary>The key of every object whose metadata was asked for, in the order it was asked.</summary>
+    public IReadOnlyList<string> MetadataKeys
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _metadataKeys];
+            }
+        }
+    }
+
     /// <inheritdoc />
     public StoreCapabilities Capabilities => inner.Capabilities;
 
     /// <inheritdoc />
-    public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
-        inner.GetMetadataAsync(key, cancellationToken);
+    public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            _metadataKeys.Add(key.Value);
+        }
+
+        return inner.GetMetadataAsync(key, cancellationToken);
+    }
 
     /// <inheritdoc />
     public async ValueTask<OpenReadResult> OpenReadAsync(
