@@ -87,3 +87,4 @@ The batch ahead runs on the thread pool, its key opens on the processor's cores 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A restore's read ahead fills its next batch on the thread pool while the restore works through the one before, at most two batches held, each bounded as before; the restore takes a batch only once it is filled and reads from it what it read one batch at a time; a run returns only once its batch ahead has stopped. The reader asks its location source one question at a time under a lock of its own. Built: `Repository/RepositoryReader`, `Restore/RestoreExecutor`; held by `Repository.Tests/EndToEnd/ReadAheadBesideTheRestoreTests`. |
+| 2026-12 | Accepted (related) | [ADR-0248](0248-a-restore-plan-reads-eight-manifests-at-a-time.md): the plan a run comes after reads up to eight of its manifests at once too, each batch found in plan order before it is read and judged in plan order. `Restore/RestoreBlobSet` |

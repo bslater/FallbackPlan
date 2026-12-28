@@ -301,19 +301,40 @@ public static class RestoreBlobSet
     /// file found landed at its length may still differ, and is then
     /// restored.
     /// </summary>
-    public static async ValueTask<RestoreBlobSetResult> ResolveAsync(
+    public static ValueTask<RestoreBlobSetResult> ResolveAsync(
         Catalogue catalogue,
         RestorePlan plan,
         IObjectStore store,
         RepositoryId repositoryId,
         RepositoryKeySet keys,
         RestoreHeld? held,
+        CancellationToken cancellationToken) =>
+        ResolveAsync(
+            catalogue, plan, store, repositoryId, keys, held, ListingReadAhead.DefaultInFlight,
+            ListingReadAhead.DefaultBytesInFlight, cancellationToken);
+
+    /// <summary>
+    /// Resolves the blob set and the unreachable paths for a plan of a
+    /// resume, reading at most <paramref name="manifestsInFlight"/> manifests
+    /// and <paramref name="manifestBytesInFlight"/> of their bytes at once.
+    /// </summary>
+    internal static async ValueTask<RestoreBlobSetResult> ResolveAsync(
+        Catalogue catalogue,
+        RestorePlan plan,
+        IObjectStore store,
+        RepositoryId repositoryId,
+        RepositoryKeySet keys,
+        RestoreHeld? held,
+        int manifestsInFlight,
+        long manifestBytesInFlight,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(keys);
+        ArgumentOutOfRangeException.ThrowIfLessThan(manifestsInFlight, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(manifestBytesInFlight, 1);
 
         using var keyDeriver = new StoreBlobKeyDeriver(keys.KeyIdKey);
         using var objectIdDeriver = new ObjectIdDeriver(keys.ContentIdKey);
@@ -409,172 +430,215 @@ public static class RestoreBlobSet
             return Holding.Readable;
         }
 
-        foreach (var item in plan.Items)
+        // Manifests are read a batch at a time, the batch found in plan order
+        // before any of it is read and judged in plan order once all of it
+        // is. Finding a blob writes down which copy holds it, which a read
+        // consults, so nothing is found while a read is out; and a reader the
+        // cache pushes out while its batch reads is closed only afterwards.
+        var items = plan.Items;
+        for (var next = 0; next < items.Count;)
         {
-            if (catalogue.ResolveLocation(item.ObjectId) is not { } location)
-            {
-                missing.Add(item.Path);
-                continue;
-            }
-
-            switch (await HoldingAsync(item.ObjectId, location).ConfigureAwait(false))
-            {
-                case Holding.Absent:
-                    missing.Add(item.Path);
-                    continue;
-
-                case Holding.Archived:
-                    archived.Add(item.Path);
-                    continue;
-            }
-
-            // A manifest that is present but will not read is damage, not
-            // absence — verify's business, and nothing this plan can name
-            // segments from.
-            var record = await ReadManifestAsync(
-                store, repositoryId, keys, item.ObjectId, location, keyDeriver, objectIdDeriver, metaReaders,
-                cancellationToken)
-                .ConfigureAwait(false);
-            if (record is null)
-            {
-                continue;
-            }
-
-            // A folder's manifest is its tree, whose head carries what was
-            // captured with the folder itself. It names no segments.
-            if (item.Kind == EntryKind.DirectoryPlaceholder)
-            {
-                if (Decode(record, TreeManifestCodec.Decode)?.Metadata is { } own)
-                {
-                    facts[item.ObjectId] = await NamedAsync(
-                        item,
-                        new RestoreItemFacts(
-                            EntryKind.DirectoryPlaceholder, 0, MetadataRules.Captured(own),
-                            own.OwnerName, own.GroupName, own.PosixMode, MetadataRules.KindsOf(own),
-                            Accounts: MetadataRules.AccountsOf(own), FileAttributes: own.FileAttributes,
-                            DescriptorOwner: MetadataRules.DescriptorOwnerOf(own),
-                            RefusedAttributeNames: MetadataRules.RefusedAttributeNames(own), Access: MetadataRules.AccessOf(own),
-                            AuditedAccounts: MetadataRules.AuditedAccountsOf(own), Flags: own.FileFlags),
-                        own).ConfigureAwait(false);
-                }
-
-                continue;
-            }
-
-            if (Decode(record, FileVersionManifestCodec.Decode) is not { } manifest)
-            {
-                continue;
-            }
-
-            // What the run already holds of the file is not read again: a
-            // file it landed at its length but for its manifest, and a file
-            // it was cut short in as far as its part proves, in the file's
-            // order (ADR-0132). Nor does what a part holds need room in the
-            // working space again (ADR-0136).
-            var landed = held is not null && held.Landed.Contains(item.Path);
-
-            // A lost segment makes the path missing whatever else of it is
-            // archived, because no rehydration brings that segment back. Each
-            // is probed as the file is measured, in its order.
-            var archivedSegment = false;
-            var lost = false;
-            async ValueTask ProbeAsync(ObjectId referenced, bool counted)
-            {
-                if (lost)
-                {
-                    return;
-                }
-
-                var holding = catalogue.ResolveLocation(referenced) is { } segmentLocation
-                    ? await HoldingAsync(referenced, segmentLocation, counted).ConfigureAwait(false)
-                    : Holding.Absent;
-                if (holding == Holding.Absent)
-                {
-                    lost = true;
-                    return;
-                }
-
-                archivedSegment |= holding == Holding.Archived;
-            }
-
-            // A large file's segments are named by its reference runs
-            // (ADR-0202), metadata read from its blobs as the manifest is, and
-            // needed as the manifest is: a run that is not there leaves the
-            // file's segments unnamed, so no plan reaches the file.
-            var runArchived = false;
-            async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(ObjectId runId, CancellationToken token)
-            {
-                if (catalogue.ResolveLocation(runId) is not { } runLocation)
-                {
-                    return null;
-                }
-
-                switch (await HoldingAsync(runId, runLocation).ConfigureAwait(false))
-                {
-                    case Holding.Absent:
-                        return null;
-
-                    case Holding.Archived:
-                        runArchived = true;
-                        return null;
-                }
-
-                return await ReadManifestAsync(
-                    store, repositoryId, keys, runId, runLocation, keyDeriver, objectIdDeriver, metaReaders, token)
-                    .ConfigureAwait(false) is { } run
-                    ? new ReadOnlyMemory<byte>(run)
-                    : default(ReadOnlyMemory<byte>?);
-            }
-
-            RestoreMeasure measure;
+            var batch = new List<(RestorePlanItem Item, Holding Holding, LocatedManifest? Manifest)>();
+            byte[]?[] records;
+            metaReaders.Deferring = true;
             try
             {
-                measure = await RestorePart.MeasureAsync(
-                    manifest,
-                    !landed && held?.PartsDirectory is { } parts ? Path.Combine(parts, RestorePart.NameOf(manifest)) : null,
-                    ReadRunAsync,
-                    (reference, plaintext) => RestorePart.Proves(objectIdDeriver, reference, plaintext),
-                    (segment, segmentHeld) => ProbeAsync(segment.ObjectId, !landed && !segmentHeld),
-                    cancellationToken).ConfigureAwait(false);
+                var reading = 0;
+                var bytes = 0L;
+                for (; next < items.Count; next++)
+                {
+                    var item = items[next];
+                    if (catalogue.ResolveLocation(item.ObjectId) is not { } location)
+                    {
+                        batch.Add((item, Holding.Absent, null));
+                        continue;
+                    }
+
+                    var length = RecordFraming.MaxRecordLength(location.StoredLength);
+                    if (reading == manifestsInFlight || (reading > 0 && bytes + length > manifestBytesInFlight))
+                    {
+                        break;
+                    }
+
+                    reading++;
+                    bytes += length;
+                    var holding = await HoldingAsync(item.ObjectId, location).ConfigureAwait(false);
+                    batch.Add((item, holding, holding == Holding.Readable
+                        ? await LocateManifestAsync(
+                            store, repositoryId, keys, item.ObjectId, location, keyDeriver, objectIdDeriver, metaReaders,
+                            cancellationToken)
+                            .ConfigureAwait(false)
+                        : null));
+                }
+
+                records = await Task.WhenAll(batch.Select(async found => found.Manifest is { } manifest
+                        ? await ReadLocatedAsync(manifest, cancellationToken).ConfigureAwait(false)
+                        : null))
+                    .ConfigureAwait(false);
             }
-            catch (ManifestValidationException)
+            finally
             {
-                (runArchived ? archived : missing).Add(item.Path);
-                continue;
+                metaReaders.ReleaseDeferred();
             }
 
-            facts[item.ObjectId] = await NamedAsync(item, new RestoreItemFacts(
-                manifest.EntryKind, measure.WrittenBytes, MetadataRules.Captured(manifest.Metadata),
-                manifest.Metadata.OwnerName, manifest.Metadata.GroupName, manifest.Metadata.PosixMode,
-                MetadataRules.KindsOf(manifest.Metadata), HardLinkGroups.KeyOf(manifest),
-                landed ? measure.WrittenBytes : measure.HeldBytes, MetadataRules.AccountsOf(manifest.Metadata),
-                manifest.Metadata.FileAttributes,
-                manifest.Metadata.AlternateStreams.Count(stream => !AlternateStreams.TryName(stream.Name.Span, out _, out _)),
-                MetadataRules.DescriptorOwnerOf(manifest.Metadata),
-                MetadataRules.RefusedAttributeNames(manifest.Metadata),
-                MetadataRules.AccessOf(manifest.Metadata),
-                MetadataRules.AuditedAccountsOf(manifest.Metadata),
-                MetadataRules.StreamsOutsideUserNamespace(manifest.Metadata),
-                MetadataRules.LongestStreamName(manifest.Metadata),
-                MetadataRules.LargestStream(manifest.Metadata),
-                MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics),
-                MountPoints.IsJunction(
-                    manifest.LinkForm, manifest.CaptureDiagnostics,
-                    manifest.LinkTarget is { } named ? System.Text.Encoding.UTF8.GetString(named.Span) : null)),
-                manifest.Metadata).ConfigureAwait(false);
+            for (var at = 0; at < batch.Count; at++)
+            {
+                var item = batch[at].Item;
+                switch (batch[at].Holding)
+                {
+                    case Holding.Absent:
+                        missing.Add(item.Path);
+                        continue;
 
-            foreach (var stream in manifest.Metadata.AlternateStreams)
-            {
-                await ProbeAsync(stream.ObjectId, counted: !landed).ConfigureAwait(false);
-            }
+                    case Holding.Archived:
+                        archived.Add(item.Path);
+                        continue;
+                }
 
-            if (lost)
-            {
-                missing.Add(item.Path);
-            }
-            else if (archivedSegment)
-            {
-                archived.Add(item.Path);
+                // A manifest that is present but will not read is damage, not
+                // absence — verify's business, and nothing this plan can name
+                // segments from.
+                if (records[at] is not { } record)
+                {
+                    continue;
+                }
+
+                // A folder's manifest is its tree, whose head carries what was
+                // captured with the folder itself. It names no segments.
+                if (item.Kind == EntryKind.DirectoryPlaceholder)
+                {
+                    if (Decode(record, TreeManifestCodec.Decode)?.Metadata is { } own)
+                    {
+                        facts[item.ObjectId] = await NamedAsync(
+                            item,
+                            new RestoreItemFacts(
+                                EntryKind.DirectoryPlaceholder, 0, MetadataRules.Captured(own),
+                                own.OwnerName, own.GroupName, own.PosixMode, MetadataRules.KindsOf(own),
+                                Accounts: MetadataRules.AccountsOf(own), FileAttributes: own.FileAttributes,
+                                DescriptorOwner: MetadataRules.DescriptorOwnerOf(own),
+                                RefusedAttributeNames: MetadataRules.RefusedAttributeNames(own), Access: MetadataRules.AccessOf(own),
+                                AuditedAccounts: MetadataRules.AuditedAccountsOf(own), Flags: own.FileFlags),
+                            own).ConfigureAwait(false);
+                    }
+
+                    continue;
+                }
+
+                if (Decode(record, FileVersionManifestCodec.Decode) is not { } manifest)
+                {
+                    continue;
+                }
+
+                // What the run already holds of the file is not read again: a
+                // file it landed at its length but for its manifest, and a file
+                // it was cut short in as far as its part proves, in the file's
+                // order (ADR-0132). Nor does what a part holds need room in the
+                // working space again (ADR-0136).
+                var landed = held is not null && held.Landed.Contains(item.Path);
+
+                // A lost segment makes the path missing whatever else of it is
+                // archived, because no rehydration brings that segment back. Each
+                // is probed as the file is measured, in its order.
+                var archivedSegment = false;
+                var lost = false;
+                async ValueTask ProbeAsync(ObjectId referenced, bool counted)
+                {
+                    if (lost)
+                    {
+                        return;
+                    }
+
+                    var holding = catalogue.ResolveLocation(referenced) is { } segmentLocation
+                        ? await HoldingAsync(referenced, segmentLocation, counted).ConfigureAwait(false)
+                        : Holding.Absent;
+                    if (holding == Holding.Absent)
+                    {
+                        lost = true;
+                        return;
+                    }
+
+                    archivedSegment |= holding == Holding.Archived;
+                }
+
+                // A large file's segments are named by its reference runs
+                // (ADR-0202), metadata read from its blobs as the manifest is, and
+                // needed as the manifest is: a run that is not there leaves the
+                // file's segments unnamed, so no plan reaches the file.
+                var runArchived = false;
+                async ValueTask<ReadOnlyMemory<byte>?> ReadRunAsync(ObjectId runId, CancellationToken token)
+                {
+                    if (catalogue.ResolveLocation(runId) is not { } runLocation)
+                    {
+                        return null;
+                    }
+
+                    switch (await HoldingAsync(runId, runLocation).ConfigureAwait(false))
+                    {
+                        case Holding.Absent:
+                            return null;
+
+                        case Holding.Archived:
+                            runArchived = true;
+                            return null;
+                    }
+
+                    return await ReadManifestAsync(
+                        store, repositoryId, keys, runId, runLocation, keyDeriver, objectIdDeriver, metaReaders, token)
+                        .ConfigureAwait(false) is { } run
+                        ? new ReadOnlyMemory<byte>(run)
+                        : default(ReadOnlyMemory<byte>?);
+                }
+
+                RestoreMeasure measure;
+                try
+                {
+                    measure = await RestorePart.MeasureAsync(
+                        manifest,
+                        !landed && held?.PartsDirectory is { } parts ? Path.Combine(parts, RestorePart.NameOf(manifest)) : null,
+                        ReadRunAsync,
+                        (reference, plaintext) => RestorePart.Proves(objectIdDeriver, reference, plaintext),
+                        (segment, segmentHeld) => ProbeAsync(segment.ObjectId, !landed && !segmentHeld),
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (ManifestValidationException)
+                {
+                    (runArchived ? archived : missing).Add(item.Path);
+                    continue;
+                }
+
+                facts[item.ObjectId] = await NamedAsync(item, new RestoreItemFacts(
+                    manifest.EntryKind, measure.WrittenBytes, MetadataRules.Captured(manifest.Metadata),
+                    manifest.Metadata.OwnerName, manifest.Metadata.GroupName, manifest.Metadata.PosixMode,
+                    MetadataRules.KindsOf(manifest.Metadata), HardLinkGroups.KeyOf(manifest),
+                    landed ? measure.WrittenBytes : measure.HeldBytes, MetadataRules.AccountsOf(manifest.Metadata),
+                    manifest.Metadata.FileAttributes,
+                    manifest.Metadata.AlternateStreams.Count(stream => !AlternateStreams.TryName(stream.Name.Span, out _, out _)),
+                    MetadataRules.DescriptorOwnerOf(manifest.Metadata),
+                    MetadataRules.RefusedAttributeNames(manifest.Metadata),
+                    MetadataRules.AccessOf(manifest.Metadata),
+                    MetadataRules.AuditedAccountsOf(manifest.Metadata),
+                    MetadataRules.StreamsOutsideUserNamespace(manifest.Metadata),
+                    MetadataRules.LongestStreamName(manifest.Metadata),
+                    MetadataRules.LargestStream(manifest.Metadata),
+                    MetadataRules.FileFlagsOf(manifest.Metadata, manifest.CaptureDiagnostics),
+                    MountPoints.IsJunction(
+                        manifest.LinkForm, manifest.CaptureDiagnostics,
+                        manifest.LinkTarget is { } named ? System.Text.Encoding.UTF8.GetString(named.Span) : null)),
+                    manifest.Metadata).ConfigureAwait(false);
+
+                foreach (var stream in manifest.Metadata.AlternateStreams)
+                {
+                    await ProbeAsync(stream.ObjectId, counted: !landed).ConfigureAwait(false);
+                }
+
+                if (lost)
+                {
+                    missing.Add(item.Path);
+                }
+                else if (archivedSegment)
+                {
+                    archived.Add(item.Path);
+                }
             }
         }
 
@@ -754,6 +818,27 @@ public static class RestoreBlobSet
         StoreBlobKeyDeriver keyDeriver,
         ObjectIdDeriver objectIdDeriver,
         MetaReaderCache metaReaders,
+        CancellationToken cancellationToken) =>
+        await LocateManifestAsync(
+            store, repositoryId, keys, objectId, location, keyDeriver, objectIdDeriver, metaReaders, cancellationToken)
+            .ConfigureAwait(false) is { } manifest
+            ? await ReadLocatedAsync(manifest, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <summary>
+    /// Where one manifest's record sits in its meta blob, the blob opened
+    /// through its footer once and cached; null where the blob will not open
+    /// or names no such record.
+    /// </summary>
+    private static async ValueTask<LocatedManifest?> LocateManifestAsync(
+        IObjectStore store,
+        RepositoryId repositoryId,
+        RepositoryKeySet keys,
+        ObjectId objectId,
+        ResolvedLocation location,
+        StoreBlobKeyDeriver keyDeriver,
+        ObjectIdDeriver objectIdDeriver,
+        MetaReaderCache metaReaders,
         CancellationToken cancellationToken)
     {
         var storeKey = BlobStoreKeys.ForBlob(
@@ -780,12 +865,15 @@ public static class RestoreBlobSet
             cached = metaReaders.Add(storeKey, reader);
         }
 
-        if (cached is null || !cached.Manifests.TryGetValue(objectId, out var located))
-        {
-            return null;
-        }
+        return cached is not null && cached.Manifests.TryGetValue(objectId, out var located)
+            ? new LocatedManifest(cached.Reader, located)
+            : null;
+    }
 
-        var read = await cached.Reader.ReadRecordAsync(located, cancellationToken).ConfigureAwait(false);
+    /// <summary>A located manifest's record, or null where it will not read.</summary>
+    private static async ValueTask<byte[]?> ReadLocatedAsync(LocatedManifest manifest, CancellationToken cancellationToken)
+    {
+        var read = await manifest.Reader.ReadRecordAsync(manifest.Entry, cancellationToken).ConfigureAwait(false);
         return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
     }
 
@@ -850,6 +938,9 @@ public static class RestoreBlobSet
     /// <summary>A blob a copy holds: the key it is under, its length, and whether that copy holds it archived.</summary>
     private sealed record HeldBlob(ObjectKey Key, long Length, bool Archived);
 
+    /// <summary>A manifest's record and the open meta blob it is read from.</summary>
+    private readonly record struct LocatedManifest(BlobReader Reader, RecordTableEntry Entry);
+
     /// <summary>
     /// The plan probe's open meta-blob readers: memoized, because a
     /// snapshot's manifests cluster in a few metadata blobs — and BOUNDED,
@@ -865,6 +956,14 @@ public static class RestoreBlobSet
 
         private readonly Dictionary<ObjectKey, Cached?> _entries = [];
         private readonly Queue<ObjectKey> _openOrder = new();
+        private readonly List<BlobReader> _deferred = [];
+
+        /// <summary>
+        /// Whether a reader pushed out is kept open until
+        /// <see cref="ReleaseDeferred"/>, as it must be while reads from it
+        /// may still be out.
+        /// </summary>
+        public bool Deferring { get; set; }
 
         /// <summary>One open reader and its manifest index.</summary>
         public sealed record Cached(
@@ -887,9 +986,16 @@ public static class RestoreBlobSet
             if (_openOrder.Count >= Capacity)
             {
                 var evicted = _openOrder.Dequeue();
-                if (_entries.Remove(evicted, out var old))
+                if (_entries.Remove(evicted, out var old) && old is not null)
                 {
-                    old?.Reader.Dispose();
+                    if (Deferring)
+                    {
+                        _deferred.Add(old.Reader);
+                    }
+                    else
+                    {
+                        old.Reader.Dispose();
+                    }
                 }
             }
 
@@ -911,9 +1017,22 @@ public static class RestoreBlobSet
             return cached;
         }
 
+        /// <summary>Closes every reader pushed out while deferring, and stops deferring.</summary>
+        public void ReleaseDeferred()
+        {
+            Deferring = false;
+            foreach (var reader in _deferred)
+            {
+                reader.Dispose();
+            }
+
+            _deferred.Clear();
+        }
+
         /// <inheritdoc/>
         public void Dispose()
         {
+            ReleaseDeferred();
             foreach (var cached in _entries.Values)
             {
                 cached?.Reader.Dispose();

@@ -318,6 +318,8 @@ Through a 30 ms round trip, 13 named blobs took 1 679 to 1 711 ms to load. A res
 
 **What remains.** A replica's proof reads one record of each blob it opened, one blob after another.
 
+> **2026-12 ([ADR-0245](0245-a-read-back-proves-eight-blobs-at-a-time.md)):** a replica's proof now reads the records of up to eight blobs at once.
+
 **Tests.** `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`:
 
 - Through a store with a round trip, a targeted load holds eight reads at once, and a load one wide holds one.
