@@ -576,6 +576,14 @@ public sealed class RecoveryMetadataTests : IDisposable
         var interrupting = wrap?.Invoke(store);
         using var open = Passphrase.Create(PassphraseText);
         using var session = await RecoverySession.OpenAsync(open, (IObjectStore?)interrupting ?? store, CancellationToken.None);
+
+        // Each segment read alone, so the next file's content is a read of
+        // its own for the store to act at, not part of a run already held.
+        if (interrupting is not null)
+        {
+            session.ContentRunBytes = 0;
+        }
+
         await session.LoadBlobsAsync(CancellationToken.None);
         var snapshot = Assert.ContainsSingle(await session.ListSnapshotsAsync(CancellationToken.None));
 

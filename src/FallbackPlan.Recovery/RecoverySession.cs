@@ -116,6 +116,24 @@ public sealed class RecoverySession : IDisposable
     // folder is a window, never the folder (NFR-PERF-001).
     private (BlobReader Reader, BlobRun Run)? _held;
 
+    // The one run of a blob's content the walk holds, apart from the run of
+    // its records, so a file's content and the manifests after it are each
+    // read from a run of their own (ADR-0255).
+    private (BlobReader Reader, BlobRun Run)? _heldContent;
+
+    /// <summary>
+    /// How many bytes of a blob one run of a file's content may span: a
+    /// segment that would take it further is left for a run of its own
+    /// (ADR-0255). Zero reads each segment alone.
+    /// </summary>
+    internal int ContentRunBytes { get; set; } = 8 * 1024 * 1024;
+
+    /// <summary>
+    /// The widest gap between the segments a run of content covers: a segment
+    /// further than this from the run is left for a run of its own (ADR-0255).
+    /// </summary>
+    internal int ContentRunBridgeBytes { get; set; } = 1024 * 1024;
+
     private RecoverySession(
         IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential, RepositoryReadAuthority? authority = null)
     {
@@ -675,7 +693,7 @@ public sealed class RecoverySession : IDisposable
         }
         finally
         {
-            _held = null;
+            (_held, _heldContent) = (null, null);
             if (completed)
             {
                 SetFlags();
@@ -819,18 +837,13 @@ public sealed class RecoverySession : IDisposable
                         .Select(entry => Path.GetFullPath(Path.Combine(here, Encoding.UTF8.GetString(entry.Name.Span)))),
                     StringComparer.OrdinalIgnoreCase);
 
-                // What the walk reads after each entry, in the order it reads
-                // them: the page's later entries, then the page after it, then
-                // what follows the folder.
-                ObjectId[] order =
-                [
-                    .. tree.Entries.Select(entry => entry.ObjectId),
-                    .. tree.Continuation is { } continuation ? [continuation] : Array.Empty<ObjectId>(),
-                ];
-
                 for (var at = 0; at < tree.Entries.Count; at++)
                 {
                     var entry = tree.Entries[at];
+
+                    // What the walk reads after this entry, in the order it
+                    // reads it.
+                    var after = new WalkAhead(tree, at + 1, then);
                     var name = Encoding.UTF8.GetString(entry.Name.Span);
                     var path = prefix.Length == 0 ? name : prefix + "/" + name;
 
@@ -863,13 +876,11 @@ public sealed class RecoverySession : IDisposable
                             continue;
                         }
 
-                        await WalkAsync(entry.ObjectId, path, (directory, found), new WalkAhead(order, at + 1, then))
-                            .ConfigureAwait(false);
+                        await WalkAsync(entry.ObjectId, path, (directory, found), after).ConfigureAwait(false);
                         continue;
                     }
 
-                    var manifestBytes = await ReadRecordAsync(
-                            entry.ObjectId, new WalkAhead(order, at + 1, then), path, notes, cancellationToken)
+                    var manifestBytes = await ReadRecordAsync(entry.ObjectId, after, path, notes, cancellationToken)
                         .ConfigureAwait(false);
                     if (manifestBytes is null)
                     {
@@ -982,7 +993,7 @@ public sealed class RecoverySession : IDisposable
                         }
                     }
 
-                    if (await RestoreFileAsync(manifest, path, destination, names).ConfigureAwait(false) is { } applied)
+                    if (await RestoreFileAsync(manifest, path, destination, names, after).ConfigureAwait(false) is { } applied)
                     {
                         restored++;
                         landed.Add(path);
@@ -1198,9 +1209,9 @@ public sealed class RecoverySession : IDisposable
                 .OrderBy(piece => piece.Item1);
 
         // What the landed file got of its captured metadata, or null where
-        // it did not land.
+        // it did not land. after: what the walk reads once the file is done.
         async ValueTask<CapturedMetadata?> RestoreFileAsync(
-            FileVersionManifest manifest, string path, string destination, FolderAccountNames names)
+            FileVersionManifest manifest, string path, string destination, FolderAccountNames names, WalkAhead after)
         {
             var spool = RestorePaths.SpoolBeside(destination, "recover");
 
@@ -1235,8 +1246,10 @@ public sealed class RecoverySession : IDisposable
                         // (ADR-0202), each through this tool's own reader.
                         await foreach (var pieces in StretchesAsync(manifest, path).ConfigureAwait(false))
                         {
-                            foreach (var (_, reference, extent) in pieces)
+                            var stretch = pieces.ToList();
+                            for (var at = 0; at < stretch.Count; at++)
                             {
+                                var (_, reference, extent) = stretch[at];
                                 if (reference is { } segment)
                                 {
                                     if (!_records.TryGetValue(segment.ObjectId, out var located))
@@ -1245,7 +1258,20 @@ public sealed class RecoverySession : IDisposable
                                         return null;
                                     }
 
-                                    var read = await located.Reader.ReadRecordAsync(located.Entry, cancellationToken)
+                                    // A file read a reference run at a time has
+                                    // more of its own after this stretch, so
+                                    // nothing after the file is read next.
+                                    if (ContentHeldFor(located) is null)
+                                    {
+                                        await HoldContentRunAsync(
+                                                located,
+                                                stretch.Skip(at + 1).Where(piece => piece.Reference is not null).Select(piece => piece.Reference!.Value.ObjectId),
+                                                manifest.ReferenceRuns.Count == 0 ? after : null,
+                                                cancellationToken)
+                                            .ConfigureAwait(false);
+                                    }
+
+                                    var read = await located.Reader.ReadRecordAsync(located.Entry, ContentHeldFor(located), cancellationToken)
                                         .ConfigureAwait(false);
                                     if (read.Outcome != RecordReadOutcome.Ok)
                                     {
@@ -1484,11 +1510,16 @@ public sealed class RecoverySession : IDisposable
     }
 
     /// <summary>The run the walk holds, when it is of the record's own blob and covers the whole record.</summary>
-    private BlobRun? HeldFor((BlobReader Reader, RecordTableEntry Entry) located) =>
-        _held is { } held
-        && ReferenceEquals(held.Reader, located.Reader)
-        && held.Run.TrySlice((long)located.Entry.PhysicalOffset, located.Reader.RecordLength(located.Entry), out _)
-            ? held.Run
+    private BlobRun? HeldFor((BlobReader Reader, RecordTableEntry Entry) located) => Covering(_held, located);
+
+    /// <summary>The run of content the walk holds, when it is of the segment's own blob and covers the whole segment.</summary>
+    private BlobRun? ContentHeldFor((BlobReader Reader, RecordTableEntry Entry) located) => Covering(_heldContent, located);
+
+    private static BlobRun? Covering((BlobReader Reader, BlobRun Run)? held, (BlobReader Reader, RecordTableEntry Entry) located) =>
+        held is { } run
+        && ReferenceEquals(run.Reader, located.Reader)
+        && run.Run.TrySlice((long)located.Entry.PhysicalOffset, located.Reader.RecordLength(located.Entry), out _)
+            ? run.Run
             : null;
 
     /// <summary>
@@ -1521,21 +1552,202 @@ public sealed class RecoverySession : IDisposable
         }
 
         _held = null;
-        if (!joined)
+        if (joined)
         {
-            return;
+            _held = await ReadRunAsync(located.Reader, start, end, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Holds a run of the blob the segment <paramref name="located"/> lies in
+    /// that covers it and the segments the walk reads after it, in the order
+    /// it reads them: <paramref name="rest"/>, then those of the files the
+    /// walk reaches after <paramref name="after"/>. It takes them while each
+    /// lies in the same blob, no further from the run than
+    /// <see cref="ContentRunBridgeBytes"/>, and keeps the run within
+    /// <see cref="ContentRunBytes"/>, and stops at the first that does not
+    /// (ADR-0255). Holds none where none joins, so the segment is read alone.
+    /// </summary>
+    /// <param name="located">The segment the walk reads now.</param>
+    /// <param name="rest">The segments of its stretch after it.</param>
+    /// <param name="after">What the walk reads once the file is done; null where it reads more of the file first.</param>
+    /// <param name="cancellationToken">Abandons the read.</param>
+    private async ValueTask HoldContentRunAsync(
+        (BlobReader Reader, RecordTableEntry Entry) located,
+        IEnumerable<ObjectId> rest,
+        WalkAhead? after,
+        CancellationToken cancellationToken)
+    {
+        var start = (long)located.Entry.PhysicalOffset;
+        var end = start + located.Reader.RecordLength(located.Entry);
+        var joined = false;
+
+        bool Join(ObjectId segment)
+        {
+            if (!_records.TryGetValue(segment, out var next) || !ReferenceEquals(next.Reader, located.Reader))
+            {
+                return false;
+            }
+
+            var from = (long)next.Entry.PhysicalOffset;
+            var through = from + next.Reader.RecordLength(next.Entry);
+            if (Math.Max(from - end, start - through) > ContentRunBridgeBytes
+                || Math.Max(end, through) - Math.Min(start, from) > ContentRunBytes)
+            {
+                return false;
+            }
+
+            (start, end, joined) = (Math.Min(start, from), Math.Max(end, through), true);
+            return true;
+        }
+
+        if (rest.All(Join) && after is not null)
+        {
+            for (var ahead = after; ahead is not null; ahead = ahead.Then)
+            {
+                if (!await OfferFolderAsync(ahead.Page, ahead.From, Join, cancellationToken).ConfigureAwait(false))
+                {
+                    break;
+                }
+            }
+        }
+
+        _heldContent = null;
+        if (joined)
+        {
+            _heldContent = await ReadRunAsync(located.Reader, start, end, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Offers <paramref name="join"/> the segments of each file the walk
+    /// reaches from entry <paramref name="from"/> of <paramref name="page"/>
+    /// to the end of its folder, in the order it reads them, descending into
+    /// folders and through the pages after. Learns them only from the run the
+    /// walk holds; false at the first record that run does not hold or that
+    /// will not read, at a file read a reference run at a time, and at the
+    /// first segment <paramref name="join"/> refuses.
+    /// </summary>
+    /// <remarks>
+    /// Every segment the walk reads next is offered, and more: a file the walk
+    /// will refuse, or a later name of a hard-link group, is offered as any
+    /// file. A run that covers such a file reads it and drops it. A file the
+    /// plan cannot learn about ends it, so no segment the walk reads lies
+    /// between two the run was planned for.
+    /// </remarks>
+    private async ValueTask<bool> OfferFolderAsync(
+        TreeManifest page, int from, Func<ObjectId, bool> join, CancellationToken cancellationToken)
+    {
+        for (var current = page; ; from = 0)
+        {
+            for (var at = from; at < current.Entries.Count; at++)
+            {
+                var entry = current.Entries[at];
+                if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
+                {
+                    if (await HeldTreeAsync(entry.ObjectId, cancellationToken).ConfigureAwait(false) is not { } folder
+                        || !await OfferFolderAsync(folder, 0, join, cancellationToken).ConfigureAwait(false))
+                    {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                if (await HeldRecordAsync(entry.ObjectId, cancellationToken).ConfigureAwait(false) is not { } bytes
+                    || !TryDecodeManifest(bytes, out var manifest)
+                    || manifest.ReferenceRuns.Count > 0)
+                {
+                    return false;
+                }
+
+                if (manifest.EntryKind == EntryKind.File
+                    && !manifest.SegmentReferences.OrderBy(reference => reference.LogicalOffset).All(reference => join(reference.ObjectId)))
+                {
+                    return false;
+                }
+            }
+
+            if (current.Continuation is not { } continuation)
+            {
+                return true;
+            }
+
+            if (await HeldTreeAsync(continuation, cancellationToken).ConfigureAwait(false) is not { } next)
+            {
+                return false;
+            }
+
+            current = next;
+        }
+    }
+
+    /// <summary>The page <paramref name="objectId"/> names, from the run the walk holds; null where it does not hold it whole.</summary>
+    private async ValueTask<TreeManifest?> HeldTreeAsync(ObjectId objectId, CancellationToken cancellationToken)
+    {
+        if (await HeldRecordAsync(objectId, cancellationToken).ConfigureAwait(false) is not { } bytes)
+        {
+            return null;
         }
 
         try
         {
-            _held = (located.Reader, new BlobRun(
+            return TreeManifestCodec.Decode(bytes);
+        }
+        catch (ManifestValidationException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryDecodeManifest(byte[] bytes, out FileVersionManifest manifest)
+    {
+        try
+        {
+            manifest = FileVersionManifestCodec.Decode(bytes);
+            return true;
+        }
+        catch (ManifestValidationException)
+        {
+            manifest = null!;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="objectId"/>'s record from the run the walk holds, read
+    /// as any record is; null where that run does not cover it or it will not
+    /// read, noting nothing: the walk notes it when it reads it.
+    /// </summary>
+    private async ValueTask<byte[]?> HeldRecordAsync(ObjectId objectId, CancellationToken cancellationToken)
+    {
+        if (!_records.TryGetValue(objectId, out var located) || HeldFor(located) is not { } run)
+        {
+            return null;
+        }
+
+        var read = await located.Reader.ReadRecordAsync(located.Entry, run, cancellationToken).ConfigureAwait(false);
+        return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
+    }
+
+    /// <summary>
+    /// Bytes <paramref name="start"/> to <paramref name="end"/> of
+    /// <paramref name="reader"/>'s blob, or null where the store will not
+    /// serve them: each record they would have covered is then read alone,
+    /// which says what is wrong with it, if anything is.
+    /// </summary>
+    private async ValueTask<(BlobReader Reader, BlobRun Run)?> ReadRunAsync(
+        BlobReader reader, long start, long end, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (reader, new BlobRun(
                 start,
-                await BlobReader.ReadRangeAsync(_store, located.Reader.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false)));
+                await BlobReader.ReadRangeAsync(_store, reader.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false)));
         }
         catch (Exception exception) when (exception is BlobFormatException or IOException)
         {
-            // A run that will not read leaves each record to be read alone,
-            // which says what is wrong with it, if anything is.
+            return null;
         }
     }
 
@@ -1544,18 +1756,23 @@ public sealed class RecoverySession : IDisposable
     /// of the page the record is on and the page after that, then what the
     /// walk reads once that page's folder is done.
     /// </summary>
-    /// <param name="Order">A page's entries, then the page after it.</param>
-    /// <param name="From">The first of <paramref name="Order"/> still to read.</param>
+    /// <param name="Page">The page the record is on.</param>
+    /// <param name="From">The first of <paramref name="Page"/>'s entries still to read.</param>
     /// <param name="Then">What follows the page's folder; null at the snapshot's root.</param>
-    private sealed record WalkAhead(ObjectId[] Order, int From, WalkAhead? Then)
+    private sealed record WalkAhead(TreeManifest Page, int From, WalkAhead? Then)
     {
         public IEnumerable<ObjectId> Records()
         {
             for (var ahead = this; ahead is not null; ahead = ahead.Then)
             {
-                for (var index = ahead.From; index < ahead.Order.Length; index++)
+                for (var index = ahead.From; index < ahead.Page.Entries.Count; index++)
                 {
-                    yield return ahead.Order[index];
+                    yield return ahead.Page.Entries[index].ObjectId;
+                }
+
+                if (ahead.Page.Continuation is { } continuation)
+                {
+                    yield return continuation;
                 }
             }
         }
