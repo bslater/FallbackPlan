@@ -311,14 +311,43 @@ public static class RestoreBlobSet
         CancellationToken cancellationToken) =>
         ResolveAsync(
             catalogue, plan, store, repositoryId, keys, held, ListingReadAhead.DefaultInFlight,
-            ListingReadAhead.DefaultBytesInFlight, ListingReadAhead.DefaultInFlight, cancellationToken);
+            ListingReadAhead.DefaultBytesInFlight, PrefetchPolicy.Default.CoalesceWindowBytes,
+            PrefetchPolicy.Default.MaximumBridgeBytes, ListingReadAhead.DefaultInFlight, cancellationToken);
 
     /// <summary>
     /// Resolves the blob set and the unreachable paths for a plan of a
     /// resume, reading at most <paramref name="manifestsInFlight"/> manifests
     /// and <paramref name="manifestBytesInFlight"/> of their bytes at once,
-    /// and asking for at most <paramref name="blobsInFlight"/> of the blobs
-    /// their files' segments are kept in at once.
+    /// within the bounds the run coalesces under, and asking for at most
+    /// <paramref name="blobsInFlight"/> of the blobs their files' segments
+    /// are kept in at once.
+    /// </summary>
+    internal static ValueTask<RestoreBlobSetResult> ResolveAsync(
+        Catalogue catalogue,
+        RestorePlan plan,
+        IObjectStore store,
+        RepositoryId repositoryId,
+        RepositoryKeySet keys,
+        RestoreHeld? held,
+        int manifestsInFlight,
+        long manifestBytesInFlight,
+        int blobsInFlight,
+        CancellationToken cancellationToken) =>
+        ResolveAsync(
+            catalogue, plan, store, repositoryId, keys, held, manifestsInFlight, manifestBytesInFlight,
+            PrefetchPolicy.Default.CoalesceWindowBytes, PrefetchPolicy.Default.MaximumBridgeBytes, blobsInFlight,
+            cancellationToken);
+
+    /// <summary>
+    /// Resolves the blob set and the unreachable paths for a plan of a
+    /// resume, holding at most <paramref name="manifestsInFlight"/> reads of
+    /// its manifests and <paramref name="manifestBytesInFlight"/> of their
+    /// bytes at once. A read is one manifest, or a run of those of a batch
+    /// that lie in one blob within <paramref name="manifestRunBytes"/> of
+    /// each other and no more than <paramref name="manifestBridgeBytes"/>
+    /// apart (ADR-0248 Amendment 3). It asks for at most
+    /// <paramref name="blobsInFlight"/> of the blobs their files' segments
+    /// are kept in at once.
     /// </summary>
     internal static async ValueTask<RestoreBlobSetResult> ResolveAsync(
         Catalogue catalogue,
@@ -329,6 +358,8 @@ public static class RestoreBlobSet
         RestoreHeld? held,
         int manifestsInFlight,
         long manifestBytesInFlight,
+        long manifestRunBytes,
+        long manifestBridgeBytes,
         int blobsInFlight,
         CancellationToken cancellationToken)
     {
@@ -338,6 +369,8 @@ public static class RestoreBlobSet
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentOutOfRangeException.ThrowIfLessThan(manifestsInFlight, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(manifestBytesInFlight, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(manifestRunBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(manifestBridgeBytes);
         ArgumentOutOfRangeException.ThrowIfLessThan(blobsInFlight, 1);
 
         using var keyDeriver = new StoreBlobKeyDeriver(keys.KeyIdKey);
@@ -443,46 +476,56 @@ public static class RestoreBlobSet
         // is. Finding a blob writes down which copy holds it, which a read
         // consults, so nothing is found while a read is out; and a reader the
         // cache pushes out while its batch reads is closed only afterwards.
+        // A batch's manifests that lie together in one blob are one read.
         var items = plan.Items;
         for (var next = 0; next < items.Count;)
         {
-            var batch = new List<(RestorePlanItem Item, Holding Holding, LocatedManifest? Manifest)>();
+            var batch = new List<BatchItem>();
+            var runs = new List<ManifestRun>();
             byte[]?[] records;
             metaReaders.Deferring = true;
             try
             {
-                var reading = 0;
                 var bytes = 0L;
                 for (; next < items.Count; next++)
                 {
                     var item = items[next];
                     if (catalogue.ResolveLocation(item.ObjectId) is not { } location)
                     {
-                        batch.Add((item, Holding.Absent, null));
+                        batch.Add(new BatchItem(item, Holding.Absent, null, Run: -1));
                         continue;
                     }
 
-                    var length = RecordFraming.MaxRecordLength(location.StoredLength);
-                    if (reading == manifestsInFlight || (reading > 0 && bytes + length > manifestBytesInFlight))
+                    var start = (long)location.PhysicalOffset;
+                    var end = start + RecordFraming.MaxRecordLength(location.StoredLength);
+                    var run = ManifestRun.Joined(runs, location.BlobId, start, end, manifestRunBytes, manifestBridgeBytes);
+                    var growth = run < 0 ? end - start : runs[run].GrowthTo(start, end);
+                    if ((run < 0 && runs.Count == manifestsInFlight) || (runs.Count > 0 && bytes + growth > manifestBytesInFlight))
                     {
                         break;
                     }
 
-                    reading++;
-                    bytes += length;
+                    if (run < 0)
+                    {
+                        run = runs.Count;
+                        runs.Add(new ManifestRun(location.BlobId, start, end));
+                    }
+                    else
+                    {
+                        runs[run] = runs[run].Spanning(start, end);
+                    }
+
+                    bytes += growth;
                     var holding = await HoldingAsync(item.ObjectId, location).ConfigureAwait(false);
-                    batch.Add((item, holding, holding == Holding.Readable
+                    batch.Add(new BatchItem(item, holding, holding == Holding.Readable
                         ? await LocateManifestAsync(
                             store, repositoryId, keys, item.ObjectId, location, blobKeys[location.BlobId], keyDeriver,
                             objectIdDeriver, metaReaders, cancellationToken)
                             .ConfigureAwait(false)
-                        : null));
+                        : null, run));
                 }
 
-                records = await Task.WhenAll(batch.Select(async found => found.Manifest is { } manifest
-                        ? await ReadLocatedAsync(manifest, cancellationToken).ConfigureAwait(false)
-                        : null))
-                    .ConfigureAwait(false);
+                records = await ReadBatchAsync(store, batch, runs, cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -921,15 +964,88 @@ public static class RestoreBlobSet
         }
 
         return cached is not null && cached.Manifests.TryGetValue(objectId, out var located)
-            ? new LocatedManifest(cached.Reader, located)
+            ? new LocatedManifest(cached.Reader, located, storeKey)
             : null;
     }
 
     /// <summary>A located manifest's record, or null where it will not read.</summary>
-    private static async ValueTask<byte[]?> ReadLocatedAsync(LocatedManifest manifest, CancellationToken cancellationToken)
+    private static ValueTask<byte[]?> ReadLocatedAsync(LocatedManifest manifest, CancellationToken cancellationToken) =>
+        ReadLocatedAsync(manifest, held: null, cancellationToken);
+
+    /// <summary>
+    /// A located manifest's record, from <paramref name="held"/> where that
+    /// covers it, or null where it will not read. A record from a run is
+    /// checked as one read alone is.
+    /// </summary>
+    private static async ValueTask<byte[]?> ReadLocatedAsync(
+        LocatedManifest manifest, BlobRun? held, CancellationToken cancellationToken)
     {
-        var read = await manifest.Reader.ReadRecordAsync(manifest.Entry, cancellationToken).ConfigureAwait(false);
+        var read = await manifest.Reader.ReadRecordAsync(manifest.Entry, held, cancellationToken).ConfigureAwait(false);
         return read.Outcome == RecordReadOutcome.Ok ? read.Plaintext : null;
+    }
+
+    /// <summary>
+    /// A batch's records, by its place in the batch: each run's manifests
+    /// from one read of the run, and a manifest alone in its run read alone.
+    /// Every read of the batch has answered before this returns, a failed
+    /// one included.
+    /// </summary>
+    private static async ValueTask<byte[]?[]> ReadBatchAsync(
+        IObjectStore store, IReadOnlyList<BatchItem> batch, IReadOnlyList<ManifestRun> runs, CancellationToken cancellationToken)
+    {
+        var records = new byte[]?[batch.Count];
+        await Task.WhenAll(Enumerable.Range(0, batch.Count)
+                .Where(at => batch[at].Manifest is not null)
+                .GroupBy(at => (batch[at].Run, batch[at].Manifest!.Value.Key))
+                .Select(async members =>
+                {
+                    var placed = members.ToList();
+                    var held = placed.Count > 1
+                        ? await FetchRunAsync(
+                                store, [.. placed.Select(at => batch[at].Manifest!.Value)], runs[members.Key.Run],
+                                cancellationToken)
+                            .ConfigureAwait(false)
+                        : null;
+                    await Task.WhenAll(placed.Select(async at => records[at] = await ReadLocatedAsync(
+                            batch[at].Manifest!.Value, held, cancellationToken)
+                            .ConfigureAwait(false)))
+                        .ConfigureAwait(false);
+                }))
+            .ConfigureAwait(false);
+        return records;
+    }
+
+    /// <summary>
+    /// One read of the stretch of a blob from the first of a run's manifests
+    /// to the end of the last, as its footer places them; null where it will
+    /// not read, which leaves each to be read alone.
+    /// </summary>
+    /// <remarks>
+    /// The run was planned from where the catalogue places each manifest,
+    /// and is read from where the footer does. A footer that places one
+    /// outside what was planned reads each alone, so a run never fetches
+    /// more than the batch counted for it.
+    /// </remarks>
+    private static async ValueTask<BlobRun?> FetchRunAsync(
+        IObjectStore store, IReadOnlyList<LocatedManifest> members, ManifestRun planned, CancellationToken cancellationToken)
+    {
+        var start = members.Min(member => (long)member.Entry.PhysicalOffset);
+        var end = members.Max(member => (long)member.Entry.PhysicalOffset + member.Reader.RecordLength(member.Entry));
+        if (start < planned.Start || end > planned.End)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new BlobRun(
+                start,
+                await BlobReader.ReadRangeAsync(store, members[0].Key, start, end - start, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        {
+            return null;
+        }
     }
 
     /// <summary>A manifest record decoded, or null where it will not decode.</summary>
@@ -1003,8 +1119,53 @@ public static class RestoreBlobSet
     /// <summary>A blob a copy holds: the key it is under, its length, and whether that copy holds it archived.</summary>
     private sealed record HeldBlob(ObjectKey Key, long Length, bool Archived);
 
-    /// <summary>A manifest's record and the open meta blob it is read from.</summary>
-    private readonly record struct LocatedManifest(BlobReader Reader, RecordTableEntry Entry);
+    /// <summary>A manifest's record, the open meta blob it is read from, and the key that blob is read under.</summary>
+    private readonly record struct LocatedManifest(BlobReader Reader, RecordTableEntry Entry, ObjectKey Key);
+
+    /// <summary>
+    /// An item of a batch, where its record stands, where it was found, and
+    /// the run of the batch it is read in, or -1 for an item with no
+    /// location.
+    /// </summary>
+    private readonly record struct BatchItem(RestorePlanItem Item, Holding Holding, LocatedManifest? Manifest, int Run);
+
+    /// <summary>
+    /// A stretch of one blob a batch reads at once: from the start of the
+    /// first manifest it holds to the end of the last, each at the length a
+    /// read of it fetches at most.
+    /// </summary>
+    private readonly record struct ManifestRun(BlobId Blob, long Start, long End)
+    {
+        /// <summary>
+        /// The run of <paramref name="runs"/> a manifest in
+        /// <paramref name="blob"/> at <paramref name="start"/> to
+        /// <paramref name="end"/> joins: one in the same blob that, with it,
+        /// spans no more than <paramref name="window"/> and lies no more than
+        /// <paramref name="bridge"/> from it. -1 where none does.
+        /// </summary>
+        public static int Joined(IReadOnlyList<ManifestRun> runs, BlobId blob, long start, long end, long window, long bridge)
+        {
+            for (var at = 0; at < runs.Count; at++)
+            {
+                var run = runs[at];
+                if (run.Blob.Equals(blob)
+                    && Math.Max(run.End, end) - Math.Min(run.Start, start) <= window
+                    && Math.Max(start - run.End, run.Start - end) <= bridge)
+                {
+                    return at;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>How much longer this run grows to hold <paramref name="start"/> to <paramref name="end"/>.</summary>
+        public long GrowthTo(long start, long end) => Math.Max(End, end) - Math.Min(Start, start) - (End - Start);
+
+        /// <summary>This run grown to hold <paramref name="start"/> to <paramref name="end"/>.</summary>
+        public ManifestRun Spanning(long start, long end) =>
+            this with { Start = Math.Min(Start, start), End = Math.Max(End, end) };
+    }
 
     /// <summary>
     /// The plan probe's open meta-blob readers: memoized, because a

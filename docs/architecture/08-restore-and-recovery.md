@@ -135,6 +135,8 @@ Producing the plan and running it are separately priced, and deliberately so. Th
 
 > **2026-12 ([ADR-0248 Amendment 2](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time)).** It asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file, and still judges each in plan order.
 
+> **2026-12 ([ADR-0248 Amendment 3](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs)).** A batch's manifests that lie together in one metadata blob, within the bounds the run coalesces under, are one read, and each is checked as one read alone. So the requests are no longer one read a manifest.
+
 ## 3. Restore verification
 
 Every restore:
