@@ -311,6 +311,8 @@ A standalone recovery executable, independent of the Agent and UI, that can:
 
 > **2026-12 ([ADR-0242 Amendment 1](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-1-2026-12--the-recovery-tool-opens-eight-blobs-and-reads-eight-snapshots-at-a-time)).** The tool opens eight blobs through their footers at once and admits each in the order the store lists them, as the service's full load does, and it reads eight snapshots at once to list them. Where the archive is on a share a round trip away, its load waits about three round trips for every eight blobs rather than for each one.
 
+> **2026-12 ([ADR-0254](../adr/0254-the-recovery-tool-reads-a-folders-records-in-runs.md)).** The tool reads a file's manifest in a run with what its walk reads next in the same blob, within a mebibyte: the rest of the folder's page, the page after it, and the later entries of each folder above it. It holds that one run and reads from it any page or manifest it covers. It had read each manifest alone, a round trip apiece.
+
 Source and reproducible release artifacts are published for every major format version, and remain downloadable and buildable for as long as that format version is supported. A recovery tool that cannot be obtained when needed is not a recovery tool.
 
 > **2026-12 ([ADR-0239](../adr/0239-a-rebuild-of-published-source-is-the-same-bytes-wherever-it-is-unpacked.md)).** The recovery tool built from its source archive is the same bytes wherever the archive is unpacked, on the same platform and SDK, and a test holds it on every commit. Since its Amendment 1 the source-archive job holds every project under `src` to the same rule, the service and the command line among them. No release pipeline publishes the artifacts yet.

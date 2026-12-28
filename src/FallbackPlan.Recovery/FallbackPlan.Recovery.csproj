@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="FallbackPlan.Hosts.Tests" />
+    <InternalsVisibleTo Include="FallbackPlan.Repository.Tests" />
   </ItemGroup>
 
   <!-- The standalone recovery tool's dependency closure is the smallest
