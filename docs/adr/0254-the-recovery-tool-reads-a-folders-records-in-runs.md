@@ -57,6 +57,7 @@ In a snapshot of four folders of twelve small files, a restore made 54 reads of 
 - The four reads are the root's page, the page of the folder of folders, the first folder's page, and one run from the first folder's first manifest. Every later folder's page and manifests lie in that run.
 - A run reads what lies between the records it covers, up to the window. In the first shape the restore read 12 721 bytes of the metadata blob where it read 12 044: the first folder's page, read before the run, is read again inside it. A record the walk will not read, such as one of another snapshot's, is read and dropped.
 - The tool holds one run, of at most a mebibyte (NFR-PERF-001). For each folder on its way down, it holds the ids the folder's page names.
+  > **2026-12 ([ADR-0255](0255-the-recovery-tool-reads-a-files-content-in-runs.md)).** Beside it, the tool now holds one run of a file's content, of at most 8 MiB.
 
 ## Alternatives considered
 
@@ -67,6 +68,7 @@ In a snapshot of four folders of twelve small files, a restore made 54 reads of 
 ## What remains
 
 - Each file's content is still read a segment at a time, and the files one after another. Most of the 1.7 s left in the first shape is the 48 files' content. The executor restores small files several at a time ([ADR-0230](0230-small-files-are-restored-several-at-a-time.md)); the tool does not.
+  > **2026-12 ([ADR-0255](0255-the-recovery-tool-reads-a-files-content-in-runs.md)).** A file's content is now read in runs with the segments the walk reads next, learned from the run of records the walk holds. The files are still restored one after another.
 - The pages above a folder's first file are read alone, one round trip apiece, until a file's manifest starts a run.
 - A file's alternate streams and reference runs are read a record at a time.
 
