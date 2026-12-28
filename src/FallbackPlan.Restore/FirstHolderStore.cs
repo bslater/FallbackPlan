@@ -24,9 +24,14 @@ namespace FallbackPlan.Restore;
 /// that holds it readable, as a run reads around it (ADR-0103). Only when
 /// every copy that holds it holds it archived is the archived answer given.
 /// </para>
+/// <para>
+/// A plan asks for several keys at once, so what is written down is guarded,
+/// and a copy is opened once however many keys reach it together.
+/// </para>
 /// </remarks>
 internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySource> others) : IObjectStore
 {
+    private readonly Lock _gate = new();
     private readonly Dictionary<int, Task<IObjectStore?>> _opened = [];
     private readonly Dictionary<ObjectKey, IObjectStore> _holders = [];
 
@@ -42,7 +47,7 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
         var held = await own.GetMetadataAsync(key, cancellationToken).ConfigureAwait(false);
         if (held is { Found: true, Metadata.Archived: false })
         {
-            _holders[key] = own;
+            Hold(key, own, at: null);
             return held;
         }
 
@@ -69,8 +74,7 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
 
             if (atCopy is { Found: true, Metadata.Archived: false })
             {
-                _holders[key] = copy;
-                _readableAt[key] = index;
+                Hold(key, copy, index);
                 return atCopy;
             }
 
@@ -82,7 +86,7 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
 
         if (archived is { } first)
         {
-            _holders[key] = first.At;
+            Hold(key, first.At, at: null);
             return first.Answer;
         }
 
@@ -101,12 +105,15 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
         ArgumentNullException.ThrowIfNull(readBytes);
         var counts = new int[others.Count];
         var bytes = new ulong[others.Count];
-        foreach (var (key, read) in readBytes)
+        lock (_gate)
         {
-            if (_readableAt.TryGetValue(key, out var index))
+            foreach (var (key, read) in readBytes)
             {
-                counts[index]++;
-                bytes[index] += read;
+                if (_readableAt.TryGetValue(key, out var index))
+                {
+                    counts[index]++;
+                    bytes[index] += read;
+                }
             }
         }
 
@@ -116,8 +123,16 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
     }
 
     /// <inheritdoc />
-    public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken) =>
-        (_holders.TryGetValue(key, out var holder) ? holder : own).OpenReadAsync(key, range, cancellationToken);
+    public ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+    {
+        IObjectStore? holder;
+        lock (_gate)
+        {
+            _holders.TryGetValue(key, out holder);
+        }
+
+        return (holder ?? own).OpenReadAsync(key, range, cancellationToken);
+    }
 
     /// <inheritdoc />
     public IAsyncEnumerable<ObjectEntry> ListAsync(
@@ -137,13 +152,30 @@ internal sealed class FirstHolderStore(IObjectStore own, IReadOnlyList<CopySourc
         ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
         throw new NotSupportedException(Strings.FirstHolderStore_ViewOnlyReads);
 
+    /// <summary>Writes down where <paramref name="key"/> is read from, and the copy, by its place, that holds it readable.</summary>
+    private void Hold(ObjectKey key, IObjectStore holder, int? at)
+    {
+        lock (_gate)
+        {
+            _holders[key] = holder;
+            if (at is { } index)
+            {
+                _readableAt[key] = index;
+            }
+        }
+    }
+
     /// <summary>A copy's store, opened on first use and remembered; null when it cannot be reached.</summary>
     private async ValueTask<IObjectStore?> OpenAsync(int index, CancellationToken cancellationToken)
     {
-        if (!_opened.TryGetValue(index, out var opening))
+        Task<IObjectStore?>? opening;
+        lock (_gate)
         {
-            opening = others[index].OpenAsync(cancellationToken).AsTask();
-            _opened[index] = opening;
+            if (!_opened.TryGetValue(index, out opening))
+            {
+                opening = others[index].OpenAsync(cancellationToken).AsTask();
+                _opened[index] = opening;
+            }
         }
 
         try

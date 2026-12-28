@@ -311,12 +311,14 @@ public static class RestoreBlobSet
         CancellationToken cancellationToken) =>
         ResolveAsync(
             catalogue, plan, store, repositoryId, keys, held, ListingReadAhead.DefaultInFlight,
-            ListingReadAhead.DefaultBytesInFlight, cancellationToken);
+            ListingReadAhead.DefaultBytesInFlight, ListingReadAhead.DefaultInFlight, cancellationToken);
 
     /// <summary>
     /// Resolves the blob set and the unreachable paths for a plan of a
     /// resume, reading at most <paramref name="manifestsInFlight"/> manifests
-    /// and <paramref name="manifestBytesInFlight"/> of their bytes at once.
+    /// and <paramref name="manifestBytesInFlight"/> of their bytes at once,
+    /// and asking for at most <paramref name="blobsInFlight"/> of the blobs
+    /// their files' segments are kept in at once.
     /// </summary>
     internal static async ValueTask<RestoreBlobSetResult> ResolveAsync(
         Catalogue catalogue,
@@ -327,6 +329,7 @@ public static class RestoreBlobSet
         RestoreHeld? held,
         int manifestsInFlight,
         long manifestBytesInFlight,
+        int blobsInFlight,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
@@ -335,6 +338,7 @@ public static class RestoreBlobSet
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentOutOfRangeException.ThrowIfLessThan(manifestsInFlight, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(manifestBytesInFlight, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(blobsInFlight, 1);
 
         using var keyDeriver = new StoreBlobKeyDeriver(keys.KeyIdKey);
         using var objectIdDeriver = new ObjectIdDeriver(keys.ContentIdKey);
@@ -485,6 +489,45 @@ public static class RestoreBlobSet
                 metaReaders.ReleaseDeferred();
             }
 
+            // The blobs the batch's files keep their segments in that no file
+            // before them named are asked for at once, before any file is
+            // judged. Only what each holds is written down: a file is still
+            // judged, and its reads counted, in plan order, from what was found.
+            var manifests = new FileVersionManifest?[batch.Count];
+            var asking = new List<(BlobId Blob, StoreBlobKey Key)>();
+            for (var at = 0; at < batch.Count; at++)
+            {
+                if (batch[at].Holding != Holding.Readable
+                    || batch[at].Item.Kind == EntryKind.DirectoryPlaceholder
+                    || records[at] is not { } record
+                    || Decode(record, FileVersionManifestCodec.Decode) is not { } manifest)
+                {
+                    continue;
+                }
+
+                manifests[at] = manifest;
+                foreach (var segment in manifest.SegmentReferences)
+                {
+                    if (catalogue.ResolveLocation(segment.ObjectId) is { } location
+                        && blobKeys.TryAdd(location.BlobId, null))
+                    {
+                        asking.Add((location.BlobId, location.StoreBlobKey ?? keyDeriver.Derive(location.BlobId)));
+                    }
+                }
+            }
+
+            var answers = new HeldBlob?[asking.Count];
+            await Parallel.ForEachAsync(
+                    Enumerable.Range(0, asking.Count),
+                    new ParallelOptions { MaxDegreeOfParallelism = blobsInFlight, CancellationToken = cancellationToken },
+                    async (at, token) => answers[at] = await FindBlobKeyAsync(store, asking[at].Key, BlobClass.Data, token)
+                        .ConfigureAwait(false))
+                .ConfigureAwait(false);
+            for (var at = 0; at < asking.Count; at++)
+            {
+                blobKeys[asking[at].Blob] = answers[at];
+            }
+
             for (var at = 0; at < batch.Count; at++)
             {
                 var item = batch[at].Item;
@@ -528,7 +571,7 @@ public static class RestoreBlobSet
                     continue;
                 }
 
-                if (Decode(record, FileVersionManifestCodec.Decode) is not { } manifest)
+                if (manifests[at] is not { } manifest)
                 {
                     continue;
                 }
@@ -542,7 +585,7 @@ public static class RestoreBlobSet
 
                 // A lost segment makes the path missing whatever else of it is
                 // archived, because no rehydration brings that segment back. Each
-                // is probed as the file is measured, in its order.
+                // is judged as the file is measured, in its order.
                 var archivedSegment = false;
                 var lost = false;
                 async ValueTask ProbeAsync(ObjectId referenced, bool counted)

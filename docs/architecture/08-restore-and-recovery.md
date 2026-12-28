@@ -133,6 +133,8 @@ Producing the plan and running it are separately priced, and deliberately so. Th
 
 > **2026-12 ([ADR-0248 Amendment 1](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key)).** The pass asks for each blob it probes once, under the key of the class its record is kept in first, so a plan reading around its store asks another copy only for what its own store does not hold.
 
+> **2026-12 ([ADR-0248 Amendment 2](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time)).** It asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file, and still judges each in plan order.
+
 ## 3. Restore verification
 
 Every restore:
