@@ -379,6 +379,11 @@ single typo.
    with a transfer limit about a minute's worth at that rate — never less than
    one blob, or a blob larger than the budget would park the circuit on
    itself. A person's segment reads through no limit and is bounded by none.
+
+   > **2026-12 ([ADR-0249 Amendment 1](0249-a-verify-sweep-checks-eight-blobs-at-a-time.md#amendment-1-2026-12--a-segment-of-a-replica-sweep-checks-eight-blobs-at-a-time)).**
+   > A segment now checks up to eight of its blobs at once and ends where a
+   > segment of one at a time would. An archived blob still spends none of
+   > the budget, and the first blob read is read whatever its size.
 2. **Damage is repaired from a copy proven sound first** (FR-VER-007). A copy is
    sound when its whole blob still hashes to its sealed digest *and* its
    envelope names the blob its key derives from: the check the sweep's length
