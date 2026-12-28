@@ -436,9 +436,9 @@ public sealed class BlobReader : IDisposable
     public IReadOnlyList<RecordTableEntry> RecordTable { get; }
 
     /// <summary>
-    /// Opens a blob: locator (range read one), footer (range read two),
-    /// envelope (one further small read), then footer authentication and
-    /// record-table validation.
+    /// Opens a blob: locator (range read one), then footer (range read two)
+    /// with the envelope (one further small read) asked for beside it, then
+    /// footer authentication and record-table validation.
     /// </summary>
     /// <param name="store">The object store.</param>
     /// <param name="key">The blob's store key.</param>
@@ -488,24 +488,41 @@ public sealed class BlobReader : IDisposable
         var locator = FooterLocator.Parse(locatorBytes, blobLength);
 
         // Range read two: the footer — everything between its offset and the
-        // locator. The footer is now in hand: two range reads, as specified.
+        // locator. The footer is then in hand: two range reads, as specified.
+        // Beside it, one further small read: the envelope's key-derivation
+        // selectors, at offset 0, which nothing read so far decides. The
+        // largest envelope is read unconditionally, since the version that
+        // decides its shape sits inside it. The two are asked for at once and
+        // judged footer first, so which refusal an open gives does not depend
+        // on which answers first; the locator is read alone, so a blob that is
+        // gone is asked for once (ADR-0257).
         var footerLength = blobLength - FooterLocator.Length - (long)locator.FooterOffset;
-        var footerBytes = await ReadRangeAsync(
-            store, key, (long)locator.FooterOffset, footerLength, cancellationToken).ConfigureAwait(false);
+        var footerRead = ReadRangeAsync(store, key, (long)locator.FooterOffset, footerLength, cancellationToken);
+        using var envelopeCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var envelopeRead = ReadRangeAsync(
+            store, key, 0, EnvelopeReadLength(blobLength), envelopeCancellation.Token).AsTask();
 
-        var (recordCount, cborLength) = BlobFooter.ParseHeader(footerBytes);
-
-        if (footerLength != BlobFooter.HeaderLength + cborLength + RecordCipher.TagLength)
+        byte[] footerBytes;
+        uint recordCount;
+        uint cborLength;
+        try
         {
-            throw new BlobFormatException(Strings.BlobReader_FooterSDeclaredTableLength);
+            footerBytes = await footerRead.ConfigureAwait(false);
+            (recordCount, cborLength) = BlobFooter.ParseHeader(footerBytes);
+
+            if (footerLength != BlobFooter.HeaderLength + cborLength + RecordCipher.TagLength)
+            {
+                throw new BlobFormatException(Strings.BlobReader_FooterSDeclaredTableLength);
+            }
+        }
+        catch
+        {
+            await envelopeCancellation.CancelAsync().ConfigureAwait(false);
+            await ((Task)envelopeRead).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            throw;
         }
 
-        // One further small read: the envelope's key-derivation selectors.
-        // The largest envelope is read unconditionally — the version that
-        // decides its shape sits inside it.
-        var envelopeLength = Math.Min(BlobEnvelope.MaxLength, blobLength - FooterLocator.Length);
-        var envelopeBytes = await ReadRangeAsync(store, key, 0, envelopeLength, cancellationToken).ConfigureAwait(false);
-        var envelope = BlobEnvelope.Parse(envelopeBytes);
+        var envelope = BlobEnvelope.Parse(await envelopeRead.ConfigureAwait(false));
 
         // A sealed data blob's STRUCTURE lives on the metadata plane
         // (ADR-0042 §2) in both formats that have one: its footer key derives

@@ -60,8 +60,8 @@ public sealed class BlobLoadReadAheadTests : ArchiveTestHarness
             await reader.LoadBlobsAsync(CancellationToken.None);
         }
 
-        Assert.AreEqual(1, oneWide.PeakReadsHeld);
-        Assert.AreEqual(8, eightWide.PeakReadsHeld);
+        Assert.AreEqual(2, oneWide.PeakReadsHeld, "one open at a time, its footer and envelope asked for together");
+        Assert.AreEqual(16, eightWide.PeakReadsHeld, "eight opens at once, each holding its footer and envelope");
     }
 
     [TestMethod]
@@ -148,8 +148,8 @@ public sealed class BlobLoadReadAheadTests : ArchiveTestHarness
             Assert.AreEqual(named.Count, await reader.LoadBlobsAsync(named, CancellationToken.None));
         }
 
-        Assert.AreEqual(1, oneWide.PeakReadsHeld);
-        Assert.AreEqual(8, eightWide.PeakReadsHeld);
+        Assert.AreEqual(2, oneWide.PeakReadsHeld, "one open at a time, its footer and envelope asked for together");
+        Assert.AreEqual(16, eightWide.PeakReadsHeld, "eight opens at once, each holding its footer and envelope");
     }
 
     [TestMethod]

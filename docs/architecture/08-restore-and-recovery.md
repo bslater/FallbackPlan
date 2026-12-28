@@ -310,6 +310,8 @@ A standalone recovery executable, independent of the Agent and UI, that can:
 > **2026-10 ([ADR-0170 Amendment 4](../adr/0170-a-restore-plan-judges-names-by-the-targets-naming-rules.md#amendment-4-2026-10--the-recovery-tool-never-replaces-what-it-restored-itself)).** The tool never replaces a file it restored itself. Where the output takes two of a snapshot's names for one, the second is refused and noted, naming the first, by the rule the executor holds names by.
 
 > **2026-12 ([ADR-0242 Amendment 1](../adr/0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-1-2026-12--the-recovery-tool-opens-eight-blobs-and-reads-eight-snapshots-at-a-time)).** The tool opens eight blobs through their footers at once and admits each in the order the store lists them, as the service's full load does, and it reads eight snapshots at once to list them. Where the archive is on a share a round trip away, its load waits about three round trips for every eight blobs rather than for each one.
+>
+> **2026-12 ([ADR-0257](../adr/0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open asks for a blob's envelope beside its footer, so the load waits about two round trips for every eight blobs.
 
 > **2026-12 ([ADR-0254](../adr/0254-the-recovery-tool-reads-a-folders-records-in-runs.md)).** The tool reads a file's manifest in a run with what its walk reads next in the same blob, within a mebibyte: the rest of the folder's page, the page after it, and the later entries of each folder above it. It holds that one run and reads from it any page or manifest it covers. It had read each manifest alone, a round trip apiece.
 

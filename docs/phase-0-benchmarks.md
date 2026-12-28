@@ -1601,6 +1601,22 @@ Three things this does not say:
 > the blobs that hold the target, a few for a file. Together they come to
 > well under a minute, where the listed scan's worst case was 9.2.
 
+> **2026-12, an open's envelope beside its footer.** An open now asks for
+> a blob's envelope beside its footer, once its locator has answered, so
+> each footer is three reads in two round trips rather than three
+> ([ADR-0257](adr/0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).
+> Run back to back at 30 ms, before and after:
+>
+> | Target | Hinted, eight at a time | Listed, one at a time | Listed, eight at a time |
+> |---|---:|---:|---:|
+> | middle | 0.32 → 0.27 s | 77.27 → 51.54 s | 9.93 → **6.67 s** |
+> | last | 0.32 → 0.26 s | 154.17 → 102.75 s | 19.48 → **13.05 s** |
+>
+> Scaled to scale M, the listed scan eight at a time is about 1.7 minutes
+> for a target in the middle and 3.3 for one in the last, where it was 2.5
+> and 4.9. The figures before reproduce those above to within 0.1
+> minutes once scaled.
+
 ---
 
 > **2026-12, the snapshots a file target reads.** This benchmark targets a

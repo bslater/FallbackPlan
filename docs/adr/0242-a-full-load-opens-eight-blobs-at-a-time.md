@@ -29,6 +29,8 @@
 - The tests:
   - `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`:
     - Through a store with a round trip, a full load holds eight footer reads at once, and a load one wide holds one.
+
+      > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open now asks for its envelope beside its footer, so the test counts sixteen reads held at once, and two one wide. It still opens eight blobs at once.
     - A blob copied under a key that lists before the original, whose reads are held until the original's have begun, still serves every record the two share, as a load one at a time does.
     - Two blobs that will not open are skipped in listing order, and the rest load as a load one at a time loads them.
     - A width below one is refused, and eight is the default.
@@ -54,6 +56,8 @@ Many readers load every blob a repository holds: each retention pass, each check
 
 Until now the load opened one blob, admitted it, and only then asked for the next. On a local path that costs nothing: 14 blobs load in under 5 ms. Through a store with a 30 ms round trip, the same 14 blobs took 1.38 to 1.41 s, three round trips a blob. A repository of 10 000 blobs, about 1.3 TB at the default 128 MiB blob, would wait about 15 minutes on every load.
 
+> **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open now asks for its envelope beside its footer, once its locator has answered, so it waits two round trips rather than three. Its reads are the same three.
+
 The forensic scan already opens eight footers at once ([architecture 02 §8.2](../architecture/02-repository-format.md#82-forensic-rebuild)), with the same `BlobReader` and the same kind of object-identifier deriver. ADR-0241 built a window for the journal, and its Amendment 1 shared it with the snapshot survey. That window read each object whole, and an open is not a whole read.
 
 ## Decision
@@ -76,6 +80,8 @@ The forensic scan already opens eight footers at once ([architecture 02 §8.2](.
 - Through a 30 ms round trip, the 14 blobs above load in 221 to 227 ms where they took 1 376 to 1 407 ms, each measured twice. The repository of 10 000 blobs would wait about 2 minutes rather than 15.
 - Every caller of the full load gains, because each takes the reader as it is.
 - The requests are unchanged: three a blob, as before. A store sees up to eight blobs being opened at once, as the forensic scan already asks of it.
+
+  > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open asks for its envelope beside its footer, so eight blobs being opened at once are up to sixteen reads at once. The requests are still three a blob.
 - Nothing changes on a local path.
 - A load fails on a store fault as it did, though the fault may now come from a blob opened ahead of the one being admitted. The blobs before it are admitted first, as they were.
 
@@ -119,6 +125,8 @@ The forensic scan already opens eight footers at once ([architecture 02 §8.2](.
 **Tests.** `Repository.Tests/EndToEnd/RecoveryReadAheadTests`:
 
 - Through a store with a round trip, the load holds eight footer reads at once, and so does the snapshot listing.
+
+  > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** The load's eight opens now hold up to sixteen reads at once, each its footer's and its envelope's. The snapshot listing still holds eight.
 - A blob copied under a key that lists before the original, with its reads held until the original's have begun, serves every record the restore reads from the two. The original is never read.
 - Two blobs that will not open are noted in listing order, and the rest load.
 
@@ -328,6 +336,8 @@ Through a 30 ms round trip, 13 named blobs took 1 679 to 1 711 ms to load. A res
 **Tests.** `Repository.Tests/EndToEnd/BlobLoadReadAheadTests`:
 
 - Through a store with a round trip, a targeted load holds eight reads at once, and a load one wide holds one.
+
+  > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open asks for its envelope beside its footer, so the test counts sixteen reads held at once, and two one wide.
 - A blob is named before its copy, which lists before it, and its reads are held until the copy's have begun. It still serves every record the two share, as a load one at a time does.
 - Two blobs that will not open and one the store does not hold are skipped in the order named. The rest load as a load one at a time loads them.
 - A read that fails fails the load and leaves no read running.
@@ -396,6 +406,8 @@ The compaction reads through the set's ship sink, which reads an object store wh
   | 32 such candidates | 5 153–5 184 → 1 150–1 167 ms |
 
 - The requests are unchanged: a metadata ask and three reads to open a candidate, and the same runs. A store sees up to eight requests at once, as it does from a load: seven opens and one run of the candidate being carried.
+
+  > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open asks for its envelope beside its footer, so a store sees up to sixteen requests at once from a compaction, as from a load: the opens' footers and envelopes, or seven opens' and one run.
 - The compactor holds up to eight candidates' footers and keys at once, where it held one. A footer is the candidate's record table, so eight are a small part of the 256 MiB a pass may take, and the run held is still one, of the candidate being carried (NFR-PERF-001).
 
 **Alternatives considered.**
@@ -408,6 +420,8 @@ The compaction reads through the set's ship sink, which reads an object store wh
 **Tests.** `Repository.Tests/Packing/CompactionReadAheadTests`:
 
 - Through a store with a round trip, a compaction of ten candidates holds eight reads at once, and one wide holds one.
+
+  > **2026-12 ([ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md)).** An open asks for its envelope beside its footer, so the test counts sixteen reads held at once, and two one wide.
 - The first of four candidates is held until the others have been asked for. They are still carried in the order named, and the output is what one wide produces, record for record and byte for byte.
 - Of six candidates, the second and the fifth are gone, and the second is held while the fifth fails. The second is refused, with the message one wide gives.
 - A damaged record in the first of nine candidates stops the compaction while the seven after it are held mid-open. Each of the seven is cancelled, and none is left running.
@@ -441,3 +455,4 @@ Two changes still pass. A compaction that drops the dispose of a candidate opene
 | 2026-12 | Amendment 7 | The targeted load, `Repository/RepositoryReader` given blob keys, opens up to eight named blobs at once through `Storage.Abstractions/ListingReadAhead` and admits or skips each in the order named; through a 30 ms round trip, 13 blobs load in 256 to 268 ms rather than 1 679 to 1 711 ms. The Alternatives and What remains carry scoped notes |
 | 2026-12 | Amendment 8 | A direct-ship run, `Agent/BackupRunner`, retires at every destination it wrote at once, each judging from what it holds; through a 30 ms round trip, two destinations retire in 212 to 229 ms rather than 403 to 413 ms. Amendment 6's What remains carries a scoped note |
 | 2026-12 | Amendment 9 | A compaction, `Repository/BlobCompactor`, opens up to eight candidates at once through `Storage.Abstractions/ListingReadAhead` and carries each in the order named; through a 30 ms round trip, 32 candidates compact in 1 150 to 1 167 ms rather than 5 153 to 5 184 ms. ADR-0256's What remains carries a scoped note |
+| 2026-12 | Accepted (related) | [ADR-0257](0257-an-open-reads-a-blobs-envelope-beside-its-footer.md): an open asks for a blob's envelope beside its footer, so it waits two round trips rather than three, and eight opens at once hold up to sixteen reads. The Context, the Consequences, Amendment 9's Consequences and four test bullets carry scoped notes |

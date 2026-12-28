@@ -323,6 +323,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0254](adr/0254-the-recovery-tool-reads-a-folders-records-in-runs.md) | The recovery tool reads a folder's records in runs: a file's manifest is read with what the walk reads next in the same blob, within a mebibyte, and the one run held serves the pages and manifests it covers |
 | [0255](adr/0255-the-recovery-tool-reads-a-files-content-in-runs.md) | The recovery tool reads a file's content in runs: a segment is read with the segments the walk reads next in the same blob, within 8 MiB and across gaps of no more than a mebibyte, learned from the run of records it holds |
 | [0256](adr/0256-a-compaction-reads-each-candidates-live-records-in-runs.md) | A compaction reads each candidate's live records in runs: a live record is read with the live records named after it in the same candidate, within 8 MiB and across gaps of no more than a mebibyte, and each is checked as one read alone |
+| [0257](adr/0257-an-open-reads-a-blobs-envelope-beside-its-footer.md) | An open reads a blob's envelope beside its footer: once the locator has answered, the footer and the envelope are asked for together and judged footer first, so an open waits two round trips rather than three and a blob that is gone is still asked for once |
 
 Template: [0000](adr/0000-template.md)
 
