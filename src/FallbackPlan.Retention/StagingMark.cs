@@ -177,6 +177,18 @@ public static class StagingMark
             return;
         }
 
+        // What this page names and the walk has not reached, and the page
+        // after it, fetched in as few reads as the reader's bounds allow
+        // before the walk asks for the first (ADR-0253). What it reached is
+        // not read again, so it is not fetched again. A reader that does not
+        // know where records are fetches nothing.
+        _ = await reader.PrefetchAsync(
+            [
+                .. tree.Entries.Select(entry => entry.ObjectId).Where(id => !reachable.Contains(id)),
+                .. tree.Continuation is { } next && !reachable.Contains(next) ? [next] : Array.Empty<ObjectId>(),
+            ],
+            cancellationToken).ConfigureAwait(false);
+
         foreach (var entry in tree.Entries)
         {
             if (entry.EntryKind == EntryKind.DirectoryPlaceholder)
