@@ -135,6 +135,13 @@ are untouched, remain fully supported, and never convert implicitly.
    content-deep checks answer "needs a restore grant" rather than
    failing or silently passing. Forensic and catalogue rebuilds of
    structure work from the write bundle; only content needs a grant.
+
+   > **Amended 2026-12 ([ADR-0250](0250-the-every-record-level-reads-each-blob-once-and-checks-its-digest.md)).**
+   > Until then the every-record level kept less than this: it read no
+   > byte of a sealed record and none of its blob's digest, so it passed
+   > a change the digest level found. It now reads each blob once,
+   > checks its digest, and checks a sealed record's framing against the
+   > footer before answering that its content needs a grant.
 8. **The recovery kit carries no key material at all.** A v2 kit is
    repository id, format version, KDF salt and parameters, the public
    key, and destination descriptors — where the data is and how to

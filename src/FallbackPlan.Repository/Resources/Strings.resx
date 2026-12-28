@@ -307,6 +307,9 @@
   <data name="VerifyEngine_BlobAltered" xml:space="preserve">
     <value>The blob's bytes do not hash to the sealed digest — altered since sealing (specification 05 §8).</value>
   </data>
+  <data name="VerifyEngine_BlobNotReadWhole" xml:space="preserve">
+    <value>The blob opened but could not then be read whole: the store answered {0}.</value>
+  </data>
   <data name="VerifyEngine_RecordUnread" xml:space="preserve">
     <value>Record {0} at offset {1}: {2} — {3}</value>
   </data>
