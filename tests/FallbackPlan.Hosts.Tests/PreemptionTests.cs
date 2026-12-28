@@ -239,6 +239,33 @@ public sealed class PreemptionTests : IDisposable
         await harness.CreateRepositoryAsync();
 
         await harness.SetupAsync();
+
+        // The capture is held at its first boundary after a Packing report
+        // with an archived file has gone out, until the ask has paused it, so
+        // the ask cannot arrive after the capture's last boundary however late
+        // this test gets to make it. The hold reads the hub's reports as a
+        // console arriving mid-run is handed them, on subscribing: a report
+        // is known by the next boundary, not whenever a watcher next wakes.
+        ProgressHub? hub = null;
+        var reached = Tcs();
+        var held = 0;
+        PauseGate.AtBoundary = async (gate, token) =>
+        {
+            if (Volatile.Read(ref held) != 0
+                || hub is null
+                || !await HoldsReportAsync(hub, progress => progress is { State: JobState.Packing, FilesSeen: > 0 })
+                || Interlocked.Exchange(ref held, 1) != 0)
+            {
+                return;
+            }
+
+            reached.SetResult();
+            while (!gate.IsPaused)
+            {
+                await Task.Delay(10, token);
+            }
+        };
+
         await using var runtime = await ServiceRuntime.StartAsync(
             new ServiceOptions
             {
@@ -247,6 +274,7 @@ public sealed class PreemptionTests : IDisposable
                 MaxConcurrentBackupsOverride = 1,
             },
             Timeout);
+        hub = runtime.Progress;
 
         var set = runtime.Configuration.BackupSets.Single();
 
@@ -264,22 +292,20 @@ public sealed class PreemptionTests : IDisposable
 
         var backup = Scheduler.Enqueue(runtime, set, DateTimeOffset.Now, userInitiated: false);
 
-        // Wait until the capture is genuinely mid-scan — the journal active
-        // AND at least one file archived, so the paused report provably
-        // carries live counts — then outrank it. Archived, not counted: the
-        // counting walk's tally is a meter of its own, and the capture walk's
-        // first report starts again from nought, so a park landing just after
-        // it re-emits a faithful zero. The ask is made at the enqueue and the
-        // park comes at the next file boundary, where the capture's counts
-        // can only have grown. The incomer HOLDS its slot so the suspension
-        // window is observable.
-        while (!runtime.Jobs.Jobs.Any(job =>
-                job.BackupSetId == set.Id && job.State is JobState.Scanning or JobState.Publishing)
-            || !progressStates.Any(progress => progress.State == JobState.Packing && progress.FilesSeen > 0))
-        {
-            Assert.IsFalse(backup.IsCompleted, "the backup finished before the test could preempt it");
-            await Task.Delay(10, Timeout);
-        }
+        // Outrank the capture once it is held genuinely mid-scan — the
+        // journal active AND at least one file archived, so the paused report
+        // provably carries live counts. Archived, not counted: the counting
+        // walk's tally is a meter of its own, and the capture walk's first
+        // report starts again from nought, so a park landing just after it
+        // re-emits a faithful zero. The park comes at the boundary the capture
+        // is held at, once the ask has paused it. The incomer HOLDS its slot
+        // so the suspension window is observable.
+        await Task.WhenAny(reached.Task, backup).WaitAsync(Timeout);
+        Assert.IsTrue(reached.Task.IsCompleted, "the backup finished before the test could preempt it");
+        Assert.IsTrue(
+            runtime.Jobs.Jobs.Any(job =>
+                job.BackupSetId == set.Id && job.State is JobState.Scanning or JobState.Publishing),
+            "the capture must be held with its journal row live");
 
         var highRan = Tcs();
         var releaseHigh = Tcs();
@@ -332,4 +358,40 @@ public sealed class PreemptionTests : IDisposable
     }
 
     private static TaskCompletionSource Tcs() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // A subscriber is handed each live job's latest report before its first
+    // await, so what a fresh subscription yields at once is what has been
+    // reported so far; the first read that would wait ends the look.
+    private static async Task<bool> HoldsReportAsync(ProgressHub hub, Func<JobProgress, bool> matches)
+    {
+        using var unsubscribe = new CancellationTokenSource();
+        var reports = hub.WatchAsync(unsubscribe.Token).GetAsyncEnumerator(unsubscribe.Token);
+        try
+        {
+            while (true)
+            {
+                var next = reports.MoveNextAsync();
+                if (!next.IsCompleted)
+                {
+                    await unsubscribe.CancelAsync();
+                    await ((Task)next.AsTask()).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                    return false;
+                }
+
+                if (!next.Result)
+                {
+                    return false;
+                }
+
+                if (matches(reports.Current.Progress))
+                {
+                    return true;
+                }
+            }
+        }
+        finally
+        {
+            await reports.DisposeAsync();
+        }
+    }
 }
