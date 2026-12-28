@@ -360,7 +360,8 @@ public static class RestoreBlobSet
         var accountNames = new RestoreAccountNames(async (tree, token) =>
             catalogue.ResolveLocation(tree) is { } at
                 && await HoldingAsync(tree, at).ConfigureAwait(false) == Holding.Readable
-                ? await ReadManifestAsync(store, repositoryId, keys, tree, at, keyDeriver, objectIdDeriver, metaReaders, token)
+                ? await ReadManifestAsync(
+                    store, repositoryId, keys, tree, at, blobKeys[at.BlobId], keyDeriver, objectIdDeriver, metaReaders, token)
                     .ConfigureAwait(false)
                 : null);
 
@@ -397,12 +398,15 @@ public static class RestoreBlobSet
                 : known;
         }
 
-        async ValueTask<Holding> HoldingAsync(ObjectId objectId, ResolvedLocation location, bool counted = true)
+        // Every record a plan probes is kept in a metadata blob but a
+        // segment, which is kept in a data blob (specification 05 §2).
+        async ValueTask<Holding> HoldingAsync(
+            ObjectId objectId, ResolvedLocation location, bool counted = true, BlobClass kept = BlobClass.Metadata)
         {
             if (!blobKeys.TryGetValue(location.BlobId, out var blob))
             {
                 blob = await FindBlobKeyAsync(
-                    store, location.StoreBlobKey ?? keyDeriver.Derive(location.BlobId), cancellationToken)
+                    store, location.StoreBlobKey ?? keyDeriver.Derive(location.BlobId), kept, cancellationToken)
                     .ConfigureAwait(false);
                 blobKeys[location.BlobId] = blob;
             }
@@ -465,8 +469,8 @@ public static class RestoreBlobSet
                     var holding = await HoldingAsync(item.ObjectId, location).ConfigureAwait(false);
                     batch.Add((item, holding, holding == Holding.Readable
                         ? await LocateManifestAsync(
-                            store, repositoryId, keys, item.ObjectId, location, keyDeriver, objectIdDeriver, metaReaders,
-                            cancellationToken)
+                            store, repositoryId, keys, item.ObjectId, location, blobKeys[location.BlobId], keyDeriver,
+                            objectIdDeriver, metaReaders, cancellationToken)
                             .ConfigureAwait(false)
                         : null));
                 }
@@ -549,7 +553,7 @@ public static class RestoreBlobSet
                     }
 
                     var holding = catalogue.ResolveLocation(referenced) is { } segmentLocation
-                        ? await HoldingAsync(referenced, segmentLocation, counted).ConfigureAwait(false)
+                        ? await HoldingAsync(referenced, segmentLocation, counted, BlobClass.Data).ConfigureAwait(false)
                         : Holding.Absent;
                     if (holding == Holding.Absent)
                     {
@@ -583,7 +587,8 @@ public static class RestoreBlobSet
                     }
 
                     return await ReadManifestAsync(
-                        store, repositoryId, keys, runId, runLocation, keyDeriver, objectIdDeriver, metaReaders, token)
+                        store, repositoryId, keys, runId, runLocation, blobKeys[runLocation.BlobId], keyDeriver,
+                        objectIdDeriver, metaReaders, token)
                         .ConfigureAwait(false) is { } run
                         ? new ReadOnlyMemory<byte>(run)
                         : default(ReadOnlyMemory<byte>?);
@@ -744,7 +749,8 @@ public static class RestoreBlobSet
         async ValueTask<byte[]?> ReadAsync(ObjectId objectId) =>
             catalogue.ResolveLocation(objectId) is { } location
                 ? await ReadManifestAsync(
-                    store, repositoryId, keys, objectId, location, keyDeriver, objectIdDeriver, metaReaders, cancellationToken)
+                    store, repositoryId, keys, objectId, location, probed: null, keyDeriver, objectIdDeriver, metaReaders,
+                    cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
@@ -815,12 +821,14 @@ public static class RestoreBlobSet
         RepositoryKeySet keys,
         ObjectId objectId,
         ResolvedLocation location,
+        HeldBlob? probed,
         StoreBlobKeyDeriver keyDeriver,
         ObjectIdDeriver objectIdDeriver,
         MetaReaderCache metaReaders,
         CancellationToken cancellationToken) =>
         await LocateManifestAsync(
-            store, repositoryId, keys, objectId, location, keyDeriver, objectIdDeriver, metaReaders, cancellationToken)
+            store, repositoryId, keys, objectId, location, probed, keyDeriver, objectIdDeriver, metaReaders,
+            cancellationToken)
             .ConfigureAwait(false) is { } manifest
             ? await ReadLocatedAsync(manifest, cancellationToken).ConfigureAwait(false)
             : null;
@@ -828,7 +836,8 @@ public static class RestoreBlobSet
     /// <summary>
     /// Where one manifest's record sits in its meta blob, the blob opened
     /// through its footer once and cached; null where the blob will not open
-    /// or names no such record.
+    /// or names no such record. A blob <paramref name="probed"/> found under
+    /// its metadata key is opened at the length the probe was given.
     /// </summary>
     private static async ValueTask<LocatedManifest?> LocateManifestAsync(
         IObjectStore store,
@@ -836,6 +845,7 @@ public static class RestoreBlobSet
         RepositoryKeySet keys,
         ObjectId objectId,
         ResolvedLocation location,
+        HeldBlob? probed,
         StoreBlobKeyDeriver keyDeriver,
         ObjectIdDeriver objectIdDeriver,
         MetaReaderCache metaReaders,
@@ -849,11 +859,13 @@ public static class RestoreBlobSet
             BlobReader? reader;
             try
             {
-                var metadata = await store.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false);
-                reader = metadata.Metadata is not { Length: > 0 }
+                var length = probed is { } held && held.Key == storeKey
+                    ? held.Length
+                    : (await store.GetMetadataAsync(storeKey, cancellationToken).ConfigureAwait(false)).Metadata?.Length;
+                reader = length is not > 0
                     ? null
                     : await BlobReader.OpenAsync(
-                        store, storeKey, metadata.Metadata.Length, repositoryId,
+                        store, storeKey, length.Value, repositoryId,
                         keys.DeriveClassKey, objectIdDeriver, cancellationToken)
                         .ConfigureAwait(false);
             }
@@ -898,12 +910,22 @@ public static class RestoreBlobSet
     /// before bytes move, and "unreachable" warrants the warning as much as
     /// "absent". The found key is what the run's targeted load opens.
     /// </summary>
+    /// <remarks>
+    /// The class its record is kept in, <paramref name="kept"/>, is asked
+    /// first (specification 05 §2), so a blob costs one round trip at each
+    /// copy asked rather than a miss under the other class's key first. It
+    /// is a first guess: a blob not under that key is asked for under the
+    /// other.
+    /// </remarks>
     private static async ValueTask<HeldBlob?> FindBlobKeyAsync(
         IObjectStore store,
         StoreBlobKey blobKey,
+        BlobClass kept,
         CancellationToken cancellationToken)
     {
-        foreach (var blobClass in new[] { BlobClass.Metadata, BlobClass.Data })
+        foreach (var blobClass in kept == BlobClass.Data
+            ? new[] { BlobClass.Data, BlobClass.Metadata }
+            : [BlobClass.Metadata, BlobClass.Data])
         {
             var key = BlobStoreKeys.ForBlob(blobClass, blobKey);
             try

@@ -5,6 +5,8 @@
 **Requirements:** keeps FR-RST-003 (the plan names what is missing and what is held archived before any byte moves, as before and in the same order), keeps FR-RST-007 (a plan reads around what its own store does not hold, unchanged), NFR-PERF-001 (what the plan holds at once is bounded by stated numbers)
 **Related:** [ADR-0068](0068-the-catalogue-directed-restore-read.md) (the run's read, which the plan comes before), [ADR-0231](0231-a-restores-read-ahead-fills-its-next-batch-beside-it.md) (the run's read ahead), [ADR-0075 Amendment 1](0075-a-restore-reads-around-damage.md#amendment-1-2026-12--a-plan-names-the-copies-that-serve-it) (the plan's view of the set's copies), [ADR-0241](0241-a-read-of-the-journal-fetches-eight-records-at-a-time.md) and [ADR-0242 Amendment 5](0242-a-full-load-opens-eight-blobs-at-a-time.md#amendment-5-2026-12--the-window-holds-no-more-listed-bytes-than-the-largest-metadata-object) (the numbers the plan's batches keep)
 
+> **Amendment 1 (2026-12):** the plan asks for each blob it probes once, under the key of the class its record is kept in first. See [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key).
+
 **Built:**
 - The plan's reachability pass: `Restore/RestoreBlobSet`. It reads up to eight of its manifests at once, within the largest metadata object's bytes, and judges each in plan order.
 - The tests: `Repository.Tests/PlanReadAheadTests`.
@@ -13,6 +15,7 @@
   - With every file's content gone, and each batch's reads answering last first, the files are named missing in plan order.
   - A plan whose manifests sit in more metadata blobs than it keeps open still reads the file whose blob its batch pushed out while reading it.
   - A manifest read the store refuses fails the plan, and only once every other read of its batch has answered.
+- Since Amendment 1, the same pass asks for each blob it probes once: under its data key first for a segment, under its metadata key first for anything else, and a metadata blob it found is opened at the length it was given. Held by `Repository.Tests/PlanBlobProbeTests`.
 
 ---
 
@@ -47,6 +50,8 @@ Through a 30 ms round trip, a plan of 64 files and their folder took 2 401 to 2 
 ## What remains
 
 - The probe for a data blob asks for it under its metadata key first, then its data key, so each data blob costs two round trips. The plan asks for each new blob in turn.
+
+  > **Amendment 1:** a data blob is now asked for under its data key first, and costs one round trip where it is there. Each new blob is still asked for in turn.
 - A plan's manifests are read one ranged read each, not coalesced as the run reads them.
 
 | Mutant | Tests red |
@@ -60,8 +65,57 @@ Through a 30 ms round trip, a plan of 64 files and their folder took 2 401 to 2 
 
 The survivor changes nothing a plan says. What it costs is a reader kept open for every metadata blob a plan pushed out, memory no test observes.
 
+## Amendment 1 (2026-12) — a restore plan asks for each blob once, under its class's key
+
+**Context.** A blob is kept under one of two keys, by its class: a metadata blob holds manifests, folders' trees and large files' reference runs, and a data blob holds segments ([specification 05 §2](../../specifications/repository-format/05-blob.md#2-cleartext-envelope)). The catalogue a plan reads may not record which a blob is, as a rebuilt one does not, so the plan's probe asked for every blob under its metadata key first, then under its data key.
+
+So every data blob the plan probed cost a round trip that could not find it before the one that did. A plan reading around its store asks each other copy for a key its own store does not hold. The data blob's miss was asked of every other copy too, and each was opened, which for a peer means dialling it, before the data key was asked at all. A metadata blob the probe had found was then asked for again, for the length its reader opens at.
+
+Through a 30 ms round trip, a plan of 16 files of 200 KiB each, whose segments sit in 13 data blobs, asked 28 times, 13 of them under a key the blob was not under. It took 1 199 to 1 222 ms. With one other copy that holds nothing, it took 1 543 to 1 553 ms and opened that copy. Each was measured three times.
+
+**Decision.**
+
+1. **Its class's key first.** Every record a plan probes is kept in a metadata blob except a segment, which is kept in a data blob. The probe asks for a segment's blob under its data key first, and for any other under its metadata key first. This is the rule the run's targeted record reader already follows.
+2. **The other key second.** A blob not under the key its class names is asked for under the other, as before, so a plan finds every blob it found before.
+3. **A metadata blob opened at the length it was found at.** A manifest's blob the probe found under its metadata key is opened at the length the probe was given. It is asked for again only where the probe found it under another key, or did not probe it. The plan's read of earlier versions is one such case.
+
+**Consequences.**
+
+- Through the same round trip, the same plan asks 14 times, once for each blob, and none under a key the blob is not under. It takes 745 to 752 ms. With the other copy it takes 675 to 679 ms, and opens no copy. Each was measured three times.
+- A plan reading around its store asks another copy only for a blob its own store does not hold, so a peer its store does not need is not dialled for it.
+- What a plan says is unchanged: what is missing and archived, the facts it takes, the blobs it names and the bytes it counts as read.
+- A blob kept under the other class's key, which nothing writes, costs the round trip it cost before.
+
+**Alternatives considered.**
+
+- **The class from the catalogue's blob row.** A catalogue rebuilt from index deltas has locations but no blob rows, which is every other device's starting state. The record a plan wants says the class wherever the plan runs.
+- **Both keys at once.** That costs one round trip, but two requests a blob, one of which always misses, and a request is billed as well as waited on ([NFR-PERF-009](../requirements/non-functional.md)).
+
+**What remains.**
+
+- The run's reader asks for every blob under its data key first, then its metadata key, whatever record it wants from it. It remembers where each blob is, so a metadata blob it reads from costs it one round trip more, once. A snapshot's manifests sit in a few metadata blobs, so that is a few round trips a run.
+- The plan still asks for each new blob in turn, as it measures each file in order.
+
+**Tests.** `Repository.Tests/PlanBlobProbeTests`, over 24 small files whose segments sit in a data blob and whose manifests sit in a metadata blob:
+
+- The plan asks for each blob once, and only under a key it is kept under. It was red before the change: the data blob was asked for under its metadata key first, and the metadata blob was asked for twice.
+- A plan reading around a store that holds every blob opens no other copy. It was red before the change, at one copy opened.
+- With every data blob moved under its metadata key, the plan still names no file missing.
+
+Six mutants each turn a test red:
+
+| Mutant | Tests red |
+|---|---|
+| metadata key first for every blob | 2 |
+| data key first for every blob | 2 |
+| no other class asked | 1 |
+| a segment asked as a metadata blob | 2 |
+| a manifest's blob asked again before it opens | 1 |
+| the probed length never passed | 1 |
+
 ## Status history
 
 | Date | Status | Note |
 |------|--------|------|
 | 2026-12 | Accepted | A restore plan's reachability pass reads up to eight of its manifests at once, within the largest metadata object's bytes, each batch found in plan order before it is read and judged in plan order once it is. Through a 30 ms round trip, 65 manifests took 611 to 625 ms rather than 2 401 to 2 410 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanReadAheadTests` |
+| 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key): the plan asks for each blob it probes once, under its class's key first, the other key second, and opens a metadata blob it found at the length it was given. Through a 30 ms round trip, a plan over 13 data blobs asked 14 times rather than 28 and took 745 to 752 ms rather than 1 199 to 1 222 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanBlobProbeTests` |
