@@ -42,6 +42,8 @@ public sealed class CliFailureException : Exception
 /// </summary>
 public sealed class CliSession : IDisposable
 {
+    private static readonly AsyncLocal<Func<IObjectStore, IObjectStore>?> StoreFlow = new();
+
     private StateDirectoryLock? _writerRole;
 
     private CliSession(
@@ -56,6 +58,19 @@ public sealed class CliSession : IDisposable
         StateDirectory = stateDirectory;
         _writerRole = writerRole;
         ReadAuthority = readAuthority;
+    }
+
+    /// <summary>
+    /// Wraps the store every session this flow opens reads through: a test
+    /// harness's way to hold a repository's reads as an object store's round
+    /// trip would, which a local path never does, as the service's harness
+    /// wraps a destination's. Null, the production value, reads the path as
+    /// it is.
+    /// </summary>
+    internal static Func<IObjectStore, IObjectStore>? StoreInFlow
+    {
+        get => StoreFlow.Value;
+        set => StoreFlow.Value = value;
     }
 
     /// <summary>Whether this command took the writer role — i.e. is in direct mode.</summary>
@@ -154,7 +169,8 @@ public sealed class CliSession : IDisposable
     {
         var log = logger ?? NullLogger.Instance;
 
-        var store = StoreComposition.OpenLocal(repoPath, log);
+        var local = StoreComposition.OpenLocal(repoPath, log);
+        var store = StoreInFlow?.Invoke(local) ?? local;
         using var passphrase = ReadPassphrase(passphraseEnvironmentVariable);
 
         OpenedRepository repository;

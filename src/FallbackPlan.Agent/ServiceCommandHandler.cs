@@ -1793,13 +1793,11 @@ public sealed partial class ServiceCommandHandler(
         foreach (var (_, archive) in await runtime.ExistingArchivesAsync(cancellationToken).ConfigureAwait(false))
         {
             using var verifier = new VerifyEngine(archive.Repository.RepositoryId, archive.Repository.Keys, archive.Store);
-            await foreach (var entry in archive.Store
-                .ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken)
-                .ConfigureAwait(false))
+            await foreach (var (_, result) in verifier.VerifyBlobsAsync(
+                archive.Store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken), level,
+                cancellationToken).ConfigureAwait(false))
             {
                 examined++;
-                var result = await verifier.VerifyBlobAsync(entry.Key, entry.Length, level, cancellationToken)
-                    .ConfigureAwait(false);
                 if (!result.Ok)
                 {
                     failures++;
@@ -1834,12 +1832,10 @@ public sealed partial class ServiceCommandHandler(
             using (var verifier = new VerifyEngine(archive.Repository.RepositoryId, archive.Repository.Keys, archive.Store))
             {
                 var sealedRecords = 0L;
-                await foreach (var entry in archive.Store
-                    .ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken)
-                    .ConfigureAwait(false))
+                await foreach (var (entry, result) in verifier.VerifyBlobsAsync(
+                    archive.Store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken), level,
+                    cancellationToken).ConfigureAwait(false))
                 {
-                    var result = await verifier.VerifyBlobAsync(entry.Key, entry.Length, level, cancellationToken)
-                        .ConfigureAwait(false);
                     if (!result.Ok)
                     {
                         findings.Add($"{set.Name}: blob {entry.Key.Value}: {result.Detail}");

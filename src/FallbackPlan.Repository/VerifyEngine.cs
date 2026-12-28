@@ -74,6 +74,42 @@ public sealed class VerifyEngine : IDisposable
         _objectIdDeriver = new ObjectIdDeriver(keys.ContentIdKey);
     }
 
+    /// <summary>
+    /// Verifies each blob <paramref name="blobs"/> lists at the requested
+    /// level, up to eight at once, and answers each in listing order
+    /// (ADR-0249).
+    /// </summary>
+    /// <remarks>
+    /// A read the store refuses, rather than a blob that fails, is thrown in
+    /// that blob's turn, once every blob listed before it is answered, and no
+    /// read is left running.
+    /// </remarks>
+    /// <param name="blobs">The blobs, in the order they are answered.</param>
+    /// <param name="level">How much of each blob to verify.</param>
+    /// <param name="cancellationToken">Cancels the listing and every verification.</param>
+    public IAsyncEnumerable<(ObjectEntry Blob, BlobVerifyResult Result)> VerifyBlobsAsync(
+        IAsyncEnumerable<ObjectEntry> blobs, VerifyLevel level, CancellationToken cancellationToken) =>
+        VerifyBlobsAsync(blobs, level, ListingReadAhead.DefaultInFlight, cancellationToken);
+
+    /// <summary>
+    /// Verifies each blob <paramref name="blobs"/> lists, at most
+    /// <paramref name="inFlight"/> at once.
+    /// </summary>
+    internal IAsyncEnumerable<(ObjectEntry Blob, BlobVerifyResult Result)> VerifyBlobsAsync(
+        IAsyncEnumerable<ObjectEntry> blobs, VerifyLevel level, int inFlight, CancellationToken cancellationToken)
+    {
+        ThrowHelper.ThrowIfNull(blobs);
+
+        // A verification holds the blob's footer and one read at a time, not
+        // the blob, so the window is held to its count alone.
+        return ListingReadAhead.FetchAsync(
+            blobs,
+            async (blob, token) => (blob, await VerifyBlobAsync(blob.Key, blob.Length, level, token).ConfigureAwait(false)),
+            inFlight,
+            release: null,
+            cancellationToken);
+    }
+
     /// <summary>Verifies one blob at the requested level.</summary>
     public ValueTask<BlobVerifyResult> VerifyBlobAsync(
         ObjectKey storeKey,

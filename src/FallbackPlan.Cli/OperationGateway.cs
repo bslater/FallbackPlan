@@ -1719,12 +1719,11 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         var sealedRecords = 0L;
         List<string> lines = [];
 
-        await foreach (var entry in session.Store
-            .ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken).ConfigureAwait(false))
+        await foreach (var (entry, result) in verifier.VerifyBlobsAsync(
+            session.Store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken), parsed,
+            cancellationToken).ConfigureAwait(false))
         {
             blobs++;
-            var result = await verifier.VerifyBlobAsync(entry.Key, entry.Length, parsed, cancellationToken)
-                .ConfigureAwait(false);
             if (!result.Ok)
             {
                 failures++;
@@ -1757,12 +1756,11 @@ internal sealed class DirectGateway(CliSession session, ILogger? logger = null, 
         {
             var blobs = 0;
             var sealedRecords = 0L;
-            await foreach (var entry in session.Store
-                .ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken).ConfigureAwait(false))
+            await foreach (var (entry, result) in verifier.VerifyBlobsAsync(
+                session.Store.ListAsync(ObjectPrefix.Parse("blobs/"), ListOptions.Default, cancellationToken), parsed,
+                cancellationToken).ConfigureAwait(false))
             {
                 blobs++;
-                var result = await verifier.VerifyBlobAsync(entry.Key, entry.Length, parsed, cancellationToken)
-                    .ConfigureAwait(false);
                 if (!result.Ok)
                 {
                     problems++;
