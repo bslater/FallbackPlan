@@ -571,10 +571,23 @@ public sealed class BlobReader : IDisposable
     /// <param name="entry">The record's footer-table entry.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The sealed bytes, or the finding that stopped the read.</returns>
+    public ValueTask<SealedRecordReadResult> ReadSealedRecordAsync(
+        RecordTableEntry entry, CancellationToken cancellationToken) =>
+        ReadSealedRecordAsync(entry, held: null, cancellationToken);
+
+    /// <summary>
+    /// The same read, served from <paramref name="held"/> when it covers the
+    /// record and from a read of its own when it does not. The record is
+    /// checked exactly as one read alone (ADR-0256).
+    /// </summary>
+    /// <param name="entry">The record's footer-table entry.</param>
+    /// <param name="held">Bytes of this blob the caller already holds, or null.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The sealed bytes, or the finding that stopped the read.</returns>
     public async ValueTask<SealedRecordReadResult> ReadSealedRecordAsync(
-        RecordTableEntry entry, CancellationToken cancellationToken)
+        RecordTableEntry entry, BlobRun? held, CancellationToken cancellationToken)
     {
-        var framed = await ReadFramedAsync(entry, held: null, cancellationToken).ConfigureAwait(false);
+        var framed = await ReadFramedAsync(entry, held, cancellationToken).ConfigureAwait(false);
         return framed.Bytes is { } bytes
             ? SealedRecordReadResult.Success(bytes[RecordHeader.Length..].ToArray())
             : SealedRecordReadResult.Failure(framed.Outcome, framed.Detail!);

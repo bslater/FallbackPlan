@@ -4,7 +4,7 @@ namespace FallbackPlan.Repository.Packing;
 
 /// <summary>
 /// What a read of one record's <b>sealed</b> bytes produced
-/// (<see cref="BlobReader.ReadSealedRecordAsync"/>): the prefix, ciphertext
+/// (<see cref="BlobReader.ReadSealedRecordAsync(RecordTableEntry, BlobRun?, CancellationToken)"/>): the prefix, ciphertext
 /// and tag exactly as the blob holds them, or the finding that stopped the
 /// read. Distinct from <see cref="RecordReadResult"/> because nothing here
 /// is plaintext and nothing here was opened — the bytes are carried, not

@@ -322,6 +322,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0253](adr/0253-a-retention-mark-fetches-each-folders-records-before-reading-them.md) | A retention mark fetches each folder's records before reading them: once it reads a tree page, it fetches the records the page names that the walk has not reached, and the page after it, in a few coalesced reads, through the catalogue's locations its reader is given |
 | [0254](adr/0254-the-recovery-tool-reads-a-folders-records-in-runs.md) | The recovery tool reads a folder's records in runs: a file's manifest is read with what the walk reads next in the same blob, within a mebibyte, and the one run held serves the pages and manifests it covers |
 | [0255](adr/0255-the-recovery-tool-reads-a-files-content-in-runs.md) | The recovery tool reads a file's content in runs: a segment is read with the segments the walk reads next in the same blob, within 8 MiB and across gaps of no more than a mebibyte, learned from the run of records it holds |
+| [0256](adr/0256-a-compaction-reads-each-candidates-live-records-in-runs.md) | A compaction reads each candidate's live records in runs: a live record is read with the live records named after it in the same candidate, within 8 MiB and across gaps of no more than a mebibyte, and each is checked as one read alone |
 
 Template: [0000](adr/0000-template.md)
 
