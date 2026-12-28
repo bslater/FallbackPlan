@@ -52,6 +52,8 @@ compactor cannot faithfully relocate corruption. A test constructs the
 compactor holding nothing that could decrypt and watches it complete, which
 is the claim stated as an assertion rather than as a paragraph.
 
+> **2026-12 ([ADR-0256](0256-a-compaction-reads-each-candidates-live-records-in-runs.md)).** The compactor now reads a candidate's live records in runs, and `ReadSealedRecordAsync` takes the run, so each record is checked by the same cross-check as one read alone. A damaged record among its neighbours is still refused rather than relocated.
+
 **2. The order is the interruption discipline.** A pass publishes a write
 intent, seals its blobs, uploads them under per-blob intent extensions,
 publishes the supersessions, and retires the intent **last**. Cut anywhere in
@@ -302,3 +304,4 @@ every blob, the metadata blob that holds the manifests among them.
 | 2026-10 | Amended | A blob whose relocation would not stand is left whole ([ADR-0017 Amendment 2](0017-index-entry-supersession.md#amendment-2-2026-10--the-compactor-declines-a-relocation-that-would-not-stand)). `Retention/CompactionPolicy` leaves it out of the candidates and says why, and `Repository/CompactionPass` declines it before its intent. A pass under the lower of two writer ids no longer compacts records the next plan would move back |
 | 2026-10 | Accepted (related) | [ADR-0025 Amendment 5](0025-compaction-reseals-records.md#amendment-5-2026-10--the-criteria-held-as-written): four of the exit criteria were held by a case that asked less than the criterion, and each now names one that asks it, among them a restore through an index rebuilt from the index plane after a compaction with no location fallback, and verification of every blob at every cut. All passed as the code stood. |
 | 2026-12 | Accepted (related) | [ADR-0240 Amendment 1](0240-a-backup-publishes-where-it-put-what-it-made.md#amendment-1-2026-12--a-compaction-pass-places-what-it-moved): a pass writes a placement hint part for the records it moved, after its supersessions and before its retirement; decision 2's order is unchanged |
+| 2026-12 | Accepted (related) | [ADR-0256](0256-a-compaction-reads-each-candidates-live-records-in-runs.md): the compactor reads a live record in a run with the live records named after it in the same candidate, within 8 MiB and across gaps of no more than a mebibyte; each is checked as one read alone, and decision 1 is unchanged. `Repository/BlobCompactor`, `Repository.Packing/BlobReader` |

@@ -148,6 +148,12 @@ public sealed class BlobCompactor : IDisposable
     }
 
     /// <summary>
+    /// The window and bridge a candidate's live records are read in runs
+    /// within (ADR-0256). A window of nothing reads each record alone.
+    /// </summary>
+    internal PrefetchPolicy RunPolicy { get; set; } = PrefetchPolicy.Default;
+
+    /// <summary>
     /// Packs the live records of <paramref name="candidates"/> into as few
     /// blobs as the write profile allows, in the order given.
     /// </summary>
@@ -192,9 +198,19 @@ public sealed class BlobCompactor : IDisposable
                 using var reader = await OpenSourceAsync(candidate, cancellationToken).ConfigureAwait(false);
                 var stamp = DestinationStamp(reader.Envelope.FormatVersion);
 
-                foreach (var entry in candidate.Live)
+                // One run of the candidate held at a time: the record a run
+                // does not cover is read with the live records named after it.
+                BlobRun? held = null;
+                for (var at = 0; at < candidate.Live.Count; at++)
                 {
-                    var read = await reader.ReadSealedRecordAsync(entry, cancellationToken).ConfigureAwait(false);
+                    var entry = candidate.Live[at];
+                    if (held is not { } run
+                        || !run.TrySlice((long)entry.PhysicalOffset, reader.RecordLength(entry), out _))
+                    {
+                        held = await ReadRunAsync(reader, candidate, at, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    var read = await reader.ReadSealedRecordAsync(entry, held, cancellationToken).ConfigureAwait(false);
                     if (read.Sealed is not { } sealedRecord)
                     {
                         // A source whose header disagrees with its own footer
@@ -258,6 +274,54 @@ public sealed class BlobCompactor : IDisposable
             : _containerVersion;
 
     private sealed record Destination(BlobWriter Writer, List<BlobId> Drained);
+
+    /// <summary>
+    /// A run of <paramref name="candidate"/>'s blob that covers its live
+    /// record <paramref name="from"/> and the live records named after it,
+    /// taken while each lies no further from the run than
+    /// <see cref="PrefetchPolicy.MaximumBridgeBytes"/> and keeps it within
+    /// <see cref="PrefetchPolicy.CoalesceWindowBytes"/>, and stopping at the
+    /// first that does not (ADR-0256). Null where none joins, so the record is
+    /// read alone, and where the store will not serve the run, so each record
+    /// it would have covered is read alone, which says what is wrong with it,
+    /// if anything is.
+    /// </summary>
+    private async ValueTask<BlobRun?> ReadRunAsync(
+        BlobReader reader, CompactionSource candidate, int from, CancellationToken cancellationToken)
+    {
+        var start = (long)candidate.Live[from].PhysicalOffset;
+        var end = start + reader.RecordLength(candidate.Live[from]);
+        var joined = false;
+        for (var at = from + 1; at < candidate.Live.Count; at++)
+        {
+            var next = candidate.Live[at];
+            var nextStart = (long)next.PhysicalOffset;
+            var nextEnd = nextStart + reader.RecordLength(next);
+            if (Math.Max(nextStart - end, start - nextEnd) > RunPolicy.MaximumBridgeBytes
+                || Math.Max(end, nextEnd) - Math.Min(start, nextStart) > RunPolicy.CoalesceWindowBytes)
+            {
+                break;
+            }
+
+            (start, end, joined) = (Math.Min(start, nextStart), Math.Max(end, nextEnd), true);
+        }
+
+        if (!joined)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new BlobRun(
+                start,
+                await BlobReader.ReadRangeAsync(_source, candidate.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        {
+            return null;
+        }
+    }
 
     private async ValueTask<BlobReader> OpenSourceAsync(
         CompactionSource candidate, CancellationToken cancellationToken)

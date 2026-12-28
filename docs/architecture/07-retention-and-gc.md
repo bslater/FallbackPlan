@@ -267,6 +267,12 @@ the first ([ADR-0253](../adr/0253-a-retention-mark-fetches-each-folders-records-
 It had read each file's manifest, one round trip apiece, before asking for
 the next.
 
+Step 7's rewrite reads each candidate's live records in runs: a live record
+is read with the live records named after it in the same blob, within 8 MiB
+and across gaps of no more than a mebibyte, and each is checked as one read
+alone ([ADR-0256](../adr/0256-a-compaction-reads-each-candidates-live-records-in-runs.md)).
+It had read each live record alone, a round trip apiece.
+
 ### 3.4 Beside a backup of the same set
 
 A pass and a backup of one set can run at once: the writer lane is a pool, and a pass queues under an identity of its own. Step 4 keeps the backup's new blobs from the pass. It does not cover what the backup reuses. Deduplication builds on segments and manifests the archive already stores, the backup's snapshot is in no set step 12 can read until it is published, and the backup's own intent advances step 11's clock. A blob the pass condemned from the snapshots published so far could therefore be deleted under a snapshot about to reference it ([ADR-0009 Amendment 8](../adr/0009-garbage-collection-safety.md#amendment-8-2026-10--a-backup-builds-on-more-than-its-intent-names)).
