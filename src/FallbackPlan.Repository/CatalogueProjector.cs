@@ -208,6 +208,17 @@ public sealed class CatalogueProjector
                 times.Add((id, accessedAt));
             }
 
+            // What this page names, and the page after it, fetched in as few
+            // reads as the reader's bounds allow before the walk asks for the
+            // first (ADR-0251). A reader that does not know where records
+            // are fetches nothing.
+            _ = await reader.PrefetchAsync(
+                [
+                    .. tree.Entries.Select(child => child.ObjectId),
+                    .. tree.Continuation is { } continuation ? [continuation] : Array.Empty<ObjectId>(),
+                ],
+                cancellationToken).ConfigureAwait(false);
+
             foreach (var child in tree.Entries)
             {
                 var name = Encoding.UTF8.GetString(child.Name.Span);

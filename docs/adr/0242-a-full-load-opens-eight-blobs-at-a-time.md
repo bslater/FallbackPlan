@@ -142,6 +142,8 @@ On a destination a round trip away, each of those reads waited out its own round
 
 - Through the 30 ms round trip, the projection's snapshot reads take 102 to 169 ms, and the survey takes 95 to 98 ms, each measured twice.
 - The trees a projection walks are read through the reader, record by record, as before. They are not measured here.
+
+  > **2026-12 ([ADR-0251](0251-a-catalogue-projection-fetches-each-folders-records-before-reading-them.md)):** a projection now fetches the records each tree page names, and the page after it, before reading them, through the locations the rebuild gives its reader.
 - Nothing changes where the survey runs after each pass. There it reads the set's own metadata store on the machine, where the reads cost almost nothing either way.
 - The reads are unchanged. A destination sees up to eight at once.
 
