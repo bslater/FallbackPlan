@@ -98,6 +98,24 @@ public sealed class RecoverySession : IDisposable
     private readonly List<BlobReader> _readers = [];
     private readonly Dictionary<ObjectId, (BlobReader Reader, RecordTableEntry Entry)> _records = [];
 
+    /// <summary>
+    /// How many bytes of a blob one run of the walk's records may span: a
+    /// record that would take it further is left for a run of its own
+    /// (ADR-0254). Zero reads each record alone.
+    /// </summary>
+    internal int ManifestRunBytes { get; set; } = 1024 * 1024;
+
+    /// <summary>
+    /// How many of the records the walk reads next a run looks at, so a walk
+    /// whose records lie in many blobs costs each read no more than that.
+    /// </summary>
+    private const int ManifestRunLookahead = 1024;
+
+    // The one run of a blob the walk holds: what its next reads are served
+    // from while it covers them. One at a time, so what the tool holds of a
+    // folder is a window, never the folder (NFR-PERF-001).
+    private (BlobReader Reader, BlobRun Run)? _held;
+
     private RecoverySession(
         IObjectStore store, RepositoryId repositoryId, RepositoryWriteCredential credential, RepositoryReadAuthority? authority = null)
     {
@@ -652,11 +670,12 @@ public sealed class RecoverySession : IDisposable
 
         try
         {
-            await WalkAsync(rootTree, string.Empty, folder: null).ConfigureAwait(false);
+            await WalkAsync(rootTree, string.Empty, folder: null, then: null).ConfigureAwait(false);
             completed = true;
         }
         finally
         {
+            _held = null;
             if (completed)
             {
                 SetFlags();
@@ -733,8 +752,9 @@ public sealed class RecoverySession : IDisposable
         }
 
         // folder: where the tool made the folder this tree is, and whether
-        // one already stood there; null for the snapshot's root.
-        async ValueTask WalkAsync(ObjectId treeId, string prefix, (string Destination, bool Found)? folder)
+        // one already stood there; null for the snapshot's root. then: what
+        // the walk reads once this folder is done.
+        async ValueTask WalkAsync(ObjectId treeId, string prefix, (string Destination, bool Found)? folder, WalkAhead? then)
         {
             ObjectId? next = treeId;
             while (next is { } id)
@@ -799,8 +819,18 @@ public sealed class RecoverySession : IDisposable
                         .Select(entry => Path.GetFullPath(Path.Combine(here, Encoding.UTF8.GetString(entry.Name.Span)))),
                     StringComparer.OrdinalIgnoreCase);
 
-                foreach (var entry in tree.Entries)
+                // What the walk reads after each entry, in the order it reads
+                // them: the page's later entries, then the page after it, then
+                // what follows the folder.
+                ObjectId[] order =
+                [
+                    .. tree.Entries.Select(entry => entry.ObjectId),
+                    .. tree.Continuation is { } continuation ? [continuation] : Array.Empty<ObjectId>(),
+                ];
+
+                for (var at = 0; at < tree.Entries.Count; at++)
                 {
+                    var entry = tree.Entries[at];
                     var name = Encoding.UTF8.GetString(entry.Name.Span);
                     var path = prefix.Length == 0 ? name : prefix + "/" + name;
 
@@ -833,11 +863,13 @@ public sealed class RecoverySession : IDisposable
                             continue;
                         }
 
-                        await WalkAsync(entry.ObjectId, path, (directory, found)).ConfigureAwait(false);
+                        await WalkAsync(entry.ObjectId, path, (directory, found), new WalkAhead(order, at + 1, then))
+                            .ConfigureAwait(false);
                         continue;
                     }
 
-                    var manifestBytes = await ReadRecordAsync(entry.ObjectId, path, notes, cancellationToken)
+                    var manifestBytes = await ReadRecordAsync(
+                            entry.ObjectId, new WalkAhead(order, at + 1, then), path, notes, cancellationToken)
                         .ConfigureAwait(false);
                     if (manifestBytes is null)
                     {
@@ -1403,12 +1435,32 @@ public sealed class RecoverySession : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Reads <paramref name="objectId"/> from the run the walk holds when that
+    /// covers it, and alone otherwise, keeping the run.
+    /// </summary>
     /// <param name="objectId">The record to read.</param>
     /// <param name="path">The entry it serves, or null for the root tree.</param>
     /// <param name="notes">Where a failure is noted.</param>
     /// <param name="cancellationToken">Abandons the read.</param>
+    private ValueTask<byte[]?> ReadRecordAsync(
+        ObjectId objectId, string? path, List<RecoveryNote> notes, CancellationToken cancellationToken) =>
+        ReadRecordAsync(objectId, after: null, path, notes, cancellationToken);
+
+    /// <summary>
+    /// Reads <paramref name="objectId"/> from the run the walk holds when that
+    /// covers it. Where it does not and <paramref name="after"/> names what the
+    /// walk reads next, it first holds a run of the record's blob that covers
+    /// it and those of <paramref name="after"/> that lie in that blob within
+    /// <see cref="ManifestRunBytes"/> (ADR-0254).
+    /// </summary>
+    /// <param name="objectId">The record to read.</param>
+    /// <param name="after">What the walk reads next, in that order; null to hold no new run.</param>
+    /// <param name="path">The entry it serves, or null for the root tree.</param>
+    /// <param name="notes">Where a failure is noted.</param>
+    /// <param name="cancellationToken">Abandons the read.</param>
     private async ValueTask<byte[]?> ReadRecordAsync(
-        ObjectId objectId, string? path, List<RecoveryNote> notes, CancellationToken cancellationToken)
+        ObjectId objectId, WalkAhead? after, string? path, List<RecoveryNote> notes, CancellationToken cancellationToken)
     {
         if (!_records.TryGetValue(objectId, out var located))
         {
@@ -1416,7 +1468,12 @@ public sealed class RecoverySession : IDisposable
             return null;
         }
 
-        var read = await located.Reader.ReadRecordAsync(located.Entry, cancellationToken).ConfigureAwait(false);
+        if (after is not null && HeldFor(located) is null)
+        {
+            await HoldRunAsync(located, after, cancellationToken).ConfigureAwait(false);
+        }
+
+        var read = await located.Reader.ReadRecordAsync(located.Entry, HeldFor(located), cancellationToken).ConfigureAwait(false);
         if (read.Outcome != RecordReadOutcome.Ok)
         {
             notes.Add(new RecoveryNote(RecoveryNoteKind.RecordUnreadable, path, Outcome: read.Outcome, Detail: read.Detail));
@@ -1424,6 +1481,84 @@ public sealed class RecoverySession : IDisposable
         }
 
         return read.Plaintext;
+    }
+
+    /// <summary>The run the walk holds, when it is of the record's own blob and covers the whole record.</summary>
+    private BlobRun? HeldFor((BlobReader Reader, RecordTableEntry Entry) located) =>
+        _held is { } held
+        && ReferenceEquals(held.Reader, located.Reader)
+        && held.Run.TrySlice((long)located.Entry.PhysicalOffset, located.Reader.RecordLength(located.Entry), out _)
+            ? held.Run
+            : null;
+
+    /// <summary>
+    /// Holds a run of the blob <paramref name="located"/> lies in that covers
+    /// it and each of <paramref name="after"/>, taken in order, that lies in
+    /// the same blob and keeps the run within <see cref="ManifestRunBytes"/>;
+    /// holds none where none does, so the record is read alone.
+    /// </summary>
+    /// <remarks>
+    /// A run may reach back before the record as well as past it: a folder's
+    /// files are not always laid out in the order the walk reads them.
+    /// </remarks>
+    private async ValueTask HoldRunAsync(
+        (BlobReader Reader, RecordTableEntry Entry) located, WalkAhead after, CancellationToken cancellationToken)
+    {
+        var start = (long)located.Entry.PhysicalOffset;
+        var end = start + located.Reader.RecordLength(located.Entry);
+        var joined = false;
+        foreach (var record in after.Records().Take(ManifestRunLookahead))
+        {
+            if (_records.TryGetValue(record, out var next) && ReferenceEquals(next.Reader, located.Reader))
+            {
+                var from = (long)next.Entry.PhysicalOffset;
+                var through = from + next.Reader.RecordLength(next.Entry);
+                if (Math.Max(end, through) - Math.Min(start, from) <= ManifestRunBytes)
+                {
+                    (start, end, joined) = (Math.Min(start, from), Math.Max(end, through), true);
+                }
+            }
+        }
+
+        _held = null;
+        if (!joined)
+        {
+            return;
+        }
+
+        try
+        {
+            _held = (located.Reader, new BlobRun(
+                start,
+                await BlobReader.ReadRangeAsync(_store, located.Reader.StoreKey, start, end - start, cancellationToken).ConfigureAwait(false)));
+        }
+        catch (Exception exception) when (exception is BlobFormatException or IOException)
+        {
+            // A run that will not read leaves each record to be read alone,
+            // which says what is wrong with it, if anything is.
+        }
+    }
+
+    /// <summary>
+    /// What the walk reads after a record, in the order it reads it: the rest
+    /// of the page the record is on and the page after that, then what the
+    /// walk reads once that page's folder is done.
+    /// </summary>
+    /// <param name="Order">A page's entries, then the page after it.</param>
+    /// <param name="From">The first of <paramref name="Order"/> still to read.</param>
+    /// <param name="Then">What follows the page's folder; null at the snapshot's root.</param>
+    private sealed record WalkAhead(ObjectId[] Order, int From, WalkAhead? Then)
+    {
+        public IEnumerable<ObjectId> Records()
+        {
+            for (var ahead = this; ahead is not null; ahead = ahead.Then)
+            {
+                for (var index = ahead.From; index < ahead.Order.Length; index++)
+                {
+                    yield return ahead.Order[index];
+                }
+            }
+        }
     }
 
     /// <inheritdoc />

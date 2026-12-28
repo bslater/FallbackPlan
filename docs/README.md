@@ -320,6 +320,7 @@ Status per record. **A hundred and seventy of the hundred and seventy-eight are 
 | [0251](adr/0251-a-catalogue-projection-fetches-each-folders-records-before-reading-them.md) | A catalogue projection fetches each folder's records before reading them: once it reads a tree page, it fetches the records the page names and the page after it in a few coalesced reads, through the locations the rebuild's index plane gives its reader for records in blobs the load opened |
 | [0252](adr/0252-a-reader-asks-for-a-blob-its-store-does-not-hold-once.md) | A reader asks for a blob its store does not hold once: it remembers a blob its own store lacks, and one found gone during the run, for as long as it reads, so each record placed there is read from another copy or fails as not held without asking again |
 | [0253](adr/0253-a-retention-mark-fetches-each-folders-records-before-reading-them.md) | A retention mark fetches each folder's records before reading them: once it reads a tree page, it fetches the records the page names that the walk has not reached, and the page after it, in a few coalesced reads, through the catalogue's locations its reader is given |
+| [0254](adr/0254-the-recovery-tool-reads-a-folders-records-in-runs.md) | The recovery tool reads a folder's records in runs: a file's manifest is read with what the walk reads next in the same blob, within a mebibyte, and the one run held serves the pages and manifests it covers |
 
 Template: [0000](adr/0000-template.md)
 
