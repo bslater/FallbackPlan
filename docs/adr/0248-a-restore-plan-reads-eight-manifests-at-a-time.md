@@ -8,6 +8,8 @@
 > **Amendment 1 (2026-12):** the plan asks for each blob it probes once, under the key of the class its record is kept in first. See [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key).
 >
 > **Amendment 2 (2026-12):** the plan asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any of them. See [Amendment 2](#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time).
+>
+> **Amendment 3 (2026-12):** a batch's manifests that lie together in one metadata blob are one read, each checked as one read alone. See [Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs).
 
 **Built:**
 - The plan's reachability pass: `Restore/RestoreBlobSet`. It reads up to eight of its manifests at once, within the largest metadata object's bytes, and judges each in plan order.
@@ -19,6 +21,7 @@
   - A manifest read the store refuses fails the plan, and only once every other read of its batch has answered.
 - Since Amendment 1, the same pass asks for each blob it probes once: under its data key first for a segment, under its metadata key first for anything else, and a metadata blob it found is opened at the length it was given. Held by `Repository.Tests/PlanBlobProbeTests`.
 - Since Amendment 2, it asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file, and the view over the set's copies takes several of those questions at once. Held by `Repository.Tests/PlanProbeAheadTests`.
+- Since Amendment 3, a batch's manifests that lie together in one metadata blob, within the bounds the run coalesces under, are one read, and each is checked as one read alone. A batch holds eight reads. Held by `Repository.Tests/PlanManifestRunTests`.
 
 ---
 
@@ -38,10 +41,14 @@ Through a 30 ms round trip, a plan of 64 files and their folder took 2 401 to 2 
 4. **A reader pushed out while its batch reads is closed only afterwards.** Opening the batch's next blob may push out of the 32 one the batch is about to read from. Read through a closed reader, a manifest does not decrypt, and its file would drop out of the plan without being named missing. A reader pushed out while a batch is found and read is closed once the batch's reads are done.
 5. **A failed read fails the plan once its batch has answered.** A manifest read the store refuses fails the plan, as it did. It is thrown only once every other read of the batch has answered, so the plan has nothing out once it returns.
 
+> **2026-12 ([Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs)).** Decision 1's eight are reads, and a read may be a run of the batch's manifests that lie together in one blob. The budget counts each run's length.
+
 ## Consequences
 
 - The same plan through the same round trip took 611 to 625 ms, measured three times, with eight reads held at once.
 - The requests are unchanged: one ranged read a manifest, one probe or two for each blob, and one open for each metadata blob. A store sees up to eight manifest reads at once. Through a peer they wait their turn in its client, which sends one request at a time.
+
+  > **2026-12 ([Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs)).** A batch's manifests that lie together in one metadata blob are now one ranged read.
 - What a plan says is unchanged: the files it names missing and archived and their order, the facts it takes, the blobs it names and the bytes it counts as read.
 - What the plan holds at once is up to eight manifests within 16 MiB, beside the 32 readers it keeps open and up to eight it has pushed out while a batch reads.
 
@@ -50,12 +57,16 @@ Through a 30 ms round trip, a plan of 64 files and their folder took 2 401 to 2 
 - **A window that slides, as the read ahead elsewhere does.** It would read one item's manifest while finding another's blob. Finding a blob writes down which copy holds it (decision 2) while reads consult that, and the view is not built to be written beside its reads.
 - **Coalesced reads, as the run makes.** One read a blob for every manifest of a batch in it would send fewer requests ([NFR-PERF-009](../requirements/non-functional.md) holds the run to them, not the plan). It would mean reading through the run's location source and reader, a larger change than this, which removes the round trips.
 
+  > **2026-12 ([Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs)).** Built without the run's reader: the plan reads a run of its own through the footers it already holds.
+
 ## What remains
 
 - The probe for a data blob asks for it under its metadata key first, then its data key, so each data blob costs two round trips. The plan asks for each new blob in turn.
 
   > **Amendment 1:** a data blob is now asked for under its data key first, and costs one round trip where it is there. Each new blob is still asked for in turn.
 - A plan's manifests are read one ranged read each, not coalesced as the run reads them.
+
+  > **2026-12 ([Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs)).** A batch's manifests that lie together in one metadata blob are one read.
 
 | Mutant | Tests red |
 |---|---|
@@ -163,6 +174,60 @@ Six mutants each turn a test red. Before the change the plan asked for one blob 
 | answers written down against the wrong blobs | 1 |
 | a copy opened unguarded | 1 |
 
+## Amendment 3 (2026-12) — a restore plan reads each blob's manifests in runs
+
+**Context.** Each manifest a plan read was one ranged read of its metadata blob, eight held at once. A backup writes a snapshot's manifests end to end in the few metadata blobs it fills. So a plan of a whole snapshot sent a request for every file and folder in it, and waited out a round trip for every eight. The run reads the same manifests coalesced ([ADR-0068](0068-the-catalogue-directed-restore-read.md)), and a forensic walk reads a folder's in runs ([ADR-0210](0210-a-forensic-walk-reads-a-folders-file-manifests-in-runs.md)). The plan did not.
+
+Through a 30 ms round trip, a plan of 64 files and their folder made 69 ranged reads of the one metadata blob holding their 65 manifests, and took 477 to 592 ms. A plan of 512 files made 517 and took 2 273 to 2 307 ms. Each was measured three times.
+
+**Decision.**
+
+1. **A batch's manifests that lie together in a blob are one read.** As a batch is found, each manifest joins a run of the batch in the same blob when the run, with it, spans no more than a window, and the manifest lies no more than a bridge from it. These are the bounds the run coalesces under (`PrefetchPolicy`): 8 MiB and 1 MiB. A manifest that joins none starts a run of its own. Each is placed where the catalogue locates it, at the length a read of it fetches at most.
+2. **A batch holds eight reads.** A batch counts its runs, not its manifests, and its budget counts each run's length, the gaps it bridges included. A run of one manifest is read alone, as before, and one larger than the window is a run of its own.
+3. **Each record is checked as one read alone.** A run is fetched from the first of its manifests to the end of the last, as the blob's footer places them. Each manifest is read from it by `BlobReader.ReadRecordAsync` with the run held, as ADR-0210 §3 reads a forensic walk's. Its header is checked against the footer, its tag authenticated and its plaintext hashed again. A damaged manifest among its neighbours is not read, and they are.
+4. **A run that will not read leaves each to be read alone.** A run the store refuses or ends short has each of its manifests read alone. That says what is wrong with each, if anything, and fails the plan where the store refuses one, as decision 5 says. So does a footer that places a manifest outside the stretch the catalogue's locations planned, so a run never fetches more than its batch counted.
+
+**Consequences.**
+
+- Through the same round trip, the 65 manifests are one read and the plan takes 223 to 237 ms. The 513 are one read too, and take 237 to 250 ms. Either plan makes five ranged reads of the blob, four of them its envelope and footer. Each was measured three times.
+- What a plan says is unchanged: the files it names missing and archived and their order, the facts it takes, the blobs it names and the bytes it counts as read.
+- A run reads what lies between its manifests, up to the bridge. A plan of a snapshot whose unchanged files lie among an earlier backup's rewritten ones reads those earlier manifests and drops them.
+- A batch holds up to 16 MiB of runs and the manifests read from them. It may hold many more items than eight, and the blobs its files' segments are kept in are still asked for eight at a time ([Amendment 2](#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time)).
+
+**Alternatives considered.**
+
+- **The run's reader and location source.** The plan already holds each metadata blob's footer and reads each manifest through it. A run of its own needs only where to start and where to end.
+- **A run reaching past its batch.** A whole blob's manifests in one read would hold more than the batch's budget, and judging them waits for the batch.
+
+**What remains.**
+
+- A large file's reference runs, a folder's names for an ACL, and a snapshot's own manifest and failures are each still read alone.
+
+**Tests.** `Repository.Tests/PlanManifestRunTests`:
+
+- 65 manifests in one metadata blob are one read, and the plan says what a plan reading each alone says.
+- A window three of the largest manifests fill holds no longer run. A window smaller than any manifest reads each alone.
+- A batch's budget three of the largest manifests fill holds no longer run.
+- A second backup rewrites all but the first and last of ten files, which leaves those two in the first backup's blob with the others' earlier manifests between them. A bridge one byte short of that gap reads the two apart, and one that reaches it reads them in one read.
+- A manifest damaged among its neighbours is the only one the plan does not read.
+- A store that refuses every run has each of its manifests read alone, and the plan says the same.
+
+`Repository.Tests/PlanReadAheadTests` counts the reads a batch holds at once, and now reads each manifest alone to do it.
+
+Six of seven mutants each turn a test red. Before the change the plan joined no run, which the first mutant restores:
+
+| Mutant | Tests red |
+|---|---|
+| no run joined | 6 |
+| the window not held | 3 |
+| the bridge not held | 1 |
+| a run's growth not counted against the budget | 1 |
+| a refused run thrown, not read alone | 1 |
+| a run fetched and its records read alone | 5 |
+| a footer outside the planned stretch read in the run | 0 |
+
+The survivor changes nothing a plan says while the catalogue and the footer agree on where each manifest is, as they do in every repository a test writes. Where they disagree, it costs a read longer than its batch counted.
+
 ## Status history
 
 | Date | Status | Note |
@@ -170,3 +235,4 @@ Six mutants each turn a test red. Before the change the plan asked for one blob 
 | 2026-12 | Accepted | A restore plan's reachability pass reads up to eight of its manifests at once, within the largest metadata object's bytes, each batch found in plan order before it is read and judged in plan order once it is. Through a 30 ms round trip, 65 manifests took 611 to 625 ms rather than 2 401 to 2 410 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanReadAheadTests` |
 | 2026-12 | Amended | [Amendment 1](#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key): the plan asks for each blob it probes once, under its class's key first, the other key second, and opens a metadata blob it found at the length it was given. Through a 30 ms round trip, a plan over 13 data blobs asked 14 times rather than 28 and took 745 to 752 ms rather than 1 199 to 1 222 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanBlobProbeTests` |
 | 2026-12 | Amended | [Amendment 2](#amendment-2-2026-12--a-restore-plan-asks-for-eight-new-blobs-at-a-time): the plan asks for up to eight of the blobs a batch's files keep their segments in at once, before it judges any file in plan order, and the view over the set's copies takes several questions at once. Through a 30 ms round trip, a plan over 48 data blobs took 478 to 575 ms rather than 1 791 to 1 886 ms. `Restore/RestoreBlobSet`; `Restore/FirstHolderStore`; `Repository.Tests/PlanProbeAheadTests` |
+| 2026-12 | Amended | [Amendment 3](#amendment-3-2026-12--a-restore-plan-reads-each-blobs-manifests-in-runs): a batch's manifests that lie together in one metadata blob, within the run's 8 MiB window and 1 MiB bridge, are one read, each checked as one read alone, and a run that will not read leaves each to be read alone. Through a 30 ms round trip, 513 manifests were one read rather than 513 and took 237 to 250 ms rather than 2 273 to 2 307 ms. `Restore/RestoreBlobSet`; `Repository.Tests/PlanManifestRunTests` |

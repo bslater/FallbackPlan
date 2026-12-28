@@ -49,10 +49,11 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             var one = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, oneWide, Repo, keys, held: null, manifestsInFlight: 1,
                 manifestBytesInFlight: ListingReadAhead.DefaultBytesInFlight,
+                manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             var eightWide = new LatentObjectStore(store, TimeSpan.FromMilliseconds(30));
-            var eight = await RestoreBlobSet.ResolveAsync(catalogue, plan, eightWide, Repo, keys, CancellationToken.None);
+            var eight = await EachAloneAsync(catalogue, plan, eightWide, keys);
 
             Assert.AreEqual(1, oneWide.PeakReadsHeld);
             Assert.AreEqual(8, eightWide.PeakReadsHeld, "a plan reads eight manifests at once, and no more");
@@ -77,12 +78,14 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             var withinThree = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, three, Repo, keys, held: null, manifestsInFlight: 8,
                 manifestBytesInFlight: 3 * largest,
+                manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             var single = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
             var withinOne = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, single, Repo, keys, held: null, manifestsInFlight: 8,
                 manifestBytesInFlight: 1,
+                manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
             Assert.AreEqual(3, three.PeakReadsHeld, "three manifests fit the budget; a fourth does not");
@@ -104,7 +107,7 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             // order they were judged in.
             Directory.Delete(Path.Combine(StoreRoot, "blobs", "data"), recursive: true);
             var reversing = new LastFirstStore(store);
-            var probed = await RestoreBlobSet.ResolveAsync(catalogue, plan, reversing, Repo, keys, CancellationToken.None);
+            var probed = await EachAloneAsync(catalogue, plan, reversing, keys);
 
             Assert.IsGreaterThan(1, reversing.PeakHeld, "the premise: a batch's reads were held together");
             CollectionAssert.AreEqual(
@@ -169,12 +172,24 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
                 store, refused, [.. offsets.Where(offset => offset != refused)], TimeSpan.FromMilliseconds(400));
 
             await Assert.ThrowsExactlyAsync<IOException>(async () =>
-                await RestoreBlobSet.ResolveAsync(catalogue, plan, failing, Repo, keys, CancellationToken.None));
+                await EachAloneAsync(catalogue, plan, failing, keys));
 
             Assert.IsGreaterThan(0, failing.Answered, "the premise: the batch's other reads were sent");
             Assert.AreEqual(0, failing.Held, "no read the plan sent was still running once it had thrown");
         }
     }
+
+    /// <summary>
+    /// The plan with each manifest read alone, as these tests count the reads
+    /// a batch holds at once: a run of several in one read is
+    /// <see cref="PlanManifestRunTests"/>'s.
+    /// </summary>
+    private static ValueTask<RestoreBlobSetResult> EachAloneAsync(
+        CatalogueDb catalogue, RestorePlan plan, IObjectStore store, RepositoryKeySet keys) =>
+        RestoreBlobSet.ResolveAsync(
+            catalogue, plan, store, Repo, keys, held: null, manifestsInFlight: ListingReadAhead.DefaultInFlight,
+            manifestBytesInFlight: ListingReadAhead.DefaultBytesInFlight, manifestRunBytes: 0, manifestBridgeBytes: 0,
+            blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
     private static void AssertSays(RestoreBlobSetResult expected, RestoreBlobSetResult actual)
     {
