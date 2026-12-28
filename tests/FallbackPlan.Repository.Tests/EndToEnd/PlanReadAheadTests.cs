@@ -45,18 +45,18 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
         using (keys)
         using (catalogue)
         {
-            var oneWide = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
+            var oneWide = new ManifestReadGauge(new LatentObjectStore(store, TimeSpan.FromMilliseconds(5)));
             var one = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, oneWide, Repo, keys, held: null, manifestsInFlight: 1,
                 manifestBytesInFlight: ListingReadAhead.DefaultBytesInFlight,
                 manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
-            var eightWide = new LatentObjectStore(store, TimeSpan.FromMilliseconds(30));
+            var eightWide = new ManifestReadGauge(new LatentObjectStore(store, TimeSpan.FromMilliseconds(30)));
             var eight = await EachAloneAsync(catalogue, plan, eightWide, keys);
 
-            Assert.AreEqual(1, oneWide.PeakReadsHeld);
-            Assert.AreEqual(8, eightWide.PeakReadsHeld, "a plan reads eight manifests at once, and no more");
+            Assert.AreEqual(1, oneWide.PeakHeld);
+            Assert.AreEqual(8, eightWide.PeakHeld, "a plan reads eight manifests at once, and no more");
             AssertSays(one, eight);
             Assert.HasCount(plan.Items.Count, eight.Facts, "every manifest was read");
         }
@@ -74,22 +74,22 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             var largest = plan.Items
                 .Where(item => item.Kind == EntryKind.File)
                 .Max(item => RecordFraming.MaxRecordLength(catalogue.ResolveLocation(item.ObjectId)!.StoredLength));
-            var three = new LatentObjectStore(store, TimeSpan.FromMilliseconds(30));
+            var three = new ManifestReadGauge(new LatentObjectStore(store, TimeSpan.FromMilliseconds(30)));
             var withinThree = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, three, Repo, keys, held: null, manifestsInFlight: 8,
                 manifestBytesInFlight: 3 * largest,
                 manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
-            var single = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
+            var single = new ManifestReadGauge(new LatentObjectStore(store, TimeSpan.FromMilliseconds(5)));
             var withinOne = await RestoreBlobSet.ResolveAsync(
                 catalogue, plan, single, Repo, keys, held: null, manifestsInFlight: 8,
                 manifestBytesInFlight: 1,
                 manifestRunBytes: 0, manifestBridgeBytes: 0,
                 blobsInFlight: ListingReadAhead.DefaultInFlight, CancellationToken.None);
 
-            Assert.AreEqual(3, three.PeakReadsHeld, "three manifests fit the budget; a fourth does not");
-            Assert.AreEqual(1, single.PeakReadsHeld, "a manifest larger than the budget is read alone");
+            Assert.AreEqual(3, three.PeakHeld, "three manifests fit the budget; a fourth does not");
+            Assert.AreEqual(1, single.PeakHeld, "a manifest larger than the budget is read alone");
             AssertSays(withinThree, withinOne);
             Assert.HasCount(plan.Items.Count, withinOne.Facts, "a manifest larger than the budget is still read");
         }
@@ -301,6 +301,56 @@ public sealed class PlanReadAheadTests : ArchiveTestHarness
             try
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(30 * (8 - place)), cancellationToken);
+                return await inner.OpenReadAsync(key, range, cancellationToken);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _held);
+            }
+        }
+
+        public ValueTask<PutResult> PutAsync(
+            ObjectKey key,
+            Func<CancellationToken, ValueTask<Stream>> openContent,
+            PutConditions conditions,
+            CancellationToken cancellationToken) =>
+            inner.PutAsync(key, openContent, conditions, cancellationToken);
+
+        public IAsyncEnumerable<ObjectEntry> ListAsync(ObjectPrefix prefix, ListOptions options, CancellationToken cancellationToken) =>
+            inner.ListAsync(prefix, options, cancellationToken);
+
+        public ValueTask<DeleteResult> DeleteAsync(ObjectKey key, DeleteConditions conditions, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(key, conditions, cancellationToken);
+    }
+
+    /// <summary>
+    /// Counts the reads held at once through the store it wraps, all but a
+    /// blob's envelope, which an open asks for beside its footer (ADR-0257).
+    /// No manifest is at offset 0, so what it counts is a plan's manifests and
+    /// its opens' other reads, each of which an open asks for alone.
+    /// </summary>
+    private sealed class ManifestReadGauge(IObjectStore inner) : IObjectStore
+    {
+        private int _held;
+        private int _peak;
+
+        public int PeakHeld => Volatile.Read(ref _peak);
+
+        public StoreCapabilities Capabilities => inner.Capabilities;
+
+        public ValueTask<GetMetadataResult> GetMetadataAsync(ObjectKey key, CancellationToken cancellationToken) =>
+            inner.GetMetadataAsync(key, cancellationToken);
+
+        public async ValueTask<OpenReadResult> OpenReadAsync(ObjectKey key, ObjectRange? range, CancellationToken cancellationToken)
+        {
+            if (range is { Offset: 0 })
+            {
+                return await inner.OpenReadAsync(key, range, cancellationToken);
+            }
+
+            InterlockedMax(ref _peak, Interlocked.Increment(ref _held));
+            try
+            {
                 return await inner.OpenReadAsync(key, range, cancellationToken);
             }
             finally

@@ -63,8 +63,8 @@ public sealed class CompactionReadAheadTests : IDisposable
         var eightWide = new LatentObjectStore(world.Store, TimeSpan.FromMilliseconds(100));
         await CompactAsync(world, eightWide);
 
-        Assert.AreEqual(1, oneWide.PeakReadsHeld);
-        Assert.AreEqual(8, eightWide.PeakReadsHeld);
+        Assert.AreEqual(2, oneWide.PeakReadsHeld, "one open at a time, its footer and envelope asked for together");
+        Assert.AreEqual(16, eightWide.PeakReadsHeld, "eight opens at once, each holding its footer and envelope");
     }
 
     [TestMethod]

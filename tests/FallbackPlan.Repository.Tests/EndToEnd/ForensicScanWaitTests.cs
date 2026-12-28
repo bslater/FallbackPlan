@@ -14,16 +14,17 @@ namespace FallbackPlan.Repository.Tests.EndToEnd;
 
 /// <summary>
 /// What a targeted forensic scan waits for before the first file can be
-/// restored (NFR-PERF-015): three ranged reads for each footer it opens, a
-/// round trip each to an object store, and with several footers read at once
-/// a fraction of the wait. These are what
+/// restored (NFR-PERF-015): three ranged reads for each footer it opens, in
+/// two round trips to an object store, since the envelope is asked for beside
+/// the footer (ADR-0257), and with several footers read at once a fraction of
+/// the wait. These are what
 /// <c>PerformanceTests/ForensicFirstFileBenchmark</c> scales to scale M.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The scan's time at scale M is the number of footers it opens, times the
-/// reads each costs, times a round trip, divided by how many it reads at
-/// once. Each is counted here exactly: the reads by a counting store, and how
+/// round trips each costs, times a round trip's length, divided by how many
+/// it reads at once. Each is counted here exactly: the reads by a counting store, and how
 /// many are read at once by the most reads a store with a round trip holds
 /// together. A count is the same on a loaded machine, which a timed wait is
 /// not.
@@ -94,14 +95,15 @@ public sealed class ForensicScanWaitTests : ArchiveTestHarness
         var target = await LastDataRecordInListingOrderAsync(store);
 
         // The scan starts a footer's first read as it lists the blob, so the
-        // eight it starts are all held long before the first is let go.
+        // eight it starts are all held long before the first is let go, and
+        // each then holds its footer and envelope together (ADR-0257).
         var one = new LatentObjectStore(store, TimeSpan.FromMilliseconds(5));
         await ScanAsync(one, credential, target, width: 1, "one");
         var eight = new LatentObjectStore(store, TimeSpan.FromMilliseconds(200));
         await ScanAsync(eight, credential, target, width: 8, "eight");
 
-        Assert.AreEqual(1, one.PeakReadsHeld, "a scan one wide reads one footer at a time");
-        Assert.AreEqual(8, eight.PeakReadsHeld, "a scan eight wide reads eight footers at once");
+        Assert.AreEqual(2, one.PeakReadsHeld, "a scan one wide reads one footer at a time, with its envelope");
+        Assert.AreEqual(16, eight.PeakReadsHeld, "a scan eight wide reads eight footers at once, each with its envelope");
     }
 
     private async Task ScanAsync(

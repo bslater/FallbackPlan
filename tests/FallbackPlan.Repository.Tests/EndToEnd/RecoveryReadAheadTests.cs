@@ -80,7 +80,7 @@ public sealed class RecoveryReadAheadTests : IDisposable
 
         Assert.IsGreaterThan(8, blobs, "the scenario needs more blobs than a batch");
         Assert.IsEmpty(notes);
-        Assert.AreEqual(8, latent.PeakReadsHeld);
+        Assert.AreEqual(16, latent.PeakReadsHeld, "eight opens at once, each holding its footer and envelope");
     }
 
     [TestMethod]
