@@ -761,6 +761,17 @@ internal static class Strings
     internal static string VerifyEngine_BlobAltered => Get(nameof(VerifyEngine_BlobAltered));
 
     /// <summary>
+    /// The blob opened but could not then be read whole: the store answered {0}.
+    /// </summary>
+    private static string VerifyEngine_BlobNotReadWhole => Get(nameof(VerifyEngine_BlobNotReadWhole));
+
+    /// <summary>
+    /// The blob opened but could not then be read whole: the store answered {0}.
+    /// </summary>
+    internal static string FormatVerifyEngine_BlobNotReadWhole(object? arg0) =>
+        string.Format(CultureInfo.CurrentCulture, VerifyEngine_BlobNotReadWhole, arg0);
+
+    /// <summary>
     /// Record {0} at offset {1}: {2} — {3}
     /// </summary>
     private static string VerifyEngine_RecordUnread => Get(nameof(VerifyEngine_RecordUnread));

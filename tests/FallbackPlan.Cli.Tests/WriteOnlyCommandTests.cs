@@ -6,7 +6,9 @@ namespace FallbackPlan.Cli.Tests;
 /// The CLI's creation and direct-mode surface (ADR-0042): <c>init</c> behind
 /// its typed loss acknowledgement — the one creation path with no wizard in
 /// front of it — and direct mode deriving the full read authority from
-/// <c>--passphrase-env</c>, sealed content coming back byte-identical.
+/// <c>--passphrase-env</c>, sealed content coming back byte-identical. A
+/// records-level sweep names a data blob one byte of whose sealed records
+/// changed, as a digest-level one does (FR-VER-004).
 /// </summary>
 [TestClass]
 public sealed class WriteOnlyCommandTests : IDisposable
@@ -112,6 +114,32 @@ public sealed class WriteOnlyCommandTests : IDisposable
         var check = await _cli.RunAsync("check", "--level", "records");
         Assert.IsTrue(check.ExitCode == 0, check.All);
         Assert.Contains("Not damage", check.Output, StringComparison.Ordinal);
+    }
+
+    [TestMethod]
+    [DataRow("verify")]
+    [DataRow("check")]
+    public async Task WriteOnlyRepository_AtTheRecordsLevel_NamesADataBlobWhoseSealedRecordChanged(string verb)
+    {
+        var init = await _cli.RunWithoutStateAsync("init", "--acknowledge-loss");
+        Assert.IsTrue(init.ExitCode == 0, init.All);
+        var archive = await _cli.RunAsync("archive", _cli.WriteFile("sealed.txt", "a sealed record, one byte of it changed"));
+        Assert.IsTrue(archive.ExitCode == 0, archive.All);
+
+        // The byte before the footer is the last record's tag, which only the
+        // record's key could check, and which the blob's digest covers.
+        var dataBlobs = Directory.GetFiles(Path.Combine(_cli.RepositoryPath, "blobs", "data"), "*", SearchOption.AllDirectories);
+        var path = Assert.ContainsSingle(dataBlobs);
+        var bytes = await File.ReadAllBytesAsync(path);
+        var footerOffset = System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(bytes.AsSpan(bytes.Length - 16, 8));
+        bytes[footerOffset - 1] ^= 0x5A;
+        await File.WriteAllBytesAsync(path, bytes);
+
+        var swept = await _cli.RunAsync(verb, "--level", "records");
+
+        Assert.AreNotEqual(0, swept.ExitCode, swept.All);
+        var key = Path.GetRelativePath(_cli.RepositoryPath, path).Replace(Path.DirectorySeparatorChar, '/');
+        Assert.Contains(key, swept.All, StringComparison.Ordinal);
     }
 
     [TestMethod]

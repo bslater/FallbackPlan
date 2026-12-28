@@ -581,6 +581,24 @@ public sealed class BlobReader : IDisposable
     }
 
     /// <summary>
+    /// Checks one record's framing without opening it: the profile and length
+    /// guards and the header-against-table cross-check every record read
+    /// begins with, none of which needs a key (ADR-0042 §7), from
+    /// <paramref name="held"/> when it covers the record and from a read of
+    /// its own when it does not.
+    /// </summary>
+    /// <param name="entry">The record's footer-table entry.</param>
+    /// <param name="held">Bytes of this blob the caller already holds, or null.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>Null when the framing is sound; otherwise the finding, as a read of the record would answer it.</returns>
+    public async ValueTask<RecordReadResult?> CheckFramingAsync(
+        RecordTableEntry entry, BlobRun? held, CancellationToken cancellationToken)
+    {
+        var framed = await ReadFramedAsync(entry, held, cancellationToken).ConfigureAwait(false);
+        return framed.Bytes is null ? RecordReadResult.Failure(framed.Outcome, framed.Detail!) : null;
+    }
+
+    /// <summary>
     /// The read every record read begins with: the profile and length
     /// guards, one ranged read of the whole framed record, and the
     /// header-against-table cross-check of 05 §3.1. Shared so that opening a

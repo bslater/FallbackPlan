@@ -269,6 +269,9 @@
   <data name="VerifyEngine_BlobAltered" xml:space="preserve">
     <value>⟦Ťĥé ƀĺóƀ'š ƀýťéš ďó ñóť ĥášĥ ťó ťĥé šéáĺéď ďíĝéšť — áĺťéŕéď šíñçé šéáĺíñĝ (šþéçíƒíçáťíóñ 05 §8).⟧</value>
   </data>
+  <data name="VerifyEngine_BlobNotReadWhole" xml:space="preserve">
+    <value>⟦Ťĥé ƀĺóƀ óþéñéď ƀúť çóúĺď ñóť ťĥéñ ƀé ŕéáď ŵĥóĺé: ťĥé šťóŕé áñšŵéŕéď {0}.⟧</value>
+  </data>
   <data name="VerifyEngine_RecordUnread" xml:space="preserve">
     <value>⟦Ŕéçóŕď {0} áť óƒƒšéť {1}: {2} — {3}⟧</value>
   </data>

@@ -170,64 +170,7 @@ public sealed class VerifyEngine : IDisposable
                 return new BlobVerifyResult(true, level, 0, null);
             }
 
-            if (level == VerifyLevel.FooterAndDigest)
-            {
-                // The digest preimage is [0, blobLength − 16) — the locator
-                // cannot be inside its own preimage (05 §5 erratum); its
-                // stored prefix is the comparison surface here, and the full
-                // digest's durable home is the catalogue (Q16).
-                var digest = await HashRangeAsync(storeKey, blobLength - FooterLocator.Length, cancellationToken)
-                    .ConfigureAwait(false);
-
-                var locatorBytes = new byte[FooterLocator.Length];
-                using (var read = await _store.OpenReadAsync(
-                    storeKey, new ObjectRange(blobLength - FooterLocator.Length, FooterLocator.Length), cancellationToken)
-                    .ConfigureAwait(false))
-                {
-                    await read.Content!.ReadExactlyAsync(locatorBytes, cancellationToken).ConfigureAwait(false);
-                }
-
-                var locator = FooterLocator.Parse(locatorBytes, blobLength);
-                var prefix = BinaryPrimitives.ReadUInt64BigEndian(digest);
-
-                return prefix == locator.DigestPrefix
-                    ? new BlobVerifyResult(true, level, 0, null)
-                    : new BlobVerifyResult(false, level, 0,
-                        Strings.VerifyEngine_BlobAltered);
-            }
-
-            // Level 3: every record, 04 §6 in full, step 7 included.
-            var verified = 0;
-            var contentSealed = 0;
-            foreach (var entry in reader.RecordTable)
-            {
-                var result = await reader.ReadRecordAsync(entry, cancellationToken).ConfigureAwait(false);
-
-                // A sealed record on a write-only holder is a stated
-                // incapacity, never a failure and never a silent pass
-                // (ADR-0042 §7): its structure and the blob's digest are
-                // verified; its content needs a restore grant.
-                if (result.Outcome == RecordReadOutcome.ContentSealed)
-                {
-                    contentSealed++;
-                    continue;
-                }
-
-                if (result.Outcome != RecordReadOutcome.Ok)
-                {
-                    return new BlobVerifyResult(false, level, verified,
-                        Strings.FormatVerifyEngine_RecordUnread(entry.ObjectId, entry.PhysicalOffset, result.Outcome, result.Detail),
-                        contentSealed);
-                }
-
-                verified++;
-            }
-
-            return new BlobVerifyResult(true, level, verified,
-                contentSealed == 0
-                    ? null
-                    : Strings.FormatVerifyEngine_RecordsSealed(contentSealed.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                contentSealed);
+            return await ReadThroughAsync(reader, storeKey, blobLength, level, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -306,25 +249,127 @@ public sealed class VerifyEngine : IDisposable
                 Strings.VerifyEngine_ReassemblyMismatch);
     }
 
-    private async ValueTask<byte[]> HashRangeAsync(ObjectKey key, long length, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reads the blob <paramref name="reader"/> opened once, front to back,
+    /// and checks it against the digest its locator carries (specification
+    /// 05 §8). At the every-record level each record is verified from its
+    /// bytes as they pass, and one sealed to a key this engine does not hold
+    /// has its framing checked against the footer instead (ADR-0042 §7).
+    /// </summary>
+    /// <remarks>
+    /// A record is judged before the digest, so a damaged record that would
+    /// open is named by its offset. A record the pass cannot hold, one
+    /// outside the bytes still to come or longer than any record may be, is
+    /// read on its own, with that read's guards.
+    /// </remarks>
+    private async ValueTask<BlobVerifyResult> ReadThroughAsync(
+        BlobReader reader, ObjectKey storeKey, long blobLength, VerifyLevel level, CancellationToken cancellationToken)
     {
-        using var read = await _store.OpenReadAsync(key, new ObjectRange(0, length), cancellationToken).ConfigureAwait(false);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        // The digest preimage is [0, blobLength − 16) — the locator cannot be
+        // inside its own preimage (05 §5 erratum); its stored prefix is the
+        // comparison surface here, and the full digest's durable home is the
+        // catalogue (Q16).
+        var preimageLength = blobLength - FooterLocator.Length;
+        RecordTableEntry[] records = level == VerifyLevel.EveryRecord
+            ? [.. reader.RecordTable.OrderBy(entry => entry.PhysicalOffset)]
+            : [];
 
-        var buffer = new byte[64 * 1024];
-        var remaining = length;
+        using var read = await _store.OpenReadAsync(storeKey, new ObjectRange(0, blobLength), cancellationToken)
+            .ConfigureAwait(false);
 
-        while (remaining > 0)
+        // A blob collected since it was opened, which a sweep beside a
+        // collection can meet, is answered as unread rather than judged.
+        if (read.Outcome != OpenReadOutcome.Found)
         {
-            var take = (int)Math.Min(remaining, buffer.Length);
-            await read.Content!.ReadExactlyAsync(buffer.AsMemory(0, take), cancellationToken).ConfigureAwait(false);
-            hash.AppendData(buffer.AsSpan(0, take));
-            remaining -= take;
+            return new BlobVerifyResult(false, level, 0, Strings.FormatVerifyEngine_BlobNotReadWhole(read.Outcome));
         }
+
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var content = read.Content!;
+        var buffer = new byte[64 * 1024];
+        var held = Array.Empty<byte>();
+        var passed = 0L;
+        var verified = 0;
+        var contentSealed = 0;
+
+        foreach (var entry in records)
+        {
+            var start = (long)entry.PhysicalOffset;
+            var length = reader.RecordLength(entry);
+            BlobRun? run = null;
+            if (start >= passed && entry.StoredLength <= FormatLimits.MaxRecordStoredLength && start + length <= preimageLength)
+            {
+                await HashAsync(content, hash, start - passed, buffer, cancellationToken).ConfigureAwait(false);
+
+                // A record read decrypts into an array of its own and keeps
+                // nothing of the run it is given, so one array serves each.
+                if (held.Length < length)
+                {
+                    held = new byte[length];
+                }
+
+                var bytes = held.AsMemory(0, (int)length);
+                await content.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+                hash.AppendData(bytes.Span);
+                passed = start + length;
+                run = new BlobRun(start, bytes);
+            }
+
+            var result = await reader.ReadRecordAsync(entry, run, cancellationToken).ConfigureAwait(false);
+
+            // A sealed record on a write-only holder is a stated incapacity,
+            // never a failure and never a silent pass (ADR-0042 §7): its
+            // framing is checked here and its bytes are in the digest; its
+            // content needs a restore grant.
+            if (result.Outcome == RecordReadOutcome.ContentSealed)
+            {
+                result = await reader.CheckFramingAsync(entry, run, cancellationToken).ConfigureAwait(false) ?? result;
+            }
+
+            if (result.Outcome == RecordReadOutcome.ContentSealed)
+            {
+                contentSealed++;
+                continue;
+            }
+
+            if (result.Outcome != RecordReadOutcome.Ok)
+            {
+                return new BlobVerifyResult(false, level, verified,
+                    Strings.FormatVerifyEngine_RecordUnread(entry.ObjectId, entry.PhysicalOffset, result.Outcome, result.Detail),
+                    contentSealed);
+            }
+
+            verified++;
+        }
+
+        await HashAsync(content, hash, preimageLength - passed, buffer, cancellationToken).ConfigureAwait(false);
+        var locatorBytes = new byte[FooterLocator.Length];
+        await content.ReadExactlyAsync(locatorBytes, cancellationToken).ConfigureAwait(false);
 
         var digest = new byte[32];
         hash.GetHashAndReset(digest);
-        return digest;
+        if (BinaryPrimitives.ReadUInt64BigEndian(digest) != FooterLocator.Parse(locatorBytes, blobLength).DigestPrefix)
+        {
+            return new BlobVerifyResult(false, level, verified, Strings.VerifyEngine_BlobAltered, contentSealed);
+        }
+
+        return new BlobVerifyResult(true, level, verified,
+            contentSealed == 0
+                ? null
+                : Strings.FormatVerifyEngine_RecordsSealed(contentSealed.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            contentSealed);
+    }
+
+    private static async ValueTask HashAsync(
+        Stream content, IncrementalHash hash, long count, byte[] buffer, CancellationToken cancellationToken)
+    {
+        while (count > 0)
+        {
+            var take = (int)Math.Min(count, buffer.Length);
+            await content.ReadExactlyAsync(buffer.AsMemory(0, take), cancellationToken).ConfigureAwait(false);
+            hash.AppendData(buffer.AsSpan(0, take));
+            count -= take;
+        }
     }
 
     /// <summary>

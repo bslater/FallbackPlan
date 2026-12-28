@@ -47,7 +47,11 @@ Through a 30 ms round trip, a sweep of 21 blobs took 2 046 to 2 083 ms at the fi
 
 - At the third level, a blob whose records are sealed to a key the sweep does not hold has its structure verified, and its records are answered as needing a restore grant ([ADR-0042](0042-write-only-repositories.md) §7). Its digest is not read at that level, though the second level reads it. So a sweep of every record does not see a byte changed inside a sealed record. This is as it was, and is recorded here for a decision of its own.
 
+  > **2026-12 ([ADR-0250](0250-the-every-record-level-reads-each-blob-once-and-checks-its-digest.md)).** The third level now reads each blob once and checks its digest, and checks a sealed record's framing against the footer, so it fails a blob with a byte changed inside a sealed record.
+
 - A blob's records are read in turn, so a sweep of every record takes at least as long as reading the records of the blob that has most, one after another.
+
+  > **2026-12 ([ADR-0250](0250-the-every-record-level-reads-each-blob-once-and-checks-its-digest.md)).** A blob's records now come in the one read of the whole blob, so the requests are gone. Each record is still decrypted after the one before it.
 
 | Mutant | Tests red |
 |---|---|
