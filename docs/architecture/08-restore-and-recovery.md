@@ -131,6 +131,8 @@ Producing the plan and running it are separately priced, and deliberately so. Th
 
 > **2026-12 ([ADR-0248](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md)).** The plan's reachability pass reads up to eight of its manifests at once, within the largest metadata object's bytes, and judges each in plan order, so it names what it did, in the order it did. Its requests are unchanged: one read a manifest.
 
+> **2026-12 ([ADR-0248 Amendment 1](../adr/0248-a-restore-plan-reads-eight-manifests-at-a-time.md#amendment-1-2026-12--a-restore-plan-asks-for-each-blob-once-under-its-classs-key)).** The pass asks for each blob it probes once, under the key of the class its record is kept in first, so a plan reading around its store asks another copy only for what its own store does not hold.
+
 ## 3. Restore verification
 
 Every restore:
